@@ -109,12 +109,12 @@ def test_combined_dashboard_route_removed():
 
 
 def test_equipment_status_summary_takes_an_optional_category(summary_client, monkeypatch):
-    """Per-category summary routes are gone (step 6); ``?category=<id>`` narrows the one summary."""
+    """Per-category summary routes are gone (step 6); ``?category_id=<id>`` narrows the one summary."""
     from core.labs.features.equipment.api import views
 
     query = Mock(return_value={"total_count": 2, "unknown_status_count": 1, "statuses": []})
     monkeypatch.setattr(views, "get_equipment_category_status_summary", query)
-    response = summary_client.get("/api/labs/equipment/status-summary", {"category": 7})
+    response = summary_client.get("/api/labs/equipment/status-summary", {"category_id": 7})
     assert response.status_code == 200
     assert response.json()["data"]["total_count"] == 2
     query.assert_called_once_with(category_id=7)

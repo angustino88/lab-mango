@@ -14241,7 +14241,7 @@
     "/api/labs/departments": {
       "get": {
         "operationId": "labs_departments_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -14310,7 +14310,7 @@
     "/api/labs/departments/{department_id}": {
       "get": {
         "operationId": "labs_departments_retrieve_by_department_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -14344,6 +14344,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -15265,7 +15275,7 @@
     "/api/labs/equipment": {
       "get": {
         "operationId": "labs_equipment_retrieve",
-        "description": "List every equipment unit (filter by ``category``), or create one.",
+        "description": "List every equipment unit (filter by ``category_id``), or create one.",
         "parameters": [
           {
             "in": "query",
@@ -15285,7 +15295,7 @@
           },
           {
             "in": "query",
-            "name": "category",
+            "name": "category_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -15356,7 +15366,7 @@
           },
           {
             "in": "query",
-            "name": "kind",
+            "name": "kind_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -15381,7 +15391,7 @@
           },
           {
             "in": "query",
-            "name": "manufacturer",
+            "name": "manufacturer_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -15508,7 +15518,7 @@
           },
           {
             "in": "query",
-            "name": "type",
+            "name": "type_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -15563,23 +15573,13 @@
       },
       "post": {
         "operationId": "labs_equipment_create",
-        "description": "List every equipment unit (filter by ``category``), or create one.",
+        "description": "List every equipment unit (filter by ``category_id``), or create one.",
         "tags": [
           "Equipment"
         ],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentCreate"
               }
@@ -15643,7 +15643,7 @@
     "/api/labs/equipment-categories": {
       "get": {
         "operationId": "labs_equipment_categories_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -15712,7 +15712,7 @@
     "/api/labs/equipment-categories/{category_id}": {
       "get": {
         "operationId": "labs_equipment_categories_retrieve_by_category_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -15746,6 +15746,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -15982,7 +15992,7 @@
     "/api/labs/equipment-kinds": {
       "get": {
         "operationId": "labs_equipment_kinds_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -16085,7 +16095,7 @@
     "/api/labs/equipment-kinds/{kind_id}": {
       "get": {
         "operationId": "labs_equipment_kinds_retrieve_by_kind_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -16119,6 +16129,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -16267,6 +16287,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Equipment Loan Batches by Batch ID"
@@ -16392,22 +16422,24 @@
       "post": {
         "operationId": "labs_equipment_loans_create",
         "description": "List loan lines, or hand several items to one borrower in one all-or-nothing request.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Required UUID (request standard WRT-8). A repeat with the same key and body returns the slip with the original status and Idempotency-Replayed: true; the same key with another body returns 422 idempotency_key_reuse.",
+            "required": true
+          }
+        ],
         "tags": [
           "Equipment"
         ],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentLendBatch"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentLendBatch"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentLendBatch"
               }
@@ -16481,16 +16513,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentExtendLoans"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentExtendLoans"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentExtendLoans"
-              }
             }
           },
           "required": true
@@ -16561,16 +16583,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentReturnBatch"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReturnBatch"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReturnBatch"
-              }
             }
           },
           "required": true
@@ -16631,7 +16643,7 @@
     "/api/labs/equipment-manufacturers": {
       "get": {
         "operationId": "labs_equipment_manufacturers_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -16734,7 +16746,7 @@
     "/api/labs/equipment-manufacturers/{manufacturer_id}": {
       "get": {
         "operationId": "labs_equipment_manufacturers_retrieve_by_manufacturer_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -16768,6 +16780,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -16874,7 +16896,7 @@
     "/api/labs/equipment-product-models": {
       "get": {
         "operationId": "labs_equipment_product_models_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -16985,7 +17007,7 @@
     "/api/labs/equipment-product-models/{model_id}": {
       "get": {
         "operationId": "labs_equipment_product_models_retrieve_by_model_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -17019,6 +17041,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -17271,7 +17303,7 @@
     "/api/labs/equipment-reservations": {
       "get": {
         "operationId": "labs_equipment_reservations_retrieve",
-        "description": "List reservation lines, or reserve several items for one borrower and window (all or nothing).",
+        "description": "List reservation slips, or reserve several items for one borrower and window (all or nothing).\n\nA list item is the slip that ``/equipment-reservations/{batch_id}`` returns (PTH-1): the filters pick\nslips with at least one matching line, and each slip lists all of its lines.",
         "parameters": [
           {
             "in": "query",
@@ -17365,7 +17397,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPaginatedResponse"
+                  "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPaginatedResponse"
                 }
               }
             },
@@ -17396,23 +17428,25 @@
       },
       "post": {
         "operationId": "labs_equipment_reservations_create",
-        "description": "List reservation lines, or reserve several items for one borrower and window (all or nothing).",
+        "description": "List reservation slips, or reserve several items for one borrower and window (all or nothing).\n\nA list item is the slip that ``/equipment-reservations/{batch_id}`` returns (PTH-1): the filters pick\nslips with at least one matching line, and each slip lists all of its lines.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Required UUID (request standard WRT-8). A repeat with the same key and body returns the slip with the original status and Idempotency-Replayed: true; the same key with another body returns 422 idempotency_key_reuse.",
+            "required": true
+          }
+        ],
         "tags": [
           "Equipment"
         ],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReserve"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReserve"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentReserve"
               }
@@ -17518,6 +17552,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Equipment Reservations by Batch ID"
@@ -17541,16 +17585,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentReservationUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentReservationUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedEquipmentReservationUpdate"
               }
@@ -17640,16 +17674,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReservationCancel"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReservationCancel"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentReservationCancel"
               }
@@ -17743,16 +17767,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentReservationHandOver"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReservationHandOver"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReservationHandOver"
-              }
             }
           }
         },
@@ -17822,7 +17836,7 @@
     "/api/labs/equipment-types": {
       "get": {
         "operationId": "labs_equipment_types_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -17933,7 +17947,7 @@
     "/api/labs/equipment-types/{type_id}": {
       "get": {
         "operationId": "labs_equipment_types_retrieve_by_type_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -17967,6 +17981,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -18101,16 +18125,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentChangeCondition"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentChangeCondition"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentChangeCondition"
-              }
             }
           },
           "required": true
@@ -18198,16 +18212,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentChangeLifecycle"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentChangeLifecycle"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentChangeLifecycle"
               }
@@ -18301,16 +18305,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentExtendLoan"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentExtendLoan"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentExtendLoan"
-              }
             }
           },
           "required": true
@@ -18398,16 +18392,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentForceDelete"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentForceDelete"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentForceDelete"
               }
@@ -18501,16 +18485,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentHandOver"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentHandOver"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentHandOver"
-              }
             }
           },
           "required": true
@@ -18598,16 +18572,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReturn"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentReturn"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentReturn"
               }
@@ -18731,7 +18695,7 @@
     "/api/labs/equipment/{equipment_id}/hardware-ids": {
       "get": {
         "operationId": "labs_equipment_hardware_ids_retrieve_by_equipment_id",
-        "description": "List a unit's hardware IDs, or register one (idempotent for the same unit).",
+        "description": "List a unit's hardware IDs as a paginated collection, or register one (idempotent for the same unit).",
         "parameters": [
           {
             "in": "path",
@@ -18740,6 +18704,23 @@
               "type": "integer"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -18758,7 +18739,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdListDetailResponse"
+                  "$ref": "#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -18779,7 +18770,7 @@
       },
       "post": {
         "operationId": "labs_equipment_hardware_ids_create_by_equipment_id",
-        "description": "List a unit's hardware IDs, or register one (idempotent for the same unit).",
+        "description": "List a unit's hardware IDs as a paginated collection, or register one (idempotent for the same unit).",
         "parameters": [
           {
             "in": "path",
@@ -18796,16 +18787,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterHardwareIdRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RegisterHardwareIdRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RegisterHardwareIdRequest"
               }
@@ -18914,6 +18895,16 @@
             "description": "No response body"
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -19161,6 +19152,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Equipment Loan by Equipment ID"
@@ -19211,6 +19212,16 @@
               }
             },
             "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Get Equipment Placement by Equipment ID"
@@ -19234,16 +19245,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentPlacementWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentPlacementWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentPlacementWrite"
               }
@@ -19341,6 +19342,16 @@
             "description": "No response body"
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -19476,64 +19487,6 @@
               }
             },
             "description": ""
-          }
-        },
-        "summary": "Get Equipment by ID"
-      },
-      "put": {
-        "operationId": "labs_equipment_update_by_id",
-        "description": "Read, change or delete one unit.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "id",
-            "schema": {
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Equipment"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentUpdate"
-              }
-            }
-          },
-          "required": true
-        },
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EquipmentDetailAPIViewResponseCollectionEquipmentDetailDetailResponse"
-                }
-              }
-            },
-            "description": ""
           },
           "400": {
             "content": {
@@ -19544,39 +19497,9 @@
               }
             },
             "description": ""
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
           }
         },
-        "summary": "Update Equipment by ID"
+        "summary": "Get Equipment by ID"
       },
       "patch": {
         "operationId": "labs_equipment_partial_update_by_id",
@@ -19597,16 +19520,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedEquipmentUpdate"
               }
@@ -19714,6 +19627,16 @@
             "description": ""
           },
           "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -20012,16 +19935,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentMatchRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentMatchRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentMatchRequest"
-              }
             }
           }
         },
@@ -20161,7 +20074,7 @@
           },
           {
             "in": "query",
-            "name": "category",
+            "name": "category_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -20217,10 +20130,10 @@
             "name": "dimension",
             "schema": {
               "enum": [
-                "category",
-                "kind",
-                "type",
-                "manufacturer",
+                "category_id",
+                "kind_id",
+                "type_id",
+                "manufacturer_id",
                 "product_model_id",
                 "department_id",
                 "group_id"
@@ -20228,7 +20141,7 @@
               "type": "string",
               "minLength": 1
             },
-            "description": "* `category` - category\n* `kind` - kind\n* `type` - type\n* `manufacturer` - manufacturer\n* `product_model_id` - product_model_id\n* `department_id` - department_id\n* `group_id` - group_id",
+            "description": "* `category_id` - category_id\n* `kind_id` - kind_id\n* `type_id` - type_id\n* `manufacturer_id` - manufacturer_id\n* `product_model_id` - product_model_id\n* `department_id` - department_id\n* `group_id` - group_id",
             "required": true
           },
           {
@@ -20251,7 +20164,7 @@
           },
           {
             "in": "query",
-            "name": "kind",
+            "name": "kind_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -20276,7 +20189,7 @@
           },
           {
             "in": "query",
-            "name": "manufacturer",
+            "name": "manufacturer_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -20397,7 +20310,7 @@
           },
           {
             "in": "query",
-            "name": "type",
+            "name": "type_id",
             "schema": {
               "type": "string",
               "minLength": 1
@@ -20691,7 +20604,7 @@
         "parameters": [
           {
             "in": "query",
-            "name": "category",
+            "name": "category_id",
             "schema": {
               "type": "integer",
               "minimum": 1
@@ -20991,16 +20904,6 @@
               "schema": {
                 "$ref": "#/components/schemas/DepartmentCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DepartmentCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/DepartmentCatalogCreate"
-              }
             }
           },
           "required": true
@@ -21209,16 +21112,6 @@
               "schema": {
                 "$ref": "#/components/schemas/DisplayResolutionCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DisplayResolutionCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/DisplayResolutionCatalogCreate"
-              }
             }
           },
           "required": true
@@ -21424,16 +21317,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DisplaySizeCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DisplaySizeCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/DisplaySizeCatalogCreate"
               }
@@ -21661,16 +21544,6 @@
               "schema": {
                 "$ref": "#/components/schemas/GroupCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/GroupCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/GroupCatalogCreate"
-              }
             }
           },
           "required": true
@@ -21876,16 +21749,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentInterfaceCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentInterfaceCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/EquipmentInterfaceCatalogCreate"
               }
@@ -22113,16 +21976,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentKindCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentKindCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentKindCatalogCreate"
-              }
             }
           },
           "required": true
@@ -22339,16 +22192,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentManufacturerCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentManufacturerCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentManufacturerCatalogCreate"
-              }
             }
           },
           "required": true
@@ -22557,16 +22400,6 @@
               "schema": {
                 "$ref": "#/components/schemas/MaterialCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/MaterialCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/MaterialCatalogCreate"
-              }
             }
           },
           "required": true
@@ -22772,16 +22605,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NetworkingProtocolCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/NetworkingProtocolCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/NetworkingProtocolCatalogCreate"
               }
@@ -23006,16 +22829,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductModelSpecificationCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ProductModelSpecificationCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/ProductModelSpecificationCatalogCreate"
               }
@@ -23251,16 +23064,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentProductModelCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentProductModelCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentProductModelCatalogCreate"
-              }
             }
           },
           "required": true
@@ -23469,16 +23272,6 @@
               "schema": {
                 "$ref": "#/components/schemas/SampleCharacteristicCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/SampleCharacteristicCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/SampleCharacteristicCatalogCreate"
-              }
             }
           },
           "required": true
@@ -23684,16 +23477,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/SampleCustomerCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/SampleCustomerCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/SampleCustomerCatalogCreate"
               }
@@ -23921,16 +23704,6 @@
               "schema": {
                 "$ref": "#/components/schemas/SpecificationDefinitionCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/SpecificationDefinitionCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/SpecificationDefinitionCatalogCreate"
-              }
             }
           },
           "required": true
@@ -24136,16 +23909,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TechnicalUserCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TechnicalUserCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/TechnicalUserCatalogCreate"
               }
@@ -24373,16 +24136,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EquipmentTypeCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentTypeCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EquipmentTypeCatalogCreate"
-              }
             }
           },
           "required": true
@@ -24490,153 +24243,6 @@
         "summary": "Get Equipment Reference Data Types by Reference ID"
       }
     },
-    "/api/labs/equipment/sku/{sku}": {
-      "get": {
-        "operationId": "labs_equipment_sku_retrieve_by_sku",
-        "description": "Retrieve or partially update one equipment record by SKU or UID.\n\nThe key is resolved against the equipment queryset, so only active records are visible. SKU and UID are immutable, so the resolved primary\nkey stays valid for the write.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "sku",
-            "schema": {
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Equipment"
-        ],
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EquipmentBySKUCollectionEquipmentDetailDetailResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "Get Equipment SKU by SKU"
-      },
-      "patch": {
-        "operationId": "labs_equipment_sku_partial_update_by_sku",
-        "description": "Retrieve or partially update one equipment record by SKU or UID.\n\nThe key is resolved against the equipment queryset, so only active records are visible. SKU and UID are immutable, so the resolved primary\nkey stays valid for the write.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "sku",
-            "schema": {
-              "type": "string"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Equipment"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentUpdate"
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EquipmentBySKUCollectionEquipmentDetailDetailResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "Update Equipment SKU by SKU"
-      }
-    },
     "/api/labs/equipment/status-summary": {
       "get": {
         "operationId": "labs_equipment_status_summary_retrieve",
@@ -24644,7 +24250,7 @@
         "parameters": [
           {
             "in": "query",
-            "name": "category",
+            "name": "category_id",
             "schema": {
               "type": "integer",
               "minimum": 1
@@ -24686,161 +24292,6 @@
           }
         },
         "summary": "Get Equipment Status Summary"
-      }
-    },
-    "/api/labs/equipment/uid/{uid}": {
-      "get": {
-        "operationId": "labs_equipment_uid_retrieve_by_uid",
-        "description": "Retrieve or partially update one equipment record by SKU or UID.\n\nThe key is resolved against the equipment queryset, so only active records are visible. SKU and UID are immutable, so the resolved primary\nkey stays valid for the write.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "uid",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Equipment"
-        ],
-        "security": [
-          {
-            "entraAccessTokenRead": []
-          },
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EquipmentByUIDCollectionEquipmentDetailDetailResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "Get Equipment UID by UID"
-      },
-      "patch": {
-        "operationId": "labs_equipment_uid_partial_update_by_uid",
-        "description": "Retrieve or partially update one equipment record by SKU or UID.\n\nThe key is resolved against the equipment queryset, so only active records are visible. SKU and UID are immutable, so the resolved primary\nkey stays valid for the write.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "uid",
-            "schema": {
-              "type": "string",
-              "format": "uuid"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Equipment"
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedEquipmentUpdate"
-              }
-            }
-          }
-        },
-        "security": [
-          {
-            "entraAccessTokenRead": []
-          },
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/EquipmentByUIDCollectionEquipmentDetailDetailResponse"
-                }
-              }
-            },
-            "description": ""
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "409": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          }
-        },
-        "summary": "Update Equipment UID by UID"
       }
     },
     "/api/labs/expected-devices": {
@@ -25892,7 +25343,7 @@
     "/api/labs/groups": {
       "get": {
         "operationId": "labs_groups_retrieve",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "query",
@@ -25995,7 +25446,7 @@
     "/api/labs/groups/{group_id}": {
       "get": {
         "operationId": "labs_groups_retrieve_by_group_id",
-        "description": "Equipment specialization of the shared feature API foundation.",
+        "description": "Equipment specialization of the shared feature API foundation.\n\nQuery parameters are allowlisted per operation (QRY-1, equipment audit A-19): an operation whose\ncontract declares no query serializer refuses every parameter with ``400 invalid_query``, writes\nincluded. Operations with a query serializer validate their own parameters.",
         "parameters": [
           {
             "in": "path",
@@ -26029,6 +25480,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
             "content": {
               "application/json": {
                 "schema": {
@@ -27210,6 +26671,15 @@
         "description": "Close the checkout as lost: the key is disabled and its upcoming reservations are cancelled.",
         "parameters": [
           {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body returns 422 idempotency_key_reuse."
+          },
+          {
             "in": "path",
             "name": "loan_id",
             "schema": {
@@ -27279,6 +26749,15 @@
         "operationId": "labs_key_loans_actions_return_create_by_loan_id",
         "description": "Record the key back in its slot. A repeat without the same Idempotency-Key returns 409.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional UUID. A repeat with the same key and body replays the first successful response for 24 hours (Idempotency-Replayed: true); the same key with another body returns 422 idempotency_key_reuse."
+          },
           {
             "in": "path",
             "name": "loan_id",
@@ -47968,6 +47447,14 @@
         "description": "Cross-feature API foundation without domain-specific behavior.",
         "parameters": [
           {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current quoted version, for example \"1\"."
+          },
+          {
             "in": "path",
             "name": "asset_id",
             "schema": {
@@ -48065,6 +47552,14 @@
         "operationId": "labs_visual_model_assets_destroy_by_asset_id",
         "description": "Cross-feature API foundation without domain-specific behavior.",
         "parameters": [
+          {
+            "in": "header",
+            "name": "If-Match",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Current quoted version, for example \"1\"."
+          },
           {
             "in": "path",
             "name": "asset_id",
@@ -71916,30 +71411,6 @@
           "uptime_percent"
         ]
       },
-      "EquipmentBySKUCollectionEquipmentDetailDetailResponse": {
-        "type": "object",
-        "description": "Base serializer for successful API responses.",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/EquipmentDetail"
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
-      "EquipmentByUIDCollectionEquipmentDetailDetailResponse": {
-        "type": "object",
-        "description": "Base serializer for successful API responses.",
-        "properties": {
-          "data": {
-            "$ref": "#/components/schemas/EquipmentDetail"
-          }
-        },
-        "required": [
-          "data"
-        ]
-      },
       "EquipmentCategoriesCatalogDetailSerializersEquipmentCategoryDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -73441,10 +72912,14 @@
         "type": "string",
         "description": "* `pnp_id` - PnP device ID\n* `vector_device` - Vector device name"
       },
-      "EquipmentHardwareIdList": {
+      "EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginatedResponse": {
         "type": "object",
+        "description": "Base serializer for successful API responses.",
         "properties": {
-          "items": {
+          "meta": {
+            "$ref": "#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginationMeta"
+          },
+          "data": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/EquipmentHardwareId"
@@ -73452,19 +72927,51 @@
           }
         },
         "required": [
-          "items"
+          "data",
+          "meta"
         ]
       },
-      "EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdListDetailResponse": {
+      "EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination": {
         "type": "object",
-        "description": "Base serializer for successful API responses.",
         "properties": {
-          "data": {
-            "$ref": "#/components/schemas/EquipmentHardwareIdList"
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
-          "data"
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "EquipmentInterfaceCatalogCreate": {
@@ -74386,9 +73893,13 @@
             "readOnly": true
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "nullable": true
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           }
         },
         "required": [
@@ -74626,7 +74137,11 @@
             "readOnly": true
           },
           "state": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
             "readOnly": true
           },
           "recipient_email": {
@@ -75188,18 +74703,31 @@
             "nullable": true
           },
           "rack_face": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
             "readOnly": true
           },
           "mount_type": {
-            "type": "string",
-            "readOnly": true,
-            "description": "rails, shelf, ears or zero_u; blank when not rack-mounted."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "zero_u_side": {
-            "type": "string",
-            "readOnly": true,
-            "description": "left or right, for a 0U unit."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "depth_mm": {
             "type": "integer",
@@ -75941,7 +75469,11 @@
             "readOnly": true
           },
           "status": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
             "readOnly": true
           },
           "cancellation_reason": {
@@ -76054,17 +75586,17 @@
           "data"
         ]
       },
-      "EquipmentReservationListSerializersEquipmentReservationPaginatedResponse": {
+      "EquipmentReservationListSerializersEquipmentLoanBatchPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
           "meta": {
-            "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPaginationMeta"
+            "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta"
           },
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/EquipmentReservation"
+              "$ref": "#/components/schemas/EquipmentLoanBatch"
             }
           }
         },
@@ -76073,7 +75605,7 @@
           "meta"
         ]
       },
-      "EquipmentReservationListSerializersEquipmentReservationPagination": {
+      "EquipmentReservationListSerializersEquipmentLoanBatchPagination": {
         "type": "object",
         "properties": {
           "count": {
@@ -76105,11 +75637,11 @@
           "previous"
         ]
       },
-      "EquipmentReservationListSerializersEquipmentReservationPaginationMeta": {
+      "EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta": {
         "type": "object",
         "properties": {
           "pagination": {
-            "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPagination"
+            "$ref": "#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPagination"
           }
         },
         "required": [
@@ -76687,164 +76219,6 @@
         },
         "required": [
           "pagination"
-        ]
-      },
-      "EquipmentUpdate": {
-        "type": "object",
-        "description": "Validate related references before model save, including partial updates.",
-        "properties": {
-          "sku": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "name": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "serial_number": {
-            "type": "string",
-            "maxLength": 255
-          },
-          "log_label": {
-            "type": "string",
-            "description": "Label that already existed on the asset before it was registered.",
-            "maxLength": 255
-          },
-          "details": {
-            "type": "string"
-          },
-          "metadata": {},
-          "replacement_date": {
-            "type": "string",
-            "format": "date",
-            "nullable": true,
-            "description": "Planned date when the equipment should be replaced."
-          },
-          "firmware_version": {
-            "type": "string",
-            "description": "Firmware currently installed on this unit.",
-            "maxLength": 255
-          },
-          "power_draw_w": {
-            "type": "integer",
-            "maximum": 2147483647,
-            "minimum": 0,
-            "nullable": true,
-            "description": "Nameplate power consumption in watts."
-          },
-          "weight_kg": {
-            "type": "string",
-            "format": "decimal",
-            "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$",
-            "nullable": true
-          },
-          "mac_address": {
-            "oneOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$",
-                "maxLength": 17
-              },
-              {
-                "type": "string",
-                "maxLength": 0
-              }
-            ]
-          },
-          "channels": {
-            "type": "integer",
-            "maximum": 32767,
-            "minimum": 0,
-            "nullable": true,
-            "description": "Output channels (power)."
-          },
-          "power_rating": {
-            "type": "integer",
-            "maximum": 2147483647,
-            "minimum": 0,
-            "nullable": true,
-            "description": "Output capacity in watts (power)."
-          },
-          "dimensions": {
-            "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
-          },
-          "computing": {
-            "$ref": "#/components/schemas/EquipmentComputingProfileUpdate"
-          },
-          "kind_id": {
-            "type": "integer"
-          },
-          "type_id": {
-            "type": "integer",
-            "nullable": true
-          },
-          "manufacturer_id": {
-            "type": "integer",
-            "nullable": true
-          },
-          "product_model_id": {
-            "type": "integer",
-            "nullable": true
-          },
-          "owner_id": {
-            "type": "integer",
-            "nullable": true
-          },
-          "department_id": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Owning department."
-          },
-          "group_id": {
-            "type": "integer",
-            "nullable": true,
-            "description": "Owning team; must belong to the selected department."
-          },
-          "warranty_end_date": {
-            "type": "string",
-            "format": "date",
-            "nullable": true
-          },
-          "is_calibration_required": {
-            "type": "boolean",
-            "description": "History and due dates are kept as ResourceServiceRecord (kind=calibration)."
-          },
-          "material_id": {
-            "type": "integer",
-            "nullable": true
-          },
-          "size_id": {
-            "type": "integer",
-            "nullable": true
-          },
-          "resolution_id": {
-            "type": "integer",
-            "nullable": true
-          },
-          "protocol_id": {
-            "type": "integer",
-            "nullable": true
-          },
-          "customer_id": {
-            "type": "integer",
-            "nullable": true
-          },
-          "interfaces_ids": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            }
-          },
-          "characteristics_ids": {
-            "type": "array",
-            "items": {
-              "type": "integer"
-            }
-          }
-        },
-        "required": [
-          "kind_id",
-          "sku"
         ]
       },
       "ErrorBody": {
@@ -88627,33 +88001,25 @@
       },
       "PatchedEquipmentReservationUpdate": {
         "type": "object",
-        "description": "Move the window of the reserved lines, add items, or drop items.",
+        "description": "JSON Merge Patch of a reservation slip (NUL-5): a field left out stays as it is.\n\n``starts_at`` and ``ends_at`` move the window of the reserved lines and cannot be cleared.\n``equipment_ids`` is the full set of reserved items afterwards: items not in it are dropped, new ones\nare added (equipment audit A-13).",
         "properties": {
           "starts_at": {
             "type": "string",
-            "format": "date-time",
-            "nullable": true
+            "format": "date-time"
           },
           "ends_at": {
             "type": "string",
-            "format": "date-time",
-            "nullable": true
+            "format": "date-time"
           },
-          "add_equipment_ids": {
+          "equipment_ids": {
             "type": "array",
             "items": {
               "type": "integer",
               "minimum": 1
             },
-            "maxItems": 50
-          },
-          "remove_equipment_ids": {
-            "type": "array",
-            "items": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "maxItems": 50
+            "description": "Every item the slip keeps reserved after the change; to drop all, cancel the slip.",
+            "maxItems": 50,
+            "minItems": 1
           }
         }
       },
@@ -88663,6 +88029,7 @@
         "properties": {
           "sku": {
             "type": "string",
+            "description": "Immutable after creation. Leave it out or send the current value; another value returns 409 resource_field_immutable.",
             "maxLength": 255
           },
           "name": {
@@ -104766,12 +104133,6 @@
         "scheme": "bearer",
         "bearerFormat": "JWT",
         "description": "Microsoft Entra delegated access token for the Lab Mango API scope (api://<client-id>/LabMango.Audit), used by the desktop audit tool."
-      },
-      "entraAccessTokenRead": {
-        "type": "http",
-        "scheme": "bearer",
-        "bearerFormat": "JWT",
-        "description": "Microsoft Entra delegated access token for the Lab Mango API scope (api://<client-id>/LabMango.Audit). Accepted for GET only; writes need a Lab Mango JWT."
       },
       "equipmentFacetsApiKey": {
         "type": "apiKey",

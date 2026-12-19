@@ -15,10 +15,17 @@ from rest_framework.response import Response
 from core.common.api.api_views import AppDetailAPIView
 
 from .common import FeatureAPIView
+from .strict_query import StrictQueryMixin, with_query_bad_request
 
 
-class RetrieveUpdateDeleteAPIView(AppDetailAPIView, FeatureAPIView):
-    """Domain-neutral CRUD lifecycle for resources, bookings, monitoring, and other models."""
+class RetrieveUpdateDeleteAPIView(StrictQueryMixin, AppDetailAPIView, FeatureAPIView):
+    """Domain-neutral CRUD lifecycle for resources, bookings, monitoring, and other models.
+
+    Updates are ``PATCH`` only (JSON Merge Patch, NUL-5). ``PUT`` is not offered: it never reset omitted
+    fields, so it was a second spelling of ``PATCH`` (equipment audit A-14) and answers ``405``.
+    """
+
+    http_method_names = ["get", "patch", "delete", "head", "options"]
 
     model = None
     queryset_provider = None
@@ -50,24 +57,21 @@ class RetrieveUpdateDeleteAPIView(AppDetailAPIView, FeatureAPIView):
             not_found=ResponseContract.problem(status.HTTP_404_NOT_FOUND),
             conflict=ResponseContract.problem(status.HTTP_409_CONFLICT),
         )
-        cls.get_contract = OperationContract(
-            success=success,
-            not_found=ResponseContract.problem(status.HTTP_404_NOT_FOUND),
+        cls.get_contract = with_query_bad_request(
+            OperationContract(success=success, not_found=ResponseContract.problem(status.HTTP_404_NOT_FOUND))
         )
         cls.patch_contract = update_contract
-        cls.put_contract = update_contract
-        cls.delete_contract = OperationContract(
-            success=ResponseContract.no_content(),
-            not_found=ResponseContract.problem(status.HTTP_404_NOT_FOUND),
-            conflict=ResponseContract.problem(status.HTTP_409_CONFLICT),
+        cls.delete_contract = with_query_bad_request(
+            OperationContract(
+                success=ResponseContract.no_content(),
+                not_found=ResponseContract.problem(status.HTTP_404_NOT_FOUND),
+                conflict=ResponseContract.problem(status.HTTP_409_CONFLICT),
+            )
         )
-        async_methods = [
-            method for method in ("get", "patch", "put", "delete") if iscoroutinefunction(getattr(cls, method))
-        ]
+        async_methods = [method for method in ("get", "patch", "delete") if iscoroutinefunction(getattr(cls, method))]
         extend_schema_view(
             get=cls.get_contract.schema(),
             patch=cls.patch_contract.schema(),
-            put=cls.put_contract.schema(),
             delete=cls.delete_contract.schema(),
         )(cls)
         # Spectacular isolates inherited handlers with synchronous wrappers.
@@ -155,9 +159,6 @@ class RetrieveUpdateDeleteAPIView(AppDetailAPIView, FeatureAPIView):
         return self.respond(updated)
 
     def handle_patch(self, request: Request, pk: int, *args, **kwargs) -> Response:
-        return self._update_response(request, pk)
-
-    def handle_put(self, request: Request, pk: int, *args, **kwargs) -> Response:
         return self._update_response(request, pk)
 
     def handle_delete(self, request: Request, pk: int, *args, **kwargs) -> Response:

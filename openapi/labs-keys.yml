@@ -691,6 +691,14 @@ paths:
       description: 'Close the checkout as lost: the key is disabled and its upcoming
         reservations are cancelled.'
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional UUID. A repeat with the same key and body replays the
+          first successful response for 24 hours (Idempotency-Replayed: true); the
+          same key with another body returns 422 idempotency_key_reuse.'
       - in: path
         name: loan_id
         schema:
@@ -733,6 +741,14 @@ paths:
       description: Record the key back in its slot. A repeat without the same Idempotency-Key
         returns 409.
       parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Optional UUID. A repeat with the same key and body replays the
+          first successful response for 24 hours (Idempotency-Replayed: true); the
+          same key with another body returns 422 idempotency_key_reuse.'
       - in: path
         name: loan_id
         schema:

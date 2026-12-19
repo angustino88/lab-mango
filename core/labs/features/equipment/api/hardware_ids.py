@@ -5,6 +5,8 @@ from rest_framework import serializers, status
 from rest_framework.request import Request
 from rest_framework.response import Response
 
+from core.common.api.api_views import AppListAPIView
+from core.common.api.pagination import PageNumberQuerySerializer, ResultsSetPagination
 from core.common.api.summary_serializers import choice_field, embedded_resource
 from core.labs.features.base.serializers import UIDNamedReferenceSerializer
 from core.labs.features.equipment.application.hardware_ids import (
@@ -34,10 +36,6 @@ class EquipmentHardwareIdSerializer(serializers.Serializer):
         return is_port_bound(obj.kind, obj.value)
 
 
-class EquipmentHardwareIdListSerializer(serializers.Serializer):
-    items = EquipmentHardwareIdSerializer(many=True)
-
-
 class RegisterHardwareIdRequestSerializer(serializers.Serializer):
     kind = serializers.ChoiceField(choices=EquipmentHardwareIdKind.choices)
     value = serializers.CharField(max_length=512, trim_whitespace=True)
@@ -46,11 +44,14 @@ class RegisterHardwareIdRequestSerializer(serializers.Serializer):
     )
 
 
-class EquipmentHardwareIdListCreateAPIView(EquipmentAPIView):
-    """List a unit's hardware IDs, or register one (idempotent for the same unit)."""
+class EquipmentHardwareIdListCreateAPIView(AppListAPIView, EquipmentAPIView):
+    """List a unit's hardware IDs as a paginated collection, or register one (idempotent for the same unit)."""
 
+    pagination_class = ResultsSetPagination
     get_contract = OperationContract(
-        success=ResponseContract.success("EquipmentHardwareIdList", EquipmentHardwareIdListSerializer),
+        query=PageNumberQuerySerializer,
+        success=ResponseContract.paginated("EquipmentHardwareIdList", EquipmentHardwareIdSerializer),
+        bad_request=ResponseContract.bad_request(),
         not_found=ResponseContract.not_found(),
     )
     post_contract = OperationContract(
@@ -63,7 +64,10 @@ class EquipmentHardwareIdListCreateAPIView(EquipmentAPIView):
     )
 
     def handle_get(self, request: Request, equipment_id: int, *args, **kwargs) -> Response:
-        return self.respond({"items": list(list_hardware_ids(equipment_id=equipment_id))})
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self.list_response_sync(list_hardware_ids(equipment_id=equipment_id))
 
     def handle_post(self, request: Request, equipment_id: int, *args, **kwargs) -> Response:
         serializer, error = self.validate_request()

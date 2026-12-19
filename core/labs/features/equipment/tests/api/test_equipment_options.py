@@ -307,7 +307,7 @@ def test_category_reference_data_follows_category_kind_type_manufacturer_model_h
         equipment_type=display_type,
         name="Display Model After M2M Change",
     )
-    response = api_client.get("/api/labs/equipment/reference-data", {"category": computing.pk})
+    response = api_client.get("/api/labs/equipment/reference-data", {"category_id": computing.pk})
 
     assert response.status_code == status.HTTP_200_OK
     data = response.data["data"]
@@ -358,7 +358,7 @@ def test_category_reference_data_excludes_inactive_parents(api_client, actor, co
     inactive_manufacturer.save()
     inactive_type.active = False
     inactive_type.save()
-    response = api_client.get("/api/labs/equipment/reference-data", {"category": category.pk})
+    response = api_client.get("/api/labs/equipment/reference-data", {"category_id": category.pk})
 
     assert response.status_code == status.HTTP_200_OK
     data = response.data["data"]
@@ -378,7 +378,7 @@ def test_category_reference_data_excludes_inactive_parents(api_client, actor, co
     inactive_model_manufacturer.save()
     inactive_model.active = False
     EquipmentProductModel.objects.filter(pk=inactive_model.pk).update(active=False)
-    response = api_client.get("/api/labs/equipment/reference-data", {"category": category.pk})
+    response = api_client.get("/api/labs/equipment/reference-data", {"category_id": category.pk})
     assert response.status_code == status.HTTP_200_OK
     assert inactive_model.pk not in {row["id"] for row in response.data["data"]["product_models"]}
 
@@ -397,7 +397,7 @@ def test_category_reference_data_excludes_inactive_category_descendants(api_clie
     )
     EquipmentCategory.objects.filter(pk=category.pk).update(active=False)
 
-    response = api_client.get("/api/labs/equipment/reference-data", {"category": category.pk})
+    response = api_client.get("/api/labs/equipment/reference-data", {"category_id": category.pk})
 
     assert response.status_code == status.HTTP_200_OK
     data = response.data["data"]
@@ -416,7 +416,7 @@ def test_category_reference_data_preserves_groups_owners_and_category_lookups(ap
     technical_user = TechnicalUser.objects.create(username="reference-tech")
     category.manufacturers.add(EquipmentManufacturer.objects.create(name="Lookup Preservation Maker"))
 
-    response = api_client.get("/api/labs/equipment/reference-data", {"category": category.pk})
+    response = api_client.get("/api/labs/equipment/reference-data", {"category_id": category.pk})
 
     assert response.status_code == status.HTTP_200_OK
     assert set(response.data["data"]) == {
@@ -487,7 +487,7 @@ def test_category_reference_data_query_count_is_bounded(
 
     # Catalogs plus the eight typed lookups; constant in the number of rows.
     with django_assert_num_queries(18):
-        response = api_client.get("/api/labs/equipment/reference-data", {"category": category.pk})
+        response = api_client.get("/api/labs/equipment/reference-data", {"category_id": category.pk})
 
     assert response.status_code == status.HTTP_200_OK
     assert len(response.data["data"]["product_models"]) == 3

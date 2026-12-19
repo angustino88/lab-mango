@@ -1,8 +1,12 @@
 """Contract-based API views for redesigned equipment resources."""
 
 from typing import Any, ClassVar
+from uuid import UUID
 
+from django.urls import reverse
 from drf_api_contracts import OperationContract, ResponseContract
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter
 from rest_framework import serializers, status
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -52,7 +56,7 @@ from core.labs.features.equipment.application import (
     return_equipment_batch,
     update_reservation,
 )
-from core.labs.features.equipment.exceptions import LoanIdempotencyKeyRequired
+from core.labs.features.equipment.exceptions import InvalidIdempotencyKey, LoanIdempotencyKeyRequired
 from core.labs.features.equipment.queries import (
     list_equipment,
     list_equipment_options,
@@ -82,8 +86,9 @@ from core.labs.features.equipment.queries.reference_data import (
     list_group_options,
     list_groups,
 )
-from core.labs.features.equipment.queries.reservations import list_reservations
+from core.labs.features.equipment.queries.reservations import list_reservation_slips
 from core.labs.features.equipment.queries.status_history import equipment_status_history
+from core.labs.models import BookingStatus
 
 from ..queries.summaries import (
     get_computing_activity_summary,
@@ -115,7 +120,6 @@ from .serializers import (
     EquipmentReservationCancelSerializer,
     EquipmentReservationHandOverSerializer,
     EquipmentReservationListQuerySerializer,
-    EquipmentReservationSerializer,
     EquipmentReservationUpdateSerializer,
     EquipmentReserveSerializer,
     EquipmentReturnBatchSerializer,
@@ -129,9 +133,43 @@ from .serializers import (
 
 EquipmentListQuerySerializer = EQUIPMENT_FILTERS.serializer("EquipmentListQuerySerializer")
 
+IDEMPOTENCY_KEY_MAX_HEADER_LENGTH = 64
+
+REQUIRED_IDEMPOTENCY_KEY = OpenApiParameter(
+    name="Idempotency-Key",
+    type=OpenApiTypes.UUID,
+    location=OpenApiParameter.HEADER,
+    required=True,
+    description=(
+        "Required UUID (request standard WRT-8). A repeat with the same key and body returns the slip with "
+        "the original status and Idempotency-Replayed: true; the same key with another body returns 422 "
+        "idempotency_key_reuse."
+    ),
+)
+
+
+def _required_idempotency_key(request: Request) -> str:
+    """The request's Idempotency-Key as a canonical UUID string: missing or not a UUID is a 400."""
+    raw = request.headers.get("Idempotency-Key")
+    if raw is None or not raw.strip():
+        raise LoanIdempotencyKeyRequired()
+    try:
+        if len(raw) > IDEMPOTENCY_KEY_MAX_HEADER_LENGTH:
+            raise ValueError
+        return str(UUID(raw.strip()))
+    except ValueError, AttributeError:
+        raise InvalidIdempotencyKey() from None
+
+
+def _replay_aware(response: Response, batch: Any) -> Response:
+    """Mark a replayed create (RW-6): the same status and body as the first answer, plus the header."""
+    if getattr(batch, "idempotent_replay", False):
+        response["Idempotency-Replayed"] = "true"
+    return response
+
 
 class EquipmentStatusSummaryQuerySerializer(serializers.Serializer):
-    category = serializers.IntegerField(required=False, min_value=1, help_text="Count one category only.")
+    category_id = serializers.IntegerField(required=False, min_value=1, help_text="Count one category only.")
 
 
 class EquipmentStatusSummaryAPIView(EquipmentAPIView):
@@ -147,7 +185,7 @@ class EquipmentStatusSummaryAPIView(EquipmentAPIView):
         filters, error = self.validate_query()
         if error is not None:
             return error
-        category_id = (filters or {}).get("category")
+        category_id = (filters or {}).get("category_id")
         if category_id is None:
             return self.respond(get_equipment_status_summary())
         return self.respond(get_equipment_category_status_summary(category_id=category_id))
@@ -344,6 +382,7 @@ class EquipmentLoanListCreateAPIView(AppListAPIView, EquipmentAPIView):
         bad_request=ResponseContract.bad_request(),
         validation_error=ResponseContract.problem(status.HTTP_422_UNPROCESSABLE_ENTITY),
         conflict=ResponseContract.conflict(),
+        parameters=[REQUIRED_IDEMPOTENCY_KEY],
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
@@ -354,9 +393,7 @@ class EquipmentLoanListCreateAPIView(AppListAPIView, EquipmentAPIView):
         return self.list_response_sync(list_loans(**filters))
 
     def handle_post(self, request: Request, *args, **kwargs) -> Response:
-        key = request.headers.get("Idempotency-Key", "").strip()
-        if not key:
-            raise LoanIdempotencyKeyRequired()
+        key = _required_idempotency_key(request)
         serializer, error = self.validate_request()
         if error is not None:
             return error
@@ -376,7 +413,11 @@ class EquipmentLoanListCreateAPIView(AppListAPIView, EquipmentAPIView):
             ),
             actor=self.acting_user,
         )
-        return self.respond(get_loan_batch(batch_id=batch.pk))
+        return _replay_aware(self.respond(get_loan_batch(batch_id=batch.pk)), batch)
+
+    def created_location_path(self, payload) -> str:
+        # The created resource is the loan slip, which lives at /equipment-loan-batches/{id} (HTTP-4).
+        return reverse("api:equipment-loan-batch-detail", kwargs={"batch_id": payload["id"]})
 
 
 class EquipmentLoanBatchAPIView(EquipmentAPIView):
@@ -439,12 +480,16 @@ class EquipmentLoanExtendBatchAPIView(EquipmentAPIView):
 
 
 class EquipmentReservationListCreateAPIView(AppListAPIView, EquipmentAPIView):
-    """List reservation lines, or reserve several items for one borrower and window (all or nothing)."""
+    """List reservation slips, or reserve several items for one borrower and window (all or nothing).
+
+    A list item is the slip that ``/equipment-reservations/{batch_id}`` returns (PTH-1): the filters pick
+    slips with at least one matching line, and each slip lists all of its lines.
+    """
 
     pagination_class = ResultsSetPagination
     get_contract = OperationContract(
         query=EquipmentReservationListQuerySerializer,
-        success=ResponseContract.paginated("EquipmentReservationList", EquipmentReservationSerializer),
+        success=ResponseContract.paginated("EquipmentReservationList", EquipmentLoanBatchSerializer),
         bad_request=ResponseContract.bad_request(),
     )
     post_contract = OperationContract(
@@ -453,6 +498,7 @@ class EquipmentReservationListCreateAPIView(AppListAPIView, EquipmentAPIView):
         bad_request=ResponseContract.bad_request(),
         validation_error=ResponseContract.problem(status.HTTP_422_UNPROCESSABLE_ENTITY),
         conflict=ResponseContract.conflict(),
+        parameters=[REQUIRED_IDEMPOTENCY_KEY],
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
@@ -460,12 +506,10 @@ class EquipmentReservationListCreateAPIView(AppListAPIView, EquipmentAPIView):
         if error is not None:
             return error
         filters = {key: value for key, value in (filters or {}).items() if key not in {"page", "page_size"}}
-        return self.list_response_sync(list_reservations(**filters))
+        return self.list_response_sync(list_reservation_slips(**filters))
 
     def handle_post(self, request: Request, *args, **kwargs) -> Response:
-        key = request.headers.get("Idempotency-Key", "").strip()
-        if not key:
-            raise LoanIdempotencyKeyRequired()
+        key = _required_idempotency_key(request)
         serializer, error = self.validate_request()
         if error is not None:
             return error
@@ -485,7 +529,7 @@ class EquipmentReservationListCreateAPIView(AppListAPIView, EquipmentAPIView):
             ),
             actor=self.acting_user,
         )
-        return self.respond(get_loan_batch(batch_id=batch.pk))
+        return _replay_aware(self.respond(get_loan_batch(batch_id=batch.pk)), batch)
 
 
 class EquipmentReservationDetailAPIView(EquipmentAPIView):
@@ -514,13 +558,19 @@ class EquipmentReservationDetailAPIView(EquipmentAPIView):
         if serializer is None:
             raise TypeError("Request validation returned no serializer.")
         data = serializer.validated_data
+        reserved = {
+            line.equipment_id
+            for line in get_loan_batch(batch_id=batch_id).reservations.all()
+            if line.status == BookingStatus.RESERVED
+        }
+        wanted = set(data.get("equipment_ids", reserved))
         update_reservation(
             UpdateReservationInput(
                 batch_id=batch_id,
-                starts_at=data["starts_at"],
-                ends_at=data["ends_at"],
-                add_equipment_ids=tuple(data["add_equipment_ids"]),
-                remove_equipment_ids=tuple(data["remove_equipment_ids"]),
+                starts_at=data.get("starts_at"),
+                ends_at=data.get("ends_at"),
+                add_equipment_ids=tuple(sorted(wanted - reserved)),
+                remove_equipment_ids=tuple(sorted(reserved - wanted)),
             ),
             actor=self.acting_user,
         )

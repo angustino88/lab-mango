@@ -10940,22 +10940,6 @@ components:
       - outage_count
       - unavailable_hours
       - uptime_percent
-    EquipmentBySKUCollectionEquipmentDetailDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/EquipmentDetail'
-      required:
-      - data
-    EquipmentByUIDCollectionEquipmentDetailDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/EquipmentDetail'
-      required:
-      - data
     EquipmentCategoriesCatalogDetailSerializersEquipmentCategoryDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -12074,23 +12058,50 @@ components:
       description: '* `pnp_id` - PnP device ID
 
         * `vector_device` - Vector device name'
-    EquipmentHardwareIdList:
+    EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginatedResponse:
       type: object
+      description: Base serializer for successful API responses.
       properties:
-        items:
+        meta:
+          $ref: '#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginationMeta'
+        data:
           type: array
           items:
             $ref: '#/components/schemas/EquipmentHardwareId'
       required:
-      - items
-    EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdListDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/EquipmentHardwareIdList'
-      required:
       - data
+      - meta
+    EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/EquipmentHardwareIdListHardwareIdsEquipmentHardwareIdPagination'
+      required:
+      - pagination
     EquipmentInterfaceCatalogCreate:
       type: object
       properties:
@@ -12758,9 +12769,10 @@ components:
           type: string
           readOnly: true
         close_reason:
-          type: string
-          readOnly: true
+          allOf:
+          - $ref: '#/components/schemas/Choice'
           nullable: true
+          readOnly: true
       required:
       - batch_id
       - booking_id
@@ -12934,7 +12946,8 @@ components:
           type: integer
           readOnly: true
         state:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
           readOnly: true
         recipient_email:
           type: string
@@ -13337,16 +13350,20 @@ components:
           readOnly: true
           nullable: true
         rack_face:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
         mount_type:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
-          description: rails, shelf, ears or zero_u; blank when not rack-mounted.
         zero_u_side:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
-          description: left or right, for a 0U unit.
         depth_mm:
           type: integer
           readOnly: true
@@ -13924,7 +13941,8 @@ components:
           format: date-time
           readOnly: true
         status:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
           readOnly: true
         cancellation_reason:
           type: string
@@ -14006,20 +14024,20 @@ components:
           $ref: '#/components/schemas/EquipmentLoanBatch'
       required:
       - data
-    EquipmentReservationListSerializersEquipmentReservationPaginatedResponse:
+    EquipmentReservationListSerializersEquipmentLoanBatchPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         meta:
-          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPaginationMeta'
+          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta'
         data:
           type: array
           items:
-            $ref: '#/components/schemas/EquipmentReservation'
+            $ref: '#/components/schemas/EquipmentLoanBatch'
       required:
       - data
       - meta
-    EquipmentReservationListSerializersEquipmentReservationPagination:
+    EquipmentReservationListSerializersEquipmentLoanBatchPagination:
       type: object
       properties:
         count:
@@ -14043,11 +14061,11 @@ components:
       - page
       - page_size
       - previous
-    EquipmentReservationListSerializersEquipmentReservationPaginationMeta:
+    EquipmentReservationListSerializersEquipmentLoanBatchPaginationMeta:
       type: object
       properties:
         pagination:
-          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentReservationPagination'
+          $ref: '#/components/schemas/EquipmentReservationListSerializersEquipmentLoanBatchPagination'
       required:
       - pagination
     EquipmentReservationUpdatedSerializersEquipmentLoanBatchDetailResponse:
@@ -14477,125 +14495,6 @@ components:
           $ref: '#/components/schemas/EquipmentTypeReferenceListSerializersEquipmentTypeCatalogRecordPagination'
       required:
       - pagination
-    EquipmentUpdate:
-      type: object
-      description: Validate related references before model save, including partial
-        updates.
-      properties:
-        sku:
-          type: string
-          maxLength: 255
-        name:
-          type: string
-          maxLength: 255
-        serial_number:
-          type: string
-          maxLength: 255
-        log_label:
-          type: string
-          description: Label that already existed on the asset before it was registered.
-          maxLength: 255
-        details:
-          type: string
-        metadata: {}
-        replacement_date:
-          type: string
-          format: date
-          nullable: true
-          description: Planned date when the equipment should be replaced.
-        firmware_version:
-          type: string
-          description: Firmware currently installed on this unit.
-          maxLength: 255
-        power_draw_w:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          nullable: true
-          description: Nameplate power consumption in watts.
-        weight_kg:
-          type: string
-          format: decimal
-          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
-          nullable: true
-        mac_address:
-          oneOf:
-          - type: string
-            pattern: ^([0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}$
-            maxLength: 17
-          - type: string
-            maxLength: 0
-        channels:
-          type: integer
-          maximum: 32767
-          minimum: 0
-          nullable: true
-          description: Output channels (power).
-        power_rating:
-          type: integer
-          maximum: 2147483647
-          minimum: 0
-          nullable: true
-          description: Output capacity in watts (power).
-        dimensions:
-          description: Keys length_mm, width_mm, height_mm (mechanical, furniture).
-        computing:
-          $ref: '#/components/schemas/EquipmentComputingProfileUpdate'
-        kind_id:
-          type: integer
-        type_id:
-          type: integer
-          nullable: true
-        manufacturer_id:
-          type: integer
-          nullable: true
-        product_model_id:
-          type: integer
-          nullable: true
-        owner_id:
-          type: integer
-          nullable: true
-        department_id:
-          type: integer
-          nullable: true
-          description: Owning department.
-        group_id:
-          type: integer
-          nullable: true
-          description: Owning team; must belong to the selected department.
-        warranty_end_date:
-          type: string
-          format: date
-          nullable: true
-        is_calibration_required:
-          type: boolean
-          description: History and due dates are kept as ResourceServiceRecord (kind=calibration).
-        material_id:
-          type: integer
-          nullable: true
-        size_id:
-          type: integer
-          nullable: true
-        resolution_id:
-          type: integer
-          nullable: true
-        protocol_id:
-          type: integer
-          nullable: true
-        customer_id:
-          type: integer
-          nullable: true
-        interfaces_ids:
-          type: array
-          items:
-            type: integer
-        characteristics_ids:
-          type: array
-          items:
-            type: integer
-      required:
-      - kind_id
-      - sku
     ErrorBody:
       type: object
       properties:
@@ -23181,28 +23080,33 @@ components:
           maxLength: 32
     PatchedEquipmentReservationUpdate:
       type: object
-      description: Move the window of the reserved lines, add items, or drop items.
+      description: 'JSON Merge Patch of a reservation slip (NUL-5): a field left out
+        stays as it is.
+
+
+        ``starts_at`` and ``ends_at`` move the window of the reserved lines and cannot
+        be cleared.
+
+        ``equipment_ids`` is the full set of reserved items afterwards: items not
+        in it are dropped, new ones
+
+        are added (equipment audit A-13).'
       properties:
         starts_at:
           type: string
           format: date-time
-          nullable: true
         ends_at:
           type: string
           format: date-time
-          nullable: true
-        add_equipment_ids:
+        equipment_ids:
           type: array
           items:
             type: integer
             minimum: 1
+          description: Every item the slip keeps reserved after the change; to drop
+            all, cancel the slip.
           maxItems: 50
-        remove_equipment_ids:
-          type: array
-          items:
-            type: integer
-            minimum: 1
-          maxItems: 50
+          minItems: 1
     PatchedEquipmentUpdate:
       type: object
       description: Validate related references before model save, including partial
@@ -23210,6 +23114,8 @@ components:
       properties:
         sku:
           type: string
+          description: Immutable after creation. Leave it out or send the current
+            value; another value returns 409 resource_field_immutable.
           maxLength: 255
         name:
           type: string
@@ -35330,13 +35236,6 @@ components:
       bearerFormat: JWT
       description: Microsoft Entra delegated access token for the Lab Mango API scope
         (api://<client-id>/LabMango.Audit), used by the desktop audit tool.
-    entraAccessTokenRead:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
-      description: Microsoft Entra delegated access token for the Lab Mango API scope
-        (api://<client-id>/LabMango.Audit). Accepted for GET only; writes need a Lab
-        Mango JWT.
     equipmentFacetsApiKey:
       type: apiKey
       in: header

@@ -12,6 +12,9 @@ from core.labs.models import EquipmentCategory, EquipmentKind, Room
 from tests.factories import create_computing_equipment
 
 ROOT = "/api/labs/"
+KEY_1 = "6f0c2b8e-4a1d-4c7e-9b2f-1a3d5e7f9c01"
+KEY_2 = "6f0c2b8e-4a1d-4c7e-9b2f-1a3d5e7f9c02"
+KEY_3 = "6f0c2b8e-4a1d-4c7e-9b2f-1a3d5e7f9c03"
 User = get_user_model()
 
 
@@ -49,7 +52,7 @@ def test_lend_list_slip_return_extend(coord, items):
         ROOT + "equipment-loans",
         _body(items, items=[{"equipment_id": items[0].pk, "condition_out": "Scratched"}]),
         format="json",
-        HTTP_IDEMPOTENCY_KEY="slip-api-1",
+        HTTP_IDEMPOTENCY_KEY=KEY_1,
     )
     assert created.status_code == 201, created.data
     slip = created.data["data"]
@@ -60,8 +63,11 @@ def test_lend_list_slip_return_extend(coord, items):
     )
     assert slip["open_count"] == 3 and len(slip["loans"]) == 3
     assert slip["reminders"] == [] and slip["reservations"] == []
+    # HTTP-4: Location resolves to the created slip.
+    assert created["Location"].endswith(f"/api/labs/equipment-loan-batches/{slip['id']}")
+    assert coord.get(created["Location"]).status_code == 200
 
-    replay = coord.post(ROOT + "equipment-loans", _body(items), format="json", HTTP_IDEMPOTENCY_KEY="slip-api-1")
+    replay = coord.post(ROOT + "equipment-loans", _body(items), format="json", HTTP_IDEMPOTENCY_KEY=KEY_1)
     assert replay.status_code == 422  # same key, different body (no per-item notes)
 
     assert coord.get(ROOT + f"equipment-loan-batches/{slip['id']}").data["data"]["id"] == slip["id"]
@@ -85,8 +91,34 @@ def test_lend_list_slip_return_extend(coord, items):
         format="json",
     )
     assert returned.status_code == 200, returned.data
-    assert returned.data["data"][0]["close_reason"] == "returned"
+    assert returned.data["data"][0]["close_reason"]["value"] == "returned"
     assert coord.get(ROOT + f"equipment-loan-batches/{slip['id']}").data["data"]["open_count"] == 2
+
+
+@pytest.mark.django_db
+def test_lend_replay_returns_the_first_answer_with_the_replayed_header(coord, items):
+    body = _body(items)
+    first = coord.post(ROOT + "equipment-loans", body, format="json", HTTP_IDEMPOTENCY_KEY=KEY_3)
+    assert first.status_code == 201, first.data
+    assert "Idempotency-Replayed" not in first
+
+    replay = coord.post(ROOT + "equipment-loans", body, format="json", HTTP_IDEMPOTENCY_KEY=KEY_3.upper())
+
+    assert replay.status_code == 201
+    assert replay["Idempotency-Replayed"] == "true"
+    assert replay.data["data"]["id"] == first.data["data"]["id"]
+    assert replay["Location"] == first["Location"]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("key", ["slip-api-1", "x" * 65, "   "])
+def test_lend_refuses_an_idempotency_key_that_is_not_a_uuid(coord, items, key):
+    response = coord.post(ROOT + "equipment-loans", _body(items), format="json", HTTP_IDEMPOTENCY_KEY=key)
+
+    assert response.status_code == 400
+    expected = "idempotency_key_required" if not key.strip() else "invalid_idempotency_key"
+    assert response.data["error"]["code"] == expected
+    assert coord.get(ROOT + "equipment-loans").data["data"] == []
 
 
 @pytest.mark.django_db
@@ -97,7 +129,7 @@ def test_lend_needs_idempotency_key_and_is_all_or_nothing(coord, items):
         {"condition": "in_maintenance", "reason": "Fan noise", "downtime_reason": "maintenance"},
         format="json",
     )
-    refused = coord.post(ROOT + "equipment-loans", _body(items), format="json", HTTP_IDEMPOTENCY_KEY="slip-api-2")
+    refused = coord.post(ROOT + "equipment-loans", _body(items), format="json", HTTP_IDEMPOTENCY_KEY=KEY_2)
     assert refused.status_code == 409 and refused.data["error"]["code"] == "equipment_not_available"
     assert [detail["field"] for detail in refused.data["error"]["details"]] == ["equipment_ids[1]"]
     assert coord.get(ROOT + "equipment-loans").data["data"] == []

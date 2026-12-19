@@ -57,8 +57,10 @@ def test_register_list_and_delete_a_pnp_id(client, units):
     again = client.post(url(units["cancase"]), {"kind": "pnp_id", "value": CANCASE_PNP}, format="json")
     assert again.status_code == 201 and again.data["data"]["id"] == body["id"]  # idempotent
 
-    listed = client.get(url(units["cancase"])).data["data"]["items"]
-    assert [item["id"] for item in listed] == [body["id"]]
+    listed = client.get(url(units["cancase"]))
+    assert [item["id"] for item in listed.data["data"]] == [body["id"]]
+    assert listed.data["meta"]["pagination"]["count"] == 1  # a collection, not an {"items": [...]} object
+    assert client.get(url(units["cancase"]), {"kind": "pnp_id"}).status_code == 400
 
     assert client.delete(f"{url(units['cancase'])}/{body['id']}").status_code == 204
     assert client.delete(f"{url(units['cancase'])}/{body['id']}").status_code == 404

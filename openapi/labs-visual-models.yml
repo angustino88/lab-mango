@@ -582,6 +582,11 @@ paths:
       operationId: labs_visual_model_assets_update_by_asset_id
       description: Cross-feature API foundation without domain-specific behavior.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: Current quoted version, for example "1".
       - in: path
         name: asset_id
         schema:
@@ -640,6 +645,11 @@ paths:
       operationId: labs_visual_model_assets_destroy_by_asset_id
       description: Cross-feature API foundation without domain-specific behavior.
       parameters:
+      - in: header
+        name: If-Match
+        schema:
+          type: string
+        description: Current quoted version, for example "1".
       - in: path
         name: asset_id
         schema:

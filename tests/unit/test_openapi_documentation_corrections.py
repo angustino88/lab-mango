@@ -269,7 +269,12 @@ def test_reference_factory_descriptions_preserve_callbacks_and_create_headers():
     assert {"201", "400", "409", "422"} <= set(collection["post"]["responses"])
     view = patterns[0].callback.view_class()
     assert view.permission_classes == [IsAuthenticated]
-    request = APIRequestFactory().post("/references", {"name": "Synthetic reference"}, format="json")
+    request = APIRequestFactory().post(
+        "/references",
+        {"name": "Synthetic reference"},
+        format="json",
+        HTTP_IDEMPOTENCY_KEY="synthetic-1",
+    )
     request = view.initialize_request(request)
     request.user = SimpleNamespace(is_authenticated=True)
     view.request = request

@@ -65,13 +65,13 @@ def _skus(response):
 )
 def test_category_list_search(furniture, q, expected):
     client, category = furniture
-    response = client.get(BASE, {"category": category.pk, "q": q, "page_size": 50})
+    response = client.get(BASE, {"category_id": category.pk, "q": q, "page_size": 50})
     assert _skus(response) == expected
 
 
 def test_facets_use_the_same_search(furniture):
     client, category = furniture
-    facets = client.get(f"{BASE}/facets", {"dimension": "category", "category": category.pk, "q": "EQ-FRN-01"})
+    facets = client.get(f"{BASE}/facets", {"dimension": "category_id", "category_id": category.pk, "q": "EQ-FRN-01"})
     assert facets.status_code == 200, facets.content
     assert [bucket["equipment_count"] for bucket in facets.data["data"]] == [4]
 

@@ -28,7 +28,7 @@ from core.labs.models.resource.equipment.assignment import EquipmentAssignment
 from tests.factories import set_condition
 
 BASE = "/api/labs/equipment"
-DIMENSIONS = ("category", "kind", "type", "manufacturer", "product_model_id", "department_id", "group_id")
+DIMENSIONS = ("category_id", "kind_id", "type_id", "manufacturer_id", "product_model_id", "department_id", "group_id")
 
 
 @pytest.fixture
@@ -83,12 +83,12 @@ def test_counts_match_filtered_inventory(inventory, dimension):
     client, categories, kinds, types, makers, models, departments, groups, rows = inventory
     response = client.get(
         f"{BASE}/facets",
-        {"dimension": dimension, "category": categories[0].pk, "q": '"Facet inventory"', "page_size": 1},
+        {"dimension": dimension, "category_id": categories[0].pk, "q": '"Facet inventory"', "page_size": 1},
     )
     assert response.status_code == 200
     assert len(response.data["data"]) == 1
     assert response.data["data"][0]["equipment_count"] == 2
-    listed = client.get(BASE, {"category": categories[0].pk, "q": '"Facet inventory"', "page_size": 1})
+    listed = client.get(BASE, {"category_id": categories[0].pk, "q": '"Facet inventory"', "page_size": 1})
     assert listed.data["meta"]["pagination"]["count"] == 2
     assert response.data["meta"]["pagination"]["count"] == 1
 
@@ -97,10 +97,10 @@ def test_counts_match_filtered_inventory(inventory, dimension):
 def test_taxonomy_and_organization_dependencies(inventory):
     client, categories, kinds, types, makers, models, departments, groups, rows = inventory
     selections = {
-        "category": categories[0].pk,
-        "kind": kinds[0].pk,
-        "type": types[0].pk,
-        "manufacturer": makers[0].pk,
+        "category_id": categories[0].pk,
+        "kind_id": kinds[0].pk,
+        "type_id": types[0].pk,
+        "manufacturer_id": makers[0].pk,
         "product_model_id": models[0].pk,
         "department_id": departments[0].pk,
         "group_id": groups[0].pk,
@@ -111,9 +111,9 @@ def test_taxonomy_and_organization_dependencies(inventory):
         assert response.data["data"][0]["value"]["id"] == selections[dimension]
         assert response.data["data"][0]["equipment_count"] == 2
     for incompatible in (
-        {"kind": kinds[1].pk},
-        {"type": types[1].pk},
-        {"manufacturer": makers[1].pk},
+        {"kind_id": kinds[1].pk},
+        {"type_id": types[1].pk},
+        {"manufacturer_id": makers[1].pk},
         {"product_model_id": models[1].pk},
         {"department_id": departments[1].pk},
         {"group_id": groups[1].pk},
@@ -123,7 +123,7 @@ def test_taxonomy_and_organization_dependencies(inventory):
         assert response.data["data"] == []
     combined = client.get(
         f"{BASE}/facets",
-        {"dimension": "category", "category": f"{categories[0].pk},{categories[1].pk}", "q": '"Facet inventory"'},
+        {"dimension": "category_id", "category_id": f"{categories[0].pk},{categories[1].pk}", "q": '"Facet inventory"'},
     )
     assert [row["equipment_count"] for row in combined.data["data"]] == [2, 1]
     for path in (BASE,):
@@ -137,16 +137,16 @@ def test_null_retired_buckets_pagination_and_unknown_ids(inventory):
     client, categories, kinds, types, makers, models, departments, groups, rows = inventory
     EquipmentManufacturer.objects.filter(pk=makers[0].pk).update(active=False)
     EquipmentCategory.objects.filter(pk=categories[0].pk).update(active=False)
-    response = client.get(f"{BASE}/facets", {"dimension": "manufacturer", "page_size": 1})
+    response = client.get(f"{BASE}/facets", {"dimension": "manufacturer_id", "page_size": 1})
     assert response.status_code == 200
     assert response.data["data"] == [{"value": {"id": makers[0].pk, "name": makers[0].name}, "equipment_count": 2}]
     assert response.data["meta"]["pagination"]["count"] == 3
-    assert "dimension=manufacturer" in response.data["meta"]["pagination"]["next"]
-    last = client.get(f"{BASE}/facets", {"dimension": "manufacturer", "page_size": 1, "page": 3})
+    assert "dimension=manufacturer_id" in response.data["meta"]["pagination"]["next"]
+    last = client.get(f"{BASE}/facets", {"dimension": "manufacturer_id", "page_size": 1, "page": 3})
     assert last.data["data"] == [{"value": None, "equipment_count": 1}]
-    missing = client.get(f"{BASE}/facets", {"dimension": "type", "type": "999999"})
+    missing = client.get(f"{BASE}/facets", {"dimension": "type_id", "type_id": "999999"})
     assert missing.status_code == 200 and missing.data["data"] == []
-    default = client.get(f"{BASE}/facets", {"dimension": "category"})
+    default = client.get(f"{BASE}/facets", {"dimension": "category_id"})
     assert default.data["meta"]["pagination"]["page_size"] == 25
 
 
@@ -158,19 +158,19 @@ def test_null_retired_buckets_pagination_and_unknown_ids(inventory):
         {"dimension": "owner_id"},
         {"dimension": "kind__category"},
         {"dimension": ""},
-        {"dimension": "kind", "ordering": "name"},
-        {"dimension": "kind", "include_ids": "1"},
-        {"dimension": "kind", "unexpected": "1"},
-        {"dimension": "kind", "page_size": 101},
-        {"dimension": "kind", "page": 0},
-        {"dimension": "kind", "department_id": ""},
-        {"dimension": "kind", "product_model_id": "1,1"},
-        {"dimension": "kind", "department_id": "1,,2"},
-        {"dimension": "kind", "department_id": "01"},
-        {"dimension": "kind", "product_model_id": "-1"},
-        {"dimension": "kind", "product_model_id": "1, 2"},
-        {"dimension": "kind", "department_id": "x"},
-        {"dimension": "kind", "department_id": ",".join(str(i) for i in range(1, 52))},
+        {"dimension": "kind_id", "ordering": "name"},
+        {"dimension": "kind_id", "include_ids": "1"},
+        {"dimension": "kind_id", "unexpected": "1"},
+        {"dimension": "kind_id", "page_size": 101},
+        {"dimension": "kind_id", "page": 0},
+        {"dimension": "kind_id", "department_id": ""},
+        {"dimension": "kind_id", "product_model_id": "1,1"},
+        {"dimension": "kind_id", "department_id": "1,,2"},
+        {"dimension": "kind_id", "department_id": "01"},
+        {"dimension": "kind_id", "product_model_id": "-1"},
+        {"dimension": "kind_id", "product_model_id": "1, 2"},
+        {"dimension": "kind_id", "department_id": "x"},
+        {"dimension": "kind_id", "department_id": ",".join(str(i) for i in range(1, 52))},
     ],
 )
 def test_invalid_queries(inventory, query):
@@ -185,11 +185,11 @@ def test_invalid_queries(inventory, query):
 @pytest.mark.django_db
 def test_repeated_parameters_and_search_parity(inventory):
     client = inventory[0]
-    repeated = client.get(f"{BASE}/facets?dimension=kind&dimension=type")
+    repeated = client.get(f"{BASE}/facets?dimension=kind_id&dimension=type_id")
     assert repeated.status_code == 400 and repeated.data["error"]["code"] == "invalid_query"
     for path, search in ((BASE, "Facet maker 0"), (BASE, "FACET-0")):
         listed = client.get(path, {"q": search})
-        facets = client.get(f"{path}/facets", {"dimension": "kind", "q": search})
+        facets = client.get(f"{path}/facets", {"dimension": "kind_id", "q": search})
         assert facets.status_code == 200
         assert (
             sum(row["equipment_count"] for row in facets.data["data"])
@@ -204,8 +204,8 @@ def test_runtime_category_lists_and_facets_through_the_single_collection(invento
     catalog = EquipmentCategory.objects.create(name="Adapter runtime", key="adapter-runtime", definition="Runtime")
     kind = EquipmentKind.objects.create(category=catalog, name="Adapter runtime kind")
     record = Equipment.objects.create(sku="ADAPTER-RUNTIME", name="Adapter runtime inventory", kind=kind)
-    listed = client.get(BASE, {"category": catalog.pk})
-    facets = client.get(f"{BASE}/facets", {"dimension": "category", "category": catalog.pk})
+    listed = client.get(BASE, {"category_id": catalog.pk})
+    facets = client.get(f"{BASE}/facets", {"dimension": "category_id", "category_id": catalog.pk})
     assert listed.status_code == facets.status_code == 200
     assert {row["id"] for row in listed.data["data"]} == {record.pk}
     assert facets.data["data"] == [{"value": {"id": catalog.pk, "name": catalog.name}, "equipment_count": 1}]
@@ -216,16 +216,16 @@ def test_runtime_category_lists_and_facets_through_the_single_collection(invento
 def test_authorization(inventory):
     client = APIClient()
     for path in (f"{BASE}/facets",):
-        denied = client.get(path, {"dimension": "kind"})
+        denied = client.get(path, {"dimension": "kind_id"})
         assert denied.status_code == 401
         assert "error" in denied.data and "data" not in denied.data
     key_record, key = APIKey.objects.create_key(name="synthetic-facet-test")
     client.credentials(HTTP_AUTHORIZATION=f"Api-Key {key}")
     for path in (f"{BASE}/facets",):
-        assert client.get(path, {"dimension": "kind"}).status_code == 200
+        assert client.get(path, {"dimension": "kind_id"}).status_code == 200
     key_record.revoked = True
     key_record.save()
-    assert client.get(f"{BASE}/facets", {"dimension": "kind"}).status_code == 401
+    assert client.get(f"{BASE}/facets", {"dimension": "kind_id"}).status_code == 401
 
 
 @pytest.mark.django_db
@@ -242,9 +242,9 @@ def test_bounded_queries(inventory, django_assert_num_queries, path):
             group=groups[0],
         )
     # Warm permission and content-type machinery before measuring database reads.
-    client.get(f"{path}/facets", {"dimension": "manufacturer"})
+    client.get(f"{path}/facets", {"dimension": "manufacturer_id"})
     with django_assert_num_queries(2):
-        response = client.get(f"{path}/facets", {"dimension": "manufacturer"})
+        response = client.get(f"{path}/facets", {"dimension": "manufacturer_id"})
         assert response.status_code == 200
 
 
@@ -256,9 +256,9 @@ def test_oversized_decimal_pagination_is_400_before_inventory_sql(
 ):
     # Reads are role-checked; resolve the actor's roles first (cached on the user) so the count
     # below measures only the endpoint's own queries.
-    inventory[0].get(f"{path}/facets", {"dimension": "kind"})  # warm
+    inventory[0].get(f"{path}/facets", {"dimension": "kind_id"})  # warm
     with django_assert_num_queries(0):
-        response = inventory[0].get(f"{path}/facets", {"dimension": "kind", parameter: "9" * 5000})
+        response = inventory[0].get(f"{path}/facets", {"dimension": "kind_id", parameter: "9" * 5000})
     assert response.status_code == 400
     assert response.data["error"]["code"] == "invalid_query"
     assert response.data["error"]["details"][0]["field"] == parameter
@@ -304,7 +304,7 @@ def test_pagination_controls_are_not_membership_filters(inventory, monkeypatch):
     monkeypatch.setattr(FilterSpec, "apply", apply)
     for path in (BASE,):
         for query in ({}, {"page": 1, "page_size": 100}):
-            assert inventory[0].get(f"{path}/facets", {"dimension": "kind", **query}).status_code == 200
+            assert inventory[0].get(f"{path}/facets", {"dimension": "kind_id", **query}).status_code == 200
 
 
 def assert_bucket_parity(client, path, query, dimension, expected_ids):
@@ -315,10 +315,10 @@ def assert_bucket_parity(client, path, query, dimension, expected_ids):
     facets = client.get(f"{path}/facets", {**query, "dimension": dimension, "page_size": 100})
     assert facets.status_code == 200
     lookup = {
-        "category": "kind__category_id",
-        "kind": "kind_id",
-        "type": "type_id",
-        "manufacturer": "manufacturer_id",
+        "category_id": "kind__category_id",
+        "kind_id": "kind_id",
+        "type_id": "type_id",
+        "manufacturer_id": "manufacturer_id",
         "product_model_id": "product_model_id",
         "department_id": "department_id",
         "group_id": "group_id",
@@ -374,28 +374,28 @@ def test_parent_only_siblings_crossed_relationships_and_csv_conjunction(inventor
     # Historical crossed FK values are intentional: facets mirror stored list
     # membership rather than silently imposing catalog eligibility joins.
     selected = [rows[0].pk, rows[1].pk, sibling.pk, crossed.pk]
-    for dimension in ("kind", "type", "manufacturer", "product_model_id"):
+    for dimension in ("kind_id", "type_id", "manufacturer_id", "product_model_id"):
         assert_bucket_parity(
             client,
             BASE,
-            {"category": categories[0].pk},
+            {"category_id": categories[0].pk},
             dimension,
             selected + [Equipment.objects.get(sku="FACET-NULL").pk],
         )
     for parent, dimension, ids in (
         (
-            {"kind": kinds[0].pk, "q": "inventory"},
-            "type",
+            {"kind_id": kinds[0].pk, "q": "inventory"},
+            "type_id",
             [rows[0].pk, rows[1].pk, crossed.pk, Equipment.objects.get(sku="FACET-NULL").pk],
         ),
-        ({"type": types[1].pk}, "product_model_id", [rows[2].pk, crossed.pk]),
-        ({"manufacturer": makers[1].pk}, "product_model_id", [rows[2].pk, sibling.pk, crossed.pk]),
+        ({"type_id": types[1].pk}, "product_model_id", [rows[2].pk, crossed.pk]),
+        ({"manufacturer_id": makers[1].pk}, "product_model_id", [rows[2].pk, sibling.pk, crossed.pk]),
         ({"department_id": departments[0].pk}, "group_id", selected),
     ):
         assert_bucket_parity(client, BASE, parent, dimension, ids)
-    query = {"category": f"{categories[0].pk},{categories[1].pk}", "group_id": f"{groups[0].pk},{sibling_group.pk}"}
-    assert_bucket_parity(client, BASE, query, "type", [rows[0].pk, rows[1].pk, sibling.pk])
-    assert_bucket_parity(client, BASE, {**query, "type": types[1].pk}, "type", [])
+    query = {"category_id": f"{categories[0].pk},{categories[1].pk}", "group_id": f"{groups[0].pk},{sibling_group.pk}"}
+    assert_bucket_parity(client, BASE, query, "type_id", [rows[0].pk, rows[1].pk, sibling.pk])
+    assert_bucket_parity(client, BASE, {**query, "type_id": types[1].pk}, "type_id", [])
 
 
 @pytest.mark.django_db
@@ -425,10 +425,10 @@ def test_inherited_filters_exact_bucket_parity(inventory, path, filter_name):
         if filter_name == "combined"
         else queries[filter_name]
     )
-    assert_bucket_parity(client, path, {**query, "q": '"Facet inventory"'}, "type", [rows[0].pk])
+    assert_bucket_parity(client, path, {**query, "q": '"Facet inventory"'}, "type_id", [rows[0].pk])
     if filter_name == "assigned":
         expected = [rows[1].pk, rows[2].pk]
-        assert_bucket_parity(client, path, {"assigned": "false", "q": '"Facet inventory"'}, "type", expected)
+        assert_bucket_parity(client, path, {"assigned": "false", "q": '"Facet inventory"'}, "type_id", expected)
 
 
 @pytest.mark.django_db
@@ -439,7 +439,7 @@ def test_category_subtype_filter_bucket_parity(inventory):
     size = DisplaySize.objects.create(size="Facet 24 inch")
     Equipment.objects.filter(pk=rows[2].pk).update(size=size)
     Equipment.objects.create(sku="SUBTYPE-OTHER", name="Other display", kind=kinds[1])
-    assert_bucket_parity(client, BASE, {"size_id": size.pk}, "kind", [rows[2].pk])
+    assert_bucket_parity(client, BASE, {"size_id": size.pk}, "kind_id", [rows[2].pk])
 
 
 @pytest.mark.django_db
@@ -451,16 +451,16 @@ def test_maximum_page_size_duplicate_names_and_links(inventory):
     Equipment.objects.create(sku="DUP-SECOND", name="Duplicate inventory", kind=kinds[1], type=second)
     for page, expected in ((1, first.pk), (2, second.pk)):
         response = client.get(
-            f"{BASE}/facets", {"dimension": "type", "q": "Duplicate inventory", "page_size": 1, "page": page}
+            f"{BASE}/facets", {"dimension": "type_id", "q": "Duplicate inventory", "page_size": 1, "page": page}
         )
         assert response.status_code == 200
         assert response.data["data"][0]["value"]["id"] == expected
         pagination = response.data["meta"]["pagination"]
         link = pagination["next" if page == 1 else "previous"]
         params = parse_qs(urlsplit(link).query)
-        assert params["dimension"] == ["type"] and params["q"] == ["Duplicate inventory"]
+        assert params["dimension"] == ["type_id"] and params["q"] == ["Duplicate inventory"]
         assert params["page_size"] == ["1"]
         assert client.get(link).data["data"][0]["value"]["id"] == (second.pk if page == 1 else first.pk)
-    response = client.get(f"{BASE}/facets", {"dimension": "type", "page_size": 100})
+    response = client.get(f"{BASE}/facets", {"dimension": "type_id", "page_size": 100})
     assert response.status_code == 200
     assert response.data["meta"]["pagination"]["page_size"] == 100

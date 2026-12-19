@@ -183,8 +183,12 @@ AUTH_PASSWORD_VALIDATORS = [
 # MIDDLEWARE
 # ------------------------------------------------------------------------------
 MIDDLEWARE = [
+    # First, so every response, error pages included, carries X-Request-ID (OBS-1, TRC-1).
+    "core.common.api.correlation.RequestCorrelationMiddleware",
     "corsheaders.middleware.CorsMiddleware",
     "core.common.api.middleware.SafeGZipMiddleware",
+    # Inside GZip: default Cache-Control, strong ETag and 304 on API responses (CCH-1, CCH-2).
+    "core.common.api.middleware.ApiCacheHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
@@ -546,7 +550,7 @@ REST_FRAMEWORK = {
 CORS_URLS_REGEX = r"^/api/.*$"
 CORS_ALLOW_CREDENTIALS = True
 CORS_ALLOW_HEADERS = (*default_headers, "idempotency-key", "if-match")
-CORS_EXPOSE_HEADERS = ["ETag", "Idempotency-Replayed", "Location"]
+CORS_EXPOSE_HEADERS = ["ETag", "Idempotency-Replayed", "Location", "X-Request-ID"]
 
 # API PERFORMANCE, CONCURRENCY & READ CACHING
 # ------------------------------------------------------------------------------

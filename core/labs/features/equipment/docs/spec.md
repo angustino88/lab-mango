@@ -176,7 +176,7 @@ Append-only history of lifecycle changes, written only by `change_lifecycle` and
   ]
 }
 ```
-- Query filter parity with list view (supports `assignable=true` (display status `available`), `kind`, `type`, `manufacturer`, `status` (display status), `lifecycle_state`, `q`).
+- Query filter parity with list view (supports `assignable=true` (display status `available`), `kind_id`, `type_id`, `manufacturer_id`, `status` (display status), `lifecycle_state`, `q`).
 - Fast query projected with `.only("id", "sku", "name")`.
 
 ---
@@ -186,8 +186,9 @@ Append-only history of lifecycle changes, written only by `change_lifecycle` and
 ### One collection (step 6, decision B; breaking change approved by the owner)
 - The 12 per-category route sets (`/equipment/<category>`, `/equipment/<category>/{pk}`, `.../sku/...`,
   `.../uid/...`, `.../filters`, `.../facets`, `.../options`, `.../summary`, `.../reference-data`,
-  `.../actions/...`) are removed. Use `/equipment` with `category=<id>` (list, facets), `category_id` (options)
-  or `category` (reference data, status summary).
+  `.../actions/...`) are removed. Use `/equipment` with `category_id=<id>` (list, facets, options, reference
+  data, status summary). The relation filters are `category_id`, `kind_id`, `type_id` and `manufacturer_id` everywhere
+  (NAM-6, audit A-11); the old `category`, `kind`, `type` and `manufacturer` names are gone.
 - List and detail return every typed field; fields the category does not use are `null` or empty. `computing`
   is the `ComputingProfile` (`null` for other units); the detail adds `activity` and `details`.
 - Write payloads: typed foreign keys as `<name>_id`, many-to-many as `<name>_ids`; `computing` is a nested
@@ -205,16 +206,15 @@ Append-only history of lifecycle changes, written only by `change_lifecycle` and
 
 | Method & Path | View Class | Request / Contract | Purpose |
 |---|---|---|---|
-| `GET /api/labs/equipment` | `EquipmentCollectionAPIView` | Filters incl. `category`, typed `*_id` filters, `q` | Paginated inventory of every category. |
+| `GET /api/labs/equipment` | `EquipmentCollectionAPIView` | Filters incl. `category_id`, typed `*_id` filters, `q` | Paginated inventory of every category. The old names `category`, `kind`, `type` and `manufacturer` are refused with `400 invalid_query`. |
 | `POST /api/labs/equipment` | `EquipmentCollectionAPIView` | `EquipmentCreateSerializer` | Create a unit of any category. |
-| `GET` / `PATCH` / `PUT` / `DELETE /api/labs/equipment/{pk}` | `EquipmentDetailAPIView` | `EquipmentUpdateSerializer` | Read, change or soft-delete one unit. |
-| `GET` / `PATCH /api/labs/equipment/sku/{sku}`, `/api/labs/equipment/uid/{uid}` | `EquipmentBySKUAPIView`, `EquipmentByUIDAPIView` | `EquipmentUpdateSerializer` | Same, by business key. |
+| `GET` / `PATCH` / `DELETE /api/labs/equipment/{pk}` | `EquipmentDetailAPIView` | `EquipmentUpdateSerializer` | Read, change (JSON Merge Patch) or soft-delete one unit. `PUT` returns 405. To find a unit by SKU, use the list's `q` filter. |
 | `GET /api/labs/equipment/facets` | `EquipmentCollectionFacetsAPIView` | `dimension` + list filters | Counts per dimension. |
 | `POST /api/labs/equipment/actions/match` | `EquipmentMatchActionAPIView` (`api/matching.py`) | `requirements[]` (≤ 10: `spec_definition_id`, `op`, `value`, optional `unit`, `required`), optional `category_id`, `kind_id`, `type_id`, `manufacturer_id`, `product_model_id`, `department_id`, `room_id`, `available_from`/`available_until` (≤ 31 days), `include_near_matches`, `limit` (≤ 50) | Lab operators. Read-only search of in-service units whose product model meets the requirements, full matches first, then (optionally) units missing one required requirement. Numbers compare the generated `value_number` column and convert SI prefixes (GHz to MHz); text uses case-insensitive `eq`, `neq`, `in`, `contains`; yes/no uses `eq`, `neq`. A window leaves out units with an unreturned loan, an overlapping reservation or downtime. Per requirement: `matched`, `missed` or `unknown`. Four queries whatever the size. |
 | `GET /api/labs/equipment/options` | `EquipmentOptionsAPIView` | Options query params | Dropdown selector `{id, sku, name}`. |
 | `GET /api/labs/equipment/filters` | `EquipmentFiltersAPIView` | None | Available filter metadata schema. |
-| `GET /api/labs/equipment/reference-data` | `EquipmentReferenceDataAPIView` | Optional `category` | Form catalogs and typed lookups, narrowed to one category. |
-| `GET /api/labs/equipment/status-summary` | `EquipmentStatusSummaryAPIView` | Optional `category` | Count per display status. |
+| `GET /api/labs/equipment/reference-data` | `EquipmentReferenceDataAPIView` | Optional `category_id` | Form catalogs and typed lookups, narrowed to one category. |
+| `GET /api/labs/equipment/status-summary` | `EquipmentStatusSummaryAPIView` | Optional `category_id` | Count per display status. |
 | `GET /api/labs/equipment/{equipment_id}/placement` | `EquipmentPlacementAPIView` | Path `{equipment_id}` | Active placement of any kind (bench, station, room, untracked place); 404 when the location is unknown. |
 | `GET` / `PUT` / `DELETE /api/labs/equipment/{equipment_id}/image` | `EquipmentImageAPIView` | Multipart, one `file` part | Read, replace (JPEG/PNG/GIF/WebP, at most 5 MB) or remove the image; equipment reads return `image_url` (see `core/labs/features/base/docs/resource-images.md`). |
 | `PUT /api/labs/equipment/{equipment_id}/placement` | `EquipmentPlacementAPIView` | `EquipmentPlacementWriteSerializer` | Set where the item is; moves it in one call from its current place or bench. |
@@ -224,7 +224,7 @@ Append-only history of lifecycle changes, written only by `change_lifecycle` and
 | `POST /api/labs/equipment-loans` | `EquipmentLoanListCreateAPIView` | `EquipmentLendBatchSerializer`; `Idempotency-Key` header | Lend several items to one borrower; all or nothing. |
 | `POST /api/labs/equipment-loans/actions/return` | `EquipmentLoanReturnBatchAPIView` | `EquipmentReturnBatchSerializer` | Take several items back; all or nothing. |
 | `POST /api/labs/equipment-loans/actions/extend` | `EquipmentLoanExtendBatchAPIView` | `EquipmentExtendLoansSerializer` | Move `due_at` for listed items or every open line of a slip. |
-| `GET /api/labs/equipment-reservations` | `EquipmentReservationListCreateAPIView` | Query `status` (default `reserved`), `equipment_id`, `batch_id`, `starts_before`, `ends_after`, `borrower_name` | Reservation lines by start time. |
+| `GET /api/labs/equipment-reservations` | `EquipmentReservationListCreateAPIView` | Query `status` (default `reserved`), `equipment_id`, `batch_id`, `starts_before`, `ends_after`, `borrower_name` | Reservation slips with at least one matching line, by their earliest start. Each item is the slip that `GET .../equipment-reservations/{batch_id}` returns, with all its lines. |
 | `POST /api/labs/equipment-reservations` | `EquipmentReservationListCreateAPIView` | `EquipmentReserveSerializer`; `Idempotency-Key` header | Reserve several items for one borrower and window; all or nothing. |
 | `GET` / `PATCH /api/labs/equipment-reservations/{batch_id}` | `EquipmentReservationDetailAPIView` | `EquipmentReservationUpdateSerializer` | The slip with its lines; move the window, add or drop items. |
 | `POST /api/labs/equipment-reservations/{batch_id}/actions/cancel` | `EquipmentReservationCancelAPIView` | `EquipmentReservationCancelSerializer` | Cancel all or listed reserved lines with a reason. |

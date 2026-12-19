@@ -2,7 +2,7 @@
 
 from core.common.api.reference_views import reference_urlpatterns
 from core.labs.features.base.access import LAB_OPERATIONS_ACCESS, can_import_lab_reference_data
-from core.labs.features.equipment.api.common import ORGANIZATION_PERMISSIONS
+from core.labs.features.equipment.api.common import JSON_OBJECT_PARSERS, ORGANIZATION_PERMISSIONS
 from core.labs.models.resource.base.resource import Department, Group
 from core.labs.models.resource.equipment.computing import TechnicalUser
 from core.labs.models.resource.equipment.display import DisplayResolution, DisplaySize
@@ -96,4 +96,5 @@ for segment, model, fields, identity, label in RESOURCES:
         listing=list_catalog_references,
         retrieve=get_catalog_reference,
         read_only=segment in READ_ONLY_SEGMENTS,
+        parser_classes=JSON_OBJECT_PARSERS,
     )

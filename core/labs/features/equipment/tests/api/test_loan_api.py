@@ -73,7 +73,7 @@ def test_hand_over_get_extend_return(client, unit, borrower):
         format="json",
     )
     assert closed.status_code == 200, closed.data
-    assert closed.data["data"]["close_reason"] == "returned"
+    assert closed.data["data"]["close_reason"] == {"value": "returned", "label": "Returned"}
     after = client.get(f"{ROOT}/{unit.pk}").data["data"]
     assert after["loan"] is None and after["placement"]["room"]["id"] == room.pk
     assert client.get(f"{ROOT}/{unit.pk}/loan").status_code == 404

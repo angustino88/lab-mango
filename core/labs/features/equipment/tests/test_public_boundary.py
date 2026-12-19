@@ -59,6 +59,7 @@ def test_business_errors_are_separate_from_neutral_contracts():
         "EquipmentNotOnLoan",
         "EquipmentOnLoan",
         "InvalidEquipmentStatus",
+        "InvalidIdempotencyKey",
         "LoanIdempotencyKeyRequired",
         "LoanIdempotencyKeyReuse",
         "ReservationConflict",

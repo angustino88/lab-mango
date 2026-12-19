@@ -35,7 +35,7 @@ No query parameters are accepted, except `category` on the equipment summary. In
 
 Equipment has one summary route for every category (redesign step 6):
 `/api/labs/equipment/status-summary` counts display-status buckets and accepts one
-optional query parameter, `category=<id>`, to count a single category. The former
+optional query parameter, `category_id=<id>`, to count a single category. The former
 per-category routes (`/api/labs/equipment/<category>/summary`) are removed. The generic
 `equipment/categories/summary` route is not provided. License category counts
 remain a separate paginated collection at `/api/labs/licenses/categories/summary`.
@@ -64,10 +64,9 @@ the experimental combined dashboard/resource-summary path is removed before rele
 
 ## Known integration gap
 
-Default test settings do not enable the existing request-correlation middleware
-or shared exception handler. Contract tests explicitly enable both. Runtime
-settings wiring must be verified separately; this change does not alter global
-middleware, permissions, or exception handling.
+The request-correlation middleware is now in the base `MIDDLEWARE` (first entry), so every
+response carries `X-Request-ID`, and `config/urls.py` routes unknown API paths and errors outside
+DRF views to the JSON error envelope (`core/common/api/error_views.py`).
 
 ## Review and handoff
 

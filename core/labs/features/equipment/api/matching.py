@@ -12,6 +12,7 @@ from core.labs.features.base.serializers import (
     UIDNamedReferenceSerializer,
     to_choice_reference,
 )
+from core.labs.features.equipment.api.common import JSON_OBJECT_PARSERS
 from core.labs.features.equipment.queries.matching import (
     MAX_REQUIREMENTS,
     MAX_RESULTS,
@@ -124,6 +125,7 @@ class EquipmentMatchActionAPIView(CommandAPIView):
     """Find units by specification requirements. Changes nothing: POST only because the body is structured."""
 
     permission_classes = LAB_OPERATIONS_ACCESS
+    parser_classes = JSON_OBJECT_PARSERS
     schema_tags = ("Equipment",)
     post_contract = operation(
         "EquipmentMatchAction",
