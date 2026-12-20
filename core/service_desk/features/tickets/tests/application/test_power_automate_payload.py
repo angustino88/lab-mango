@@ -90,6 +90,21 @@ class TestEvents:
         assert body["actor"]["email"] == "requester1@example.com"
         assert "private detail" not in json.dumps(body)
 
+    def test_body_carries_a_ready_to_post_card(self, service_desk_setup, requester_user, flow_on):
+        ticket = _new(service_desk_setup, requester_user, subject="Hood [click](https://evil.example)")
+
+        (body,) = _bodies()
+        card = body["card"]
+        assert (card["type"], card["version"]) == ("AdaptiveCard", "1.5")
+        heading = card["body"][0]
+        assert (heading["text"], heading["color"]) == ("New ticket needs an owner", "Warning")
+        facts = {f["title"]: f["value"] for f in card["body"][2]["items"][0]["facts"]}
+        assert facts["Ticket"] == f"{ticket.key} · Hood [click] (https://evil.example)"
+        assert facts["Assignee"] == "Unassigned"
+        assert facts["Priority"] == "Medium" and facts["Requester"] == "requester1"
+        assert card["actions"] == [{"type": "Action.OpenUrl", "title": "Open ticket", "url": body["ticket"]["url"]}]
+        assert "private detail" not in json.dumps(card)
+
     def test_assigned_new_ticket_is_not_sent_as_unassigned(self, service_desk_setup, agent_user, flow_on):
         _new(service_desk_setup, agent_user, assignee_id=agent_user.pk)
         assert _bodies() == []

@@ -11,7 +11,8 @@
     "summary",
     "actor",
     "ticket",
-    "details"
+    "details",
+    "card"
   ],
   "properties": {
     "schema_version": {
@@ -232,6 +233,29 @@
               "type": "string"
             }
           }
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "description": "Ready-made Adaptive Card 1.5. Post it as is with 'Post card in a chat or channel'.",
+      "required": [
+        "type",
+        "version",
+        "body"
+      ],
+      "properties": {
+        "type": {
+          "const": "AdaptiveCard"
+        },
+        "version": {
+          "type": "string"
+        },
+        "body": {
+          "type": "array"
+        },
+        "actions": {
+          "type": "array"
         }
       }
     }

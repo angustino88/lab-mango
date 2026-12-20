@@ -1,8 +1,9 @@
 """Data sent to the Power Automate flow (``SERVICE_DESK_TEAMS_WORKFLOW_URL``) for ticket events.
 
-The backend sends plain data, never a finished card: the flow parses it (schema below) and designs the Teams
-message itself. Contract: ``docs/power-automate.md`` and ``docs/power-automate-payload.schema.json`` next to this
-feature; ``tests/application/test_power_automate_payload.py`` validates every body against that schema.
+The backend sends plain data plus a ready-made Adaptive Card (``card``): the flow can post the card as is, or
+parse the data and design its own message. Contract: ``docs/power-automate.md`` and
+``docs/power-automate-payload.schema.json`` next to this feature; ``tests/application/test_power_automate_payload.py``
+validates every body against that schema.
 
 Never sent: ticket descriptions, comment text, resolution text or any other free text a user typed.
 """
@@ -11,7 +12,9 @@ from datetime import datetime
 from typing import Any
 
 from django.conf import settings
+from django.utils import timezone
 
+from core.infrastructure.teams.cards import adaptive_card
 from core.service_desk.contracts import RESOLUTION_CODE_CHOICES, TICKET_TYPE_CHOICES
 from core.service_desk.features.tickets.application.shared import actor_display_name
 from core.service_desk.models.ticket import Ticket
@@ -30,6 +33,18 @@ FLOW_EVENT_TYPES = {
     "sla_breached": "ticket.sla_breached",
 }
 
+#: Card title and tone per event type.
+_CARD_HEADINGS = {
+    "ticket.created_unassigned": ("New ticket needs an owner", "warning"),
+    "ticket.assigned": ("Ticket assigned", "info"),
+    "ticket.routed": ("Ticket routed to a team", "info"),
+    "ticket.comment_added": ("New comment on a ticket", "info"),
+    "ticket.status_changed": ("Ticket status changed", "info"),
+    "ticket.resolved": ("Ticket resolved", "success"),
+    "ticket.reopened": ("Ticket reopened", "warning"),
+    "ticket.sla_breached": ("SLA breached", "danger"),
+}
+
 _TYPE_LABELS = dict(TICKET_TYPE_CHOICES)
 _RESOLUTION_LABELS = dict(RESOLUTION_CODE_CHOICES)
 
@@ -44,6 +59,33 @@ def absolute_link(path: str) -> str:
 
 def _iso(value: datetime | None) -> str | None:
     return value.isoformat().replace("+00:00", "Z") if value else None
+
+
+def _local(value: datetime | None) -> str:
+    """'Tue 20 Oct 2026, 17:30' in ``TIME_ZONE``; empty when there is no value."""
+    return f"{timezone.localtime(value):%a %d %b %Y, %H:%M}" if value else ""
+
+
+def _card(event_type: str, ticket: Ticket, body: dict[str, Any]) -> dict[str, Any]:
+    title, tone = _CARD_HEADINGS[event_type]
+    info, details = body["ticket"], body["details"]
+    facts = [
+        ("Ticket", f"{ticket.key} · {ticket.subject}"),
+        ("Type", info["type"]["label"]),
+        ("Priority", info["priority"]["name"]),
+        ("Status", info["status"]["name"]),
+        ("Category", info["category"]),
+        ("Team", info["team"]),
+        ("Requester", (info["requester"] or {}).get("name")),
+        ("Assignee", (info["assignee"] or {}).get("name") or "Unassigned"),
+        ("Resolution", (details.get("resolution_code") or {}).get("label")),
+        ("Response due", _local(ticket.response_due_at)),
+        ("Resolution due", _local(ticket.resolution_due_at)),
+        ("Time zone", settings.TIME_ZONE),
+    ]
+    return adaptive_card(
+        title=title, summary=body["summary"], tone=tone, facts=facts, actions=[("Open ticket", info["url"])]
+    )
 
 
 def _person(user: Any) -> dict[str, str] | None:
@@ -100,7 +142,7 @@ def flow_body(
         }
 
     actor_name = actor_display_name(actor, default="System")
-    return {
+    body = {
         "schema_version": SCHEMA_VERSION,
         "event_id": event_id,
         "event_type": event_type,
@@ -127,3 +169,5 @@ def flow_body(
         },
         "details": details,
     }
+    body["card"] = _card(event_type, ticket, body)
+    return body

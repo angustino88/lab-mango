@@ -1,8 +1,9 @@
 # Service desk → Power Automate: event payload
 
-The backend does **not** build a Teams card. For each ticket event below it POSTs one JSON body to the
-Power Automate flow at `SERVICE_DESK_TEAMS_WORKFLOW_URL`. You design the message (card, chat, channel,
-@mentions, approvals…) inside the flow.
+For each ticket event below the backend POSTs one JSON body to the Power Automate flow at
+`SERVICE_DESK_TEAMS_WORKFLOW_URL`. The body carries a finished Adaptive Card (**`card`**) that the flow simply
+posts, and the data behind it, in case you want your own design for a case. The card layout is shared with the
+booking notifications (`core/infrastructure/teams/cards.py`).
 
 - Machine-readable contract: [`power-automate-payload.schema.json`](power-automate-payload.schema.json)
   (paste it into the flow's **Parse JSON** step).
@@ -64,6 +65,7 @@ added later: route unknown `event_type` values to a **Default** branch that does
 | `ticket.created_at` | string | ISO 8601 UTC. |
 | `ticket.response_due_at`, `ticket.resolution_due_at` | string \| null | SLA targets, `null` when no SLA applies. |
 | `details` | object | Event-specific, see section 2. Always present (may be `{}`). |
+| `card` | object | Adaptive Card 1.5, ready to post: coloured title per event, `summary`, facts (ticket, type, priority, status, category, team, requester, assignee, resolution, due dates in `TIME_ZONE`) and an "Open ticket" button. |
 
 Never sent: the ticket description, comment text, status-change reasons, resolution summary/root cause or
 any other free text, so the flow cannot leak them to a channel.
@@ -108,27 +110,30 @@ any other free text, so the flow cannot leak them to a channel.
   "event_id": "9b74a0d6-e6d8-424d-ade6-c9076afb735b",
   "event_type": "ticket.created_unassigned",
   "occurred_at": "2026-12-20T04:51:14.029160Z",
-  "schema_version": "1.0"
+  "schema_version": "1.0",
+  "card": { "type": "AdaptiveCard", "version": "1.5", "body": ["…title, summary, facts…"], "actions": ["…Open ticket…"] }
 }
 ```
 
 Other events have the same shape; only `event_type`, `summary`, `actor`, the `ticket` values and `details`
 differ. For example `ticket.sla_breached` has `"actor": null` and `"details": {"sla_kind": "resolution"}`.
 
-## 5. Suggested flow design
+## 5. The flow
 
-1. **When a HTTP request is received**: paste the schema, or add step 2.
-2. **Parse JSON** on `triggerBody()` with the schema file.
-3. *(Optional)* Deduplicate on `event_id` (e.g. a SharePoint list / Dataverse row keyed by it) if a duplicate post
-   would matter.
-4. **Switch** on `event_type`; one case per event you want, **Default** = do nothing.
-5. In each case **Post card in a chat or channel** (Teams connector) and build the Adaptive Card from the parsed
-   fields, e.g. title `summary`, facts from `ticket.priority.name`, `ticket.category`, `ticket.requester.name`,
-   button `Action.OpenUrl` → `ticket.url`.
-   - Unassigned tickets → lab management channel.
-   - `ticket.assigned` → chat with the assignee using `ticket.assignee.email` as recipient, or an `<at>` mention.
-   - `ticket.sla_breached` → escalation channel.
-6. Respond `200` or `202` (the trigger does this automatically unless you add a **Response** action).
+The simplest flow posts the card the backend built:
 
-Booking notifications use a different, older contract (`{event_id, recipient_tenant_id, recipient_object_id,
-text}` to `BOOKING_NOTIFICATIONS_TEAMS_WORKFLOW_URL`); this document covers the service desk only.
+1. **When a HTTP request is received**, with the schema file as the request body schema.
+2. **Post card in a chat or channel**: Post as *Flow bot*, Post in *Channel* (your lab management team and
+   channel), Adaptive Card `@{string(triggerBody()?['card'])}`.
+3. *(Optional)* Skip events whose `event_id` you have already handled (retries send the same id).
+
+To route by event, add a **Switch** on `event_type` before step 2, for example:
+- `ticket.created_unassigned` → lab management channel;
+- `ticket.assigned` → *Chat with Flow bot*, recipient `ticket.assignee.email`;
+- `ticket.sla_breached` → escalation channel;
+- **Default** → the general channel, or nothing.
+
+Every branch can post the same `card`; build your own from the data fields only where you want a different design.
+
+Booking notifications and slot alerts go to their own flow with the same card layout; see
+`core/labs/features/bench_bookings/docs/power-automate.md`.
