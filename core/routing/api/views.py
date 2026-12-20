@@ -242,7 +242,7 @@ class SyncInfoView(BaseSyncAPIView):
         if query_err is not None:
             return query_err
 
-        backend_id = getattr(settings, "BACKEND_ID", "dept_a")
+        backend_id = getattr(settings, "BACKEND_ID", "workspace_a")
         enabled = getattr(settings, "ROUTING_SYNC_ENABLED_ENTITIES", ("users", "agents"))
         limits = {
             "snapshot_max_limit": getattr(settings, "ROUTING_SYNC_SNAPSHOT_MAX_LIMIT", 5000),
@@ -303,7 +303,7 @@ class SyncSnapshotView(BaseSyncAPIView):
                 )
 
         after = request.GET.get("after")
-        backend_id = getattr(settings, "BACKEND_ID", "dept_a")
+        backend_id = getattr(settings, "BACKEND_ID", "workspace_a")
         head_ver, epoch, items, next_after = get_stream_snapshot(entity, after=after, limit=limit)
 
         data = {
@@ -374,7 +374,13 @@ class SyncChangesView(BaseSyncAPIView):
         summary="Compact change log delta with optional long-poll",
         parameters=[
             OpenApiParameter("entity", str, OpenApiParameter.PATH, description="Stream entity type (users, agents)"),
-            OpenApiParameter("since", int, OpenApiParameter.QUERY, required=True, description="Last seen version cursor"),
+            OpenApiParameter(
+                "version_min",
+                int,
+                OpenApiParameter.QUERY,
+                required=True,
+                description="First version to return, included: the last applied version + 1 (>= 1)",
+            ),
             OpenApiParameter("epoch", uuid.UUID, OpenApiParameter.QUERY, required=True, description="Held epoch UUID"),
             OpenApiParameter("limit", int, OpenApiParameter.QUERY, required=False, description="Max winners per page (1..2000)"),
             OpenApiParameter("wait", int, OpenApiParameter.QUERY, required=False, description="Long-poll timeout in seconds (0..30)"),
@@ -396,31 +402,33 @@ class SyncChangesView(BaseSyncAPIView):
         if entity_err is not None:
             return entity_err
 
-        query_err = self.validate_query(request, {"since", "epoch", "limit", "wait"}, req_id)
+        query_err = self.validate_query(request, {"version_min", "epoch", "limit", "wait"}, req_id)
         if query_err is not None:
             return query_err
 
-        since_raw = request.GET.get("since")
-        if since_raw is None:
+        version_min_raw = request.GET.get("version_min")
+        if version_min_raw is None:
             return self.error_response(
                 status.HTTP_400_BAD_REQUEST,
                 code="invalid_query",
-                message="Parameter 'since' is required.",
-                details=[{"field": "since", "message": "Required query parameter."}],
+                message="Parameter 'version_min' is required.",
+                details=[{"field": "version_min", "message": "Required query parameter."}],
                 request_id=req_id,
             )
         try:
-            since = int(since_raw)
-            if since < 0:
+            version_min = int(version_min_raw)
+            if version_min < 1:
                 raise ValueError
         except ValueError:
             return self.error_response(
                 status.HTTP_400_BAD_REQUEST,
                 code="invalid_query",
-                message="Parameter 'since' must be an integer >= 0.",
-                details=[{"field": "since", "message": "Must be an integer >= 0."}],
+                message="Parameter 'version_min' must be an integer >= 1.",
+                details=[{"field": "version_min", "message": "Must be an integer >= 1."}],
                 request_id=req_id,
             )
+        # QRY-5: `version_min` is included; the selector works on the last applied version, one below it.
+        since = version_min - 1
 
         epoch_raw = request.GET.get("epoch")
         if epoch_raw is None:
@@ -478,7 +486,7 @@ class SyncChangesView(BaseSyncAPIView):
 
         result = await _long_poll_changes(entity, since=since, epoch=req_epoch, limit=limit, wait=wait)
 
-        backend_id = getattr(settings, "BACKEND_ID", "dept_a")
+        backend_id = getattr(settings, "BACKEND_ID", "workspace_a")
         if isinstance(result, ChangesReset):
             return Response(
                 {

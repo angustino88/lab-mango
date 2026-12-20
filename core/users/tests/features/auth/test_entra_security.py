@@ -265,9 +265,9 @@ def test_csrf_login_refresh_logout_browser_flow(signing_key, settings):
     access = response.json()["data"]["access"]
     authentication = EntraJWTAuthentication()
     assert authentication.get_user(authentication.get_validated_token(access)).pk == user.pk
-    response = client.post("/api/refresh-token", HTTP_X_CSRFTOKEN=data["csrf_token"])
+    response = client.post("/api/refresh-token", content_type="application/json", HTTP_X_CSRFTOKEN=data["csrf_token"])
     assert response.status_code == 200
-    response = client.post("/api/logout", HTTP_X_CSRFTOKEN=data["csrf_token"])
+    response = client.post("/api/logout", content_type="application/json", HTTP_X_CSRFTOKEN=data["csrf_token"])
     assert response.status_code == 200, response.content
 
 
@@ -315,7 +315,7 @@ def test_staff_sso_session_csrf_rotation(signing_key, settings):
     assert client.session["_auth_user_id"] == str(user.pk)
     csrf = response.json()["data"]["csrf_token"]
     assert csrf != csrf_data["csrf_token"]
-    assert client.post("/api/logout", HTTP_X_CSRFTOKEN=csrf).status_code == 200
+    assert client.post("/api/logout", content_type="application/json", HTTP_X_CSRFTOKEN=csrf).status_code == 200
     assert "_auth_user_id" not in client.session
 
 

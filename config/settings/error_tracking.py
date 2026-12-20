@@ -58,7 +58,7 @@ def init_error_tracking(env: environ.Env) -> bool:
     sentry_sdk.init(**options)
     backend_id = env.str("BACKEND_ID", default="")
     if backend_id:
-        # Departments share one GlitchTip project per environment; the tag tells them apart.
+        # Workspaces share one GlitchTip project per environment; the tag tells them apart.
         # The global scope reaches every request and task, whichever thread or event loop runs it.
         sentry_sdk.get_global_scope().set_tag("backend_id", backend_id)
     for logger_name in IGNORED_LOGGERS:

@@ -17,16 +17,16 @@ from core.labs.features.monitoring.api.serializers import (
 from core.labs.features.monitoring.public import CreateMonitoringEventInput
 
 
-def _filters(query) -> dict:
-    """Validated query values as ``list_monitoring_events`` filters (``computing_id`` is the computer)."""
+def _event_filters(query) -> dict:
+    """The validated list filters (``validate_query`` has allowlisted and parsed them) for the selector."""
     return {
         "computer_id": query.get("computing_id"),
         "computer_sku": query.get("computer_sku"),
         "action": query.get("action"),
         "subject_type": query.get("subject_type"),
         "bench_id": query.get("bench_id"),
-        "from_date": query.get("from_date"),
-        "to_date": query.get("to_date"),
+        "occurred_at_gte": query.get("occurred_at_gte"),
+        "occurred_at_lt": query.get("occurred_at_lt"),
     }
 
 
@@ -56,14 +56,13 @@ class MonitoringEventListCreateAPIView(AppListAPIView, CommandAPIView):
         bad_request=ResponseContract.bad_request(),
         not_found=ResponseContract.not_found(),
         conflict=ResponseContract.problem(409),
-        forbidden=ResponseContract.forbidden(),
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
         query, error = self.validate_query()
         if error is not None:
             return error
-        return self._execute(lambda: public.list_monitoring_events(**_filters(query)))
+        return self._execute(lambda: public.list_monitoring_events(**_event_filters(query)))
 
     def handle_post(self, request: Request, *args, **kwargs) -> Response:
         serializer, error = self.validate_request(serializer_class=MonitoringEventCreateSerializer)
@@ -110,7 +109,7 @@ class MonitoringEventExportAPIView(MonitoringBaseAPIView):
         if error is not None:
             return error
         return self._execute(
-            lambda: public.export_monitoring_events(**_filters(query)),
+            lambda: public.export_monitoring_events(**_event_filters(query)),
             project=lambda events: self.respond(events, many=True),
         )
 

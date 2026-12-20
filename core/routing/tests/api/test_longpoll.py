@@ -27,7 +27,7 @@ def stream_epoch():
 
 
 def _changes_url(epoch: uuid.UUID, wait: int) -> str:
-    return f"/internal/changes/agents?since=0&epoch={epoch}&wait={wait}"
+    return f"/internal/changes/agents?version_min=1&epoch={epoch}&wait={wait}"
 
 
 def _publish_agent_upsert() -> None:

@@ -8,9 +8,21 @@ The rules are owned by `docs/api/response-standard.md` (responses) and
 `request-golden-examples.md` in the same folder. Runtime mechanics: `docs/api/contracts.md`.
 Do not restate those rules elsewhere; cite them by rule ID.
 
+## Before writing any endpoint code: standards preflight
+The brief must carry the preflight from `docs/api/mechanisms.md` "Preflight": the operations touched, the rule
+table of both standards (response section 25, request section 19) and, for every applicable rule, the shared
+mechanism from the registry in `docs/api/mechanisms.md`. Without it, do not start: return to the Lead.
+- Use the registry's mechanism. Never write a second implementation of a concern the registry lists, even when
+  the adjacent feature has its own (that copy is drift; report it with `path:line`).
+- A rule whose mechanism is **missing** stops the task: the shared mechanism is built first in `core/common`, in
+  its own change, or the gap is recorded with owner approval. Never a feature-local version.
+- Opt-in mechanisms (strict JSON parser, `validate_query`) are opted into on every new view; the DRF defaults
+  break req SAF-3 and QRY-1.
+
 ## Required for every endpoint or schema change
 1. Read the sections of both standards that apply (response standard section 25, step 1).
-2. Produce the rule table `Rule ID | pass / violation | fix` (response standard section 25).
+2. Produce the rule table `Rule ID | pass / violation | fix` (response standard section 25, request standard
+   section 19) and the mechanism table (`docs/api/mechanisms.md`), if the brief did not already carry them.
 3. Classify each change as breaking or non-breaking with VER-2. Breaking → human approval (AGENTS.md rule 6).
 4. Regenerate the schema; never hand-edit `openapi/`:
    `uv run python manage.py spectacular_modules --output-dir openapi` (preview: add `--dry-run`).
@@ -22,6 +34,11 @@ Do not restate those rules elsewhere; cite them by rule ID.
    `uv run python -m core.common.openapi.contract_rules openapi/openapi-full.json`. A new violation is fixed in
    the code, never added to `core/common/openapi/contract_baseline.json`. A fixed violation is removed from the
    baseline in the same change. If a rule cannot be followed, change the standard first (response standard GEN-8).
+7. Run the runtime probes and the mechanism gate and report them per AGENTS.md rule 8:
+   `uv run pytest tests/architecture/test_runtime_conformance.py tests/architecture/test_api_mechanisms.py -q`.
+   Their baselines (`core/common/openapi/runtime_baseline.json`, `tests/architecture/api_mechanism_baseline.json`)
+   follow the same rule: fix the code, prune fixed entries, never add one. CI fails a pull request that adds a
+   baseline entry (`scripts/openapi/check_baselines_shrink.py`).
 
 ## Rules agents most often get wrong (check these explicitly)
 - Error body is `{"error": {"code", "message", "details", "request_id"}}` (ERR-1). It is **not** RFC 9457
@@ -38,9 +55,11 @@ Do not restate those rules elsewhere; cite them by rule ID.
   `x-embedded-resource` (REL-15). Enums are `{value, label}` (ENU-1); booleans `is_`/`has_`/`can_` (NAM-2);
   date-times `_at`, dates `_date` (NAM-3).
 - Status changes are actions `POST .../{id}/actions/<verb>`, never a writable `status` field (ACT-1, ACT-3).
-- Date and time range filters are `<field>_after` (inclusive) / `<field>_before` (exclusive), never `_from` /
-  `_to` (QRY-5). Parse them with `core/common/api/temporal_query.py` (`TemporalBoundField`,
-  `TemporalRangeQueryMixin`) so a blank value, an equal or reversed pair and a naive datetime are a `400`
+- Date and time range filters are `<field>_gte` (start, included) / `<field>_lt` (end, excluded); number
+  ranges and resume cursors are `<field>_min` / `<field>_max` (QRY-5). Never `_after` / `_before` / `_from` /
+  `_to` / `_since` / `start_` / `end_`, and no alias for an old name. Parse them with
+  `core/common/api/temporal_query.py` (`TemporalBoundField`, `TemporalRangeQueryMixin`) so a blank value, an
+  equal or reversed pair and a naive datetime are a `400`
   (QRY-4, ADR 003). Do not copy `from_date` / `to_date` from older endpoints.
 - `/options` endpoints return only `id`, `sku`, `name`; `sku` is a stable string or `null`; search is `q`;
   one shared base in `core/common/api`; enums get no `/options` (OPT-1 to OPT-13). Route naming, lookup classes

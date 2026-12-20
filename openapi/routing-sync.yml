@@ -30,10 +30,11 @@ paths:
           type: integer
         description: Max winners per page (1..2000)
       - in: query
-        name: since
+        name: version_min
         schema:
           type: integer
-        description: Last seen version cursor
+        description: 'First version to return, included: the last applied version
+          + 1 (>= 1)'
         required: true
       - in: query
         name: wait

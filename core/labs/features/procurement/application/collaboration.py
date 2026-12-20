@@ -253,6 +253,8 @@ def _notify_invited(requisition: Requisition, actor, target, role: str, *, chang
         message=f"{requisition.requisition_number}: {'role changed to' if changed else 'invited as'} {label}",
         details=f"{actor_name(actor)} shared this requisition with you as {label}.",
         action_path=requisition_path(requisition.pk),
+        requisition=requisition,
+        event_type="procurement.role_changed" if changed else "procurement.invited",
     )
 
 

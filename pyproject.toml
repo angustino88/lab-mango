@@ -9,7 +9,7 @@ dependencies = [
     # Core Django
     "channels>=4.0.0",
     "channels-redis>=4.0.0",
-    "django==5.2.19",
+    "django==5.2.20",
     "django-environ>=0.11.2",
     "django-model-utils>=4.5.0",
     # ASGI server (replaces gunicorn + daphne)

@@ -19,7 +19,7 @@ def test_station_query_compiles_all_filters_without_database_access():
     serializer = StationListQuerySerializer(
         data=QueryDict(
             "room_id=1,2&type_id=3&lifecycle_status=in_service,retired&q=bench&ordering=-name"
-            "&created_at_after=2026-01-01T00:00:00Z&created_at_before=2026-02-01T00:00:00Z"
+            "&created_at_gte=2026-01-01T00:00:00Z&created_at_lt=2026-02-01T00:00:00Z"
         )
     )
     assert serializer.is_valid(), serializer.errors
@@ -55,6 +55,8 @@ def test_station_openapi_matches_csv_wire_format_and_metadata_route():
         ("lifecycle_status=nope", "lifecycle_status"),
         ("ordering=name,-name", "ordering"),
         ("unexpected=x", "unexpected"),
+        ("created_at_after=2026-01-01T00:00:00Z", "created_at_after"),  # removed name (QRY-5): unknown
+        ("created_at_before=2026-01-01T00:00:00Z", "created_at_before"),
     ],
 )
 def test_station_view_returns_standard_400_before_query(query, field):

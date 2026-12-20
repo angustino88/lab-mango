@@ -4,10 +4,14 @@ from drf_api_contracts import ResponseContract, ResponseSchemaFactory
 from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse
+from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
+from rest_framework.parsers import MultiPartParser
 from rest_framework.views import APIView
 
 from core.common.api.options import IncludeIDsField
+from core.common.openapi.problem_responses import DESCRIPTIONS as PROBLEM_DESCRIPTIONS
+from core.common.openapi.problem_responses import reachable_problem_statuses
 
 
 class ProjectAutoSchema(AutoSchema):
@@ -24,7 +28,36 @@ class ProjectAutoSchema(AutoSchema):
                 ),
                 "404",
             )
+        if operation:
+            self._document_problem_responses(operation)
         return operation
+
+    def _document_problem_responses(self, operation):
+        """resp DOC-2: add each reachable problem response the operation does not declare yet."""
+        responses = operation.setdefault("responses", {})
+        for status_code in reachable_problem_statuses(self.view, self.path, self.method, operation):
+            if status_code in responses or f"{status_code[0]}XX" in responses or "default" in responses:
+                continue
+            responses[status_code] = self._get_response_for_code(
+                OpenApiResponse(
+                    response=ResponseContract.problem(int(status_code)).document()[int(status_code)],
+                    description=PROBLEM_DESCRIPTIONS[status_code],
+                ),
+                status_code,
+            )
+        operation["responses"] = dict(sorted(responses.items(), key=lambda item: str(item[0])))
+
+    def _map_serializer_field(self, field, direction, bypass_extensions=False):
+        schema = super()._map_serializer_field(field, direction, bypass_extensions)
+        if direction == "request" and isinstance(field, serializers.FileField) and self._accepts_multipart():
+            # req UPL: an upload's file part is binary content, not a URL (drf-spectacular documents `binary` only
+            # with COMPONENT_SPLIT_REQUEST, which would rename every component).
+            schema = {key: value for key, value in schema.items() if key not in {"format", "nullable"}}
+            schema.update(type="string", format="binary")
+        return schema
+
+    def _accepts_multipart(self):
+        return any(issubclass(parser, MultiPartParser) for parser in getattr(self.view, "parser_classes", ()))
 
     def get_override_parameters(self):
         parameters = super().get_override_parameters()

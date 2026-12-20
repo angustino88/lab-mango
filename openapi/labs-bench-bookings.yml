@@ -24,12 +24,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingSeriesCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesCreate'
         required: true
       security:
       - jwtAuth: []
@@ -41,6 +35,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingSeriesCreateSerializersBenchBookingSeriesDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -53,18 +66,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Bench Booking Series
   /api/labs/bench-booking-series/{series_id}:
     get:
@@ -88,6 +109,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingSeriesDetailSerializersBenchBookingSeriesDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -100,6 +134,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Bench Booking Series by Series ID
   /api/labs/bench-booking-series/{series_id}/actions/cancel:
     post:
@@ -118,12 +159,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingSeriesCancel'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesCancel'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesCancel'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -133,6 +168,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BenchBookingSeriesCancelActionSerializersBenchBookingSeriesCancelResultDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -146,24 +199,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Cancel Bench Booking Series by Series ID
   /api/labs/bench-booking-series/actions/check:
     post:
@@ -177,12 +232,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingSeriesRule'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesRule'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesRule'
         required: true
       security:
       - jwtAuth: []
@@ -194,6 +243,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingSeriesCheckActionSerializersBenchBookingSeriesCheckDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -206,18 +274,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Check Bench Booking Series
   /api/labs/bench-bookings:
     get:
@@ -244,6 +320,14 @@ paths:
         schema:
           type: integer
           minimum: 1
+      - in: query
+        name: ends_at_gte
+        schema:
+          type: string
+        description: "Bookings whose end is at or after this instant (ends_at >= value,\
+          \ included). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or\
+          \ an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|\xB1\
+          HH:MM))."
       - in: query
         name: ordering
         schema:
@@ -274,20 +358,14 @@ paths:
           type: string
           minLength: 1
       - in: query
-        name: starts_at_after
+        name: starts_at_lt
         schema:
           type: string
-        description: "Inclusive lower bound. Accepts strict YYYY-MM-DD in Django TIME_ZONE\
-          \ or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|\xB1\
-          HH:MM))."
-      - in: query
-        name: starts_at_before
-        schema:
-          type: string
-        description: "Exclusive upper bound. Accepts strict YYYY-MM-DD in Django TIME_ZONE\
-          \ or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|\xB1\
-          HH:MM)). A date-only value is midnight at the start of that date; to include\
-          \ November 2\u20138, use starts_at_after=2026-11-02 and starts_at_before=2026-11-09."
+        description: "Bookings whose start is before this instant (starts_at < value,\
+          \ excluded). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or\
+          \ an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|\xB1\
+          HH:MM)). Together with ends_at_gte this lists the bookings overlapping a\
+          \ window: for November 2\u20138, use ends_at_gte=2026-11-02 and starts_at_lt=2026-11-09."
       - in: query
         name: status
         schema:
@@ -322,12 +400,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Bench Bookings
     post:
       operationId: labs_bench_bookings_create
@@ -348,12 +446,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCreate'
         required: true
       security:
       - jwtAuth: []
@@ -365,6 +457,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingCreateSerializersBenchBookingDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -377,18 +488,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Bench Bookings
   /api/labs/bench-bookings/{booking_id}:
     get:
@@ -412,6 +531,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingDetailSerializersBenchBookingDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -424,6 +556,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Bench Bookings by Booking ID
     patch:
       operationId: labs_bench_bookings_partial_update_by_booking_id
@@ -449,12 +588,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedBenchBookingUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchBookingUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchBookingUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -465,6 +598,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingUpdateSerializersBenchBookingDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -477,18 +629,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Bench Bookings by Booking ID
   /api/labs/bench-bookings/{booking_id}/actions/approve:
     post:
@@ -520,6 +680,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingApproveActionSerializersBenchBookingDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -532,6 +705,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Approve Bench Bookings by Booking ID
   /api/labs/bench-bookings/{booking_id}/actions/cancel:
     post:
@@ -558,12 +738,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingCancelAction'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCancelAction'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCancelAction'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -574,6 +748,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingCancelActionSerializersBenchBookingDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -586,18 +779,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Cancel Bench Bookings by Booking ID
   /api/labs/bench-bookings/{booking_id}/actions/complete:
     post:
@@ -621,6 +822,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingCompleteActionSerializersBenchBookingDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -633,6 +847,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Complete Bench Bookings by Booking ID
   /api/labs/bench-bookings/{booking_id}/actions/follow:
     post:
@@ -657,6 +878,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingFollowActionSerializersBenchSlotWatchDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -669,12 +902,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Follow Bench Bookings by Booking ID
   /api/labs/bench-bookings/{booking_id}/actions/reject:
     post:
@@ -701,12 +935,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingRejectAction'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingRejectAction'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingRejectAction'
         required: true
       security:
       - jwtAuth: []
@@ -718,6 +946,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingRejectActionSerializersBenchBookingDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -730,18 +977,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Reject Bench Bookings by Booking ID
   /api/labs/bench-bookings/actions/check:
     post:
@@ -755,12 +1010,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingCheckRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCheckRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCheckRequest'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -770,6 +1019,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/BenchBookingCheckActionSerializersBenchBookingCheckDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -783,24 +1050,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Check Bench Bookings
   /api/labs/bench-bookings/calendar-feed:
     get:
@@ -819,6 +1088,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingCalendarFeedSerializersBenchBookingCalendarFeedDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -831,6 +1113,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Bench Bookings Calendar Feed
   /api/labs/bench-bookings/calendar-feed/actions/disable:
     post:
@@ -848,6 +1137,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingCalendarFeedDisableSerializersBenchBookingCalendarFeedDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -860,6 +1162,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Disable Bench Bookings Calendar Feed
   /api/labs/bench-bookings/calendar-feed/actions/reset:
     post:
@@ -877,6 +1186,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingCalendarFeedResetSerializersBenchBookingCalendarFeedDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -889,6 +1211,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Reset Bench Bookings Calendar Feed
   /api/labs/bench-bookings/code/{booking_code}:
     get:
@@ -912,6 +1241,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingDetailByCodeSerializersBenchBookingDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -924,6 +1266,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Bench Bookings Code by Booking Code
     patch:
       operationId: labs_bench_bookings_code_partial_update_by_booking_code
@@ -949,12 +1298,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedBenchBookingUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchBookingUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchBookingUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -965,6 +1308,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingUpdateByCodeSerializersBenchBookingDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -977,18 +1339,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Bench Bookings Code by Booking Code
   /api/labs/bench-bookings/code/{booking_code}/actions/cancel:
     post:
@@ -1015,12 +1385,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingCancelAction'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCancelAction'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCancelAction'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1031,6 +1395,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchBookingCancelByCodeActionSerializersBenchBookingDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1043,18 +1426,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Cancel Bench Bookings Code by Booking Code
   /api/labs/bench-bookings/policy:
     get:
@@ -1084,6 +1475,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Bench Bookings Policy
   /api/labs/bench-bookings/reference-data/projects:
     get:
@@ -1133,12 +1531,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Bench Bookings Reference Data Projects
     post:
       operationId: labs_bench_bookings_reference_data_projects_create
@@ -1161,12 +1579,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LabProjectCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LabProjectCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/LabProjectCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1184,18 +1596,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Bench Bookings Reference Data Projects
   /api/labs/bench-bookings/reference-data/projects/{reference_id}:
     get:
@@ -1221,12 +1660,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/LabProjectReferenceDetailSerializersLabProjectCatalogRecordDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Bench Bookings Reference Data Projects by Reference ID
   /api/labs/bench-slot-watches:
     get:
@@ -1263,12 +1722,11 @@ paths:
 
           * `fulfilled` - Notified'
       - in: query
-        name: updated_after
+        name: updated_at_gte
         schema:
           type: string
-          format: date-time
-        description: Only alerts changed at or after this time, e.g. recently notified
-          follows (status=fulfilled).
+        description: Only alerts changed at or after this time (updated_at >= value,
+          included), e.g. recently notified follows (status=fulfilled).
       tags:
       - Bench Bookings
       security:
@@ -1287,12 +1745,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Bench Slot Watches
     post:
       operationId: labs_bench_slot_watches_create
@@ -1303,12 +1781,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BenchSlotWatchCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchSlotWatchCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BenchSlotWatchCreate'
         required: true
@@ -1322,6 +1794,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchSlotWatchCreateSerializersBenchSlotWatchDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1334,24 +1824,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Bench Slot Watches
   /api/labs/bench-slot-watches/{watch_id}:
     get:
@@ -1376,6 +1868,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchSlotWatchDetailSerializersBenchSlotWatchDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1388,6 +1893,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Bench Slot Watches by Watch ID
   /api/labs/bench-slot-watches/{watch_id}/actions/cancel:
     post:
@@ -1412,6 +1924,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchSlotWatchCancelActionSerializersBenchSlotWatchDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1424,12 +1948,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Cancel Bench Slot Watches by Watch ID
   /api/labs/benches/availability:
     get:
@@ -1456,6 +1981,14 @@ paths:
         description: Window end (exclusive). The window is at most 14 days.
         required: true
       - in: query
+        name: free_minutes_min
+        schema:
+          type: integer
+          maximum: 20160
+          minimum: 10
+        description: 'With mode=any_free: the shortest useful free period in minutes
+          (included).'
+      - in: query
         name: has_computing
         schema:
           type: boolean
@@ -1466,13 +1999,6 @@ paths:
           maximum: 20
           minimum: 1
           default: 10
-      - in: query
-        name: min_free_minutes
-        schema:
-          type: integer
-          maximum: 20160
-          minimum: 10
-        description: 'With mode=any_free: the shortest useful free period.'
       - in: query
         name: mode
         schema:
@@ -1528,6 +2054,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Benches Availability
   /api/labs/lab-projects:
     get:
@@ -1575,12 +2121,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Lab Projects
   /api/labs/lab-projects/{project_id}:
     get:
@@ -1604,12 +2170,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/LabProjectDetailSerializersLabProjectDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Lab Projects by Project ID
   /api/labs/lab-projects/options:
     get:
@@ -1654,6 +2240,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -1661,8 +2249,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -1670,6 +2262,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: bench_bookings
       summary: Get Lab Projects Options
 components:

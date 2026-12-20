@@ -207,7 +207,7 @@ class AgentActivityResponseSerializer(serializers.Serializer):
 
 
 class AgentInfoResponseDataSerializer(serializers.Serializer):
-    backend_key = serializers.CharField(help_text="Logical name of this department backend (routing-sync backend_id).")
+    backend_key = serializers.CharField(help_text="Logical name of this workspace backend (routing-sync backend_id).")
     server_time = serializers.CharField()
     capabilities = serializers.ListField(child=serializers.CharField())
     endpoints = serializers.DictField(

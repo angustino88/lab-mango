@@ -41,7 +41,7 @@ class _AnalyticsResponseEnvelopeSerializer(serializers.Serializer):
 def _metric_filters(query) -> dict:
     """Map validated query values to selector keywords; absent values stay ``None``."""
     query = query or {}
-    return {key: query.get(key) for key in ("unit", "date_after", "date_before")}
+    return {key: query.get(key) for key in ("unit", "date_gte", "date_lt")}
 
 
 def _analytics_response_schema(name: str) -> serializers.Serializer:

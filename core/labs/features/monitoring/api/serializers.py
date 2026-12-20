@@ -8,6 +8,7 @@ from rest_framework import serializers
 
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import choice_field
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.common.api.wire_names import relation_object
 from core.labs.features.base.serializers import NamedReferenceSerializer
 from core.labs.models.monitoring.monitoring import MonitoringEventAction
@@ -89,14 +90,24 @@ class MonitoringEventCreateSerializer(serializers.Serializer):
         return attrs
 
 
-class MonitoringEventQuerySerializer(serializers.Serializer):
+class MonitoringEventQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    temporal_range_fields = ("occurred_at_gte", "occurred_at_lt")
+
     computing_id = serializers.IntegerField(required=False, min_value=1)
     computer_sku = serializers.CharField(required=False)
     action = serializers.CharField(required=False)
     subject_type = serializers.CharField(required=False)
-    bench_id = serializers.IntegerField(required=False, min_value=1)
-    from_date = serializers.DateTimeField(required=False)
-    to_date = serializers.DateTimeField(required=False)
+    bench_id = serializers.IntegerField(min_value=1, required=False)
+    occurred_at_gte = TemporalBoundField(
+        mode="datetime",
+        required=False,
+        help_text="Inclusive lower bound: only events with occurred_at at or after this instant (RFC 3339 with offset).",
+    )
+    occurred_at_lt = TemporalBoundField(
+        mode="datetime",
+        required=False,
+        help_text="Exclusive upper bound: only events with occurred_at before this instant (RFC 3339 with offset).",
+    )
 
 
 class MonitoringEventListQuerySerializer(PageNumberQuerySerializer, MonitoringEventQuerySerializer):

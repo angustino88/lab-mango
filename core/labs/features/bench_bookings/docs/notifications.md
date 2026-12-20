@@ -58,7 +58,9 @@ share one wording (`notification_message()`): an outcome-first title and summary
 bench/equipment names, local times in `TIME_ZONE` and readable statuses. The email subject
 names the outcome and booking code.
 Notification rendering does not invent a user's name, lab/equipment labels, project or
-purpose, and has no CTA until a trusted booking detail URL is configured. Reminder copy
+purpose, and never shows the booking reason. The email has no CTA until a trusted booking detail URL is
+configured; the Teams card adds the lab (room) and project names read at send time and a "View booking"
+button to `/my-bookings` when `BOOKING_SLOT_WATCH_APP_URL` is set. Reminder copy
 states that a notification does not change booking/resource status. The helper returns a
 boolean, so a false result is retried by the booking delivery ledger.
 Booking delivery sets `log_failure_details=False`, so helper failures are sanitized and
@@ -93,7 +95,9 @@ All flags default false:
 - `BOOKING_NOTIFICATIONS_TEAMS_ALLOWED_HOSTS` — exact approved HTTPS host allowlist, no wildcard.
 - `BOOKING_NOTIFICATIONS_QUEUE` — default `booking_notifications`; worker must consume it.
 
-The workflow receives JSON `event_id`, `recipient_tenant_id`, `recipient_object_id`, `text`. It must deliver **only a
+The workflow receives a structured JSON body with a ready-made Adaptive Card (`card`); contract in
+[power-automate.md](power-automate.md). The earlier keys `event_id`, `recipient_tenant_id`, `recipient_object_id`
+and `text` are still sent. It must deliver **only a
 private chat to that verified directory object**, reject unavailable recipients, never broadcast/fallback to a
 shared channel, deduplicate event IDs and provide its own bounded retry/failure alerting.
 A 202 does not confirm the workflow's final private-chat action; operations must monitor

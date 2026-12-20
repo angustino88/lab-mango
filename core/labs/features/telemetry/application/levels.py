@@ -114,10 +114,29 @@ def _announce(changes: list[LevelChange]) -> None:
             resource = getattr(target, target.target_type, None)
             name = (getattr(resource, "name", "") or getattr(resource, "sku", "")) if resource else str(target)
             placement = placements.get(target.pk)
+            path = f"/dashboard/3d?room={placement.room_id}" if placement else "/telemetry/devices"
             notify_operators(
                 message=f"{name}: telemetry critical",
                 details=f"Level changed from {change.previous} to critical. Check its temperature, humidity or power.",
-                action_path=f"/dashboard/3d?room={placement.room_id}" if placement else "/telemetry/devices",
+                action_path=path,
+                teams={
+                    "event_type": "telemetry.critical",
+                    "title": f"{name}: telemetry critical",
+                    "summary": "Check its temperature, humidity or power.",
+                    "tone": "danger",
+                    "facts": [
+                        ("Resource", name),
+                        ("Type", target.target_type.replace("_", " ").capitalize()),
+                        ("Level", f"{change.previous} → critical"),
+                    ],
+                    "action": ("Open dashboard", path),
+                    "data": {
+                        "resource": name,
+                        "resource_type": target.target_type,
+                        "previous_level": change.previous,
+                        "level": change.level,
+                    },
+                },
             )
 
 
