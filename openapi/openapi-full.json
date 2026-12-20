@@ -87239,10 +87239,9 @@
             "type": "string"
           },
           "team_id": {
-            "type": "integer"
-          },
-          "clear_team": {
-            "type": "boolean"
+            "type": "integer",
+            "nullable": true,
+            "description": "Null makes the canned response available to every team."
           },
           "is_active": {
             "type": "boolean"
@@ -87270,10 +87269,9 @@
             ]
           },
           "default_team_id": {
-            "type": "integer"
-          },
-          "clear_default_team": {
-            "type": "boolean"
+            "type": "integer",
+            "nullable": true,
+            "description": "Team new tickets in this category go to; null removes it."
           },
           "default_assignee_id": {
             "type": "integer",
@@ -87350,17 +87348,15 @@
           },
           "response_target_minutes": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "nullable": true,
+            "description": "Null removes the response target."
           },
           "resolution_target_minutes": {
             "type": "integer",
-            "minimum": 1
-          },
-          "clear_response_target": {
-            "type": "boolean"
-          },
-          "clear_resolution_target": {
-            "type": "boolean"
+            "minimum": 1,
+            "nullable": true,
+            "description": "Null removes the resolution target."
           },
           "is_default": {
             "type": "boolean"
@@ -87472,10 +87468,9 @@
             "type": "string"
           },
           "lead_id": {
-            "type": "integer"
-          },
-          "clear_lead": {
-            "type": "boolean"
+            "type": "integer",
+            "nullable": true,
+            "description": "Null removes the team lead."
           },
           "member_ids": {
             "type": "array",

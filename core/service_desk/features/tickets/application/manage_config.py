@@ -16,6 +16,7 @@ from core.service_desk.exceptions import (
     ServiceDeskError,
 )
 from core.service_desk.features.tickets.application.policies import can_manage_configuration, is_service_desk_agent
+from core.service_desk.features.tickets.application.shared import UNSET
 from core.service_desk.models.category import TicketCategory
 from core.service_desk.models.priority import TicketPriority
 from core.service_desk.models.settings import ServiceDeskSettings
@@ -36,10 +37,6 @@ class CreateCategoryInput:
     default_assignee_id: int | None = None
 
 
-#: Marks an optional update field that the request left out (``None`` means "clear it", WRT-3).
-UNSET: Any = object()
-
-
 @dataclass(frozen=True, slots=True)
 class UpdateCategoryInput:
     category_id: int
@@ -48,8 +45,7 @@ class UpdateCategoryInput:
     sort_order: int | None = None
     is_active: bool | None = None
     code: str | None = None
-    default_team_id: int | None = None
-    clear_default_team: bool = False
+    default_team_id: int | None = UNSET
     default_assignee_id: int | None = UNSET
 
 
@@ -105,9 +101,7 @@ def update_category(command: UpdateCategoryInput, *, actor: Any) -> TicketCatego
         cat.is_active = command.is_active
     if command.code is not None:
         cat.code = command.code
-    if command.clear_default_team:
-        cat.default_team = None
-    elif command.default_team_id is not None:
+    if command.default_team_id is not UNSET:
         cat.default_team = _resolve_team(command.default_team_id)
     if command.default_assignee_id is not UNSET:
         cat.default_assignee = _resolve_delegate(command.default_assignee_id)
@@ -148,10 +142,8 @@ class UpdatePriorityInput:
     is_active: bool | None = None
     code: str | None = None
     color_hex: str | None = None
-    response_target_minutes: int | None = None
-    resolution_target_minutes: int | None = None
-    clear_response_target: bool = False
-    clear_resolution_target: bool = False
+    response_target_minutes: int | None = UNSET
+    resolution_target_minutes: int | None = UNSET
 
 
 def _validate_sla_targets(response: int | None, resolution: int | None) -> None:
@@ -196,13 +188,9 @@ def update_priority(command: UpdatePriorityInput, *, actor: Any) -> TicketPriori
             pri.code = command.code
         if command.color_hex is not None:
             pri.color_hex = command.color_hex
-        if command.clear_response_target:
-            pri.response_target_minutes = None
-        elif command.response_target_minutes is not None:
+        if command.response_target_minutes is not UNSET:
             pri.response_target_minutes = command.response_target_minutes
-        if command.clear_resolution_target:
-            pri.resolution_target_minutes = None
-        elif command.resolution_target_minutes is not None:
+        if command.resolution_target_minutes is not UNSET:
             pri.resolution_target_minutes = command.resolution_target_minutes
         _validate_sla_targets(pri.response_target_minutes, pri.resolution_target_minutes)
         if command.is_default is not None:

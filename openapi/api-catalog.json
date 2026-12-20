@@ -187411,10 +187411,9 @@
               "type": "string"
             },
             "team_id": {
-              "type": "integer"
-            },
-            "clear_team": {
-              "type": "boolean"
+              "type": "integer",
+              "nullable": true,
+              "description": "Null makes the canned response available to every team."
             },
             "is_active": {
               "type": "boolean"
@@ -187425,7 +187424,6 @@
           "title": "string",
           "body": "string",
           "team_id": 1,
-          "clear_team": true,
           "is_active": true
         }
       },
@@ -191513,10 +191511,9 @@
               ]
             },
             "default_team_id": {
-              "type": "integer"
-            },
-            "clear_default_team": {
-              "type": "boolean"
+              "type": "integer",
+              "nullable": true,
+              "description": "Team new tickets in this category go to; null removes it."
             },
             "default_assignee_id": {
               "type": "integer",
@@ -191538,7 +191535,6 @@
           "name": "string",
           "code": "string",
           "default_team_id": 1,
-          "clear_default_team": true,
           "default_assignee_id": 1,
           "description": "string",
           "sort_order": 1,
@@ -194647,17 +194643,15 @@
             },
             "response_target_minutes": {
               "type": "integer",
-              "minimum": 1
+              "minimum": 1,
+              "nullable": true,
+              "description": "Null removes the response target."
             },
             "resolution_target_minutes": {
               "type": "integer",
-              "minimum": 1
-            },
-            "clear_response_target": {
-              "type": "boolean"
-            },
-            "clear_resolution_target": {
-              "type": "boolean"
+              "minimum": 1,
+              "nullable": true,
+              "description": "Null removes the resolution target."
             },
             "is_default": {
               "type": "boolean"
@@ -194674,8 +194668,6 @@
           "color_hex": "string",
           "response_target_minutes": 1,
           "resolution_target_minutes": 1,
-          "clear_response_target": true,
-          "clear_resolution_target": true,
           "is_default": true,
           "is_active": true
         }
@@ -197825,10 +197817,9 @@
               "type": "string"
             },
             "lead_id": {
-              "type": "integer"
-            },
-            "clear_lead": {
-              "type": "boolean"
+              "type": "integer",
+              "nullable": true,
+              "description": "Null removes the team lead."
             },
             "member_ids": {
               "type": "array",
@@ -197861,7 +197852,6 @@
           "code": "string",
           "description": "string",
           "lead_id": 1,
-          "clear_lead": true,
           "member_ids": [
             1
           ],

@@ -255,9 +255,7 @@ class TestPriorityAndTriage:
         assert change_event.payload["changes"]["labels"]["new"] == ["calibration", "vendor-rma"]
 
         child = update_ticket(
-            UpdateTicketInput(
-                ticket_key=child.key, version=child.version, clear_team=True, clear_parent=True, labels=()
-            ),
+            UpdateTicketInput(ticket_key=child.key, version=child.version, team_id=None, parent_key=None, labels=()),
             actor=agent_user,
         )
         assert child.team_id is None and child.parent_id is None and child.labels.count() == 0

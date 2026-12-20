@@ -15,6 +15,7 @@ from core.service_desk.exceptions import (
     ServiceDeskError,
 )
 from core.service_desk.features.tickets.application.policies import can_manage_configuration, is_service_desk_agent
+from core.service_desk.features.tickets.application.shared import UNSET
 from core.service_desk.models.canned_response import CannedResponse
 from core.service_desk.models.label import TicketLabel
 from core.service_desk.models.team import ServiceDeskTeam
@@ -45,18 +46,13 @@ class CreateTeamInput:
     max_open_tickets_per_member: int | None = None
 
 
-#: Marks an optional update field that the request left out (``None`` means "clear it", WRT-3).
-UNSET: Any = object()
-
-
 @dataclass(frozen=True, slots=True)
 class UpdateTeamInput:
     team_id: int
     name: str | None = None
     code: str | None = None
     description: str | None = None
-    lead_id: int | None = None
-    clear_lead: bool = False
+    lead_id: int | None = UNSET
     member_ids: tuple[int, ...] | None = None
     is_active: bool | None = None
     assignment_strategy: str | None = None
@@ -110,10 +106,8 @@ def update_team(command: UpdateTeamInput, *, actor: Any) -> ServiceDeskTeam:
             team.assignment_strategy = command.assignment_strategy
         if command.max_open_tickets_per_member is not UNSET:
             team.max_open_tickets_per_member = command.max_open_tickets_per_member
-        if command.clear_lead:
-            team.lead = None
-        elif command.lead_id is not None:
-            (team.lead,) = _active_users((command.lead_id,))
+        if command.lead_id is not UNSET:
+            team.lead = _active_users((command.lead_id,))[0] if command.lead_id is not None else None
         team.save()
         if command.member_ids is not None:
             team.members.set(_active_users(command.member_ids))
@@ -192,8 +186,7 @@ class UpdateCannedResponseInput:
     response_id: int
     title: str | None = None
     body: str | None = None
-    team_id: int | None = None
-    clear_team: bool = False
+    team_id: int | None = UNSET
     is_active: bool | None = None
 
 
@@ -228,9 +221,7 @@ def update_canned_response(command: UpdateCannedResponseInput, *, actor: Any) ->
         response.body = command.body
     if command.is_active is not None:
         response.is_active = command.is_active
-    if command.clear_team:
-        response.team = None
-    elif command.team_id is not None:
+    if command.team_id is not UNSET:
         response.team = _team_or_none(command.team_id)
     response.save()
     return response

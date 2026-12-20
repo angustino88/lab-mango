@@ -877,8 +877,9 @@ class AdminCategoryCreateSerializer(serializers.Serializer):
 class AdminCategoryUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=100, required=False)
     code = serializers.SlugField(required=False, allow_blank=True, max_length=50)
-    default_team_id = serializers.IntegerField(required=False)
-    clear_default_team = serializers.BooleanField(required=False)
+    default_team_id = serializers.IntegerField(
+        required=False, allow_null=True, help_text="Team new tickets in this category go to; null removes it."
+    )
     default_assignee_id = serializers.IntegerField(
         required=False,
         allow_null=True,
@@ -908,10 +909,12 @@ class AdminPriorityUpdateSerializer(serializers.Serializer):
     rank = serializers.IntegerField(required=False, min_value=1)
     code = serializers.SlugField(required=False, allow_blank=True, max_length=50)
     color_hex = serializers.RegexField(_HEX, required=False, allow_blank=True)
-    response_target_minutes = serializers.IntegerField(required=False, min_value=1)
-    resolution_target_minutes = serializers.IntegerField(required=False, min_value=1)
-    clear_response_target = serializers.BooleanField(required=False)
-    clear_resolution_target = serializers.BooleanField(required=False)
+    response_target_minutes = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1, help_text="Null removes the response target."
+    )
+    resolution_target_minutes = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1, help_text="Null removes the resolution target."
+    )
     is_default = serializers.BooleanField(required=False)
     is_active = serializers.BooleanField(required=False)
 
@@ -993,8 +996,7 @@ class AdminTeamUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=100, required=False)
     code = serializers.SlugField(required=False, max_length=50)
     description = serializers.CharField(required=False, allow_blank=True)
-    lead_id = serializers.IntegerField(required=False)
-    clear_lead = serializers.BooleanField(required=False)
+    lead_id = serializers.IntegerField(required=False, allow_null=True, help_text="Null removes the team lead.")
     member_ids = serializers.ListField(child=serializers.IntegerField(), required=False)
     is_active = serializers.BooleanField(required=False)
     assignment_strategy = serializers.ChoiceField(choices=ASSIGNMENT_STRATEGY_CHOICES, required=False)
@@ -1026,6 +1028,7 @@ class AdminCannedResponseCreateSerializer(serializers.Serializer):
 class AdminCannedResponseUpdateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=120, required=False)
     body = serializers.CharField(required=False)
-    team_id = serializers.IntegerField(required=False)
-    clear_team = serializers.BooleanField(required=False)
+    team_id = serializers.IntegerField(
+        required=False, allow_null=True, help_text="Null makes the canned response available to every team."
+    )
     is_active = serializers.BooleanField(required=False)

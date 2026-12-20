@@ -72,6 +72,7 @@ from core.service_desk.features.tickets.application.manage_config import (
     validate_status_flags,
 )
 from core.service_desk.features.tickets.application.policies import can_manage_configuration
+from core.service_desk.features.tickets.application.shared import UNSET
 from core.service_desk.features.tickets.application.submit_csat import SubmitCsatInput, submit_csat
 from core.service_desk.features.tickets.application.ticket_links import (
     LinkTicketsInput,
@@ -98,6 +99,7 @@ from core.service_desk.features.tickets.application.update_ticket import (
 from core.service_desk.features.tickets.application.watchers import WatcherInput, add_watcher, remove_watcher
 
 __all__ = [
+    "UNSET",
     "can_manage_configuration",
     "AddAttachmentInput",
     "AddCommentInput",
