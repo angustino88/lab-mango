@@ -9,6 +9,7 @@ from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from core.common.api.summary_serializers import UserReferenceSerializer, embedded_resource
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.common.api.wire_names import relation_name
 from core.labs.features.base.serializers import (
     AppModelSerializer,
@@ -560,19 +561,29 @@ class LatestQuerySerializer(_MeasurementQuerySerializer):
     pass
 
 
-class HistoryQuerySerializer(_MeasurementQuerySerializer):
+class HistoryQuerySerializer(TemporalRangeQueryMixin, _MeasurementQuerySerializer):
+    temporal_range_fields = ("observed_at_gte", "observed_at_lt")
+
     resolution = serializers.ChoiceField(
         choices=[("raw", "Raw readings"), *TelemetryRollupResolution.choices],
         required=False,
         help_text="raw (≤ 24 h), 1m (≤ 30 d) or 1h (≤ 2 y); default 1m up to 2 days, else 1h.",
     )
 
-    def get_fields(self):
-        # `from` and `to` are Python keywords, so they are declared here.
-        fields = super().get_fields()
-        fields["from"] = serializers.DateTimeField(required=False, help_text="Start (inclusive); default 24 h ago.")
-        fields["to"] = serializers.DateTimeField(required=False, help_text="End (exclusive); default now.")
-        return fields
+    observed_at_gte = TemporalBoundField(
+        required=False,
+        help_text=(
+            "Inclusive lower bound: points observed (or buckets starting) at or after this instant; default 24 h "
+            "before observed_at_lt. YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
+        ),
+    )
+    observed_at_lt = TemporalBoundField(
+        required=False,
+        help_text=(
+            "Exclusive upper bound: points observed (or buckets starting) before this instant; default now. "
+            "YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
+        ),
+    )
 
 
 _METRIC_RELATION = serializers.DictField(help_text="Relation `{id, name}`; `id` is the metric key.")
@@ -664,7 +675,9 @@ class HistorySerializer(serializers.Serializer):
 ENERGY_INTERVALS = [("hour", "Per hour"), ("day", "Per day")]
 
 
-class EnergyQuerySerializer(serializers.Serializer):
+class EnergyQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    temporal_range_fields = ("starts_at_gte", "starts_at_lt")
+
     interval = serializers.ChoiceField(
         choices=ENERGY_INTERVALS, required=False, default="day", help_text="hour (≤ 31 d) or day (≤ 731 d)."
     )
@@ -673,12 +686,20 @@ class EnergyQuerySerializer(serializers.Serializer):
         required=False, default=True, help_text="Include what is placed inside (default yes)."
     )
 
-    def get_fields(self):
-        # `from` and `to` are Python keywords, so they are declared here.
-        fields = super().get_fields()
-        fields["from"] = serializers.DateTimeField(required=False, help_text="Start; default 7 local days ago.")
-        fields["to"] = serializers.DateTimeField(required=False, help_text="End (exclusive); default now.")
-        return fields
+    starts_at_gte = TemporalBoundField(
+        required=False,
+        help_text=(
+            "Inclusive lower bound: hourly buckets starting at or after this instant; default local midnight 6 days "
+            "before starts_at_lt. YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
+        ),
+    )
+    starts_at_lt = TemporalBoundField(
+        required=False,
+        help_text=(
+            "Exclusive upper bound: hourly buckets starting before this instant; default now. YYYY-MM-DD (midnight "
+            "in the server time zone) or an offset-aware RFC 3339 datetime."
+        ),
+    )
 
 
 class EnergyBucketSerializer(serializers.Serializer):

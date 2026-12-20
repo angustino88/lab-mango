@@ -1,6 +1,7 @@
 """Celery tasks for Service Desk outbox processing, auto-closing, and security scans."""
 
 import logging
+import re
 from datetime import timedelta
 
 from django.conf import settings
@@ -10,6 +11,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from config.celery_app import app as celery_app
+from core.infrastructure.teams.service import post_teams_json
 from core.service_desk.contracts import (
     NON_SLA_TICKET_TYPES,
     ActivityEventType,
@@ -20,6 +22,7 @@ from core.service_desk.contracts import (
 )
 from core.service_desk.features.tickets.application.attachment_scanner import get_scanner
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
+from core.service_desk.features.tickets.application.power_automate import absolute_link
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.attachment import TicketAttachment
 from core.service_desk.models.outbox import NotificationOutbox
@@ -37,11 +40,26 @@ logger = logging.getLogger(__name__)
 OUTBOX_LEASE_SECONDS = 300
 
 
-def _absolute_link(deep_link: str) -> str:
-    base = (getattr(settings, "SERVICE_DESK_BASE_URL", "") or "").rstrip("/")
-    if deep_link.startswith("/") and base:
-        return f"{base}{deep_link}"
-    return deep_link
+_HEX_COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+_NEUTRAL_PRIORITY_COLOUR = "#4b5563"
+# Fields the unassigned-ticket template shows in its details card (priority and assignee have their own rows).
+_UNASSIGNED_DETAIL_FIELDS = ("Type", "Category", "Team", "Requester", "Opened")
+
+
+def _unassigned_ticket_context(payload: dict, *, link: str) -> dict:
+    """Allowlisted context for ``emails/service_desk_unassigned_ticket.html``."""
+    facts = {str(f.get("title")): str(f.get("value") or "") for f in payload.get("facts") or [] if isinstance(f, dict)}
+    colour = str(payload.get("priority_color") or "")
+    return {
+        "ticket_key": str(payload.get("ticket_key", "")),
+        "ticket_subject": str(payload.get("ticket_subject", "")),
+        "requester": str(payload.get("requester_name") or facts.get("Requester") or ""),
+        "opened_at": str(payload.get("opened_at") or ""),
+        "priority": facts.get("Priority", ""),
+        "priority_color": colour if _HEX_COLOUR.match(colour) else _NEUTRAL_PRIORITY_COLOUR,
+        "details": [(label, facts[label]) for label in _UNASSIGNED_DETAIL_FIELDS if facts.get(label)],
+        "link": link,
+    }
 
 
 def _email_bodies(payload: dict, *, subject: str, message: str, link: str) -> tuple[str, str]:
@@ -59,11 +77,43 @@ def _email_bodies(payload: dict, *, subject: str, message: str, link: str) -> tu
             )
     if link:
         lines += ["", f"View ticket: {link}"]
+    if payload.get("email_template") == "unassigned_ticket":
+        html = render_to_string(
+            "emails/service_desk_unassigned_ticket.html", _unassigned_ticket_context(payload, link=link)
+        )
+        return "\n".join(lines), html
     html_body = render_to_string(
         "emails/service_desk_notification.html",
-        {"heading": heading, "ticket_key": key, "message": message, "changes": changes, "link": link},
+        {
+            "heading": heading,
+            "ticket_key": key,
+            "message": message,
+            "changes": changes,
+            "link": link,
+            "footer_reason": payload.get("footer_reason") or "",
+        },
     )
     return "\n".join(lines), html_body
+
+
+class _DispatchError(Exception):
+    """A delivery that did not go through. ``permanent`` failures are not retried. The text is a safe code only."""
+
+    def __init__(self, code: str, *, permanent: bool) -> None:
+        super().__init__(code)
+        self.permanent = permanent
+
+
+def _post_to_teams(payload: dict) -> None:
+    url = getattr(settings, "SERVICE_DESK_TEAMS_WORKFLOW_URL", "") or ""
+    if not url:
+        raise _DispatchError("teams_not_configured", permanent=True)
+    body = payload.get("body")
+    if not isinstance(body, dict):
+        raise _DispatchError("teams_payload_missing", permanent=True)
+    result = post_teams_json(url, body)
+    if not result.sent:
+        raise _DispatchError(f"teams_{result.code.value}", permanent=not result.retryable)
 
 
 def _claim_outbox_batch(batch_size: int) -> list[int]:
@@ -101,11 +151,15 @@ def process_notification_outbox(batch_size: int = 50) -> int:
 
         try:
             if channel == OutboxChannel.EMAIL.value:
-                recipient_email = getattr(recipient, "email", None)
-                if recipient_email and getattr(recipient, "is_active", True):
+                # A user row mails the user (while active); an address row mails a lab management list.
+                if recipient is not None:
+                    recipient_email = recipient.email if recipient.is_active else ""
+                else:
+                    recipient_email = record.recipient_email
+                if recipient_email:
                     subject = payload.get("subject", "Service desk notification")
                     message = payload.get("message", "")
-                    deep_link = _absolute_link(payload.get("deep_link", ""))
+                    deep_link = absolute_link(payload.get("deep_link", ""))
 
                     text_body, html_body = _email_bodies(payload, subject=subject, message=message, link=deep_link)
 
@@ -117,6 +171,9 @@ def process_notification_outbox(batch_size: int = 50) -> int:
                     )
                     email.attach_alternative(html_body, "text/html")
                     email.send(fail_silently=False)
+
+            elif channel == OutboxChannel.TEAMS.value:
+                _post_to_teams(payload)
 
             elif channel == OutboxChannel.IN_APP.value and recipient is not None:
                 # Saved for the bell and pushed to this recipient only (never the broadcast channel).
@@ -147,7 +204,7 @@ def process_notification_outbox(batch_size: int = 50) -> int:
         except Exception as exc:
             logger.exception("Failed to dispatch notification outbox record %s: %s", record.pk, exc)
             record.attempts += 1
-            if record.attempts >= 5:
+            if record.attempts >= 5 or (isinstance(exc, _DispatchError) and exc.permanent):
                 record.status = OutboxStatus.FAILED.value
             else:
                 backoff_seconds = (2**record.attempts) * 30

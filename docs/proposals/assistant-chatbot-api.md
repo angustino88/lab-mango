@@ -39,7 +39,7 @@ Lab Mango /api/...  (all authorization stays here)
 | X5 | **Audit.** The assistant records every tool call: user, tool, arguments, Lab Mango status and `request_id`, latency, proposal id |
 | X6 | **Traffic tagging.** Every Lab Mango call sends `X-Request-Id` and `User-Agent: lab-assistant/<version>`. Lab Mango's per-user throttle (`THROTTLE_USER`, default 300/min) still applies |
 | X7 | **Time.** All times are RFC 3339 with offset. The assistant resolves "tomorrow 9" in the user's time zone (preference, else the lab time zone from `GET /api/labs/bench-bookings/policy`) and always repeats the absolute time back in the proposal |
-| X9 | **Pass-through safeguards.** The token can do everything its user can, so: (a) the assistant never stores, logs or caches a token or the `Authorization` header, and holds it only for the request in flight; a stored proposal contains no credential, and `confirm` carries a fresh token; (b) the assistant treats the token as opaque and authenticates by calling `GET /api/users/me` with it (it holds no signing key), caching the result by token hash for at most the token's lifetime; (c) it calls only an allowlist of Lab Mango routes, the tools in Part B, and never a route or host taken from a client or model; (d) the Lab Mango base URL comes from a server-side allowlist keyed by a department or backend name sent by the frontend, never from a URL the client supplies (SSRF); (e) writes still need the confirm click (X3), which is the main guard against a manipulated model; (f) bearer tokens in headers, so no cookies and no CSRF surface on the assistant; (g) TLS only, between all three parts |
+| X9 | **Pass-through safeguards.** The token can do everything its user can, so: (a) the assistant never stores, logs or caches a token or the `Authorization` header, and holds it only for the request in flight; a stored proposal contains no credential, and `confirm` carries a fresh token; (b) the assistant treats the token as opaque and authenticates by calling `GET /api/users/me` with it (it holds no signing key), caching the result by token hash for at most the token's lifetime; (c) it calls only an allowlist of Lab Mango routes, the tools in Part B, and never a route or host taken from a client or model; (d) the Lab Mango base URL comes from a server-side allowlist keyed by a workspace (backend) name sent by the frontend, never from a URL the client supplies (SSRF); (e) writes still need the confirm click (X3), which is the main guard against a manipulated model; (f) bearer tokens in headers, so no cookies and no CSRF surface on the assistant; (g) TLS only, between all three parts |
 | X8 | **Envelope.** Both services follow `docs/api/response-standard.md`: `{"data": …, "meta": …}` or `{"error": {code, message, details, request_id}}`, slashless paths, `snake_case` query names |
 
 ---
@@ -179,8 +179,8 @@ A proposal is a Lab Mango write the LLM prepared and the user has not yet approv
 
 | Method / path | Purpose |
 |---|---|
-| `GET /v1/admin/usage?from=&to=&group_by=day\|skill\|tool` | Messages, users, tokens, cost, tool error rates |
-| `GET /v1/admin/audit-events?user_id=&tool=&status=&from=&to=` | Tool-call audit log (X5). No message text unless retention policy allows |
+| `GET /v1/admin/usage?date_gte=&date_lt=&group_by=day\|skill\|tool` | Messages, users, tokens, cost, tool error rates |
+| `GET /v1/admin/audit-events?user_id=&tool=&status=&occurred_at_gte=&occurred_at_lt=` | Tool-call audit log (X5). No message text unless retention policy allows |
 | `GET /v1/admin/feedback?rating=down` | Feedback for quality review |
 | `GET /v1/admin/tools` · `PATCH /v1/admin/tools/{tool}` | Turn a tool on/off or limit it to roles without redeploying (`{"enabled": bool, "roles": [...]}`) |
 | `GET /v1/admin/knowledge-sources` · `POST …` · `POST …/{id}/actions/reindex` | Manage documents used for policy and how-to answers (C7) |
@@ -212,7 +212,7 @@ makes the tool visible. "(confirm)" means the tool only creates an A4 proposal.
 
 | Tool | Endpoint | Permission | State |
 |---|---|---|---|
-| `list_my_bookings` | `GET /api/labs/bench-bookings?view_side=my_booking&status=&approval_status=&starts_at_after=&starts_at_before=&ordering=starts_at` | `bench_booking.manage_own` | Exists |
+| `list_my_bookings` | `GET /api/labs/bench-bookings?view_side=my_booking&status=&approval_status=&ends_at_gte=&starts_at_lt=&ordering=starts_at` | `bench_booking.manage_own` | Exists |
 | `get_booking` | `GET /api/labs/bench-bookings/{booking_id}` · `GET /api/labs/bench-bookings/code/{booking_code}` | `bench_booking.manage_own` | Exists |
 | `find_bench` | `GET /api/labs/benches/booking-choices?q=&has_computing=` | `bench_booking.manage_own` | Exists |
 | `list_lab_projects` | `GET /api/labs/lab-projects/options` | `bench_booking.manage_own` | Exists |
@@ -294,7 +294,7 @@ callers with `bench_booking.book_during_downtime`.
 | `type_id`, `bench_group_id`, `setup_location_id` | int, comma list | Same meanings as `GET /api/labs/benches` |
 | `has_computing` | bool | Same as booking-choices |
 | `q` | string 1–100 | Bench name or UID |
-| `min_free_minutes` | int ≥ 10 | Return benches with any free period at least this long, not only fully free (for "any 2 hours tomorrow") |
+| `free_minutes_min` | int ≥ 10 | Return benches with any free period at least this long, not only fully free (for "any 2 hours tomorrow") |
 | `mode` | `fully_free` (default) \| `any_free` | |
 | `limit` | int ≤ 20, default 10 | No pagination: this is a ranked answer, not a listing |
 
@@ -321,7 +321,7 @@ callers with `bench_booking.book_during_downtime`.
 - `busy_periods[].reason`: `booking` or `downtime`. **Other users' names, booking codes and booking reasons are never
   returned** (open question Q2).
 - Ranking: fully free first, then favorites, then the longest free period, then name.
-- Errors: `400 validation_failed` (bad range, window > 14 days, `min_free_minutes` without `mode=any_free`),
+- Errors: `400 validation_failed` (bad range, window > 14 days, `free_minutes_min` without `mode=any_free`),
   `400 invalid_query` (unknown parameter), `403`.
 
 ### C2. `POST /api/labs/bench-bookings/actions/check` — booking preview, no write [bench_bookings]

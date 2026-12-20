@@ -36,8 +36,8 @@ def list_bench_bookings(
     status: str | None = None,
     approval_status: str | None = None,
     booking_code: str | None = None,
-    starts_at_after: datetime | None = None,
-    starts_at_before: datetime | None = None,
+    ends_at_gte: datetime | None = None,
+    starts_at_lt: datetime | None = None,
     ordering: list[str] | None = None,
     q: str | None = None,
     search: str | None = None,
@@ -107,10 +107,10 @@ def list_bench_bookings(
         if shared_calendar:
             bookings = bookings.filter(creator_id=actor.pk)
         bookings = bookings.filter(booking_code__iexact=booking_code)
-    if starts_at_after is not None:
-        bookings = bookings.filter(ends_at__gt=starts_at_after)
-    if starts_at_before is not None:
-        bookings = bookings.filter(starts_at__lt=starts_at_before)
+    if ends_at_gte is not None:
+        bookings = bookings.filter(ends_at__gte=ends_at_gte)
+    if starts_at_lt is not None:
+        bookings = bookings.filter(starts_at__lt=starts_at_lt)
 
     search_term = q or search
     if search_term:

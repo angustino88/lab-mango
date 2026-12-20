@@ -2,12 +2,17 @@ name: api-lint
 
 on:
   pull_request:
+    # labeled/unlabeled re-run the baseline guard when `standards-baseline-approved` is added or removed.
+    types: [opened, synchronize, reopened, labeled, unlabeled]
     paths:
       - "openapi/**"
       - "core/**"
       - "config/**"
       - "packages/drf-api-contracts/**"
       - "tests/unit/test_openapi*.py"
+      - "tests/architecture/**"
+      - "scripts/openapi/**"
+      - "scripts/security/**"
       - "conftest.py"
       - "manage.py"
       - "pyproject.toml"
@@ -22,6 +27,9 @@ on:
       - "config/**"
       - "packages/drf-api-contracts/**"
       - "tests/unit/test_openapi*.py"
+      - "tests/architecture/**"
+      - "scripts/openapi/**"
+      - "scripts/security/**"
       - "conftest.py"
       - "manage.py"
       - "pyproject.toml"
@@ -48,11 +56,11 @@ jobs:
       DATABASE_URL: postgres://dummy:dummy@localhost:5432/openapi_ci_unused
       CELERY_BROKER_URL: redis://localhost:6379/0
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5.4.2
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.14"
 
@@ -66,14 +74,65 @@ jobs:
       - name: Verify generated OpenAPI files and schemas without writes
         run: uv run python manage.py spectacular_modules --output-dir openapi --check --settings=config.settings.test
 
+  baselines:
+    # Standards gates (contract, runtime probes, mechanisms) keep known drift in shrink-only baseline files.
+    # Regenerating a baseline would hide new violations from those gates, so a pull request may only remove
+    # entries. Growing one needs the standard changed first and owner approval, recorded with the label
+    # `standards-baseline-approved` (docs/api/mechanisms.md "Baselines").
+    name: Standards baselines only shrink
+    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'standards-baseline-approved')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Fetch the base branch
+        run: git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.14"
+
+      - name: Compare baselines with the base branch
+        run: python scripts/openapi/check_baselines_shrink.py "origin/${{ github.base_ref }}"
+
+  breaking:
+    # Response standard DOC-5 / request standard TST-6: classify breaking contract changes against the base branch.
+    # A breaking change needs a written plan and owner approval (AGENTS.md rule 6), recorded as the pull request
+    # label `breaking-change-approved`.
+    name: No unapproved breaking API changes (oasdiff)
+    if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'breaking-change-approved')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      OASDIFF_VERSION: "1.46.0"
+      OASDIFF_SHA256: "f426537c8798109d096d2b72e63b02bfcc1de03f3b732c215032b872f76b39c9"
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - name: Fetch the base branch
+        run: git fetch --no-tags --depth=1 origin "${{ github.base_ref }}"
+
+      - name: Install oasdiff (pinned version and checksum)
+        run: |
+          archive="oasdiff_${OASDIFF_VERSION}_linux_amd64.tar.gz"
+          curl -sSfL -o "$RUNNER_TEMP/$archive" "https://github.com/oasdiff/oasdiff/releases/download/v${OASDIFF_VERSION}/$archive"
+          echo "${OASDIFF_SHA256}  $RUNNER_TEMP/$archive" | sha256sum --check --strict
+          tar -xzf "$RUNNER_TEMP/$archive" -C "$RUNNER_TEMP" oasdiff
+
+      - name: Compare the generated schema with the base branch
+        run: |
+          git show "origin/${{ github.base_ref }}:openapi/openapi-full.json" > "$RUNNER_TEMP/base.json"
+          "$RUNNER_TEMP/oasdiff" breaking "$RUNNER_TEMP/base.json" openapi/openapi-full.json --fail-on ERR --format singleline
+
   spectral:
     name: Spectral (docs/api/response-standard.md)
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: "20"
 

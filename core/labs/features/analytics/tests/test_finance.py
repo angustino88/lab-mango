@@ -49,8 +49,8 @@ def user(db):
     return caller
 
 
-PARAMS = {"currency": "EUR", "start_month": "2026-01", "end_month": "2026-03"}
-WINDOW = {"currency": "EUR", "start_month": date(2026, 1, 1), "end_month": date(2026, 3, 1)}
+PARAMS = {"currency": "EUR", "month_gte": "2026-01", "month_lt": "2026-04"}
+WINDOW = {"currency": "EUR", "month_gte": date(2026, 1, 1), "month_lt": date(2026, 4, 1)}
 BASE = "/api/labs/analytics/finance/"
 ENDPOINTS = ["summary", "monthly-trends", "expense-type-breakdown"]
 
@@ -147,7 +147,7 @@ def test_timezone_half_open_boundaries_and_date_only_expenses():
     ]:
         _synthetic_transaction(requisition, amount, datetime.fromisoformat(instant))
     result = get_finance_monthly_trends(
-        currency="EUR", start_month=date(2026, 3, 1), end_month=date(2026, 3, 1), timezone="Europe/Berlin"
+        currency="EUR", month_gte=date(2026, 3, 1), month_lt=date(2026, 4, 1), timezone="Europe/Berlin"
     )
     assert result["combined"]["payments"]["amount"] == "13.00"
     assert result["period_start"] == datetime(2026, 2, 28, 23, tzinfo=timezone.utc)
@@ -168,7 +168,7 @@ def test_legacy_report_still_clamps_refund_net_and_filters_obligation_dates():
     before = get_financial_report()
     assert get_finance_summary(**WINDOW)["combined"]["net"]["amount"] == "-10.00"
     assert get_financial_report() == before
-    assert get_financial_report(from_date=date(2026, 1, 1))["items"] == []
+    assert get_financial_report(start_date_gte=date(2026, 1, 1))["items"] == []
 
 
 @pytest.mark.django_db
@@ -198,12 +198,13 @@ def test_authenticated_and_api_key_access_and_anonymous_denial(endpoint, user):
         {"currency": ""},
         {"currency": "eur"},
         {"currency": "EURO"},
-        {"start_month": "2026-00"},
-        {"start_month": "2026-01-01"},
-        {"end_month": "2025-12"},
-        {"end_month": "2028-01"},
+        {"month_gte": "2026-00"},
+        {"month_gte": "2026-01-01"},
+        {"month_lt": "2026-01"},
+        {"month_lt": "2025-12"},
+        {"month_lt": "2028-02"},
         {"timezone": "Synthetic/Invalid"},
-        {"end_month": "9999-12"},
+        {"month_lt": "9999-12"},
         {"unknown": "1"},
     ],
 )
@@ -222,10 +223,8 @@ def test_missing_and_repeated_parameters_and_24_month_boundary(user):
     client = APIClient()
     client.force_authenticate(user=user)
     assert client.get(BASE + "summary").status_code == 400
-    assert (
-        client.get(BASE + "summary?currency=EUR&currency=USD&start_month=2026-01&end_month=2026-03").status_code == 400
-    )
-    response = client.get(BASE + "monthly-trends", {**PARAMS, "end_month": "2027-12"})
+    assert client.get(BASE + "summary?currency=EUR&currency=USD&month_gte=2026-01&month_lt=2026-04").status_code == 400
+    response = client.get(BASE + "monthly-trends", {**PARAMS, "month_lt": "2028-01"})
     assert response.status_code == 200
     assert len(response.json()["data"]["months"]) == 24
 
@@ -233,7 +232,7 @@ def test_missing_and_repeated_parameters_and_24_month_boundary(user):
 def test_public_validation_precedes_foreign_queries():
     with patch("core.labs.features.analytics.queries.finance.aggregate_expense_cash_flow") as aggregate:
         with pytest.raises(AnalyticsValidationError):
-            get_finance_summary(**{**WINDOW, "end_month": date(2028, 1, 1)})
+            get_finance_summary(**{**WINDOW, "month_lt": date(2028, 2, 1)})
         aggregate.assert_not_called()
 
 
@@ -259,8 +258,8 @@ def test_recursive_api_guards_and_finance_public_only_composition():
     assert foreign == {"core.labs.features.expense.public", "core.labs.features.procurement.public"}
 
 
-PARAMS = {"currency": "EUR", "start_month": "2026-01", "end_month": "2026-03"}
-QUERY = {"currency": "EUR", "start_month": date(2026, 1, 1), "end_month": date(2026, 3, 1)}
+PARAMS = {"currency": "EUR", "month_gte": "2026-01", "month_lt": "2026-04"}
+QUERY = {"currency": "EUR", "month_gte": date(2026, 1, 1), "month_lt": date(2026, 4, 1)}
 ENDPOINTS = ["summary", "monthly-trends", "expense-type-breakdown"]
 
 
@@ -309,14 +308,15 @@ def _transaction(requisition, amount, when, kind="payment"):
         {"currency": "EU"},
         {"currency": "€UR"},
         {"currency": ""},
-        {"start_month": "2026-1"},
-        {"start_month": "0000-01"},
-        {"end_month": "2026-13"},
-        {"end_month": "2025-12"},
-        {"end_month": "2028-01"},
+        {"month_gte": "2026-1"},
+        {"month_gte": "0000-01"},
+        {"month_lt": "2026-13"},
+        {"month_lt": "2026-01"},
+        {"month_lt": "2025-12"},
+        {"month_lt": "2028-02"},
         {"timezone": "Not/AZone"},
         {"timezone": "../UTC"},
-        {"start_month": "9999-11", "end_month": "9999-12"},
+        {"month_gte": "9999-11", "month_lt": "10000-01"},
     ],
 )
 def test_query_validation(changes):
@@ -325,7 +325,7 @@ def test_query_validation(changes):
 
 
 def test_exact_24_months_and_default_timezone():
-    serializer = FinanceQuerySerializer(data={**PARAMS, "end_month": "2027-12"})
+    serializer = FinanceQuerySerializer(data={**PARAMS, "month_lt": "2028-01"})
     assert serializer.is_valid(), serializer.errors
     assert serializer.validated_data["timezone"] == "UTC"
 
@@ -395,7 +395,7 @@ def test_timezone_half_open_boundaries_and_date_only_payments(zone_name):
     ]:
         _payment(expense, amount, day)
     report = get_finance_monthly_trends(
-        currency="EUR", start_month=date(2026, 3, 1), end_month=date(2026, 3, 1), timezone=zone_name
+        currency="EUR", month_gte=date(2026, 3, 1), month_lt=date(2026, 4, 1), timezone=zone_name
     )
     assert report["combined"]["net"]["amount"] == "15.00"
     assert report["combined"]["transaction_count"] == 4
@@ -451,11 +451,11 @@ def test_finance_access_and_contract(api_client, user, endpoint, access):
     "changes",
     [
         {"currency": None},
-        {"start_month": None},
-        {"end_month": None},
+        {"month_gte": None},
+        {"month_lt": None},
         {"unknown": "1"},
         {"page": "1"},
-        {"end_month": "2028-01"},
+        {"month_lt": "2028-02"},
     ],
 )
 @pytest.mark.django_db
@@ -472,7 +472,7 @@ def test_api_invalid_query(api_client, user, endpoint, changes):
 def test_duplicate_query_rejected(api_client, user):
     api_client.force_authenticate(user=user)
     response = api_client.get(
-        "/api/labs/analytics/finance/summary?currency=EUR&currency=USD&start_month=2026-01&end_month=2026-03"
+        "/api/labs/analytics/finance/summary?currency=EUR&currency=USD&month_gte=2026-01&month_lt=2026-04"
     )
     assert response.status_code == 400
 
@@ -509,8 +509,8 @@ def test_finance_openapi_declares_required_inputs_and_money_schema():
     validate_schema(schema)
     for operation in schema["paths"].values():
         parameters = {parameter["name"]: parameter for parameter in operation["get"]["parameters"]}
-        assert set(parameters) == {"currency", "start_month", "end_month", "timezone"}
-        assert all(parameters[name]["required"] for name in ("currency", "start_month", "end_month"))
+        assert set(parameters) == {"currency", "month_gte", "month_lt", "timezone"}
+        assert all(parameters[name]["required"] for name in ("currency", "month_gte", "month_lt"))
         assert set(operation["get"]["responses"]) >= {"200", "400"}
     money = schema["components"]["schemas"]["FinanceMoney"]["properties"]
     assert money["amount"]["type"] == "string"
@@ -536,3 +536,44 @@ def test_finance_requires_coordinator(endpoint, role):
     response = client.get(BASE + endpoint, PARAMS)
     assert response.status_code == 403
     assert "data" not in response.json()
+
+
+@pytest.mark.django_db
+def test_month_gte_is_included_and_month_lt_is_excluded(user):
+    expense = _synthetic_expense()
+    _synthetic_payment(expense, "1.00", date(2026, 1, 1))  # first day of month_gte: included
+    _synthetic_payment(expense, "2.00", date(2026, 3, 31))  # last day before month_lt: included
+    _synthetic_payment(expense, "40.00", date(2026, 4, 1))  # first day of month_lt: excluded
+    _synthetic_payment(expense, "80.00", date(2025, 12, 31))  # before month_gte: excluded
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.get(BASE + "monthly-trends", {"currency": "EUR", "month_gte": "2026-01", "month_lt": "2026-04"})
+
+    assert response.status_code == 200, response.content
+    data = response.json()["data"]
+    assert data["combined"]["payments"]["amount"] == "3.00"
+    assert [month["month"] for month in data["months"]] == ["2026-01", "2026-02", "2026-03"]
+    assert (data["start_month"], data["end_month"]) == ("2026-01", "2026-03")
+    assert (data["period"]["starts_at"], data["period"]["ends_at"]) == ("2026-01-01T00:00:00Z", "2026-04-01T00:00:00Z")
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("endpoint", ENDPOINTS)
+@pytest.mark.parametrize(
+    "old",
+    [
+        {"currency": "EUR", "start_month": "2026-01", "end_month": "2026-03"},
+        {**PARAMS, "end_month": "2026-03"},
+    ],
+)
+def test_former_month_names_are_rejected_like_unknown_keys(endpoint, old, user):
+    client = APIClient()
+    client.force_authenticate(user=user)
+
+    response = client.get(BASE + endpoint, old)
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert error["code"] == "invalid_query"
+    assert any(detail["field"].startswith("end_month") for detail in error["details"])

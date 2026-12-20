@@ -64,12 +64,35 @@ def sweep_connectivity(*, now: datetime | None = None) -> list[ConnectivityChang
         ):
             what = "Gateway" if device.role == TelemetryDeviceRole.GATEWAY else "Sensor"
             label = device.model or (device.equipment.name if device.equipment else "") or device.device_uid
+            last_seen = (
+                f"{timezone.localtime(device.last_seen_at):%a %d %b %Y, %H:%M}" if device.last_seen_at else "Never"
+            )
             notify_operators(
                 message=f"{what} offline: {label}",
                 details=f"Nothing received since {timezone.localtime(device.last_seen_at):%Y-%m-%d %H:%M}."
                 if device.last_seen_at
                 else "Nothing received yet.",
                 action_path="/telemetry/devices",
+                teams={
+                    "event_type": "telemetry.device_offline",
+                    "title": f"{what} offline: {label}",
+                    "summary": "The device stopped sending telemetry.",
+                    "tone": "danger",
+                    "facts": [
+                        ("Device", label),
+                        ("Role", what),
+                        ("Last data", last_seen),
+                        ("Previous state", previous),
+                    ],
+                    "action": ("Open telemetry devices", "/telemetry/devices"),
+                    "data": {
+                        "device": label,
+                        "role": device.role,
+                        "previous": previous,
+                        "last_seen_at": device.last_seen_at.isoformat() if device.last_seen_at else None,
+                    },
+                    "event_key": f"{device.pk}:{now.isoformat()}",
+                },
             )
     return changes
 

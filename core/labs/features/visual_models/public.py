@@ -1,5 +1,5 @@
 from .application import delete_asset, select_reference_model, select_visual_model, update_asset, upload_asset
-from .application.reference import seed_reference_models
+from .application.reference import category_size_mm, seed_reference_models
 from .queries import (
     effective_visual_models,
     list_assets,
@@ -12,6 +12,7 @@ from .storage_spec import InvalidStorageSpec, fallback_storage_spec, validate_st
 
 __all__ = [
     "InvalidStorageSpec",
+    "category_size_mm",
     "delete_asset",
     "effective_visual_models",
     "fallback_storage_spec",

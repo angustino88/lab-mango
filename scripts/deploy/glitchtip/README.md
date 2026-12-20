@@ -1,6 +1,6 @@
 # GlitchTip (error tracking)
 
-One self-hosted GlitchTip for the company. Every department backend and the frontend send their errors to
+One self-hosted GlitchTip for the company. Every workspace backend and the frontend send their errors to
 it. It groups identical errors into issues, shows the stack trace and request, and alerts on new issues.
 Logs still go to Loki and Grafana; GlitchTip does not replace them. Design and data rules:
 [`docs/proposals/error-tracking-glitchtip.md`](../../../docs/proposals/error-tracking-glitchtip.md).
@@ -55,9 +55,9 @@ Logs still go to Loki and Grafana; GlitchTip does not replace them. Design and d
    `ENABLE_USER_REGISTRATION=false` (the default here), nobody else can sign up: invite colleagues from the
    organization settings.
 5. Create one organization (for example *Lab Mango*) and two projects:
-   - **backend** (platform *Django*): its DSN goes into each department's Django settings as `SENTRY_DSN`
-     (`.envs/.production/<department>/.django.enc`, see `.envs/.production/.django.example`). All
-     departments share this project; the tag `backend_id` tells them apart.
+   - **backend** (platform *Django*): its DSN goes into each workspace's Django settings as `SENTRY_DSN`
+     (`.envs/.production/<workspace>/.django.enc`, see `.envs/.production/.django.example`). All
+     workspaces share this project; the tag `backend_id` tells them apart.
    - **frontend** (platform *React*): its DSN goes into the frontend build as `VITE_SENTRY_DSN`, and
      `ERROR_TRACKING_ORIGIN` (the GlitchTip origin, for example `https://glitchtip.example.com`) into the
      frontend nginx settings, so the browser's Content-Security-Policy allows sending to it (beauty

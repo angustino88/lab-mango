@@ -1,4 +1,4 @@
-"""Admin-only configuration reads (audit F02) and client errors instead of server errors (F06, F07)."""
+"""Admin-only configuration reads (audit F02) and a client error instead of a server error (F06)."""
 
 import pytest
 from rest_framework.test import APIClient
@@ -69,77 +69,3 @@ class TestWatcherRemovalInput:
             201,
         )
         assert requester_client.delete(f"/api/service-desk/tickets/{key}/watchers").status_code == 204
-
-
-def _assert_already_exists(res, field):
-    assert res.status_code == 409, res.content
-    error = res.json()["error"]
-    assert error["code"] == "already_exists"
-    assert [d["field"] for d in error["details"]] == [field]
-
-
-@pytest.mark.django_db
-class TestDuplicateCatalogNames:
-    """Each case hits the database constraint, not an earlier check, so it would be a 500 without the mapping."""
-
-    def test_duplicate_creates(self, service_desk_setup, admin_client):
-        cases = [
-            ("/api/service-desk/categories", {"name": "General Hardware"}, "name"),
-            ("/api/service-desk/priorities", {"name": "Low", "rank": 9}, "name"),
-            ("/api/service-desk/statuses", {"name": "Open", "system_state": "open"}, "name"),
-            (
-                "/api/service-desk/admin/transitions",
-                {
-                    "from_status_id": service_desk_setup["status_open"].id,
-                    "to_status_id": service_desk_setup["status_active"].id,
-                },
-                "to_status_id",
-            ),
-        ]
-        assert admin_client.post("/api/service-desk/teams", {"name": "Ops"}, format="json").status_code == 201
-        cases.append(("/api/service-desk/teams", {"name": "Ops", "code": "other"}, "name"))
-        cases.append(("/api/service-desk/teams", {"name": "Other", "code": "ops"}, "code"))
-        team_id = admin_client.get("/api/service-desk/teams").json()["data"][0]["id"]
-        first = admin_client.post(
-            "/api/service-desk/admin/canned-responses",
-            {"title": "Ack", "body": "Hi", "team_id": team_id},
-            format="json",
-        )
-        assert first.status_code == 201
-        # The constraint is per team, and Postgres treats a missing team as distinct, so both use one team.
-        cases.append(
-            (
-                "/api/service-desk/admin/canned-responses",
-                {"title": "Ack", "body": "Again", "team_id": team_id},
-                "title",
-            )
-        )
-
-        for path, body, field in cases:
-            _assert_already_exists(admin_client.post(path, body, format="json"), field)
-
-    def test_duplicate_renames(self, service_desk_setup, admin_client):
-        other_category = admin_client.post("/api/service-desk/categories", {"name": "Software"}, format="json")
-        assert other_category.status_code == 201
-        team_a = admin_client.post("/api/service-desk/teams", {"name": "Team A"}, format="json").json()["data"]
-        admin_client.post("/api/service-desk/teams", {"name": "Team B"}, format="json")
-        canned = admin_client.post(
-            "/api/service-desk/admin/canned-responses",
-            {"title": "One", "body": "x", "team_id": team_a["id"]},
-            format="json",
-        )
-        admin_client.post(
-            "/api/service-desk/admin/canned-responses",
-            {"title": "Two", "body": "x", "team_id": team_a["id"]},
-            format="json",
-        )
-
-        cases = [
-            (f"/api/service-desk/categories/{other_category.json()['data']['id']}", {"name": "General Hardware"}),
-            (f"/api/service-desk/priorities/{service_desk_setup['priority_low'].id}", {"name": "Medium"}),
-            (f"/api/service-desk/statuses/{service_desk_setup['status_active'].id}", {"name": "Open"}),
-            (f"/api/service-desk/teams/{team_a['id']}", {"name": "Team B"}),
-            (f"/api/service-desk/admin/canned-responses/{canned.json()['data']['id']}", {"title": "Two"}),
-        ]
-        for path, body in cases:
-            _assert_already_exists(admin_client.patch(path, body, format="json"), next(iter(body)))

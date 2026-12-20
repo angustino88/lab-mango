@@ -31,6 +31,7 @@ from core.common.notifications import (
 from core.infrastructure.email.service import send_email
 from core.labs.models import EquipmentLoan, EquipmentLoanBatch, EquipmentLoanReminder
 from core.labs.models.resource.equipment.loan import REMINDER_LAST_SLOT
+from core.websocket.public import queue_teams_message, teams_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +68,8 @@ def collect_overdue_reminders(*, now: datetime | None = None, limit: int = 500) 
                     expires_at=now + REMINDER_TTL,
                 )
             )
+    if teams_enabled():
+        _queue_teams_reminders(batches, slots, now=now)
     before = EquipmentLoanReminder.objects.filter(batch_id__in=[row.batch_id for row in rows]).count()
     EquipmentLoanReminder.objects.bulk_create(rows, ignore_conflicts=True)
     created = EquipmentLoanReminder.objects.filter(batch_id__in=[row.batch_id for row in rows]).count() - before
@@ -74,6 +77,65 @@ def collect_overdue_reminders(*, now: datetime | None = None, limit: int = 500) 
         "equipment.reminders.collected", extra={"reminders_created": created, "reminder_candidates": len(rows)}
     )
     return created
+
+
+def _queue_teams_reminders(batches: dict, slots: dict[int, int], *, now: datetime) -> int:
+    """A Teams card to the borrower's own account for each slot not yet reminded; returns cards queued.
+
+    Independent of email: a borrower without an email address still gets the card. Only active accounts.
+    """
+    with_account = {
+        batch_id: slot
+        for batch_id, slot in slots.items()
+        if batches[batch_id].borrower is not None and batches[batch_id].borrower.is_active
+    }
+    if not with_account:
+        return 0
+    reminded = set(
+        EquipmentLoanReminder.objects.filter(batch_id__in=list(with_account)).values_list("batch_id", "slot")
+    )
+    pending = {batch_id: slot for batch_id, slot in with_account.items() if (batch_id, slot) not in reminded}
+    lines_by_batch: dict[int, list[EquipmentLoan]] = {}
+    for line in (
+        EquipmentLoan.objects.filter(batch_id__in=list(pending), returned_at__isnull=True, due_at__lte=now)
+        .select_related("equipment")
+        .order_by("due_at", "pk")
+    ):
+        lines_by_batch.setdefault(line.batch_id, []).append(line)
+    queued = 0
+    for batch_id, slot in pending.items():
+        lines = lines_by_batch.get(batch_id)
+        if not lines:
+            continue
+        names = [line.equipment.name or line.equipment.sku for line in lines]
+        days = (now - lines[0].due_at) // timedelta(days=1)
+        final = slot >= REMINDER_LAST_SLOT
+        queued += queue_teams_message(
+            event_type="equipment_loan.overdue",
+            title=f"{'Final reminder' if final else 'Reminder'}: please return {_items(len(lines))}",
+            summary="Borrowed equipment is past its due date. Please return it or ask the coordinator to extend.",
+            tone="danger" if final else "warning",
+            facts=[
+                ("Items", ", ".join(names[:5]) + (f" and {len(names) - 5} more" if len(names) > 5 else "")),
+                ("Due", f"{timezone.localtime(lines[0].due_at):%a %d %b %Y, %H:%M}"),
+                ("Days overdue", str(days)),
+            ],
+            data={
+                "items": [
+                    {"sku": line.equipment.sku, "name": line.equipment.name, "due_at": line.due_at.isoformat()}
+                    for line in lines
+                ],
+                "days_overdue": days,
+                "final_reminder": final,
+            },
+            recipient_ids=[batches[batch_id].borrower_id],
+            event_key=f"{batch_id}:{slot}",
+        )
+    return queued
+
+
+def _items(count: int) -> str:
+    return f"{count} borrowed item" if count == 1 else f"{count} borrowed items"
 
 
 def deliver_overdue_reminders(*, limit: int = 20) -> dict[str, int]:

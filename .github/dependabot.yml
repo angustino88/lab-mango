@@ -1,0 +1,26 @@
+# Dependency updates (docs/ai-team/quality-gates.md "Supply chain and secrets").
+# Security updates are opened as soon as an advisory is published; version updates come weekly and grouped.
+# Every update runs the full CI, including the pip-audit and API gates.
+version: 2
+updates:
+  - package-ecosystem: "uv"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 5
+    groups:
+      python-minor-and-patch:
+        update-types: ["minor", "patch"]
+    labels: ["dependencies"]
+
+  # Keeps the commit-SHA pins in .github/workflows current; the version comment after each pin is updated too.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    groups:
+      actions:
+        patterns: ["*"]
+    labels: ["dependencies"]

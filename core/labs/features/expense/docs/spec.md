@@ -33,4 +33,4 @@ The Expense feature manages ongoing operational costs (facility rent, utilities,
 | `POST /api/labs/rooms/{room_id}/expenses` | `RoomExpenseListCreateAPIView` | Create expense for a room. |
 | `GET /api/labs/rooms/{room_id}/expenses/report` | `RoomFinancialReportAPIView` | Room expenditure metrics report. |
 | `GET/POST /api/labs/expenses/{expense_id}/payments` | `ExpensePaymentListCreateAPIView` | List or record payments/refunds against an expense. |
-| `GET /api/labs/expenses/report` | `FinancialReportAPIView` | Canonical financial report; supports `room_id`, `resource_kind`, `resource_id`, `expense_type`, `billing_period`, `status`, `from_date`, `to_date`, `currency`. |
+| `GET /api/labs/expenses/report` | `FinancialReportAPIView` | Canonical financial report; supports `room_id`, `resource_kind`, `resource_id`, `expense_type`, `billing_period`, `status`, `start_date_gte` (included) / `start_date_lt` (excluded) on the expense `start_date`, `currency`. |

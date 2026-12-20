@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils.text import slugify
 
+from core.service_desk.contracts import AssignmentStrategy
 from core.service_desk.exceptions import (
     ConfigurationInUseError,
     PermissionDeniedError,
@@ -14,12 +15,7 @@ from core.service_desk.exceptions import (
     ServiceDeskError,
 )
 from core.service_desk.features.tickets.application.policies import can_manage_configuration, is_service_desk_agent
-from core.service_desk.features.tickets.application.unique_conflicts import (
-    CANNED_RESPONSE_UNIQUE,
-    LABEL_UNIQUE,
-    TEAM_UNIQUE,
-    unique_conflicts,
-)
+from core.service_desk.features.tickets.application.shared import UNSET
 from core.service_desk.models.canned_response import CannedResponse
 from core.service_desk.models.label import TicketLabel
 from core.service_desk.models.team import ServiceDeskTeam
@@ -46,6 +42,8 @@ class CreateTeamInput:
     lead_id: int | None = None
     member_ids: tuple[int, ...] = ()
     is_active: bool = True
+    assignment_strategy: str = AssignmentStrategy.MANUAL.value
+    max_open_tickets_per_member: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -54,10 +52,11 @@ class UpdateTeamInput:
     name: str | None = None
     code: str | None = None
     description: str | None = None
-    lead_id: int | None = None
-    clear_lead: bool = False
+    lead_id: int | None = UNSET
     member_ids: tuple[int, ...] | None = None
     is_active: bool | None = None
+    assignment_strategy: str | None = None
+    max_open_tickets_per_member: int | None = UNSET
 
 
 def _active_users(ids: tuple[int, ...]) -> list[Any]:
@@ -68,7 +67,6 @@ def _active_users(ids: tuple[int, ...]) -> list[Any]:
     return users
 
 
-@unique_conflicts(TEAM_UNIQUE)
 def create_team(command: CreateTeamInput, *, actor: Any) -> ServiceDeskTeam:
     _require_admin(actor)
     lead = None
@@ -82,18 +80,20 @@ def create_team(command: CreateTeamInput, *, actor: Any) -> ServiceDeskTeam:
             description=command.description,
             lead=lead,
             is_active=command.is_active,
+            assignment_strategy=command.assignment_strategy,
+            max_open_tickets_per_member=command.max_open_tickets_per_member,
         )
         team.members.set(members)
     return team
 
 
-@unique_conflicts(TEAM_UNIQUE)
 def update_team(command: UpdateTeamInput, *, actor: Any) -> ServiceDeskTeam:
     _require_admin(actor)
-    team = ServiceDeskTeam.objects.filter(pk=command.team_id).first()
-    if not team:
-        raise RecordNotFoundError(f"Team {command.team_id} not found.")
     with transaction.atomic():
+        # Same lock as automatic assignment, so saving the team never writes back a stale round-robin cursor.
+        team = ServiceDeskTeam.objects.select_for_update(no_key=True, of=("self",)).filter(pk=command.team_id).first()
+        if not team:
+            raise RecordNotFoundError(f"Team {command.team_id} not found.")
         if command.name is not None:
             team.name = command.name
         if command.code is not None:
@@ -102,10 +102,12 @@ def update_team(command: UpdateTeamInput, *, actor: Any) -> ServiceDeskTeam:
             team.description = command.description
         if command.is_active is not None:
             team.is_active = command.is_active
-        if command.clear_lead:
-            team.lead = None
-        elif command.lead_id is not None:
-            (team.lead,) = _active_users((command.lead_id,))
+        if command.assignment_strategy is not None:
+            team.assignment_strategy = command.assignment_strategy
+        if command.max_open_tickets_per_member is not UNSET:
+            team.max_open_tickets_per_member = command.max_open_tickets_per_member
+        if command.lead_id is not UNSET:
+            team.lead = _active_users((command.lead_id,))[0] if command.lead_id is not None else None
         team.save()
         if command.member_ids is not None:
             team.members.set(_active_users(command.member_ids))
@@ -138,7 +140,6 @@ class UpdateLabelInput:
     color_hex: str | None = None
 
 
-@unique_conflicts(LABEL_UNIQUE)
 def create_label(command: CreateLabelInput, *, actor: Any) -> TicketLabel:
     _require_admin(actor)
     if TicketLabel.objects.filter(name__iexact=command.name.strip()).exists():
@@ -146,7 +147,6 @@ def create_label(command: CreateLabelInput, *, actor: Any) -> TicketLabel:
     return TicketLabel.objects.create(name=command.name, color_hex=command.color_hex)
 
 
-@unique_conflicts(LABEL_UNIQUE)
 def update_label(command: UpdateLabelInput, *, actor: Any) -> TicketLabel:
     _require_admin(actor)
     label = TicketLabel.objects.filter(pk=command.label_id).first()
@@ -186,8 +186,7 @@ class UpdateCannedResponseInput:
     response_id: int
     title: str | None = None
     body: str | None = None
-    team_id: int | None = None
-    clear_team: bool = False
+    team_id: int | None = UNSET
     is_active: bool | None = None
 
 
@@ -200,7 +199,6 @@ def _team_or_none(team_id: int | None) -> ServiceDeskTeam | None:
     return team
 
 
-@unique_conflicts(CANNED_RESPONSE_UNIQUE)
 def create_canned_response(command: CreateCannedResponseInput, *, actor: Any) -> CannedResponse:
     _require_admin(actor)
     return CannedResponse.objects.create(
@@ -212,7 +210,6 @@ def create_canned_response(command: CreateCannedResponseInput, *, actor: Any) ->
     )
 
 
-@unique_conflicts(CANNED_RESPONSE_UNIQUE)
 def update_canned_response(command: UpdateCannedResponseInput, *, actor: Any) -> CannedResponse:
     _require_admin(actor)
     response = CannedResponse.objects.filter(pk=command.response_id).first()
@@ -224,9 +221,7 @@ def update_canned_response(command: UpdateCannedResponseInput, *, actor: Any) ->
         response.body = command.body
     if command.is_active is not None:
         response.is_active = command.is_active
-    if command.clear_team:
-        response.team = None
-    elif command.team_id is not None:
+    if command.team_id is not UNSET:
         response.team = _team_or_none(command.team_id)
     response.save()
     return response

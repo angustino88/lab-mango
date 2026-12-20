@@ -29,7 +29,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.http import require_POST
 
-from core.websocket.models import AlertNotification, BannerNotification, Notification
+from core.websocket.models import AlertNotification, BannerNotification, Notification, TeamsMessage
 from core.websocket.publish_service import publish_notification_record, publish_notification_removed
 
 logger = logging.getLogger(__name__)
@@ -1190,3 +1190,21 @@ class AlertNotificationAdmin(admin.ModelAdmin):
                 _("Alert updated in bell history without re-sending a popup."),
                 level=messages.INFO,
             )
+
+
+@admin.register(TeamsMessage)
+class TeamsMessageAdmin(admin.ModelAdmin):
+    """Read-only view of the shared Teams outbox, for checking delivery. Rows are written by features only."""
+
+    list_display = ("created_at", "event_type", "audience", "channel", "recipient", "state", "attempts", "outcome")
+    list_filter = ("state", "audience", "channel", "event_type")
+    list_select_related = ("recipient",)
+    search_fields = ("event_type", "event_id", "recipient__username")
+    ordering = ("-created_at",)
+    readonly_fields = [field.name for field in TeamsMessage._meta.fields]
+
+    def has_add_permission(self, request: HttpRequest) -> bool:
+        return False
+
+    def has_change_permission(self, request: HttpRequest, obj: Any = None) -> bool:
+        return False

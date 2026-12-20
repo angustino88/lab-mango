@@ -1,8 +1,10 @@
 """Deterministic isolated tests: mocked persistence and transports, no real database."""
 
+import json
 import re
 import uuid
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
@@ -10,6 +12,7 @@ import pytest
 from django.template.loader import render_to_string
 from django.test import override_settings
 from freezegun import freeze_time
+from jsonschema import validate
 
 from config.settings.booking_notifications import notification_settings
 from core.infrastructure.teams.service import TeamsPostCode, TeamsPostResult, TeamsProxyPolicy
@@ -18,6 +21,8 @@ from core.labs.features.bench_bookings.application import notification_delivery 
 from core.labs.features.bench_bookings.application import notification_intents as intents
 from core.labs.features.bench_bookings.contracts import BookingNotificationSnapshot, scheduled_start_is_due
 from core.labs.features.bench_bookings.integrations import notification_transport as transport
+from core.labs.features.bench_bookings.integrations import slot_watch_transport
+from core.labs.features.bench_bookings.integrations.teams_flow import BookingLabels
 from core.labs.features.equipment.contracts import InactiveEquipmentSnapshot
 from core.labs.features.equipment.queries import inactivity_notifications as equipment_query
 from core.labs.models import BookingNotification
@@ -25,6 +30,12 @@ from core.users.public import VerifiedTeamsRecipient
 
 NOW = datetime(2026, 10, 20, 12, tzinfo=timezone.utc)
 TEAMS_RECIPIENT = VerifiedTeamsRecipient(uuid.UUID(int=1), uuid.UUID(int=2))
+FLOW_SCHEMA = json.loads(
+    (
+        Path(__file__).resolve().parents[3]
+        / "core/labs/features/bench_bookings/docs/power-automate-payload.schema.json"
+    ).read_text(encoding="utf-8")
+)
 FLAGS = {
     "BOOKING_NOTIFICATIONS_ENABLED": True,
     "BOOKING_NOTIFICATIONS_EMAIL_ENABLED": True,
@@ -203,7 +214,14 @@ def test_private_teams_contract_and_timeouts():
         assert payload["event_id"] == str(row.event_id)
         assert payload["text"].startswith("**Your booking on Clean Bench starts now**")
         assert "channel" not in payload
-        assert set(payload) == {"event_id", "recipient_tenant_id", "recipient_object_id", "text"}
+        # Earlier text-only keys stay for flows built on them; the structured body follows the schema.
+        assert {"event_id", "recipient_tenant_id", "recipient_object_id", "text"} <= set(payload)
+        validate(payload, FLOW_SCHEMA)
+        assert payload["event_type"] == "booking.started"
+        assert payload["recipient"] == {
+            "tenant_id": str(TEAMS_RECIPIENT.tenant_id),
+            "object_id": str(TEAMS_RECIPIENT.object_id),
+        }
         assert "Clean Bench" in payload["text"]
         # Local times (17:30) may contain the digit; the booking's numeric ID must not appear on its own.
         assert re.search(r"\b7\b", payload["text"]) is None
@@ -237,6 +255,85 @@ def test_inactive_teams_text_uses_friendly_names_without_numeric_ids():
     assert "Clean Bench" in text and "Microscope" in text
     assert re.search(r"\b(?:3|4)\b", text) is None
     assert "Computing resource" not in text
+
+
+@override_settings(BOOKING_SLOT_WATCH_APP_URL="https://mango.example", TIME_ZONE="Asia/Ho_Chi_Minh")
+def test_booking_flow_body_has_data_and_a_ready_card():
+    snapshot = BookingNotificationSnapshot(**notice(kind="inactive").snapshot)
+    body = transport.booking_flow_body(
+        kind="inactive",
+        snapshot=snapshot,
+        event_id=uuid.uuid4(),
+        teams_recipient=TEAMS_RECIPIENT,
+        labels=BookingLabels(lab="Room A", project="Apollo"),
+    )
+    validate(body, FLOW_SCHEMA)
+    assert body["event_type"] == "booking.inactive" and body["tone"] == "warning"
+    assert body["booking"] == {
+        "code": "BOOK-SYNTHETIC",
+        "url": "https://mango.example/my-bookings",
+        "status": {"value": "in_progress", "label": "In progress"},
+        "approval_status": {"value": "approved", "label": "Approved"},
+        "starts_at": "2026-10-20T10:30:00Z",
+        "ends_at": "2026-10-20T13:00:00Z",
+        "bench": "Clean Bench",
+        "equipment": "Microscope",
+        "lab": "Room A",
+        "project": "Apollo",
+    }
+    assert body["details"] == {"last_activity_at": "2026-10-20T10:59:00Z"}
+    card = body["card"]
+    assert card["body"][0]["text"] == "No activity on Microscope for over an hour"
+    assert card["body"][0]["color"] == "Warning"
+    facts = [(f["title"], f["value"]) for f in card["body"][2]["items"][0]["facts"]]
+    assert [name for name, _ in facts] == [
+        "Booking code",
+        "Bench",
+        "Equipment",
+        "Lab",
+        "Project",
+        "When",
+        "Time zone",
+        "Status",
+        "Last activity",
+    ]
+    assert ("When", "Tue 20 Oct 2026, 17:30 – 20:00") in facts
+    assert card["actions"][0]["url"] == "https://mango.example/my-bookings"
+    assert "synthetic reason" not in json.dumps(body)
+
+
+def test_booking_card_without_app_url_or_labels_drops_link_and_empty_facts():
+    snapshot = BookingNotificationSnapshot(**notice().snapshot)
+    body = transport.booking_flow_body(
+        kind="created", snapshot=snapshot, event_id=uuid.uuid4(), teams_recipient=TEAMS_RECIPIENT
+    )
+    validate(body, FLOW_SCHEMA)
+    assert body["booking"]["url"] is None and body["booking"]["lab"] is None
+    assert "actions" not in body["card"]
+    titles = [f["title"] for f in body["card"]["body"][2]["items"][0]["facts"]]
+    assert "Lab" not in titles and "Project" not in titles
+
+
+@override_settings(BOOKING_SLOT_WATCH_APP_URL="https://mango.example")
+@freeze_time(NOW)
+def test_slot_watch_flow_body_has_data_and_a_ready_card():
+    snapshot = {
+        "bench_id": 3,
+        "bench_name": "Bench 01",
+        "free_from": (NOW + timedelta(hours=1)).isoformat(),
+        "free_until": (NOW + timedelta(hours=3)).isoformat(),
+        "range_start": NOW.isoformat(),
+        "range_end": (NOW + timedelta(hours=4)).isoformat(),
+        "is_follow": False,
+    }
+    body = slot_watch_transport.slot_flow_body(
+        kind="slot_freed", snapshot=snapshot, event_id=uuid.uuid4(), teams_recipient=TEAMS_RECIPIENT
+    )
+    validate(body, FLOW_SCHEMA)
+    assert body["event_type"] == "slot_watch.slot_freed"
+    assert body["slot"]["free_from"] == "2026-10-20T13:00:00Z" and body["slot"]["watching"] == "time_range"
+    assert body["slot"]["book_url"].startswith("https://mango.example/booking-calendar?action=create")
+    assert [a["title"] for a in body["card"]["actions"]] == ["Book now", "Manage alerts"]
 
 
 @pytest.mark.parametrize(

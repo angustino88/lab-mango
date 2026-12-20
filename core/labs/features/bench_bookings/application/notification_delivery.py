@@ -20,13 +20,14 @@ from core.common.notifications import (
     verify_lease_ownership,
 )
 from core.labs.features.equipment.public import inactive_equipment_candidates
-from core.labs.models import BookingApprovalStatus, BookingNotification, BookingStatus
+from core.labs.models import Bench, BookingApprovalStatus, BookingNotification, BookingStatus
 from core.users.public import resolve_teams_recipient
 from core.websocket.models import Notification
 from core.websocket.publish_service import publish_user_notification
 
 from ..contracts import BookingNotificationSnapshot
 from ..integrations.notification_transport import booking_web_message, deliver
+from ..integrations.teams_flow import BookingLabels
 from .notification_collection import start_eligible
 from .notification_intents import notifications_enabled
 
@@ -137,6 +138,13 @@ def send_snapshot(row: BookingNotification) -> BookingNotificationSnapshot:
     merged["equipment_name"] = row.snapshot.get("equipment_name")
     merged["inactive_at"] = row.snapshot.get("inactive_at")
     return BookingNotificationSnapshot(**merged)
+
+
+def booking_labels(*, row: BookingNotification, snapshot: BookingNotificationSnapshot) -> BookingLabels:
+    """Lab (room) and project names for the Teams flow body: two bounded single-row reads at send time."""
+    lab = Bench.objects.filter(pk=snapshot.bench_id).values_list("setup_location__room__name", flat=True).first()
+    project = row.booking.project.name if row.booking.project_id else None
+    return BookingLabels(lab=lab or None, project=project or None)
 
 
 def complete_claim(*, row: BookingNotification, result: DeliveryOutcome, now: datetime) -> bool:
@@ -254,6 +262,7 @@ def deliver_notifications(*, limit: int = 5) -> dict[str, int]:
                 kind=row.kind,
                 snapshot=snapshot,
                 teams_recipient=teams_recipient,
+                labels=booking_labels(row=row, snapshot=snapshot) if row.channel == "teams" else None,
             )
             logger.info(
                 "booking_notification_transport channel=%s outcome=%s duration_seconds=%.3f",

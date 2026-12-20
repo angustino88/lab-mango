@@ -9,6 +9,24 @@ from django.conf import settings
 logger = logging.getLogger(__name__)
 
 
+class _DropConnectionPoolLogs(logging.Filter):
+    """urllib3 DEBUG lines include the request target, which for a workflow URL carries its signature."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return False
+
+
+_DROP_CONNECTION_POOL_LOGS = _DropConnectionPoolLogs()
+
+
+def protect_workflow_logs() -> None:
+    """Never log urllib3 connection-pool lines, so a signed workflow URL cannot reach the logs."""
+    for name in ("urllib3.connectionpool", "requests.packages.urllib3.connectionpool"):
+        pool_logger = logging.getLogger(name)
+        if _DROP_CONNECTION_POOL_LOGS not in pool_logger.filters:
+            pool_logger.addFilter(_DROP_CONNECTION_POOL_LOGS)
+
+
 class TeamsPostCode(str, Enum):
     """Stable outcome codes for a Teams webhook POST."""
 

@@ -10,7 +10,7 @@ behaviour is specified in [spec.md](spec.md) section 3.2.
 | `POST /api/aad-login/challenge` returned `nonce` and `csrf_token` | **Removed.** The browser creates the nonce itself; `GET /api/csrf-token` returns the CSRF token |
 | `POST /api/aad-login` body: `{ id_token }` | Body: `{ id_token, nonce_secret }` |
 
-Why: behind the Router the frontend signs in with Microsoft **before** it knows which department backend
+Why: behind the Router the frontend signs in with Microsoft **before** it knows which workspace backend
 serves the user, so no backend can issue the nonce in advance. Without the Router the same code works
 unchanged; only the base URL differs.
 

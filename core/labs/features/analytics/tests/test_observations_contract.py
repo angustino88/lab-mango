@@ -78,7 +78,7 @@ def test_get_runtime_matches_nested_polymorphic_envelope(schema, name, view_clas
     view.request = request
     with patch.object(views, query, return_value=payload) as metric_query:
         response = view.handle_get(request)
-    metric_query.assert_called_once_with(unit=unit, date_after=None, date_before=None)
+    metric_query.assert_called_once_with(unit=unit, date_gte=None, date_lt=None)
     assert response.status_code == 200
     assert response.data == {"data": payload}
     validator = response_validator(schema, endpoint)
@@ -105,14 +105,18 @@ def test_get_runtime_matches_nested_polymorphic_envelope(schema, name, view_clas
 @pytest.mark.parametrize("name,view_class,query,component", CASES)
 def test_get_query_and_status_documentation_is_preserved(schema, name, view_class, query, component):
     operation = schema["paths"][BASE + name]["get"]
-    assert set(operation["responses"]) == {"200", "400"}
+    # 401/403/429: ProjectAutoSchema (resp DOC-2) adds the authentication, role-check and throttle responses.
+    assert set(operation["responses"]) == {"200", "400", "401", "403", "429"}
     assert operation["tags"] == ["Analytics"]
     parameters = {parameter["name"]: parameter for parameter in operation["parameters"]}
-    assert set(parameters) == {"unit", "date_after", "date_before"}
+    assert set(parameters) == {"unit", "date_gte", "date_lt"}
     assert all(p["in"] == "query" and not p.get("required", False) for p in parameters.values())
     assert parameters["unit"]["schema"]["enum"] == ["day", "week", "month", "quarter", "year"]
-    assert parameters["date_after"]["schema"]["format"] == "date"
-    assert parameters["date_before"]["schema"]["format"] == "date"
+    # The shared TemporalBoundField documents a plain string; the help text states YYYY-MM-DD and the bound side.
+    assert parameters["date_gte"]["schema"]["type"] == "string"
+    assert parameters["date_lt"]["schema"]["type"] == "string"
+    assert "included" in parameters["date_gte"]["description"]
+    assert "excluded" in parameters["date_lt"]["description"]
 
 
 @pytest.mark.parametrize("name,view_class,query,component", CASES)
@@ -120,11 +124,11 @@ def test_get_query_and_status_documentation_is_preserved(schema, name, view_clas
     "params",
     [
         {"unit": "hour"},
-        {"date_after": "2026-11-01"},
-        {"unit": "day", "date_after": "2026-11-10", "date_before": "2026-11-10"},
-        {"unit": "day", "date_after": "2024-01-01", "date_before": "2026-01-01"},
-        {"unit": "week", "date_after": "2026-11-10", "date_before": "2026-11-01"},
-        {"unit": "day", "date_after": "2026-02-30"},
+        {"date_gte": "2026-11-01"},
+        {"unit": "day", "date_gte": "2026-11-10", "date_lt": "2026-11-10"},
+        {"unit": "day", "date_gte": "2024-01-01", "date_lt": "2026-01-01"},
+        {"unit": "week", "date_gte": "2026-11-10", "date_lt": "2026-11-01"},
+        {"unit": "day", "date_gte": "2026-02-30"},
         {"unit": "day", "since": "2026-11-01"},
     ],
 )
@@ -140,14 +144,14 @@ def test_get_rejects_invalid_query_without_calling_the_selector(name, view_class
 
 @pytest.mark.parametrize("name,view_class,query,component", CASES)
 def test_get_passes_a_valid_day_range_to_the_selector(name, view_class, query, component):
-    params = {"unit": "day", "date_after": "2026-10-14", "date_before": "2026-11-14"}
+    params = {"unit": "day", "date_gte": "2026-10-14", "date_lt": "2026-11-14"}
     request = Request(APIRequestFactory().get(BASE + name, params))
     view = view_class()
     view.request = request
     with patch.object(views, query, return_value=[]) as metric_query:
         response = view.handle_get(request)
     assert response.status_code == 200
-    metric_query.assert_called_once_with(unit="day", date_after=date(2026, 10, 14), date_before=date(2026, 11, 14))
+    metric_query.assert_called_once_with(unit="day", date_gte=date(2026, 10, 14), date_lt=date(2026, 11, 14))
 
 
 @pytest.mark.parametrize("valid", [True, False])
@@ -174,7 +178,8 @@ def test_visit_post_body_status_and_validation_are_unchanged(schema, valid):
     else:
         record.assert_not_called()
         assert response.data["error"]["code"] == "validation_failed"
-    assert set(schema["paths"][endpoint]["post"]["responses"]) == {"200", "400", "422"}
+    # 401/403/415/429: ProjectAutoSchema (resp DOC-2) adds them for an authenticated, role-checked, throttled write with a body.
+    assert set(schema["paths"][endpoint]["post"]["responses"]) == {"200", "400", "401", "403", "415", "422", "429"}
 
 
 @pytest.mark.parametrize(
