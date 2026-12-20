@@ -496,6 +496,18 @@ class Migration(migrations.Migration):
                     ),
                 ),
                 (
+                    "calibration_interval_months",
+                    models.PositiveSmallIntegerField(
+                        blank=True,
+                        help_text="How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required.",
+                        null=True,
+                        validators=[
+                            django.core.validators.MinValueValidator(1),
+                            django.core.validators.MaxValueValidator(120),
+                        ],
+                    ),
+                ),
+                (
                     "mac_address",
                     models.CharField(
                         blank=True,
@@ -16072,6 +16084,35 @@ class Migration(migrations.Migration):
                     )
                 ),
                 name="equipment_lifecycle_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("calibration_interval_months__isnull", True),
+                    models.Q(
+                        ("calibration_interval_months__gte", 1),
+                        ("calibration_interval_months__lte", 120),
+                    ),
+                    _connector="OR",
+                ),
+                name="equipment_calibration_interval_range",
+                violation_error_code="calibration_interval_range",
+                violation_error_message="Use a calibration interval between 1 and 120 months.",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="equipment",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("calibration_interval_months__isnull", True),
+                    ("calibration_required", True),
+                    _connector="OR",
+                ),
+                name="equipment_calibration_interval_requires_calibration",
+                violation_error_code="calibration_interval_requires_calibration",
+                violation_error_message="A calibration interval is only kept while calibration is required.",
             ),
         ),
         migrations.AddIndex(

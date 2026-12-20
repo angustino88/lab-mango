@@ -82826,6 +82826,12 @@
                       "type": "boolean",
                       "readOnly": true
                     },
+                    "calibration_interval_months": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "Months between calibrations; null when calibrated only when needed or not required."
+                    },
                     "last_calibrated_at": {
                       "type": "string",
                       "format": "date-time",
@@ -83009,6 +83015,7 @@
                   },
                   "required": [
                     "acquisition_price",
+                    "calibration_interval_months",
                     "calibration_status",
                     "category",
                     "channels",
@@ -83100,6 +83107,7 @@
                 "weight_kg": "string",
                 "warranty_end_date": "2026-10-20",
                 "is_calibration_required": true,
+                "calibration_interval_months": 1,
                 "last_calibrated_at": "2026-10-20T12:00:00Z",
                 "next_calibration_due_at": "2026-10-20T12:00:00Z",
                 "is_calibration_overdue": true,
@@ -83465,6 +83473,13 @@
               "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$",
               "nullable": true
             },
+            "calibration_interval_months": {
+              "type": "integer",
+              "maximum": 120,
+              "minimum": 1,
+              "nullable": true,
+              "description": "How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required."
+            },
             "lifecycle_state": {
               "allOf": [
                 {
@@ -83607,6 +83622,7 @@
           "firmware_version": "string",
           "power_draw_w": 1,
           "weight_kg": "string",
+          "calibration_interval_months": 1,
           "lifecycle_state": {},
           "mac_address": "string",
           "channels": 1,
@@ -83826,6 +83842,12 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_interval_months": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Months between calibrations; null when calibrated only when needed or not required."
+                  },
                   "last_calibrated_at": {
                     "type": "string",
                     "format": "date-time",
@@ -84024,6 +84046,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_interval_months",
                   "calibration_status",
                   "category",
                   "channels",
@@ -84107,6 +84130,7 @@
               "weight_kg": "string",
               "warranty_end_date": "2026-10-20",
               "is_calibration_required": true,
+              "calibration_interval_months": 1,
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
@@ -120418,6 +120442,12 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_interval_months": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Months between calibrations; null when calibrated only when needed or not required."
+                  },
                   "last_calibrated_at": {
                     "type": "string",
                     "format": "date-time",
@@ -120616,6 +120646,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_interval_months",
                   "calibration_status",
                   "category",
                   "channels",
@@ -120699,6 +120730,7 @@
               "weight_kg": "string",
               "warranty_end_date": "2026-10-20",
               "is_calibration_required": true,
+              "calibration_interval_months": 1,
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
@@ -121419,6 +121451,12 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_interval_months": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Months between calibrations; null when calibrated only when needed or not required."
+                  },
                   "last_calibrated_at": {
                     "type": "string",
                     "format": "date-time",
@@ -121617,6 +121655,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_interval_months",
                   "calibration_status",
                   "category",
                   "channels",
@@ -121700,6 +121739,7 @@
               "weight_kg": "string",
               "warranty_end_date": "2026-10-20",
               "is_calibration_required": true,
+              "calibration_interval_months": 1,
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
@@ -129809,6 +129849,12 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_interval_months": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Months between calibrations; null when calibrated only when needed or not required."
+                  },
                   "last_calibrated_at": {
                     "type": "string",
                     "format": "date-time",
@@ -130007,6 +130053,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_interval_months",
                   "calibration_status",
                   "category",
                   "channels",
@@ -130090,6 +130137,7 @@
               "weight_kg": "string",
               "warranty_end_date": "2026-10-20",
               "is_calibration_required": true,
+              "calibration_interval_months": 1,
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,
@@ -130467,6 +130515,13 @@
               "pattern": "^-?\\d{0,6}(?:\\.\\d{0,2})?$",
               "nullable": true
             },
+            "calibration_interval_months": {
+              "type": "integer",
+              "maximum": 120,
+              "minimum": 1,
+              "nullable": true,
+              "description": "How often the unit is calibrated; proposes the next due date when a calibration is recorded. Empty: calibrated when needed. Only set while calibration is required."
+            },
             "mac_address": {
               "oneOf": [
                 {
@@ -130589,6 +130644,7 @@
           "firmware_version": "string",
           "power_draw_w": 1,
           "weight_kg": "string",
+          "calibration_interval_months": 1,
           "mac_address": "string",
           "channels": 1,
           "power_rating": 1,
@@ -130807,6 +130863,12 @@
                     "type": "boolean",
                     "readOnly": true
                   },
+                  "calibration_interval_months": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Months between calibrations; null when calibrated only when needed or not required."
+                  },
                   "last_calibrated_at": {
                     "type": "string",
                     "format": "date-time",
@@ -131005,6 +131067,7 @@
                 "required": [
                   "acquisition_price",
                   "activity",
+                  "calibration_interval_months",
                   "calibration_status",
                   "category",
                   "channels",
@@ -131088,6 +131151,7 @@
               "weight_kg": "string",
               "warranty_end_date": "2026-10-20",
               "is_calibration_required": true,
+              "calibration_interval_months": 1,
               "last_calibrated_at": "2026-10-20T12:00:00Z",
               "next_calibration_due_at": "2026-10-20T12:00:00Z",
               "is_calibration_overdue": true,

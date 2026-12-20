@@ -180,6 +180,10 @@ def import_equipment(run: ImportRun) -> None:
         ):
             if row.get(key) is not None:
                 values[key] = row.get(key)
+        if values.get("calibration_required") is False:
+            # The workbook has no interval column; turning calibration off clears the interval set in the app
+            # (check constraint equipment_calibration_interval_requires_calibration).
+            values["calibration_interval_months"] = None
         if row.get("type") is not None:
             values["type"] = catalog.one(row, "type", EquipmentType, "name", row.get("type"), kind_id=kind_id)
         manufacturer_id = None

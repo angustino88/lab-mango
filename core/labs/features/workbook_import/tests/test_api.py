@@ -26,7 +26,7 @@ from core.labs.models.resource.equipment.computing import ComputingProfile
 from core.labs.models.resource.equipment.equipment import Equipment
 from tests.factories import UserFactory, grant_labs_role
 
-from .conftest import TEMPLATE_URL, build_xlsx, upload
+from .conftest import APPLY_URL, TEMPLATE_URL, build_xlsx, upload
 
 pytestmark = pytest.mark.django_db
 
@@ -366,3 +366,24 @@ def test_template_lists_current_references_and_imports_cleanly(admin_client, pos
     assert report["template_version"] == "2.1"
     assert report["summary"]["created"] == 0
     assert report["summary"]["existing"] > 0
+
+
+def test_turning_calibration_off_clears_the_interval_set_in_the_app(post_workbook, admin_client):
+    """The workbook has no interval column; "Calibration Required = No" must still apply to a unit with one."""
+    assert post_workbook(full_workbook(), apply=True).status_code == 200
+    Equipment.objects.filter(sku="PC-001").update(calibration_required=True, calibration_interval_months=12)
+    workbook = full_workbook()
+    headers, rows = workbook["Equipment"]
+    column = headers.index("Calibration Required")
+    rows = [list(row) for row in rows]
+    rows[0][column] = "No"
+    workbook["Equipment"] = (headers, rows)
+
+    response = admin_client.post(
+        APPLY_URL, {"file": upload(build_xlsx(workbook)), "mode": "upsert"}, format="multipart"
+    )
+
+    assert response.status_code == 200, response.json()
+    assert response.json()["data"]["is_valid"] is True, response.json()["data"]["problems"]
+    pc = Equipment.objects.get(sku="PC-001")
+    assert (pc.calibration_required, pc.calibration_interval_months) == (False, None)

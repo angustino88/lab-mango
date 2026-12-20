@@ -2,7 +2,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.core.validators import MinValueValidator, RegexValidator
+from django.core.validators import MaxValueValidator, MinValueValidator, RegexValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -168,6 +168,15 @@ class Equipment(ResourceModel):
         default=False,
         help_text="History and due dates are kept as ResourceServiceRecord (kind=calibration).",
     )
+    calibration_interval_months = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(1), MaxValueValidator(120)],
+        help_text=(
+            "How often the unit is calibrated; proposes the next due date when a calibration is recorded. "
+            "Empty: calibrated when needed. Only set while calibration is required."
+        ),
+    )
     # Typed fields shared by categories (owner decision A, 2026-11-10). A category uses the ones it needs.
     mac_address = models.CharField(max_length=17, blank=True, default="", validators=[MAC_ADDRESS_VALIDATOR])
     channels = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Output channels (power).")
@@ -220,8 +229,20 @@ class Equipment(ResourceModel):
                 errors["product_model"] = "The product model belongs to a different equipment type."
             elif self.kind_id and model.equipment_type.kind_id != self.kind_id:
                 errors["product_model"] = "The product model belongs to a different equipment kind."
+        # Field messages for the two calibration interval check constraints (constraints_validated_in_clean).
+        interval = self.calibration_interval_months
+        if interval is not None and not self.calibration_required:
+            errors["calibration_interval_months"] = "Clear the interval, or turn on calibration for this unit."
+        elif interval is not None and not 1 <= interval <= 120:
+            errors["calibration_interval_months"] = "Use a calibration interval between 1 and 120 months."
         if errors:
             raise ValidationError(errors)
+
+    # clean() raises these rules as field errors, so validate_for_write skips their query; PostgreSQL still enforces them.
+    constraints_validated_in_clean = (
+        "equipment_calibration_interval_range",
+        "equipment_calibration_interval_requires_calibration",
+    )
 
     def save(self, *args, **kwargs):
         if self._state.adding:
@@ -306,6 +327,19 @@ class Equipment(ResourceModel):
             models.CheckConstraint(
                 condition=models.Q(lifecycle_state__in=EquipmentLifecycleState.values),
                 name="equipment_lifecycle_valid",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(calibration_interval_months__isnull=True)
+                | models.Q(calibration_interval_months__gte=1, calibration_interval_months__lte=120),
+                name="equipment_calibration_interval_range",
+                violation_error_code="calibration_interval_range",
+                violation_error_message="Use a calibration interval between 1 and 120 months.",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(calibration_interval_months__isnull=True) | models.Q(calibration_required=True),
+                name="equipment_calibration_interval_requires_calibration",
+                violation_error_code="calibration_interval_requires_calibration",
+                violation_error_message="A calibration interval is only kept while calibration is required.",
             ),
         ]
         indexes = [
