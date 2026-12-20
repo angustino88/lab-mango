@@ -9,7 +9,7 @@ from rest_framework.test import APIClient
 from core.labs.models import BookingStatus, SessionAccessType
 from tests.factories import BenchBookingFactory, BenchFactory, LabSessionLogFactory, UserFactory, grant_labs_role
 
-RANGE = {"start_date": "2026-04-06", "end_date": "2026-04-10"}  # Mon-Fri; previous period is the week before
+RANGE = {"date_gte": "2026-04-06", "date_lt": "2026-04-11"}  # Mon-Fri; previous period is the week before
 
 
 def at(day: int, hour: int, minute: int = 0) -> datetime:

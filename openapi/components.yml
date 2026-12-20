@@ -1757,7 +1757,7 @@ components:
       properties:
         file:
           type: string
-          format: uri
+          format: binary
         comment_id:
           type: integer
           nullable: true
@@ -6672,6 +6672,7 @@ components:
           minimum: 0
         is_active:
           type: boolean
+          default: true
         created_at:
           type: string
           format: date-time
@@ -9008,9 +9009,9 @@ components:
           maxLength: 200000
         file:
           type: string
-          format: uri
           description: Proof of delivery (PDF, image, Office or text document; at
             most 25 MB).
+          format: binary
         document_type:
           allOf:
           - $ref: '#/components/schemas/DeliveryUploadDocumentTypeEnum'
@@ -15131,8 +15132,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:
@@ -15224,8 +15227,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:
@@ -15268,7 +15273,7 @@ components:
         ends_at:
           type: string
           format: date-time
-          description: Exclusive instant at local midnight following end_month, represented
+          description: Exclusive instant at local midnight starting month_lt, represented
             in UTC.
       required:
       - ends_at
@@ -15297,8 +15302,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:
@@ -18596,9 +18603,11 @@ components:
         starts_at:
           type: string
           format: date-time
+          description: Start of the period (included).
         ends_at:
           type: string
           format: date-time
+          description: End of the period (excluded).
       required:
       - ends_at
       - starts_at
@@ -24154,6 +24163,7 @@ components:
           type: boolean
         is_active:
           type: boolean
+          default: true
         created_at:
           type: string
           format: date-time
@@ -25771,8 +25781,8 @@ components:
       properties:
         file:
           type: string
-          format: uri
           description: PDF, image, Office or text document; at most 25 MB.
+          format: binary
         document_type:
           $ref: '#/components/schemas/RequisitionDocumentUploadDocumentTypeEnum'
         reference_number:
@@ -27298,9 +27308,9 @@ components:
       properties:
         file:
           type: string
-          format: binary
           description: JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected
             from the content.
+          format: binary
       required:
       - file
     ResourceLastAudit:
@@ -29217,8 +29227,8 @@ components:
       properties:
         file:
           type: string
-          format: uri
           description: 'Certificate or report: PDF, PNG or JPEG; at most 10 MB.'
+          format: binary
       required:
       - file
     ServiceRecordCreate:
@@ -32063,6 +32073,7 @@ components:
             open tickets (empty: no cap).'
         is_active:
           type: boolean
+          default: true
         created_at:
           type: string
           format: date-time
@@ -34466,7 +34477,7 @@ components:
       properties:
         avatar:
           type: string
-          format: uri
+          format: binary
       required:
       - avatar
     UserBookingEfficiency:
@@ -35250,9 +35261,9 @@ components:
       properties:
         file:
           type: string
-          format: binary
           description: The data workbook (.xlsx), at most 10 MB and 5,000 rows per
             sheet.
+          format: binary
         mode:
           allOf:
           - $ref: '#/components/schemas/WorkbookImportModeEnum'

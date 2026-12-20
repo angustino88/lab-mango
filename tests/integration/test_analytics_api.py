@@ -89,7 +89,7 @@ class TestEquipmentStatusSummary:
 
 @pytest.mark.django_db
 class TestLabEfficiency:
-    def test_missing_dates_returns_400(self, auth_client):
+    def test_missing_window_returns_400(self, auth_client):
         resp = auth_client.get(f"{BASE}/lab-efficiency")
         assert resp.status_code == 400
 
@@ -100,7 +100,7 @@ class TestLabEfficiency:
             login_time=NOW - timedelta(hours=3),
             logout_time=NOW - timedelta(hours=1),
         )
-        resp = auth_client.get(f"{BASE}/lab-efficiency", {"from_date_time": FROM_DT, "to_date_time": TO_DT})
+        resp = auth_client.get(f"{BASE}/lab-efficiency", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
         assert resp.status_code == 200
         assert "data" in resp.json()
 
@@ -111,7 +111,7 @@ class TestLabEfficiency:
             login_time=NOW - timedelta(hours=3),
             logout_time=NOW - timedelta(hours=1),
         )
-        resp = auth_client.get(f"{BASE}/lab-efficiency", {"from_date_time": FROM_DT, "to_date_time": TO_DT})
+        resp = auth_client.get(f"{BASE}/lab-efficiency", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
         data = resp.json()["data"]
         if data:
             item = data[0]
@@ -126,7 +126,7 @@ class TestLabEfficiency:
             login_time=NOW - timedelta(hours=3),
             logout_time=NOW - timedelta(hours=1),
         )
-        resp = auth_client.get(f"{BASE}/lab-efficiency", {"from_date_time": FROM_DT, "to_date_time": TO_DT})
+        resp = auth_client.get(f"{BASE}/lab-efficiency", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
 
         assert resp.status_code == 200
         assert resp.json()["data"][0]["computer_name"] == "N/A"
@@ -139,7 +139,7 @@ class TestLabEfficiency:
 
 @pytest.mark.django_db
 class TestProjectUsage:
-    def test_missing_dates_returns_400(self, auth_client):
+    def test_missing_window_returns_400(self, auth_client):
         resp = auth_client.get(f"{BASE}/project-usage")
         assert resp.status_code == 400
 
@@ -151,7 +151,7 @@ class TestProjectUsage:
             login_time=NOW - timedelta(hours=3),
             logout_time=NOW - timedelta(hours=1),
         )
-        resp = auth_client.get(f"{BASE}/project-usage", {"from_date_time": FROM_DT, "to_date_time": TO_DT})
+        resp = auth_client.get(f"{BASE}/project-usage", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
         assert resp.status_code == 200
 
     def test_response_has_project_name_and_usage(self, auth_client, db):
@@ -162,7 +162,7 @@ class TestProjectUsage:
             login_time=NOW - timedelta(hours=3),
             logout_time=NOW - timedelta(hours=1),
         )
-        resp = auth_client.get(f"{BASE}/project-usage", {"from_date_time": FROM_DT, "to_date_time": TO_DT})
+        resp = auth_client.get(f"{BASE}/project-usage", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
         data = resp.json()["data"]
         if data:
             assert "project_name" in data[0]
@@ -176,7 +176,7 @@ class TestProjectUsage:
 
 @pytest.mark.django_db
 class TestUserLabUsage:
-    def test_missing_dates_returns_400(self, auth_client):
+    def test_missing_window_returns_400(self, auth_client):
         resp = auth_client.get(f"{BASE}/user-lab-usage")
         assert resp.status_code == 400
 
@@ -185,7 +185,7 @@ class TestUserLabUsage:
             login_time=NOW - timedelta(hours=3),
             logout_time=NOW - timedelta(hours=1),
         )
-        resp = auth_client.get(f"{BASE}/user-lab-usage", {"from_date_time": FROM_DT, "to_date_time": TO_DT})
+        resp = auth_client.get(f"{BASE}/user-lab-usage", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
         assert resp.status_code == 200
 
     def test_response_has_user_and_usage(self, auth_client, db):
@@ -193,7 +193,7 @@ class TestUserLabUsage:
             login_time=NOW - timedelta(hours=3),
             logout_time=NOW - timedelta(hours=1),
         )
-        resp = auth_client.get(f"{BASE}/user-lab-usage", {"from_date_time": FROM_DT, "to_date_time": TO_DT})
+        resp = auth_client.get(f"{BASE}/user-lab-usage", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
         data = resp.json()["data"]
         if data:
             assert "remote_user" in data[0]
@@ -207,7 +207,7 @@ class TestUserLabUsage:
 
 @pytest.mark.django_db
 class TestUserBookingEfficiency:
-    def test_missing_dates_returns_400(self, auth_client):
+    def test_missing_window_returns_400(self, auth_client):
         resp = auth_client.get(f"{BASE}/user-booking-efficiency")
         assert resp.status_code == 400
 
@@ -216,7 +216,7 @@ class TestUserBookingEfficiency:
             login_time=NOW - timedelta(hours=3),
             logout_time=NOW - timedelta(hours=1),
         )
-        resp = auth_client.get(f"{BASE}/user-booking-efficiency", {"from_date_time": FROM_DT, "to_date_time": TO_DT})
+        resp = auth_client.get(f"{BASE}/user-booking-efficiency", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
         assert resp.status_code == 200
 
     def test_response_has_efficiency(self, auth_client, db):
@@ -229,7 +229,7 @@ class TestUserBookingEfficiency:
             login_time=NOW - timedelta(hours=3),
             logout_time=NOW - timedelta(hours=1),
         )
-        resp = auth_client.get(f"{BASE}/user-booking-efficiency", {"from_date_time": FROM_DT, "to_date_time": TO_DT})
+        resp = auth_client.get(f"{BASE}/user-booking-efficiency", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
         data = resp.json()["data"]
         if data:
             assert "remote_user" in data[0]
@@ -243,18 +243,18 @@ class TestUserBookingEfficiency:
 
 @pytest.mark.django_db
 class TestLabUsageByTimeframe:
-    def test_missing_dates_returns_400(self, auth_client):
+    def test_missing_window_returns_400(self, auth_client):
         resp = auth_client.get(f"{BASE}/lab-usage-by-timeframe")
         assert resp.status_code == 400
 
     def test_returns_200_with_12_timeslots(self, auth_client, db):
-        resp = auth_client.get(f"{BASE}/lab-usage-by-timeframe", {"from_date_time": FROM_DT, "to_date_time": TO_DT})
+        resp = auth_client.get(f"{BASE}/lab-usage-by-timeframe", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
         assert resp.status_code == 200
         data = resp.json()["data"]
         assert len(data) == 12
 
     def test_timeslot_shape(self, auth_client, db):
-        resp = auth_client.get(f"{BASE}/lab-usage-by-timeframe", {"from_date_time": FROM_DT, "to_date_time": TO_DT})
+        resp = auth_client.get(f"{BASE}/lab-usage-by-timeframe", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
         item = resp.json()["data"][0]
         assert "timeslot" in item
         assert "usage" in item

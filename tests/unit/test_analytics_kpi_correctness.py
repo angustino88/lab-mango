@@ -85,7 +85,7 @@ class TestEfficiencyBounds:
             active_duration_seconds=20 * 3600,
         )
 
-        rows = get_bench_efficiency_rankings(from_date_time=start, to_date_time=end)
+        rows = get_bench_efficiency_rankings(window_start=start, window_end=end)
 
         assert rows
         assert all(0.0 <= row["efficiency"] <= 1.0 for row in rows)
@@ -97,7 +97,7 @@ class TestEfficiencyBounds:
         )
         LabSessionLogFactory(login_time=start, logout_time=start + timedelta(hours=1))
 
-        rows = get_bench_efficiency_rankings(from_date_time=start, to_date_time=start + timedelta(hours=2))
+        rows = get_bench_efficiency_rankings(window_start=start, window_end=start + timedelta(hours=2))
 
         names = {(row["lab_name"], row["computer_name"]) for row in rows}
         assert ("HIL-01", on_bench.computing_equipment.name) in names
@@ -117,8 +117,8 @@ class TestEfficiencyBounds:
         )
 
         rows = get_user_booking_compliance(
-            from_date_time=user_booking_start - timedelta(hours=1),
-            to_date_time=timezone.now() + timedelta(hours=1),
+            window_start=user_booking_start - timedelta(hours=1),
+            window_end=timezone.now() + timedelta(hours=1),
         )
 
         assert all(0.0 <= row["efficiency"] <= 1.0 for row in rows)

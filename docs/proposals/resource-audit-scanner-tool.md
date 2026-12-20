@@ -9,7 +9,7 @@ below come from MSAL knowledge and were **not verified** against current Microso
 ```
 start tool
   └─ sign in with Microsoft (silent if cached, else Windows broker / browser once)
-       └─ sync catalog (first run: full; later: changed_since)
+       └─ sync catalog (first run: full; later: changed_at_gte)
             └─ loop:
                  scan QR → parse uid
                  ├─ uid in local catalog? no → "Unknown tag"
@@ -111,7 +111,7 @@ def parse_tag(raw: str) -> uuid.UUID | None:
 
 | Step | Call | Notes |
 |---|---|---|
-| Catalog sync | First page `GET /api/labs/audit-catalog?changed_since=<last server_time>` (omit on first run); next pages `GET /api/labs/audit-catalog?cursor=<meta.pagination.next_cursor>` only | Items in `data`. Loop until `next_cursor` is null; then save `meta.server_time` as the next `changed_since`; upsert rows by `uid`; delete rows with `deleted: true`. Do a **full** download (no `changed_since`, replace the table) every 7 days and from a "Full refresh" button |
+| Catalog sync | First page `GET /api/labs/audit-catalog?changed_at_gte=<last server_time>` (omit on first run); next pages `GET /api/labs/audit-catalog?cursor=<meta.pagination.next_cursor>` only | Items in `data`. Loop until `next_cursor` is null; then save `meta.server_time` as the next `changed_at_gte`; upsert rows by `uid`; delete rows with `deleted: true`. Do a **full** download (no `changed_at_gte`, replace the table) every 7 days and from a "Full refresh" button |
 | Equipment detail | `GET /api/labs/equipment/uid/{uid}` | Exists. Other types: show the catalog row |
 | Push audit | `POST /api/labs/resources/uid/{uid}/audits` | Exists; `Idempotency-Key` is the new extension |
 

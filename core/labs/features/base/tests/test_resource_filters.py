@@ -1,6 +1,8 @@
 """One wire contract across ResourceModel descendants and equipment subtypes."""
 
 
+from datetime import UTC, datetime, timedelta
+
 import pytest
 from django.db.models import F
 from django.http import QueryDict
@@ -22,6 +24,7 @@ from core.labs.features.locations.rooms.queries.selectors import list_rooms
 from core.labs.features.locations.stations.api.filters import STATION_FILTERS
 from core.labs.features.locations.stations.api.views import StationFiltersAPIView
 from core.labs.features.locations.stations.queries.selectors import list_stations
+from core.labs.models import Room
 from core.labs.models.resource.base.resource import ResourceModel
 
 
@@ -39,7 +42,7 @@ def test_common_fields_work_for_every_resource(spec, selector, expected_state_fi
     queryset = selector()
     assert issubclass(queryset.model, ResourceModel)
     serializer = spec.serializer("ResourceTestQuery")(
-        data=QueryDict("id=1,2&owner_id=3,4&group_id=5&q=abc&ordering=-name&created_at_after=2026-01-01T00:00:00Z")
+        data=QueryDict("id=1,2&owner_id=3,4&group_id=5&q=abc&ordering=-name&created_at_gte=2026-01-01T00:00:00Z")
     )
     assert serializer.is_valid(), serializer.errors
     filtered = spec.apply(queryset, serializer.validated_data)
@@ -52,11 +55,44 @@ def test_common_fields_work_for_every_resource(spec, selector, expected_state_fi
         "id",
         "owner_id",
         "group_id",
-        "created_at_after",
-        "created_at_before",
+        "created_at_gte",
+        "created_at_lt",
         *expected_state_filters,
     } <= filter_names
     assert ("status" in filter_names) is has_composite_status
+
+
+@pytest.mark.django_db
+def test_created_at_range_includes_the_start_and_excludes_the_end():
+    """QRY-5: ``created_at_gte`` keeps ``created >= bound``, ``created_at_lt`` keeps ``created < bound``."""
+    lower = datetime(2026, 1, 1, tzinfo=UTC)
+    upper = datetime(2026, 2, 1, tzinfo=UTC)
+    created = {
+        "before-start": lower - timedelta(microseconds=1),
+        "at-start": lower,
+        "inside": lower + timedelta(days=1),
+        "at-end": upper,
+    }
+    for sku, value in created.items():
+        room = Room.objects.create(sku=f"QRY5-{sku}", name=f"QRY5 {sku}")
+        Room.objects.filter(pk=room.pk).update(created=value)
+
+    def skus(query: str) -> set[str]:
+        serializer = ROOM_FILTERS.serializer("ResourceRangeQuery")(data=QueryDict(query))
+        assert serializer.is_valid(), serializer.errors
+        rows = ROOM_FILTERS.apply(list_rooms().filter(sku__startswith="QRY5-"), serializer.validated_data)
+        return {sku.removeprefix("QRY5-") for sku in rows.values_list("sku", flat=True)}
+
+    assert skus("created_at_gte=2026-01-01T00:00:00Z") == {"at-start", "inside", "at-end"}
+    assert skus("created_at_lt=2026-02-01T00:00:00Z") == {"before-start", "at-start", "inside"}
+    assert skus("created_at_gte=2026-01-01T00:00:00Z&created_at_lt=2026-02-01T00:00:00Z") == {"at-start", "inside"}
+
+
+@pytest.mark.parametrize("old_name", ["created_at_after", "created_at_before"])
+def test_removed_created_at_names_are_unknown_parameters(old_name):
+    serializer = ROOM_FILTERS.serializer("ResourceRangeQuery")(data=QueryDict(f"{old_name}=2026-01-01T00:00:00Z"))
+    assert not serializer.is_valid()
+    assert [error.code for error in serializer.errors[old_name]] == ["invalid_query"]
 
 
 @pytest.mark.parametrize(

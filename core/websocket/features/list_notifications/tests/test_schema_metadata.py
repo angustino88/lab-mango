@@ -40,7 +40,8 @@ def test_get_schema_is_unchanged_and_post_schema_is_a_single_resource_envelope()
     request_schema = operations["post"]["requestBody"]["content"]["application/json"]["schema"]
     assert request_schema == {"$ref": "#/components/schemas/NotificationWrite"}
     post = operations["post"]
-    assert set(post["responses"]) == {"201", "401"}
+    # 400/403/415/422/429: ProjectAutoSchema (resp DOC-2) adds them for a session-authenticated, throttled write with a body.
+    assert set(post["responses"]) == {"201", "400", "401", "403", "415", "422", "429"}
     created = resolve(document, post["responses"]["201"]["content"]["application/json"]["schema"])
     assert created["type"] == "object"
     assert set(created["properties"]) == {"data"}
@@ -51,7 +52,8 @@ def test_get_schema_is_unchanged_and_post_schema_is_a_single_resource_envelope()
     assert payload["type"] == "object"
     assert set(payload["properties"]) == set(NotificationSerializer.Meta.fields)
     get = operations["get"]
-    assert set(get["responses"]) == {"200", "400", "404"}
+    # 401/429: ProjectAutoSchema (resp DOC-2) adds the authentication and throttle responses.
+    assert set(get["responses"]) == {"200", "400", "401", "404", "429"}
     envelope = resolve(document, get["responses"]["200"]["content"]["application/json"]["schema"])
     assert set(envelope["properties"]) == {"data", "meta"}
     assert set(envelope["required"]) == {"data", "meta"}

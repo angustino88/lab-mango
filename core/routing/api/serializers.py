@@ -89,7 +89,7 @@ class SnapshotResponseSerializer(serializers.Serializer):
 
 
 class ChangesQuerySerializer(serializers.Serializer):
-    since = serializers.IntegerField(min_value=0, required=True)
+    version_min = serializers.IntegerField(min_value=1, required=True)
     epoch = serializers.UUIDField(required=True)
     limit = serializers.IntegerField(min_value=1, max_value=2000, required=False, default=500)
     wait = serializers.IntegerField(min_value=0, max_value=30, required=False, default=0)

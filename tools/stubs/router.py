@@ -84,7 +84,8 @@ class StubRouter:
             raise RuntimeError(f"No cursor for {entity}. Run snapshot first.")
 
         params = {
-            "since": cursor["version"],
+            # QRY-5: the first version to fetch, included; the cursor holds the last applied version.
+            "version_min": cursor["version"] + 1,
             "epoch": cursor["epoch"],
             "limit": limit,
             "wait": wait,

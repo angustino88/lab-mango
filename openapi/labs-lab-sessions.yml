@@ -35,11 +35,18 @@ paths:
           type: integer
           minimum: 1
       - in: query
-        name: end_date
+        name: login_at_gte
         schema:
           type: string
-          format: date
-        description: Last login day, inclusive (server time zone).
+        description: Sessions logged in at or after the start of this day (included;
+          YYYY-MM-DD, server time zone).
+        required: true
+      - in: query
+        name: login_at_lt
+        schema:
+          type: string
+        description: Sessions logged in before the start of this day (excluded; YYYY-MM-DD,
+          server time zone). For November 10 only, send login_at_gte=2026-11-10&login_at_lt=2026-11-11.
         required: true
       - in: query
         name: ordering
@@ -87,13 +94,6 @@ paths:
           minLength: 1
         description: Free-text search term.
       - in: query
-        name: start_date
-        schema:
-          type: string
-          format: date
-        description: First login day, inclusive (server time zone).
-        required: true
-      - in: query
         name: user_id
         schema:
           type: integer
@@ -116,12 +116,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Lab Sessions
 components:
   schemas:

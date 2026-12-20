@@ -123,8 +123,16 @@ def test_strict_query_parameters(api_client, auth_headers):
     assert resp.status_code == 400
     assert resp.data["error"]["code"] == "invalid_query"
 
-    # Missing since or epoch on changes
+    # Missing version_min or epoch on changes
     resp = api_client.get("/internal/changes/users", **auth_headers)
+    assert resp.status_code == 400
+    assert resp.data["error"]["code"] == "invalid_query"
+
+    # QRY-5: version_min is included, so 0 is out of range, and the old `since` name is an unknown key
+    resp = api_client.get(f"/internal/changes/users?version_min=0&epoch={uuid.uuid4()}", **auth_headers)
+    assert resp.status_code == 400
+    assert resp.data["error"]["details"][0]["field"] == "version_min"
+    resp = api_client.get(f"/internal/changes/users?since=0&epoch={uuid.uuid4()}", **auth_headers)
     assert resp.status_code == 400
     assert resp.data["error"]["code"] == "invalid_query"
 
@@ -137,7 +145,7 @@ def test_entity_validation(api_client, auth_headers):
         assert resp.status_code == 404
         assert resp.data["error"]["code"] == "entity_not_supported"
 
-        resp = api_client.get(f"/internal/changes/{entity}?since=0&epoch={uuid.uuid4()}", **auth_headers)
+        resp = api_client.get(f"/internal/changes/{entity}?version_min=1&epoch={uuid.uuid4()}", **auth_headers)
         assert resp.status_code == 404
         assert resp.data["error"]["code"] == "entity_not_supported"
 
@@ -271,14 +279,14 @@ def test_snapshot_and_changes_endpoints(api_client, auth_headers):
     assert snap_resp.data["data"]["next_after"] == key1
 
     # 2. Changes delta
-    chg_resp = api_client.get(f"/internal/changes/users?since=0&epoch={epoch}", **auth_headers)
+    chg_resp = api_client.get(f"/internal/changes/users?version_min=1&epoch={epoch}", **auth_headers)
     assert chg_resp.status_code == 200
     assert chg_resp.data["data"]["mode"] == "delta"
     assert len(chg_resp.data["data"]["changes"]) == 2
 
     # 3. Changes reset on epoch mismatch
     wrong_epoch = uuid.UUID("00000000-0000-0000-0000-000000000000")
-    reset_resp = api_client.get(f"/internal/changes/users?since=0&epoch={wrong_epoch}", **auth_headers)
+    reset_resp = api_client.get(f"/internal/changes/users?version_min=1&epoch={wrong_epoch}", **auth_headers)
     assert reset_resp.status_code == 200
     assert reset_resp.data["data"]["mode"] == "reset"
     assert reset_resp.data["data"]["reason"] == "epoch_changed"

@@ -11,7 +11,7 @@ from ..contracts import free_intervals
 
 
 def list_slot_watches(
-    *, actor, status: str | None = None, updated_after: datetime | None = None
+    *, actor, status: str | None = None, updated_at_gte: datetime | None = None
 ) -> QuerySet[BenchSlotWatch]:
     user_id = getattr(actor, "pk", None) if getattr(actor, "is_authenticated", False) else None
     if user_id is None:
@@ -19,8 +19,8 @@ def list_slot_watches(
     queryset = BenchSlotWatch.objects.filter(user_id=user_id).select_related("bench")
     if status:
         queryset = queryset.filter(status=status)
-    if updated_after is not None:
-        queryset = queryset.filter(modified__gte=updated_after)
+    if updated_at_gte is not None:
+        queryset = queryset.filter(modified__gte=updated_at_gte)
     return queryset.order_by("range_start", "pk")
 
 

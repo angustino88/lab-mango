@@ -16,7 +16,7 @@ Conventions used throughout:
 
 ## A. List, page style: GET /api/orders
 
-`GET /api/orders?status=confirmed&created_at_after=2026-10-01T00:00:00Z&ordering=-created_at&page=1&page_size=2`
+`GET /api/orders?status=confirmed&created_at_gte=2026-10-01T00:00:00Z&ordering=-created_at&page=1&page_size=2`
 
 ```http
 HTTP/1.1 200 OK
@@ -60,7 +60,7 @@ RateLimit-Reset: 41
       "count": 42,
       "page": 1,
       "page_size": 2,
-      "next": "/api/orders?status=confirmed&created_at_after=2026-10-01T00:00:00Z&ordering=-created_at&page=2&page_size=2",
+      "next": "/api/orders?status=confirmed&created_at_gte=2026-10-01T00:00:00Z&ordering=-created_at&page=2&page_size=2",
       "previous": null
     }
   }

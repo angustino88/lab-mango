@@ -82,6 +82,10 @@ class AgentSignatureAuthentication(authentication.BaseAuthentication):
 class IsAuthenticatedAgent(permissions.BasePermission):
     """Allow only a verified ``AgentPrincipal``; user sessions and tokens are rejected."""
 
+    # Identity check only: the agent authenticators either fail with 401 or return an AgentPrincipal, so this never
+    # denies an authenticated caller (core/common/openapi/problem_responses.py documents no 403 for it).
+    identity_only = True
+
     def has_permission(self, request: Request, view: Any) -> bool:
         return isinstance(getattr(request, "user", None), AgentPrincipal)
 
