@@ -1,7 +1,7 @@
 """Transactional outbox notification dispatch logic for Service Desk."""
 
 import uuid
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -239,17 +239,36 @@ def queue_teams_post(*, event_id: str, payload: dict[str, Any]) -> None:
 
 
 def _new_ticket_broadcast(ticket: Ticket) -> dict[str, Any]:
-    """Who filed what, and where it went, for lab management lists and the Teams channel. Never the description."""
-    intro = f"A new service desk ticket [{ticket.key}] was opened by {actor_display_name(ticket.requester)}."
+    """Who filed what for an unassigned ticket, for lab management lists and the Teams channel. Never the description."""
+    intro = (
+        f"A new service desk ticket [{ticket.key}] was opened by {actor_display_name(ticket.requester)} "
+        "and has no assignee yet."
+    )
     facts = [
         {"title": "Type", "value": _display("ticket_type", ticket.ticket_type)},
         {"title": "Category", "value": ticket.category.name},
         {"title": "Priority", "value": ticket.priority.name},
         {"title": "Team", "value": ticket.team.name if ticket.team is not None else "None"},
-        {"title": "Assignee", "value": actor_display_name(ticket.assignee) if ticket.assignee_id else "Unassigned"},
+        {"title": "Assignee", "value": "Unassigned"},
     ]
     message = "\n".join([intro, "", *(f"{fact['title']}: {fact['value']}" for fact in facts)])
     return {"intro": intro, "facts": facts, "message": message}
+
+
+def _queue_unassigned_broadcast(ticket: Ticket, event_id: str, payload: Callable[..., dict[str, Any]]) -> None:
+    """E-mail each lab management list and post to the Teams channel (if configured) about an unassigned ticket."""
+    broadcast = _new_ticket_broadcast(ticket)
+    group_payload = payload(
+        f"New unassigned ticket: {ticket.subject}",
+        broadcast["message"],
+        intro=broadcast["intro"],
+        facts=broadcast["facts"],
+        footer_reason="You're receiving this because this address is on the lab management mailing list.",
+    )
+    for address in lab_management_email_addresses():
+        queue_address_email(event_id=event_id, address=address, payload=group_payload)
+    if getattr(settings, "SERVICE_DESK_TEAMS_WORKFLOW_URL", ""):
+        queue_teams_post(event_id=event_id, payload=group_payload)
 
 
 def _fan_out(
@@ -341,20 +360,11 @@ def queue_ticket_notifications(
                 IN_APP_ONLY,
                 payload(f"Watching: {ticket.subject}", f"You are watching [{ticket.key}]."),
             )
-            # Lab management mailing lists (admin-managed in core.users) get every new ticket by e-mail, and the
-            # configured Microsoft Teams channel gets a post.
-            broadcast = _new_ticket_broadcast(ticket)
-            group_payload = payload(
-                f"New service desk ticket: {ticket.subject}",
-                broadcast["message"],
-                intro=broadcast["intro"],
-                facts=broadcast["facts"],
-                footer_reason="You're receiving this because this address is on the lab management mailing list.",
-            )
-            for address in lab_management_email_addresses():
-                queue_address_email(event_id=event_id, address=address, payload=group_payload)
-            if getattr(settings, "SERVICE_DESK_TEAMS_WORKFLOW_URL", ""):
-                queue_teams_post(event_id=event_id, payload=group_payload)
+            # A ticket that nobody owns (no explicit or automatic assignee, or one who cannot see it) is also sent
+            # by e-mail to the lab management mailing lists (admin-managed in core.users) and posted to the
+            # configured Microsoft Teams channel, so someone picks it up.
+            if assignee is None:
+                _queue_unassigned_broadcast(ticket, event_id, payload)
 
         elif event_name == "ticket_assigned":
             if assignee:

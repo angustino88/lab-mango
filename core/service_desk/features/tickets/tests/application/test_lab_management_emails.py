@@ -42,10 +42,26 @@ class TestQueueing:
         assert {r.channel for r in rows} == {"email"}
         payload = rows[0].payload
         assert payload["event_name"] == "ticket_created"
-        assert payload["subject"] == f"[{ticket.key}] New service desk ticket: Oscilloscope dead"
+        assert payload["subject"] == f"[{ticket.key}] New unassigned ticket: Oscilloscope dead"
         assert "Category: General Hardware" in payload["message"]
         assert "Assignee: Unassigned" in payload["message"]
         assert "secret serial" not in payload["message"]  # the description is never copied out
+
+    def test_explicitly_assigned_ticket_is_not_broadcast(self, service_desk_setup, agent_user):
+        LabManagementEmail.objects.create(email="lab-mgmt@example.com")
+        _new(service_desk_setup, agent_user, assignee_id=agent_user.pk)
+        assert not _address_rows().exists()
+
+    def test_auto_assigned_ticket_is_not_broadcast(self, service_desk_setup, requester_user, agent_user):
+        LabManagementEmail.objects.create(email="lab-mgmt@example.com")
+        category = service_desk_setup["category"]
+        category.default_assignee = agent_user  # the category delegate takes it
+        category.save()
+
+        ticket = _new(service_desk_setup, requester_user)
+
+        assert ticket.assignee_id == agent_user.pk
+        assert not _address_rows().exists()
 
     def test_no_lists_configured_queues_nothing_extra(self, service_desk_setup, requester_user):
         _new(service_desk_setup, requester_user)
@@ -97,7 +113,7 @@ def test_dispatcher_mails_the_list_address(service_desk_setup, requester_user, s
     to_list = [m for m in mail.outbox if m.to == ["lab-mgmt@example.com"]]
     assert len(to_list) == 1
     message = to_list[0]
-    assert message.subject == f"[{ticket.key}] New service desk ticket: Oscilloscope dead"
+    assert message.subject == f"[{ticket.key}] New unassigned ticket: Oscilloscope dead"
     html = message.alternatives[0][0]
     assert f'href="https://mango.example.com/service-desk/{ticket.key}"' in html
     assert "lab management mailing list" in html

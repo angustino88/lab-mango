@@ -61,7 +61,7 @@ Append-only. Enforced by model `save/delete` guards **and** PostgreSQL triggers 
 - API exposes `sla` = `{state, paused, response{state,due_at,breached_at}, resolution{…}}`, `state ∈ none|ok|at_risk|breached|paused|met`.
 
 ### 3.4 Notifications (transactional outbox)
-Recipients: requester, assignee, **watchers** (never for internal notes), **team members** for new/routed tickets (all agents if no team). **New tickets** are also broadcast, never with the description text (requester, type, category, priority, team, assignee and a link only):
+Recipients: requester, assignee, **watchers** (never for internal notes), **team members** for new/routed tickets (all agents if no team). **New tickets that end up with no assignee** (none given, no category delegate or team strategy picked one, or the assignee cannot view the ticket) are also broadcast to lab management, never with the description text (requester, type, category, priority, team and a link only). Assigned tickets are not broadcast:
 - by e-mail to every active **lab management mailing list** (`LabManagementEmail`, managed in the Django admin under Users and read through `core.users.public.lab_management_email_addresses`); one outbox row per address (`recipient` empty, `recipient_email` set);
 - as an Adaptive Card to a **Microsoft Teams channel** when `SERVICE_DESK_TEAMS_WORKFLOW_URL` is set (a Teams "post to a channel when a webhook request is received" workflow; host must be in `SERVICE_DESK_TEAMS_ALLOWED_HOSTS`); one outbox row per ticket with channel `teams` and no recipient. Transient HTTP failures retry with backoff; permanent ones fail at once. Only a code is stored, never the URL.
 

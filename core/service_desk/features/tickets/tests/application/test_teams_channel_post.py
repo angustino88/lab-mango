@@ -61,6 +61,18 @@ class TestQueueing:
         assert {"title": "Category", "value": "General Hardware"} in row.payload["facts"]
         assert "private detail" not in str(row.payload)
 
+    def test_assigned_ticket_is_not_posted(self, service_desk_setup, agent_user, teams_on):
+        create_ticket(
+            CreateTicketInput(
+                subject="Mine",
+                description="d",
+                category_id=service_desk_setup["category"].id,
+                assignee_id=agent_user.pk,
+            ),
+            actor=agent_user,
+        )
+        assert not _teams_rows().exists()
+
     def test_nothing_queued_without_a_workflow_url(self, service_desk_setup, requester_user, settings):
         settings.SERVICE_DESK_TEAMS_WORKFLOW_URL = ""
         _new(service_desk_setup, requester_user)
@@ -83,7 +95,7 @@ class TestDispatch:
         assert url == WORKFLOW_URL
         card = message["attachments"][0]["content"]
         assert message["attachments"][0]["contentType"] == "application/vnd.microsoft.card.adaptive"
-        assert card["body"][0]["text"] == f"[{ticket.key}] New service desk ticket: Fume hood alarm"
+        assert card["body"][0]["text"] == f"[{ticket.key}] New unassigned ticket: Fume hood alarm"
         fact_set = next(block for block in card["body"] if block["type"] == "FactSet")
         assert {"title": "Priority", "value": "Medium"} in fact_set["facts"]
         assert card["actions"][0]["url"] == f"https://mango.example.com/service-desk/{ticket.key}"
