@@ -13,7 +13,7 @@ from rest_framework.test import APIClient
 
 from core.labs.models import Bench, GoodsReceipt, RequisitionApproval, RequisitionAuditEvent, RequisitionDocument
 from core.users.models import User
-from core.websocket.models import Notification
+from core.websocket.models import Notification, TeamsMessage
 from tests.factories import grant_labs_role
 
 pytestmark = pytest.mark.django_db
@@ -889,3 +889,29 @@ def test_duplicate_starts_a_new_draft_from_the_lines_as_they_stand(client, owner
     # Someone who cannot read the source cannot copy it.
     stranger = _client(owner)
     assert stranger.post(f"{BASE}/{requisition_id}/actions/duplicate", {}, format="json").status_code == 404
+
+
+def test_requisition_events_also_send_teams_cards_without_typed_reasons(client, owner, approver, admin, teams_on):
+    owner_client = _client(owner)
+    requisition_id = _create(owner_client)
+    requested = _post(
+        owner_client,
+        requisition_id,
+        "request-approval",
+        {"approver_ids": [approver.pk], "note": "Urgent: budget code 42"},
+    )
+    assert requested.status_code == 200, requested.content
+
+    card = TeamsMessage.objects.get(event_type="procurement.approval_requested")
+    assert (card.audience, card.recipient_id) == ("user", approver.pk)
+    assert card.body["title"] == f"RQN-{requisition_id:06d}: approval requested"
+    assert card.body["data"]["requisition"] == f"RQN-{requisition_id:06d}"
+    assert card.body["data"]["supplier"] == "Acme"
+    assert card.body["link"] == f"https://mango.example.com/requisitions?open={requisition_id}"
+    assert "budget code 42" not in json.dumps(card.body)
+
+    assert _post(_client(approver), requisition_id, "approve", {}).status_code == 200
+    approved = TeamsMessage.objects.filter(event_type="procurement.approved")
+    assert owner.pk in set(approved.values_list("recipient_id", flat=True))
+    assert approver.pk not in set(approved.values_list("recipient_id", flat=True))  # never the actor
+    assert approved.first().body["tone"] == "success"

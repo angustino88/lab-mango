@@ -85,6 +85,14 @@ BOOKING_NOTIFICATIONS_TEAMS_WORKFLOW_URL=
 BOOKING_NOTIFICATIONS_TEAMS_ALLOWED_HOSTS=
 BOOKING_NOTIFICATIONS_TEAMS_EXPECTED_TENANT_ID=
 BOOKING_NOTIFICATIONS_QUEUE=booking_notifications
+# Service desk: new tickets are posted to this Teams channel workflow (empty = off). Secret: never commit it.
+SERVICE_DESK_TEAMS_WORKFLOW_URL=
+SERVICE_DESK_TEAMS_ALLOWED_HOSTS=
+# Shared Teams flow for monitoring, telemetry, licenses, procurement, loans and storage quota (empty = off).
+NOTIFICATIONS_TEAMS_WORKFLOW_URL=
+NOTIFICATIONS_TEAMS_ALLOWED_HOSTS=
+NOTIFICATIONS_TEAMS_EXPECTED_TENANT_ID=
+NOTIFICATIONS_APP_URL=
 # Bench slot alerts (notify when a bench frees up). In-app alerts are built in; email/Teams follow the switches above.
 BOOKING_SLOT_WATCH_LEAD_MINUTES=15
 # How often to look for freed benches (15-300 s) and send slot alerts (5-60 s).

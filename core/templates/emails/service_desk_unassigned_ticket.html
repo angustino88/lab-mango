@@ -1,0 +1,60 @@
+{% extends "emails/email_base.html" %}
+{% comment %}
+New ticket that nobody owns, sent to the lab management mailing lists. Context comes from
+core/service_desk/features/tickets/application/tasks.py::_unassigned_ticket_context (allowlisted, escaped).
+{% endcomment %}
+{% block title %}New unassigned ticket {{ ticket_key }}{% endblock %}
+{% block preheader %}{{ priority }} priority · {{ category }} · opened by {{ requester }}. No one is assigned yet.{% endblock %}
+{% block accent %}#d97706{% endblock %}
+{% block badge %}<span style="display:inline-block;font-size:12px;font-weight:600;color:#b45309;background:#fffbeb;border:1px solid #fde68a;border-radius:999px;padding:3px 10px;">&#9679;&nbsp;Needs an owner</span>{% endblock %}
+{% block heading %}<span style="display:block;margin:0 0 6px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#b45309;">New unassigned ticket</span>{{ ticket_subject }}{% endblock %}
+{% block intro %}<p style="margin:0;">Opened by <strong style="color:#111827;">{{ requester }}</strong>{% if opened_at %} on {{ opened_at }}{% endif %}. No one has picked it up yet: please review it and assign an owner.</p>{% endblock %}
+{% block content %}
+            <tr>
+              <td style="padding:16px 32px 4px;">
+                <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;">
+                  <tr>
+                    <td style="padding:16px 20px;">
+                      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="font-size:14px;line-height:1.5;">
+                        <tr>
+                          <td valign="top" style="padding:6px 16px 6px 0;width:34%;color:#6b7280;">Ticket</td>
+                          <td valign="top" style="padding:6px 0;color:#111827;font-weight:700;font-family:Consolas,'Courier New',monospace;">{{ ticket_key }}</td>
+                        </tr>
+                        <tr>
+                          <td valign="top" style="padding:6px 16px 6px 0;color:#6b7280;border-top:1px solid #f0f1f3;">Priority</td>
+                          <td valign="top" style="padding:6px 0;border-top:1px solid #f0f1f3;">
+                            <span style="display:inline-block;font-size:13px;font-weight:700;color:{{ priority_color }};background:#ffffff;border:1px solid {{ priority_color }};border-radius:999px;padding:1px 10px;">{{ priority }}</span>
+                          </td>
+                        </tr>
+                        {% for label, value in details %}
+                        <tr>
+                          <td valign="top" style="padding:6px 16px 6px 0;color:#6b7280;border-top:1px solid #f0f1f3;">{{ label }}</td>
+                          <td valign="top" style="padding:6px 0;color:#111827;font-weight:600;border-top:1px solid #f0f1f3;">{{ value }}</td>
+                        </tr>
+                        {% endfor %}
+                        <tr>
+                          <td valign="top" style="padding:6px 16px 6px 0;color:#6b7280;border-top:1px solid #f0f1f3;">Assignee</td>
+                          <td valign="top" style="padding:6px 0;color:#b45309;font-weight:700;border-top:1px solid #f0f1f3;">Unassigned</td>
+                        </tr>
+                      </table>
+                    </td>
+                  </tr>
+                </table>
+              </td>
+            </tr>
+            {% if link %}
+            <tr>
+              <td style="padding:24px 32px 0;">
+                <table role="presentation" cellpadding="0" cellspacing="0" border="0">
+                  <tr>
+                    <td style="background:#6d3fd6;border-radius:8px;">
+                      <a href="{{ link }}" style="display:inline-block;color:#ffffff;text-decoration:none;font-weight:700;font-size:15px;padding:12px 24px;">Review and assign&nbsp;&rarr;</a>
+                    </td>
+                  </tr>
+                </table>
+                <p style="margin:12px 0 0;color:#9ca3af;font-size:12px;line-height:1.5;">Or open this link: <a href="{{ link }}" style="color:#6d3fd6;word-break:break-all;">{{ link }}</a></p>
+              </td>
+            </tr>
+            {% endif %}
+{% endblock %}
+{% block footer_reason %}You're receiving this because this address is on the lab management mailing list.{% endblock %}

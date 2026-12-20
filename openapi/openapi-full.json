@@ -56692,6 +56692,11 @@
             "type": "integer",
             "nullable": true
           },
+          "default_assignee_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Delegate (an active service desk agent) who receives new unassigned tickets in this category."
+          },
           "description": {
             "type": "string",
             "default": ""
@@ -57063,6 +57068,21 @@
           "is_active": {
             "type": "boolean",
             "default": true
+          },
+          "assignment_strategy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AssignmentStrategyEnum"
+              }
+            ],
+            "default": "manual",
+            "description": "How new unassigned tickets routed to the team are given to its members.\n\n* `manual` - Manual\n* `round_robin` - Round Robin\n* `load_balanced` - Load Balanced"
+          },
+          "max_open_tickets_per_member": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Automatic assignment skips members holding this many open tickets; null means no cap."
           }
         },
         "required": [
@@ -58855,6 +58875,15 @@
           "uid"
         ],
         "x-embedded-resource": true
+      },
+      "AssignmentStrategyEnum": {
+        "enum": [
+          "manual",
+          "round_robin",
+          "load_balanced"
+        ],
+        "type": "string",
+        "description": "* `manual` - Manual\n* `round_robin` - Round Robin\n* `load_balanced` - Load Balanced"
       },
       "AttachmentUploadRequest": {
         "type": "object",
@@ -65679,6 +65708,16 @@
             "readOnly": true,
             "nullable": true
           },
+          "default_assignee": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true,
+            "description": "Delegate who receives new unassigned tickets in this category before the team's strategy applies."
+          },
           "sort_order": {
             "type": "integer",
             "maximum": 2147483647,
@@ -65695,6 +65734,7 @@
         },
         "required": [
           "created_at",
+          "default_assignee",
           "default_team",
           "id",
           "name"
@@ -87204,10 +87244,9 @@
             "type": "string"
           },
           "team_id": {
-            "type": "integer"
-          },
-          "clear_team": {
-            "type": "boolean"
+            "type": "integer",
+            "nullable": true,
+            "description": "Null makes the canned response available to every team."
           },
           "is_active": {
             "type": "boolean"
@@ -87235,10 +87274,14 @@
             ]
           },
           "default_team_id": {
-            "type": "integer"
+            "type": "integer",
+            "nullable": true,
+            "description": "Team new tickets in this category go to; null removes it."
           },
-          "clear_default_team": {
-            "type": "boolean"
+          "default_assignee_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Delegate (an active service desk agent) for new unassigned tickets; null removes the delegate."
           },
           "description": {
             "type": "string"
@@ -87310,17 +87353,15 @@
           },
           "response_target_minutes": {
             "type": "integer",
-            "minimum": 1
+            "minimum": 1,
+            "nullable": true,
+            "description": "Null removes the response target."
           },
           "resolution_target_minutes": {
             "type": "integer",
-            "minimum": 1
-          },
-          "clear_response_target": {
-            "type": "boolean"
-          },
-          "clear_resolution_target": {
-            "type": "boolean"
+            "minimum": 1,
+            "nullable": true,
+            "description": "Null removes the resolution target."
           },
           "is_default": {
             "type": "boolean"
@@ -87432,10 +87473,9 @@
             "type": "string"
           },
           "lead_id": {
-            "type": "integer"
-          },
-          "clear_lead": {
-            "type": "boolean"
+            "type": "integer",
+            "nullable": true,
+            "description": "Null removes the team lead."
           },
           "member_ids": {
             "type": "array",
@@ -87445,6 +87485,15 @@
           },
           "is_active": {
             "type": "boolean"
+          },
+          "assignment_strategy": {
+            "$ref": "#/components/schemas/AssignmentStrategyEnum"
+          },
+          "max_open_tickets_per_member": {
+            "type": "integer",
+            "minimum": 1,
+            "nullable": true,
+            "description": "Automatic assignment skips members holding this many open tickets; null removes the cap."
           }
         }
       },
@@ -99633,6 +99682,21 @@
             },
             "readOnly": true
           },
+          "assignment_strategy": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "max_open_tickets_per_member": {
+            "type": "integer",
+            "maximum": 2147483647,
+            "minimum": 0,
+            "nullable": true,
+            "description": "Automatic assignment skips members who already hold this many open tickets (empty: no cap)."
+          },
           "is_active": {
             "type": "boolean"
           },
@@ -99643,6 +99707,7 @@
           }
         },
         "required": [
+          "assignment_strategy",
           "code",
           "created_at",
           "id",

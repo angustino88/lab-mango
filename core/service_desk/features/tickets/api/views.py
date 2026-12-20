@@ -79,6 +79,7 @@ from core.service_desk.features.tickets.api.serializers import (
     WatcherSerializer,
 )
 from core.service_desk.features.tickets.application import (
+    UNSET,
     AddAttachmentInput,
     AddCommentInput,
     AssignTicketInput,
@@ -257,13 +258,11 @@ class TicketDetailAPIView(ServiceDeskAPIView):
             impact=data.get("impact"),
             urgency=data.get("urgency"),
             external_reference=data.get("external_reference"),
-            due_date=data.get("due_date"),
-            clear_due_date="due_date" in data and data["due_date"] is None,
-            team_id=data.get("team_id"),
-            clear_team="team_id" in data and data["team_id"] is None,
+            due_date=data.get("due_date", UNSET),
+            team_id=data.get("team_id", UNSET),
             labels=tuple(data["labels"]) if "labels" in data else None,
-            parent_key=data.get("parent_key") or None,
-            clear_parent="parent_key" in data and not data["parent_key"],
+            # A blank parent key clears the parent, like null.
+            parent_key=(data["parent_key"] or None) if "parent_key" in data else UNSET,
         )
         return self._execute(
             lambda: update_ticket(cmd, actor=request.user),
@@ -785,7 +784,11 @@ class AdminCategoryListCreateAPIView(AdminServiceDeskAPIView):
     )
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return self.respond(list(TicketCategory.objects.all().order_by("sort_order", "id")))
+        return self.respond(
+            list(
+                TicketCategory.objects.select_related("default_team", "default_assignee").order_by("sort_order", "id")
+            )
+        )
 
     def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()

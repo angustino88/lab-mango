@@ -75,7 +75,6 @@ class TicketCategoryAdmin(_ServiceDeskConfigAdmin):
                     is_active=d.get("is_active", False),
                     code=d.get("code") or "",
                     default_team_id=team.pk if team else None,
-                    clear_default_team=team is None,
                 ),
                 actor=request.user,
             )
@@ -143,8 +142,6 @@ class TicketPriorityAdmin(_ServiceDeskConfigAdmin):
                     color_hex=d.get("color_hex") or "",
                     response_target_minutes=response,
                     resolution_target_minutes=resolution,
-                    clear_response_target=response is None,
-                    clear_resolution_target=resolution is None,
                 ),
                 actor=request.user,
             )

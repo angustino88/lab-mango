@@ -1,4 +1,5 @@
 """Notification utilities for storage quota alerts and calendar reminders."""
+
 from __future__ import annotations
 
 import logging
@@ -6,6 +7,7 @@ import smtplib
 import uuid
 from collections import defaultdict
 from datetime import timedelta
+from typing import Any
 
 from django.conf import settings
 from django.core.mail import EmailMessage
@@ -13,6 +15,9 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from core.infrastructure.email.service import send_email
+from core.users.public import resolve_user_id_for_login_name
+from core.websocket.contracts import TeamsChannel
+from core.websocket.public import queue_teams_message, teams_enabled
 
 logger = logging.getLogger(__name__)
 
@@ -116,8 +121,85 @@ def send_storage_quota_management_email(exceeded_quotas: list, receivers: list[s
     )
 
 
+def _number(value: Any) -> float:
+    return float(value or 0)
+
+
+def _gib(value: Any) -> str:
+    return f"{_number(value):,.1f} GiB"
+
+
+def queue_storage_quota_teams(user_map: dict[str, list], exceeded: list) -> int:
+    """Teams cards for today's quota report: one per user with a Lab Mango account, one for lab management.
+
+    Idempotent per local day, so a rerun of the daily task queues nothing new. Returns cards queued.
+    """
+    if not teams_enabled() or not exceeded:
+        return 0
+    day = timezone.localdate().isoformat()
+    queued = 0
+    by_user: dict[int, tuple[str, list]] = {}
+    for username, quotas in user_map.items():
+        user_id = resolve_user_id_for_login_name(login_name=username)
+        if user_id is None:
+            continue
+        name, merged = by_user.setdefault(user_id, (username, []))
+        merged.extend(quotas)
+    for user_id, (username, quotas) in by_user.items():
+        rows = [_quota_email_row(item) for item in quotas]
+        queued += queue_teams_message(
+            event_type="storage_quota.exceeded",
+            title="Storage quota exceeded",
+            summary="Please clean up your storage to prevent service disruption.",
+            tone="warning",
+            facts=[
+                (
+                    str(row["computer_identifier"]),
+                    f"{_gib(row['used_gibibytes'])} of {_gib(row['quota_gibibytes'])} "
+                    f"(over by {_gib(row['exceeded_gibibytes'])})",
+                )
+                for row in rows[:10]
+            ],
+            data={"account": username, "quotas": [_quota_data(row) for row in rows]},
+            recipient_ids=[user_id],
+            event_key=f"{user_id}:{day}",
+        )
+    rows = [_quota_email_row(item) for item in exceeded]
+    computers = sorted({str(row["computer_identifier"]) for row in rows})
+    queued += queue_teams_message(
+        event_type="storage_quota.report",
+        title=f"Storage quota report: {len(rows)} account(s) over quota",
+        summary=f"On {len(computers)} computer(s). Each user was also notified.",
+        tone="warning",
+        facts=[
+            (
+                f"{row['account_display_name'] or row['account_identifier']} @ {row['computer_identifier']}",
+                f"{_gib(row['used_gibibytes'])} of {_gib(row['quota_gibibytes'])}",
+            )
+            for row in rows[:15]
+        ],
+        note=f"{len(rows) - 15} more in the email report." if len(rows) > 15 else "",
+        data={"quotas": [_quota_data(row) for row in rows]},
+        channel=TeamsChannel.LAB_MANAGEMENT,
+        event_key=day,
+    )
+    return queued
+
+
+def _quota_data(row: dict[str, object]) -> dict[str, object]:
+    return {
+        "computer": row["computer_identifier"],
+        "account": row["account_identifier"],
+        "account_name": row["account_display_name"],
+        "used_gib": _number(row["used_gibibytes"]),
+        "quota_gib": _number(row["quota_gibibytes"]),
+        "exceeded_gib": _number(row["exceeded_gibibytes"]),
+    }
+
+
 __all__ = [
     "generate_storage_quota_ical",
+    "queue_storage_quota_teams",
     "send_storage_quota_management_email",
     "send_storage_quota_user_email",
 ]

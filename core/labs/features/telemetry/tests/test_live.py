@@ -15,7 +15,7 @@ from core.labs.features.telemetry.application.levels import evaluate_levels
 from core.labs.features.telemetry.public import IngestReading, ingest_samples
 from core.labs.models.telemetry import TelemetryDevice, TelemetryLatest, TelemetryTarget, TelemetryTargetLevel
 from core.websocket.features.telemetry.handler import OPERATOR, READER, _access, _listen_redis
-from core.websocket.models import Notification
+from core.websocket.models import Notification, TeamsMessage
 
 from .test_configuration_api import _client
 from .test_ingest import _op
@@ -205,3 +205,24 @@ def test_level_nudge_is_queued_once_without_retries_or_result(monkeypatch):
     monkeypatch.setattr(evaluate_levels_task, "apply_async", lambda *a, **k: queued.append(k))
     live._queue_level_evaluation()
     assert queued == [{"retry": False, "ignore_result": True, "connection": connection}]
+
+
+def test_critical_level_and_offline_device_post_once_to_the_lab_operations_channel(setup, published, teams_on):
+    _ingest(setup, setup["probe_uid"], [IngestReading(setup["humidity"], Decimal("80"))])
+    evaluate_levels()
+    critical = TeamsMessage.objects.filter(event_type="telemetry.critical")
+    assert critical.exists()
+    assert set(critical.values_list("audience", "channel")) == {("channel", "lab_operations")}
+    assert critical.first().body["card"]["body"][0]["color"] == "Attention"
+    evaluate_levels()  # unchanged: nothing new
+    count = critical.count()
+    assert TeamsMessage.objects.filter(event_type="telemetry.critical").count() == count
+
+    _ingest(setup, setup["meter_uid"], [IngestReading(setup["power"], Decimal("1"))])
+    sweep_connectivity()
+    gateway = TelemetryDevice.objects.get(device_uid=f"equipment-{setup['gateway_equipment_id']}")
+    TelemetryDevice.objects.filter(pk=gateway.pk).update(last_seen_at=timezone.now() - timedelta(hours=1))
+    sweep_connectivity()
+    offline = TeamsMessage.objects.get(event_type="telemetry.device_offline", body__data__role=gateway.role)
+    assert (offline.audience, offline.channel, offline.recipient_id) == ("channel", "lab_operations", None)
+    assert offline.body["title"].startswith("Gateway offline")

@@ -173,15 +173,37 @@ Details: `core/labs/features/bench_bookings/docs/notifications.md`.
 | `BOOKING_NOTIFICATIONS_TEAMS_ENABLED` | `False` | Teams channel |
 | `BOOKING_NOTIFICATIONS_IN_APP_ENABLED` | `False` | Web bell, toast and desktop notification |
 | `BOOKING_NOTIFICATIONS_ENABLEMENT_CUTOFF` | empty | UTC timestamp; events before it are never sent. Required when enabled |
-| `BOOKING_NOTIFICATIONS_TEAMS_WORKFLOW_URL` | empty | Power Automate workflow URL (HTTPS) |
+| `BOOKING_NOTIFICATIONS_TEAMS_WORKFLOW_URL` | empty | Power Automate workflow URL (HTTPS) for booking notifications and slot alerts; each body carries a ready-made Adaptive Card. Contract: `core/labs/features/bench_bookings/docs/power-automate.md` |
 | `BOOKING_NOTIFICATIONS_TEAMS_ALLOWED_HOSTS` | empty | Exact hosts the workflow URL may use |
 | `BOOKING_NOTIFICATIONS_TEAMS_EXPECTED_TENANT_ID` | empty | Tenant UUID required when Teams is enabled |
 | `BOOKING_NOTIFICATIONS_QUEUE` | `booking_notifications` | Celery queue for notification tasks |
 | `BOOKING_SLOT_WATCH_LEAD_MINUTES` | `15` | Slot alert lead time (1-120 min) |
-| `BOOKING_SLOT_WATCH_APP_URL` | empty | Frontend address for "Book now" links |
+| `BOOKING_SLOT_WATCH_APP_URL` | empty | Frontend address for "Book now" links and the "View booking" button in booking Teams cards |
 | `BENCH_SLOT_WATCH_COLLECT_INTERVAL_SECONDS` | `60` | How often freed benches are collected (15-300 s) |
+
+## Service desk notifications
+
+Details: `core/service_desk/features/tickets/docs/spec.md` section 3.4.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `SERVICE_DESK_TEAMS_WORKFLOW_URL` | empty | Power Automate flow ("When a HTTP request is received") that receives service desk ticket events as JSON data with a ready-made Adaptive Card (`card`) to post. Contract: `core/service_desk/features/tickets/docs/power-automate.md`. Empty turns it off. Secret |
+| `SERVICE_DESK_TEAMS_ALLOWED_HOSTS` | empty | Exact hosts the workflow URL may use; startup fails if the URL's host is not listed |
 | `BENCH_SLOT_WATCH_DELIVER_INTERVAL_SECONDS` | `15` | How often slot alerts are sent (5-60 s) |
 | `BENCH_BOOKING_RECONCILE_INTERVAL_SECONDS` | `60` | How often booking statuses are reconciled |
+
+## Shared Teams notifications
+
+Monitoring, telemetry, licenses, license checks, procurement, equipment loans and storage quota. Details:
+`core/websocket/features/teams_delivery/docs/power-automate.md`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `NOTIFICATIONS_TEAMS_WORKFLOW_URL` | empty | Power Automate flow that receives these notifications, each with a ready-made Adaptive Card. Empty turns Teams off for them (nothing is queued). Secret |
+| `NOTIFICATIONS_TEAMS_ALLOWED_HOSTS` | empty | Exact hosts the workflow URL may use; startup fails if the URL's host is not listed |
+| `NOTIFICATIONS_TEAMS_EXPECTED_TENANT_ID` | empty | Microsoft Entra tenant UUID; required with the URL. Private chats go only to verified identities in it |
+| `NOTIFICATIONS_APP_URL` | empty | Lab Mango web address for card buttons; empty = cards without a button |
+| `NOTIFICATIONS_TEAMS_DELIVER_INTERVAL_SECONDS` | `30` | How often queued Teams messages are sent (10-300 s) |
 
 ## Integrations
 
