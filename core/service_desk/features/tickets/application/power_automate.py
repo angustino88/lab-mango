@@ -5,7 +5,8 @@ parse the data and design its own message. Contract: ``docs/power-automate.md`` 
 ``docs/power-automate-payload.schema.json`` next to this feature; ``tests/application/test_power_automate_payload.py``
 validates every body against that schema.
 
-Never sent: ticket descriptions, comment text, resolution text or any other free text a user typed.
+Never sent: ticket descriptions, comment text, resolution text or other long free text. The ticket subject is
+sent and shown in the card.
 """
 
 from datetime import datetime

@@ -131,7 +131,9 @@ Users get an in-app notification (linking to `/requisitions?open={id}`) when the
 changes, when they are asked to approve, when an approval is decided (the requester, the owner, every
 collaborator and the other chosen approvers), when goods are received, when remaining units are closed, when
 the order is amended, and when a sent requisition is returned to draft or cancelled. The actor is never notified of
-their own change.
+their own change. With the shared Teams flow configured, the same recipients also get a Teams card per event
+(`procurement.*`: requisition number, status, supplier, total, needed-by date; never the typed reason or note)
+(`core/websocket/features/teams_delivery/docs/power-automate.md`).
 
 ---
 

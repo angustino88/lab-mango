@@ -192,6 +192,19 @@ Details: `core/service_desk/features/tickets/docs/spec.md` section 3.4.
 | `BENCH_SLOT_WATCH_DELIVER_INTERVAL_SECONDS` | `15` | How often slot alerts are sent (5-60 s) |
 | `BENCH_BOOKING_RECONCILE_INTERVAL_SECONDS` | `60` | How often booking statuses are reconciled |
 
+## Shared Teams notifications
+
+Monitoring, telemetry, licenses, license checks, procurement, equipment loans and storage quota. Details:
+`core/websocket/features/teams_delivery/docs/power-automate.md`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `NOTIFICATIONS_TEAMS_WORKFLOW_URL` | empty | Power Automate flow that receives these notifications, each with a ready-made Adaptive Card. Empty turns Teams off for them (nothing is queued). Secret |
+| `NOTIFICATIONS_TEAMS_ALLOWED_HOSTS` | empty | Exact hosts the workflow URL may use; startup fails if the URL's host is not listed |
+| `NOTIFICATIONS_TEAMS_EXPECTED_TENANT_ID` | empty | Microsoft Entra tenant UUID; required with the URL. Private chats go only to verified identities in it |
+| `NOTIFICATIONS_APP_URL` | empty | Lab Mango web address for card buttons; empty = cards without a button |
+| `NOTIFICATIONS_TEAMS_DELIVER_INTERVAL_SECONDS` | `30` | How often queued Teams messages are sent (10-300 s) |
+
 ## Integrations
 
 | Variable | Default | Meaning |

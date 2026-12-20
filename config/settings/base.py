@@ -472,6 +472,12 @@ CELERY_BEAT_SCHEDULE = {
         "task": "labs.telemetry.sweep",
         "schedule": 60.0,
     },
+    # Shared Teams outbox (monitoring, telemetry, licenses, procurement, loans, storage quota): post queued
+    # messages to NOTIFICATIONS_TEAMS_WORKFLOW_URL. Idempotent, bounded, lease-fenced; does nothing when unset.
+    "teams-notifications-delivery": {
+        "task": "websocket.deliver_teams_messages",
+        "schedule": env.float("NOTIFICATIONS_TEAMS_DELIVER_INTERVAL_SECONDS", default=30.0),
+    },
 }
 
 # DEVICE MONITORING
@@ -622,3 +628,7 @@ globals().update(notification_settings(env))
 from .service_desk import service_desk_settings  # noqa: E402
 
 globals().update(service_desk_settings(env))
+
+from .notifications_teams import notifications_teams_settings  # noqa: E402
+
+globals().update(notifications_teams_settings(env))
