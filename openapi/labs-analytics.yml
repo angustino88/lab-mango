@@ -611,25 +611,31 @@ paths:
         name: ends_at_gte
         schema:
           type: string
-          minLength: 1
-        description: Window start (included). Counts sessions, bookings and usage
-          records whose end is at or after this instant (ends_at >= value). ISO 8601
-          datetime.
+        description: 'Window start (included): counts sessions, bookings and usage
+          records whose end is at or after this instant (ends_at >= value); only their
+          time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django
+          TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: order
         schema:
+          enum:
+          - asc
+          - desc
           type: string
           default: desc
           minLength: 1
+        description: '* `asc` - asc
+
+          * `desc` - desc'
       - in: query
         name: starts_at_lt
         schema:
           type: string
-          minLength: 1
-        description: Window end (excluded). Counts sessions, bookings and usage records
-          whose start is before this instant (starts_at < value). ISO 8601 datetime.
-          For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.
+        description: 'Window end (excluded): counts sessions, bookings and usage records
+          whose start is before this instant (starts_at < value). Must be later than
+          ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or
+          an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: top
@@ -729,19 +735,19 @@ paths:
         name: ends_at_gte
         schema:
           type: string
-          minLength: 1
-        description: Window start (included). Counts sessions, bookings and usage
-          records whose end is at or after this instant (ends_at >= value). ISO 8601
-          datetime.
+        description: 'Window start (included): counts sessions, bookings and usage
+          records whose end is at or after this instant (ends_at >= value); only their
+          time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django
+          TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: starts_at_lt
         schema:
           type: string
-          minLength: 1
-        description: Window end (excluded). Counts sessions, bookings and usage records
-          whose start is before this instant (starts_at < value). ISO 8601 datetime.
-          For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.
+        description: 'Window end (excluded): counts sessions, bookings and usage records
+          whose start is before this instant (starts_at < value). Must be later than
+          ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or
+          an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       tags:
       - Analytics
@@ -1011,25 +1017,31 @@ paths:
         name: ends_at_gte
         schema:
           type: string
-          minLength: 1
-        description: Window start (included). Counts sessions, bookings and usage
-          records whose end is at or after this instant (ends_at >= value). ISO 8601
-          datetime.
+        description: 'Window start (included): counts sessions, bookings and usage
+          records whose end is at or after this instant (ends_at >= value); only their
+          time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django
+          TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: order
         schema:
+          enum:
+          - asc
+          - desc
           type: string
           default: desc
           minLength: 1
+        description: '* `asc` - asc
+
+          * `desc` - desc'
       - in: query
         name: starts_at_lt
         schema:
           type: string
-          minLength: 1
-        description: Window end (excluded). Counts sessions, bookings and usage records
-          whose start is before this instant (starts_at < value). ISO 8601 datetime.
-          For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.
+        description: 'Window end (excluded): counts sessions, bookings and usage records
+          whose start is before this instant (starts_at < value). Must be later than
+          ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or
+          an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: top
@@ -1199,25 +1211,31 @@ paths:
         name: ends_at_gte
         schema:
           type: string
-          minLength: 1
-        description: Window start (included). Counts sessions, bookings and usage
-          records whose end is at or after this instant (ends_at >= value). ISO 8601
-          datetime.
+        description: 'Window start (included): counts sessions, bookings and usage
+          records whose end is at or after this instant (ends_at >= value); only their
+          time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django
+          TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: order
         schema:
+          enum:
+          - asc
+          - desc
           type: string
           default: desc
           minLength: 1
+        description: '* `asc` - asc
+
+          * `desc` - desc'
       - in: query
         name: starts_at_lt
         schema:
           type: string
-          minLength: 1
-        description: Window end (excluded). Counts sessions, bookings and usage records
-          whose start is before this instant (starts_at < value). ISO 8601 datetime.
-          For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.
+        description: 'Window end (excluded): counts sessions, bookings and usage records
+          whose start is before this instant (starts_at < value). Must be later than
+          ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or
+          an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: top
@@ -1351,25 +1369,31 @@ paths:
         name: ends_at_gte
         schema:
           type: string
-          minLength: 1
-        description: Window start (included). Counts sessions, bookings and usage
-          records whose end is at or after this instant (ends_at >= value). ISO 8601
-          datetime.
+        description: 'Window start (included): counts sessions, bookings and usage
+          records whose end is at or after this instant (ends_at >= value); only their
+          time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django
+          TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: order
         schema:
+          enum:
+          - asc
+          - desc
           type: string
           default: desc
           minLength: 1
+        description: '* `asc` - asc
+
+          * `desc` - desc'
       - in: query
         name: starts_at_lt
         schema:
           type: string
-          minLength: 1
-        description: Window end (excluded). Counts sessions, bookings and usage records
-          whose start is before this instant (starts_at < value). ISO 8601 datetime.
-          For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.
+        description: 'Window end (excluded): counts sessions, bookings and usage records
+          whose start is before this instant (starts_at < value). Must be later than
+          ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or
+          an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: top

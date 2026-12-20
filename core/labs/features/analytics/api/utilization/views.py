@@ -1,6 +1,5 @@
 """Utilization over a date range: bench efficiency, projects, users and timeframes."""
 
-from datetime import datetime
 from typing import ClassVar
 
 from drf_api_contracts import OperationContract, ResponseContract
@@ -33,25 +32,16 @@ class _DateRangeAPIView(FeatureAPIView):
     ranked: ClassVar[bool] = True
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
-        lower_str = request.query_params.get("ends_at_gte")
-        upper_str = request.query_params.get("starts_at_lt")
-        if not lower_str or not upper_str:
-            return self.respond_problem(
-                "bad_request", code="missing_dates", errors={"date": ["ends_at_gte and starts_at_lt are required."]}
-            )
-        try:
-            lower = datetime.fromisoformat(lower_str)
-            upper = datetime.fromisoformat(upper_str)
-        except ValueError:
-            return self.respond_problem(
-                "bad_request", code="invalid_date_format", errors={"date": ["Invalid ISO datetime format."]}
-            )
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        assert query is not None
+        window = {"window_start": query["ends_at_gte"], "window_end": query["starts_at_lt"]}
         if not self.ranked:
-            return self.respond_data(self.query(window_start=lower, window_end=upper))
-        order = request.query_params.get("order", "desc")
-        top_raw = request.query_params.get("top", str(self.default_top) if self.default_top is not None else None)
-        top_n = int(top_raw) if top_raw and top_raw.isdigit() else self.default_top
-        return self.respond_data(self.query(window_start=lower, window_end=upper, sort_order=order, top_n=top_n))
+            return self.respond_data(self.query(**window))
+        return self.respond_data(
+            self.query(**window, sort_order=query["order"], top_n=query.get("top", self.default_top))
+        )
 
 
 class LabEfficiencyAPIView(_DateRangeAPIView):

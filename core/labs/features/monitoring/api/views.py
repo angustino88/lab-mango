@@ -17,9 +17,17 @@ from core.labs.features.monitoring.api.serializers import (
 from core.labs.features.monitoring.public import CreateMonitoringEventInput
 
 
-def _computing_param(request: Request) -> int | None:
-    value = request.query_params.get("computing_id")
-    return int(value) if value and value.isdigit() else None
+def _event_filters(query) -> dict:
+    """The validated list filters (``validate_query`` has allowlisted and parsed them) for the selector."""
+    return {
+        "computer_id": query.get("computing_id"),
+        "computer_sku": query.get("computer_sku"),
+        "action": query.get("action"),
+        "subject_type": query.get("subject_type"),
+        "bench_id": query.get("bench_id"),
+        "occurred_at_gte": query.get("occurred_at_gte"),
+        "occurred_at_lt": query.get("occurred_at_lt"),
+    }
 
 
 class MonitoringBaseAPIView(CommandAPIView):
@@ -45,19 +53,10 @@ class MonitoringEventListCreateAPIView(AppListAPIView, CommandAPIView):
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
-        bench_param = request.query_params.get("bench_id")
-        bench_id = int(bench_param) if bench_param and bench_param.isdigit() else None
-        return self._execute(
-            lambda: public.list_monitoring_events(
-                computer_id=_computing_param(request),
-                computer_sku=request.query_params.get("computer_sku"),
-                action=request.query_params.get("action"),
-                subject_type=request.query_params.get("subject_type"),
-                bench_id=bench_id,
-                occurred_at_gte=request.query_params.get("occurred_at_gte"),
-                occurred_at_lt=request.query_params.get("occurred_at_lt"),
-            )
-        )
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: public.list_monitoring_events(**_event_filters(query)))
 
     def handle_post(self, request: Request, *args, **kwargs) -> Response:
         serializer, error = self.validate_request(serializer_class=MonitoringEventCreateSerializer)
@@ -95,18 +94,10 @@ class MonitoringEventExportAPIView(MonitoringBaseAPIView):
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
-        bench_param = request.query_params.get("bench_id")
-        bench_id = int(bench_param) if bench_param and bench_param.isdigit() else None
-        qs = public.list_monitoring_events(
-            computer_id=_computing_param(request),
-            computer_sku=request.query_params.get("computer_sku"),
-            action=request.query_params.get("action"),
-            subject_type=request.query_params.get("subject_type"),
-            bench_id=bench_id,
-            occurred_at_gte=request.query_params.get("occurred_at_gte"),
-            occurred_at_lt=request.query_params.get("occurred_at_lt"),
-        )
-        return self.respond(qs, many=True)
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        return self.respond(public.list_monitoring_events(**_event_filters(query)), many=True)
 
 
 __all__ = [

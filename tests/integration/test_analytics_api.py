@@ -89,7 +89,7 @@ class TestEquipmentStatusSummary:
 
 @pytest.mark.django_db
 class TestLabEfficiency:
-    def test_missing_dates_returns_400(self, auth_client):
+    def test_missing_window_returns_400(self, auth_client):
         resp = auth_client.get(f"{BASE}/lab-efficiency")
         assert resp.status_code == 400
 
@@ -139,7 +139,7 @@ class TestLabEfficiency:
 
 @pytest.mark.django_db
 class TestProjectUsage:
-    def test_missing_dates_returns_400(self, auth_client):
+    def test_missing_window_returns_400(self, auth_client):
         resp = auth_client.get(f"{BASE}/project-usage")
         assert resp.status_code == 400
 
@@ -176,7 +176,7 @@ class TestProjectUsage:
 
 @pytest.mark.django_db
 class TestUserLabUsage:
-    def test_missing_dates_returns_400(self, auth_client):
+    def test_missing_window_returns_400(self, auth_client):
         resp = auth_client.get(f"{BASE}/user-lab-usage")
         assert resp.status_code == 400
 
@@ -207,7 +207,7 @@ class TestUserLabUsage:
 
 @pytest.mark.django_db
 class TestUserBookingEfficiency:
-    def test_missing_dates_returns_400(self, auth_client):
+    def test_missing_window_returns_400(self, auth_client):
         resp = auth_client.get(f"{BASE}/user-booking-efficiency")
         assert resp.status_code == 400
 
@@ -243,7 +243,7 @@ class TestUserBookingEfficiency:
 
 @pytest.mark.django_db
 class TestLabUsageByTimeframe:
-    def test_missing_dates_returns_400(self, auth_client):
+    def test_missing_window_returns_400(self, auth_client):
         resp = auth_client.get(f"{BASE}/lab-usage-by-timeframe")
         assert resp.status_code == 400
 

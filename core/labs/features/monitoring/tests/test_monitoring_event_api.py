@@ -202,18 +202,34 @@ class TestMonitoringEventAPI:
 
     @pytest.mark.parametrize("old_name", ["from" + "_date", "to" + "_date"])
     def test_removed_range_names_are_treated_like_any_unknown_key(self, auth_client, computer, old_name):
-        lower, upper = datetime(2026, 3, 1, 12, tzinfo=UTC), datetime(2026, 3, 2, 12, tzinfo=UTC)
-        ids = self._events_around(computer, lower, upper)
+        lower = datetime(2026, 3, 1, 12, tzinfo=UTC)
+        for url in ("/api/labs/monitoring-events", "/api/labs/monitoring-events/export"):
+            response = auth_client.get(url, {old_name: lower.isoformat()})
+            assert response.status_code == 400, url
+            assert response.json()["error"]["code"] == "invalid_query"
+            assert response.json()["error"]["details"][0]["field"] == old_name
 
-        listed = auth_client.get("/api/labs/monitoring-events", {old_name: lower.isoformat()})
-        assert listed.status_code == 400
-        assert listed.json()["error"]["code"] == "invalid_query"
-        assert listed.json()["error"]["details"][0]["field"] == old_name
-
-        # The export does not reject unknown keys; the old name filters nothing, like any other unknown key.
-        exported = auth_client.get("/api/labs/monitoring-events/export", {old_name: upper.isoformat()})
-        assert exported.status_code == 200
-        assert {row["id"] for row in exported.json()["data"]} == set(ids.values())
+    @pytest.mark.parametrize(
+        ("params", "field", "code"),
+        [
+            ({"occurred_at_gte": "2026-03-01T12:00:00"}, "occurred_at_gte", "invalid_format"),
+            ({"occurred_at_lt": "not-a-date"}, "occurred_at_lt", "invalid_format"),
+            (
+                {"occurred_at_gte": "2026-03-02T12:00:00Z", "occurred_at_lt": "2026-03-01T12:00:00Z"},
+                "occurred_at_lt",
+                "invalid_range",
+            ),
+            ({"computing_id": "abc"}, "computing_id", "invalid"),
+            ({"bench_id": "abc"}, "bench_id", "invalid"),
+        ],
+    )
+    def test_invalid_filters_are_rejected_on_list_and_export(self, auth_client, params, field, code):
+        for url in ("/api/labs/monitoring-events", "/api/labs/monitoring-events/export"):
+            response = auth_client.get(url, params)
+            assert response.status_code == 400, (url, response.content)
+            error = response.json()["error"]
+            assert error["code"] == "validation_failed"
+            assert {(d["field"], d["code"]) for d in error["details"]} == {(field, code)}
 
     def test_create_missing_computer_returns_404(self, auth_client):
         payload = {

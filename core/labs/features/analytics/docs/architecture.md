@@ -74,7 +74,8 @@ The feature exposes its boundary strictly through `public.py`:
   - `GET /lab-equipment-status`
   - `GET /lab-efficiency`, `GET /project-usage`, `GET /user-lab-usage`, `GET /user-booking-efficiency`,
     `GET /lab-usage-by-timeframe` (required window `ends_at_gte` included, `starts_at_lt` excluded: sessions,
-    bookings and usage records with `ends_at >= ends_at_gte` and `starts_at < starts_at_lt` count)
+    bookings and usage records with `ends_at >= ends_at_gte` and `starts_at < starts_at_lt` count, time clipped
+    to the window; unknown keys and invalid values return 400)
   - `GET, POST /storage-quota`
   - `GET, POST /lab-visits` (GET takes `unit`, `date_gte`, `date_lt`; the summary counts distinct visitors)
   - `GET /booked-vs-used` (reserved bench hours vs recorded session hours; per-bench booked hours, laboratory-wide used hours; same required `ends_at_gte` / `starts_at_lt` window, time clipped to it)

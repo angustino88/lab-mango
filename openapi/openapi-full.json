@@ -3587,29 +3587,32 @@
             "in": "query",
             "name": "ends_at_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
-            "description": "Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime.",
+            "description": "Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
             "in": "query",
             "name": "order",
             "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
               "type": "string",
               "default": "desc",
               "minLength": 1
-            }
+            },
+            "description": "* `asc` - asc\n* `desc` - desc"
           },
           {
             "in": "query",
             "name": "starts_at_lt",
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
-            "description": "Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.",
+            "description": "Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
@@ -3766,20 +3769,18 @@
             "in": "query",
             "name": "ends_at_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
-            "description": "Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime.",
+            "description": "Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
             "in": "query",
             "name": "starts_at_lt",
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
-            "description": "Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.",
+            "description": "Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           }
         ],
@@ -4173,29 +4174,32 @@
             "in": "query",
             "name": "ends_at_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
-            "description": "Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime.",
+            "description": "Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
             "in": "query",
             "name": "order",
             "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
               "type": "string",
               "default": "desc",
               "minLength": 1
-            }
+            },
+            "description": "* `asc` - asc\n* `desc` - desc"
           },
           {
             "in": "query",
             "name": "starts_at_lt",
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
-            "description": "Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.",
+            "description": "Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
@@ -4468,29 +4472,32 @@
             "in": "query",
             "name": "ends_at_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
-            "description": "Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime.",
+            "description": "Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
             "in": "query",
             "name": "order",
             "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
               "type": "string",
               "default": "desc",
               "minLength": 1
-            }
+            },
+            "description": "* `asc` - asc\n* `desc` - desc"
           },
           {
             "in": "query",
             "name": "starts_at_lt",
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
-            "description": "Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.",
+            "description": "Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
@@ -4681,29 +4688,32 @@
             "in": "query",
             "name": "ends_at_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
-            "description": "Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime.",
+            "description": "Window start (included): counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value); only their time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
             "in": "query",
             "name": "order",
             "schema": {
+              "enum": [
+                "asc",
+                "desc"
+              ],
               "type": "string",
               "default": "desc",
               "minLength": 1
-            }
+            },
+            "description": "* `asc` - asc\n* `desc` - desc"
           },
           {
             "in": "query",
             "name": "starts_at_lt",
             "schema": {
-              "type": "string",
-              "minLength": 1
+              "type": "string"
             },
-            "description": "Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.",
+            "description": "Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
@@ -10739,8 +10749,7 @@
             "in": "query",
             "name": "updated_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
             "description": "Only alerts changed at or after this time (updated_at >= value, included), e.g. recently notified follows (status=fulfilled)."
           }
@@ -44162,7 +44171,8 @@
             "in": "query",
             "name": "bench_id",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 1
             }
           },
           {
@@ -44185,19 +44195,17 @@
             "in": "query",
             "name": "occurred_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
-            "description": "Inclusive lower bound: only events with occurred_at at or after this instant."
+            "description": "Inclusive lower bound: only events with occurred_at at or after this instant (RFC 3339 with offset)."
           },
           {
             "in": "query",
             "name": "occurred_at_lt",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
-            "description": "Exclusive upper bound: only events with occurred_at before this instant."
+            "description": "Exclusive upper bound: only events with occurred_at before this instant (RFC 3339 with offset)."
           },
           {
             "in": "query",
@@ -44515,7 +44523,8 @@
             "in": "query",
             "name": "bench_id",
             "schema": {
-              "type": "integer"
+              "type": "integer",
+              "minimum": 1
             }
           },
           {
@@ -44538,19 +44547,17 @@
             "in": "query",
             "name": "occurred_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
-            "description": "Inclusive lower bound: only events with occurred_at at or after this instant."
+            "description": "Inclusive lower bound: only events with occurred_at at or after this instant (RFC 3339 with offset)."
           },
           {
             "in": "query",
             "name": "occurred_at_lt",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
-            "description": "Exclusive upper bound: only events with occurred_at before this instant."
+            "description": "Exclusive upper bound: only events with occurred_at before this instant (RFC 3339 with offset)."
           },
           {
             "in": "query",

@@ -589,6 +589,7 @@ paths:
         name: bench_id
         schema:
           type: integer
+          minimum: 1
       - in: query
         name: computer_sku
         schema:
@@ -603,16 +604,14 @@ paths:
         name: occurred_at_gte
         schema:
           type: string
-          format: date-time
         description: 'Inclusive lower bound: only events with occurred_at at or after
-          this instant.'
+          this instant (RFC 3339 with offset).'
       - in: query
         name: occurred_at_lt
         schema:
           type: string
-          format: date-time
         description: 'Exclusive upper bound: only events with occurred_at before this
-          instant.'
+          instant (RFC 3339 with offset).'
       - in: query
         name: page
         schema:
@@ -810,6 +809,7 @@ paths:
         name: bench_id
         schema:
           type: integer
+          minimum: 1
       - in: query
         name: computer_sku
         schema:
@@ -824,16 +824,14 @@ paths:
         name: occurred_at_gte
         schema:
           type: string
-          format: date-time
         description: 'Inclusive lower bound: only events with occurred_at at or after
-          this instant.'
+          this instant (RFC 3339 with offset).'
       - in: query
         name: occurred_at_lt
         schema:
           type: string
-          format: date-time
         description: 'Exclusive upper bound: only events with occurred_at before this
-          instant.'
+          instant (RFC 3339 with offset).'
       - in: query
         name: subject_type
         schema:

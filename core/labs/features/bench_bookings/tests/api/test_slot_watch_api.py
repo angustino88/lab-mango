@@ -114,6 +114,14 @@ class TestSlotWatchAPI:
         assert [row["id"] for row in at_bound.json()["data"]] == [watch_id]
         assert after_bound.json()["data"] == []
 
+    @pytest.mark.parametrize("value", ["2026-11-02T00:00:00", "2026-11-02", "not-a-date"])
+    def test_updated_at_gte_needs_an_offset_datetime(self, api_client, value):
+        response = api_client.get(URL, {"updated_at_gte": value})
+        assert response.status_code == 400
+        error = response.json()["error"]
+        assert error["code"] == "validation_failed"
+        assert [(d["field"], d["code"]) for d in error["details"]] == [("updated_at_gte", "invalid_format")]
+
     def test_removed_updated_name_is_unknown_query_key(self, api_client):
         old_name = "updated_" + "after"
         response = api_client.get(URL, {old_name: "2026-11-02T00:00:00Z"})

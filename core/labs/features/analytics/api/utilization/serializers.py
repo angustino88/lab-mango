@@ -2,17 +2,9 @@
 
 from rest_framework import serializers
 
-# The report window is [ends_at_gte, starts_at_lt). A session, booking or usage observation is counted when
-# it overlaps the window: its end is at or after ends_at_gte and its start is before starts_at_lt.
-_ENDS_AT_GTE_HELP = (
-    "Window start (included). Counts sessions, bookings and usage records whose end is at or after this "
-    "instant (ends_at >= value). ISO 8601 datetime."
-)
-_STARTS_AT_LT_HELP = (
-    "Window end (excluded). Counts sessions, bookings and usage records whose start is before this "
-    "instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z "
-    "and starts_at_lt=2026-11-09T00:00:00Z."
-)
+from core.common.api.temporal_query import TemporalBoundField
+
+from ..insights.serializers import _BOUND_FORMAT, InsightRangeQuerySerializer
 
 
 class LabEfficiencySerializer(serializers.Serializer):
@@ -46,15 +38,29 @@ class LabUsageTimeframeSerializer(serializers.Serializer):
     usage = serializers.FloatField()
 
 
-class DateRangeAnalysisQuerySerializer(serializers.Serializer):
-    ends_at_gte = serializers.CharField(required=True, help_text=_ENDS_AT_GTE_HELP)
-    starts_at_lt = serializers.CharField(required=True, help_text=_STARTS_AT_LT_HELP)
+class TimeframeQuerySerializer(InsightRangeQuerySerializer):
+    """The report window ``[ends_at_gte, starts_at_lt)``, parsed by the shared temporal field (QRY-3, QRY-5).
 
-    order = serializers.CharField(required=False, default="desc")
+    Sessions, bookings and usage records count when they overlap the window; their time is clipped to it.
+    """
+
+    ends_at_gte = TemporalBoundField(
+        required=True,
+        help_text=(
+            "Window start (included): counts sessions, bookings and usage records whose end is at or after this "
+            f"instant (ends_at >= value); only their time inside the window counts. {_BOUND_FORMAT}"
+        ),
+    )
+    starts_at_lt = TemporalBoundField(
+        required=True,
+        help_text=(
+            "Window end (excluded): counts sessions, bookings and usage records whose start is before this "
+            f"instant (starts_at < value). Must be later than ends_at_gte. {_BOUND_FORMAT}"
+        ),
+    )
+
+
+class DateRangeAnalysisQuerySerializer(TimeframeQuerySerializer):
+    order = serializers.ChoiceField(choices=["asc", "desc"], required=False, default="desc")
     top = serializers.IntegerField(required=False, min_value=1)
-
-
-class TimeframeQuerySerializer(serializers.Serializer):
-    ends_at_gte = serializers.CharField(required=True, help_text=_ENDS_AT_GTE_HELP)
-    starts_at_lt = serializers.CharField(required=True, help_text=_STARTS_AT_LT_HELP)
 

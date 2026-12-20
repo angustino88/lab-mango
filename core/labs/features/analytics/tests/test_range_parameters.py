@@ -9,11 +9,13 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from core.labs.models import Bench, BenchBooking, BookingApprovalStatus, BookingStatus
+from core.labs.features.analytics.queries.calculations import SLOT_LABELS, overlap_seconds, share_in_window
+from core.labs.models import Bench, BenchBooking, BookingApprovalStatus, BookingStatus, ProjectUsageObservation
 from tests.factories import (
     BenchBookingFactory,
     BookingVolumeObservationFactory,
     LabSessionLogFactory,
+    ProjectUsageObservationFactory,
     UserFactory,
     grant_labs_role,
 )
@@ -56,31 +58,129 @@ class TestUtilizationWindow:
         assert response.status_code == 200, response.content
         assert {row["remote_user"] for row in response.json()["data"]} == {"edge-lower"}
 
-    def test_booking_ending_at_ends_at_gte_counts_and_booking_starting_at_starts_at_lt_does_not(self, coord_client):
-        BenchBookingFactory(starts_at=LOWER - timedelta(hours=2), ends_at=LOWER)
-        BenchBookingFactory(starts_at=UPPER, ends_at=UPPER + timedelta(hours=2))
+    def test_only_the_part_of_a_booking_inside_the_window_counts(self, coord_client):
+        BenchBookingFactory(starts_at=LOWER - timedelta(hours=2), ends_at=LOWER)  # touches the start: 0 h
+        BenchBookingFactory(starts_at=LOWER - timedelta(hours=1), ends_at=LOWER + timedelta(hours=1))  # 1 h inside
+        BenchBookingFactory(starts_at=UPPER - timedelta(hours=1), ends_at=UPPER + timedelta(hours=3))  # 1 h inside
+        BenchBookingFactory(starts_at=UPPER, ends_at=UPPER + timedelta(hours=2))  # starts at the end: excluded
 
         response = coord_client.get(f"{BASE}/project-usage", WINDOW)
 
         assert response.status_code == 200, response.content
         assert sum(row["usage"] for row in response.json()["data"]) == 2.0
 
-    @pytest.mark.parametrize("extra", [{"bogus": "1"}, {"from_date_time": LOWER.isoformat()}])
-    def test_former_names_are_ignored_like_any_unknown_key(self, coord_client, extra):
-        assert coord_client.get(f"{BASE}/user-lab-usage", {**WINDOW, **extra}).status_code == 200
+    def test_only_the_part_of_a_session_inside_the_window_counts(self, coord_client):
+        _session("half", LOWER - timedelta(hours=2), LOWER + timedelta(hours=2))  # 4 h session, 2 h inside
+        _session("touch", LOWER - timedelta(hours=3), LOWER)  # touches the start: 0 h
 
-    def test_former_names_alone_do_not_supply_the_required_window(self, coord_client):
-        response = coord_client.get(
-            f"{BASE}/user-lab-usage", {"from_date_time": LOWER.isoformat(), "to_date_time": UPPER.isoformat()}
-        )
+        data = coord_client.get(f"{BASE}/user-lab-usage", {**WINDOW, "top": "10"}).json()["data"]
+
+        assert {row["remote_user"]: row["usage"] for row in data} == {"half": 2.0, "touch": 0.0}
+
+    def test_lab_efficiency_counts_only_session_time_inside_the_window(self, coord_client):
+        LabSessionLogFactory(
+            bench=None,
+            login_time=LOWER - timedelta(hours=2),
+            logout_time=LOWER + timedelta(hours=2),
+            active_duration_seconds=4 * 3600,
+        )  # 4 h session, 2 h inside
+
+        data = coord_client.get(f"{BASE}/lab-efficiency", {**WINDOW, "top": "10"}).json()["data"]
+
+        assert [row["duration"] for row in data] == [2.0]
+
+    def test_project_usage_counts_only_the_observed_time_inside_the_window(self, coord_client):
+        ProjectUsageObservationFactory(
+            period_start=LOWER - timedelta(days=1), period_end=LOWER + timedelta(days=1), booked_seconds=7200
+        )  # 2 h over two days, half of the period inside
+
+        data = coord_client.get(f"{BASE}/project-usage", WINDOW).json()["data"]
+
+        assert {row["project_name"]: row["usage"] for row in data} == {
+            ProjectUsageObservation.objects.values_list("project__name", flat=True).get(): 1.0
+        }
+
+    def test_user_booking_efficiency_clips_both_bookings_and_sessions(self, coord_client):
+        creator = UserFactory(username="clipped")
+        BenchBookingFactory(
+            creator=creator, starts_at=LOWER - timedelta(hours=2), ends_at=LOWER + timedelta(hours=2)
+        )  # 2 h booked inside
+        _session("clipped", LOWER - timedelta(hours=3), LOWER + timedelta(hours=1))  # 1 h used inside
+
+        data = coord_client.get(f"{BASE}/user-booking-efficiency", {**WINDOW, "top": "10"}).json()["data"]
+
+        # Unclipped this would be 4 h used / 4 h booked = 1.0.
+        assert {row["remote_user"]: row["efficiency"] for row in data} == {"clipped": 0.5}
+
+    def test_timeframe_buckets_clipped_time_by_the_session_clock_whatever_offset_the_client_sends(self, coord_client):
+        # Monday 01:00Z-03:00Z; the window starts at 02:00Z, sent as 09:00+07:00.
+        _session("tz", LOWER + timedelta(hours=1), LOWER + timedelta(hours=3))
+        window = {"ends_at_gte": "2026-03-02T09:00:00+07:00", "starts_at_lt": UPPER.isoformat()}
+
+        data = coord_client.get(f"{BASE}/lab-usage-by-timeframe", window).json()["data"]
+
+        usage = {row["timeslot"]: row["usage"] for row in data}
+        assert usage[SLOT_LABELS[1]] == 1.0  # 02h-04h: the hour inside the window
+        assert sum(usage.values()) == 1.0
+
+    @pytest.mark.parametrize("url", ["lab-efficiency", "user-lab-usage", "lab-usage-by-timeframe"])
+    @pytest.mark.parametrize("key", ["bogus", "from_date_time", "to_date_time"])
+    def test_former_names_are_rejected_like_any_unknown_key(self, coord_client, url, key):
+        response = coord_client.get(f"{BASE}/{url}", {**WINDOW, key: LOWER.isoformat()})
 
         assert response.status_code == 400
-        assert response.json()["error"]["code"] == "missing_dates"
+        error = response.json()["error"]
+        assert error["code"] == "invalid_query"
+        assert [detail["field"] for detail in error["details"]] == [key]
+
+    @pytest.mark.parametrize(
+        ("query", "field", "code"),
+        [
+            ({"ends_at_gte": LOWER.isoformat()}, "starts_at_lt", "required"),
+            (
+                {"ends_at_gte": "2026-03-02T00:00:00", "starts_at_lt": UPPER.isoformat()},
+                "ends_at_gte",
+                "invalid_format",
+            ),
+            ({"ends_at_gte": UPPER.isoformat(), "starts_at_lt": LOWER.isoformat()}, "starts_at_lt", "invalid_range"),
+            ({"ends_at_gte": LOWER.isoformat(), "starts_at_lt": LOWER.isoformat()}, "starts_at_lt", "invalid_range"),
+            ({**WINDOW, "order": "sideways"}, "order", "invalid_choice"),
+        ],
+    )
+    def test_window_is_parsed_by_the_shared_temporal_field(self, coord_client, query, field, code):
+        response = coord_client.get(f"{BASE}/user-lab-usage", query)
+
+        assert response.status_code == 400
+        details = response.json()["error"]["details"]
+        assert [(detail["field"], detail["code"]) for detail in details] == [(field, code)]
+
+
+class TestWindowHelpers:
+    H = timedelta(hours=1)
+
+    @pytest.mark.parametrize(
+        ("start", "end", "seconds", "share"),
+        [
+            (LOWER - 2 * H, LOWER - H, 0.0, 0.0),  # before the window
+            (LOWER - H, LOWER, 0.0, 0.0),  # touches the start
+            (LOWER - H, LOWER + H, 3600.0, 0.5),  # crosses the start
+            (LOWER + H, LOWER + 3 * H, 7200.0, 1.0),  # fully inside
+            (UPPER - H, UPPER + 3 * H, 3600.0, 0.25),  # crosses the end
+            (UPPER, UPPER + H, 0.0, 0.0),  # starts at the excluded end
+            (LOWER - H, UPPER + H, (UPPER - LOWER).total_seconds(), (UPPER - LOWER) / (UPPER - LOWER + 2 * H)),
+            (LOWER, LOWER, 0.0, 1.0),  # zero length at the included start
+            (UPPER, UPPER, 0.0, 0.0),  # zero length at the excluded end
+        ],
+    )
+    def test_overlap_and_share(self, start, end, seconds, share):
+        assert overlap_seconds(start, end, LOWER, UPPER) == seconds
+        assert share_in_window(start, end, LOWER, UPPER) == pytest.approx(share)
 
 
 class TestInsightWindow:
     def test_booked_vs_used_counts_sessions_from_ends_at_gte_and_before_starts_at_lt(self, coord_client):
-        _session("edge-lower", LOWER - timedelta(hours=1), LOWER)  # included: logout_time >= ends_at_gte
+        _session("edge-lower", LOWER - timedelta(hours=1), LOWER)  # matched (logout_time >= ends_at_gte), 0 h inside
+        _session("half", UPPER - timedelta(hours=1), UPPER + timedelta(hours=1))  # 1 h of its 2 h inside
         _session("edge-upper", UPPER, UPPER + timedelta(hours=2))  # excluded: login_time == starts_at_lt
         BenchBookingFactory(
             starts_at=UPPER, ends_at=UPPER + timedelta(hours=1), status=BookingStatus.COMPLETED

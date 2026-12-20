@@ -104,7 +104,6 @@
     "QRY-1 GET /api/labs/key-bookings/policy",
     "QRY-1 GET /api/labs/lab-dashboard",
     "QRY-1 GET /api/labs/license-checks/presets",
-    "QRY-1 GET /api/labs/monitoring-events/export",
     "QRY-1 GET /api/labs/requisition-priorities",
     "QRY-1 GET /api/labs/requisitions/source-people",
     "QRY-1 GET /api/labs/requisitions/source-units",

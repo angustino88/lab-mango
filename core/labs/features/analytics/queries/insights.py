@@ -5,7 +5,8 @@ from collections import defaultdict
 from datetime import datetime
 from typing import Any
 
-from django.db.models import Sum
+from django.db.models import DateTimeField, F, FloatField, Sum, Value
+from django.db.models.functions import Cast, Coalesce, Extract, Greatest, Least
 
 from core.labs.features.equipment.public import equipment_state_timelines
 from core.labs.models import (
@@ -80,13 +81,22 @@ def get_booked_vs_used(*, window_start: datetime, window_end: datetime) -> dict[
     ]
     benches.sort(key=lambda row: row["booked_hours"], reverse=True)
 
-    used_seconds = (
-        LabSessionLog.objects.filter(
-            login_time__lt=window_end,
-            logout_time__gte=window_start,
-        ).aggregate(total=Sum("active_duration_seconds"))["total"]
-        or 0.0
-    )
+    # Only the part of each session inside the window counts: its active time is scaled by that share,
+    # summed in SQL. A check constraint keeps logout_time > login_time, so the divisor is never zero.
+    start = Value(window_start, output_field=DateTimeField())
+    end = Value(window_end, output_field=DateTimeField())
+    inside = Extract(Least(F("logout_time"), end) - Greatest(F("login_time"), start), "epoch")
+    total = Extract(F("logout_time") - F("login_time"), "epoch")
+    used_seconds = LabSessionLog.objects.filter(
+        login_time__lt=window_end,
+        logout_time__gte=window_start,
+    ).aggregate(
+        used=Coalesce(
+            Sum(Cast(Coalesce(F("active_duration_seconds"), 0), FloatField()) * inside / total),
+            0.0,
+            output_field=FloatField(),
+        )
+    )["used"]
     used_hours = used_seconds / 3600.0
     total_booked_hours = sum(booked_hours.values())
     working_hours = calculate_official_working_hours(window_start, window_end)

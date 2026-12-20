@@ -104,6 +104,22 @@ def calculate_timeslot_distribution(from_date: datetime, to_date: datetime) -> l
     return slots
 
 
+def overlap_seconds(start: datetime, end: datetime, window_start: datetime, window_end: datetime) -> float:
+    """Seconds of ``[start, end)`` inside ``[window_start, window_end)``; 0 when they only touch or miss."""
+    return max(0.0, (min(end, window_end) - max(start, window_start)).total_seconds())
+
+
+def share_in_window(start: datetime, end: datetime, window_start: datetime, window_end: datetime) -> float:
+    """Fraction (0 to 1) of ``[start, end)`` that falls inside the window, to scale a stored duration.
+
+    A zero-length interval counts fully when it lies inside the window and not at all otherwise.
+    """
+    total = (end - start).total_seconds()
+    if total <= 0:
+        return 1.0 if window_start <= start < window_end else 0.0
+    return overlap_seconds(start, end, window_start, window_end) / total
+
+
 def calculate_period_trend(previous_count: int, current_count: int) -> int:
     """Return the percentage change from ``previous_count`` to ``current_count``.
 
@@ -249,5 +265,7 @@ __all__ = [
     "get_nearest_monday",
     "get_nearest_tuesday",
     "local_day_start",
+    "overlap_seconds",
     "resolve_daily_window",
+    "share_in_window",
 ]

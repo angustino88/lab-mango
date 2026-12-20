@@ -416,7 +416,8 @@ class BenchSlotWatchCreateSerializer(serializers.Serializer):
 
 class BenchSlotWatchListQuerySerializer(PageNumberQuerySerializer):
     status = serializers.ChoiceField(choices=SlotWatchStatus.choices, required=False)
-    updated_at_gte = serializers.DateTimeField(
+    updated_at_gte = TemporalBoundField(
+        mode="datetime",
         required=False,
         help_text=(
             "Only alerts changed at or after this time (updated_at >= value, included), e.g. recently notified "

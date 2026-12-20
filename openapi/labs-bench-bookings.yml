@@ -1725,7 +1725,6 @@ paths:
         name: updated_at_gte
         schema:
           type: string
-          format: date-time
         description: Only alerts changed at or after this time (updated_at >= value,
           included), e.g. recently notified follows (status=fulfilled).
       tags:
