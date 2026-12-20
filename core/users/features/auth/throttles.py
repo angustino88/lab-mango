@@ -26,11 +26,9 @@ Cache outage policy:
 
 from __future__ import annotations
 
-import json
 from typing import Any
 
 from django.conf import settings
-from django.http.request import RawPostDataException
 from rest_framework_simplejwt.exceptions import TokenBackendError
 from rest_framework_simplejwt.settings import api_settings as jwt_settings
 from rest_framework_simplejwt.state import token_backend
@@ -63,12 +61,9 @@ class PasswordLoginUsernameThrottle(AtomicRateThrottle):
     scope = "auth_login"
 
     def get_identity(self, request: Any, view: Any) -> str | None:
-        # Read the raw body, never request.data: DRF remembers a failed parse as an empty body, so catching a
-        # ParseError here would let the view validate {} (422) instead of answering 400 (req BDY-2..BDY-4).
-        try:
-            payload = json.loads(request.body or b"{}")
-        except (ValueError, RawPostDataException):
-            payload = None
+        # Parse errors (400, 413, 415) propagate: DRF remembers a failed parse as an empty body, so catching one here
+        # would let the view validate {} (422) instead (req BDY-2..BDY-5). The parsed body is cached for the view.
+        payload = request.data
         username = payload.get("username") if isinstance(payload, dict) else None
         if isinstance(username, str) and username.strip():
             return f"username:{username.strip().casefold()}"

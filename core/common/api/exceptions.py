@@ -4,7 +4,7 @@ import logging
 from collections.abc import Mapping
 from typing import Any
 
-from django.core.exceptions import ObjectDoesNotExist
+from django.core.exceptions import ObjectDoesNotExist, RequestDataTooBig
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import exceptions, status
 from rest_framework.response import Response
@@ -105,6 +105,14 @@ def api_exception_handler(exc: Exception, context: dict[str, Any]) -> Response |
             challenge = view.get_authenticate_header(context.get("request")) if view else None
             mapped["WWW-Authenticate"] = challenge or 'Bearer realm="api"'
         return mapped
+    if isinstance(exc, RequestDataTooBig):
+        # Django's DATA_UPLOAD_MAX_MEMORY_SIZE guard, hit while the body is read: req BDY-5, LIM-1 answer 413.
+        return _error_response(
+            context.get("request"),
+            status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE,
+            code="payload_too_large",
+            message="The request body exceeds the size limit.",
+        )
     if is_cache_outage(exc):
         # A dependency outage is retryable; never report it as an unexpected 500.
         logger.error(

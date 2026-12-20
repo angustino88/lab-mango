@@ -4,11 +4,13 @@ import json
 
 import pytest
 from django.test import override_settings
+from django.utils.module_loading import import_string
+from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.test import APIClient, APIRequestFactory
 from rest_framework.views import APIView
 
-from core.common.api.strict_json import StandardJSONParser
+from core.common.api.strict_json import StandardJSONParser, StrictObjectJSONParser
 
 
 class Echo(APIView):
@@ -97,3 +99,55 @@ def test_login_answers_400_for_a_bare_array_not_422():
     response = APIClient().generic("POST", "/api/login", b"[1]", content_type="application/json")
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "malformed_request"
+
+
+def test_strict_parser_answers_413_past_its_own_limit():
+    class Strict(Echo):
+        parser_classes = [StrictObjectJSONParser]
+
+    body = json.dumps({"a": "x" * 300_000}).encode()
+    request = APIRequestFactory().generic("POST", "/echo", body, content_type="application/json")
+    response = Strict.as_view()(request)
+    assert response.status_code == 413
+    assert response.data["error"]["code"] == "payload_too_large"
+
+
+@pytest.mark.django_db
+@override_settings(CACHES={"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}})
+@pytest.mark.parametrize(
+    "body,status",
+    [
+        (json.dumps({"username": "x" * (3 * 1024 * 1024)}).encode(), 413),  # past DATA_UPLOAD_MAX_MEMORY_SIZE too
+        (b'{"a":' * 33 + b"1" + b"}" * 33, 400),
+        (b"[" * 200_000 + b"]" * 200_000, 400),  # would overflow json.loads recursion
+    ],
+    ids=["3-mib", "depth-33", "depth-200000"],
+)
+def test_login_throttle_lets_parse_errors_through(body, status):
+    response = APIClient().generic("POST", "/api/login", body, content_type="application/json")
+    assert response.status_code == status
+
+
+@pytest.mark.parametrize(
+    "view_class",
+    [
+        "core.labs.features.procurement.api.views.RequisitionDocumentListCreateAPIView",
+        "core.labs.features.procurement.api.views.GoodsDeliveryRecordAPIView",
+        "core.labs.features.maintenance.api.views.ServiceRecordAttachCertificateAPIView",
+        "core.service_desk.features.tickets.api.views.TicketAttachmentListCreateAPIView",
+    ],
+)
+def test_upload_views_accept_multipart_only(view_class):
+    # req SAF-3, UPL: a form-encoded body cannot carry the file, so it answers 415.
+    assert import_string(view_class).parser_classes == [MultiPartParser]
+
+
+def test_django_upload_limit_answers_413_in_the_standard_envelope():
+    from django.core.exceptions import RequestDataTooBig
+
+    from core.common.api.exceptions import api_exception_handler
+
+    request = APIRequestFactory().post("/echo")
+    response = api_exception_handler(RequestDataTooBig("too big"), {"request": request})
+    assert response.status_code == 413
+    assert response.data["error"]["code"] == "payload_too_large"
