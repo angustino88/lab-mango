@@ -179,8 +179,8 @@ A proposal is a Lab Mango write the LLM prepared and the user has not yet approv
 
 | Method / path | Purpose |
 |---|---|
-| `GET /v1/admin/usage?from=&to=&group_by=day\|skill\|tool` | Messages, users, tokens, cost, tool error rates |
-| `GET /v1/admin/audit-events?user_id=&tool=&status=&from=&to=` | Tool-call audit log (X5). No message text unless retention policy allows |
+| `GET /v1/admin/usage?date_gte=&date_lt=&group_by=day\|skill\|tool` | Messages, users, tokens, cost, tool error rates |
+| `GET /v1/admin/audit-events?user_id=&tool=&status=&occurred_at_gte=&occurred_at_lt=` | Tool-call audit log (X5). No message text unless retention policy allows |
 | `GET /v1/admin/feedback?rating=down` | Feedback for quality review |
 | `GET /v1/admin/tools` · `PATCH /v1/admin/tools/{tool}` | Turn a tool on/off or limit it to roles without redeploying (`{"enabled": bool, "roles": [...]}`) |
 | `GET /v1/admin/knowledge-sources` · `POST …` · `POST …/{id}/actions/reindex` | Manage documents used for policy and how-to answers (C7) |

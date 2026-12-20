@@ -45,6 +45,10 @@ _RANGE_NAME = re.compile(
 )
 """QRY-5: range filter names other than `_gte` / `_lt` (dates, datetimes) and `_min` / `_max` (numbers)."""
 _DATE_RANGE_SUFFIX = re.compile(r"_(gte|lt)$")
+_RANGE_STEM = re.compile(
+    r"^(from|to|since|until|start|end|min|max|gte|lt|after|before)$|_(from|to|since|until|after|before|gte|lt|lte|gt|min|max)$"
+)
+"""QRY-5: a `<field>` that is itself a range word (`from_gte`, `date_from_gte`, `since_min`) is not a field name."""
 _NUMBER_RANGE_SUFFIX = re.compile(r"_(min|max)$")
 _QRY5_MESSAGE = (
     "range filters are `<field>_gte` / `<field>_lt` (dates, datetimes) or `<field>_min` / `<field>_max` (numbers)"
@@ -225,9 +229,11 @@ def _misnamed_range(parameter: dict[str, Any]) -> bool:
     name = str(parameter.get("name", ""))
     raw_schema = parameter.get("schema")
     value: dict[str, Any] = raw_schema if isinstance(raw_schema, dict) else {}
-    if _DATE_RANGE_SUFFIX.search(name):
-        return value.get("type") in {"integer", "number"}
-    if _NUMBER_RANGE_SUFFIX.search(name):
+    if _DATE_RANGE_SUFFIX.search(name) or _NUMBER_RANGE_SUFFIX.search(name):
+        if _RANGE_STEM.search(name.rsplit("_", 1)[0]):
+            return True
+        if _DATE_RANGE_SUFFIX.search(name):
+            return value.get("type") in {"integer", "number"}
         return value.get("format") in {"date", "date-time"}
     return bool(_RANGE_NAME.search(name))
 
