@@ -46,8 +46,6 @@
       "core/labs/features/dcim_topology/api/views.py": 11,
       "core/labs/features/equipment/api/filters.py": 1,
       "core/labs/features/equipment/api/views.py": 1,
-      "core/labs/features/leaderboard/api/views.py": 1,
-      "core/labs/features/leaderboard/helpers.py": 2,
       "core/labs/features/licenses/api/views.py": 1,
       "core/labs/features/locations/rooms/api/views.py": 1,
       "core/labs/features/locations/stations/api/storage_layout.py": 2,

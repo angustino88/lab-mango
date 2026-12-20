@@ -81,8 +81,12 @@ class MonitoringEventQuerySerializer(serializers.Serializer):
     action = serializers.CharField(required=False)
     subject_type = serializers.CharField(required=False)
     bench_id = serializers.IntegerField(required=False)
-    from_date = serializers.DateTimeField(required=False)
-    to_date = serializers.DateTimeField(required=False)
+    occurred_at_gte = serializers.DateTimeField(
+        required=False, help_text="Inclusive lower bound: only events with occurred_at at or after this instant."
+    )
+    occurred_at_lt = serializers.DateTimeField(
+        required=False, help_text="Exclusive upper bound: only events with occurred_at before this instant."
+    )
 
 
 class MonitoringEventListQuerySerializer(PageNumberQuerySerializer, MonitoringEventQuerySerializer):

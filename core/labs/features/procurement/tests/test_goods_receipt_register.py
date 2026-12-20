@@ -131,27 +131,47 @@ def test_register_filters_by_received_day_in_the_server_time_zone(client, settin
     def numbers(**params):
         return set(_numbers(client.get(REGISTER, params)))
 
-    # Half-open window (QRY-5): before is the first day left out. Dates are midnight in the server time zone.
-    assert numbers(received_at_after="2026-12-10", received_at_before="2026-12-11") == {late_evening["receipt_number"]}
-    assert numbers(received_at_after="2026-12-11") == {next_morning["receipt_number"], week_later["receipt_number"]}
-    assert numbers(received_at_before="2026-12-12") == {late_evening["receipt_number"], next_morning["receipt_number"]}
-    assert numbers(received_at_after="2026-12-12", received_at_before="2026-12-17") == set()
+    # Half-open window (QRY-5): _lt is the first day left out. Dates are midnight in the server time zone.
+    assert numbers(received_at_gte="2026-12-10", received_at_lt="2026-12-11") == {late_evening["receipt_number"]}
+    assert numbers(received_at_gte="2026-12-11") == {next_morning["receipt_number"], week_later["receipt_number"]}
+    assert numbers(received_at_lt="2026-12-12") == {late_evening["receipt_number"], next_morning["receipt_number"]}
+    assert numbers(received_at_gte="2026-12-12", received_at_lt="2026-12-17") == set()
     # An offset-aware datetime is an instant: 17:00Z on 10 Dec keeps only the receipt at 17:30Z.
-    assert numbers(received_at_after="2026-12-10T17:00:00Z", received_at_before="2026-12-11T00:00:00Z") == {
+    assert numbers(received_at_gte="2026-12-10T17:00:00Z", received_at_lt="2026-12-11T00:00:00Z") == {
         next_morning["receipt_number"]
     }
-    counted = client.get(REGISTER, {"received_at_after": "2026-12-11", "page_size": 1})
+    counted = client.get(REGISTER, {"received_at_gte": "2026-12-11", "page_size": 1})
     assert counted.json()["meta"]["pagination"]["count"] == 2
+
+
+def test_received_at_gte_includes_the_instant_and_received_at_lt_excludes_it(client):
+    receipt = _received_at(client, "2026-12-10T17:30:00Z")["receipt_number"]
+
+    def numbers(**params):
+        return set(_numbers(client.get(REGISTER, params)))
+
+    assert numbers(received_at_gte="2026-12-10T17:30:00Z") == {receipt}  # >=: the start bound is included
+    assert numbers(received_at_lt="2026-12-10T17:30:00Z") == set()  # <: the end bound is excluded
+    assert numbers(received_at_lt="2026-12-10T17:30:00.000001Z") == {receipt}
+
+
+@pytest.mark.parametrize("old_name", ["received_at_after", "received_at_before"])
+def test_removed_received_at_names_are_unknown_parameters(client, old_name):
+    response = client.get(REGISTER, {old_name: "2026-12-10"})
+    assert response.status_code == 400, response.content
+    error = response.json()["error"]
+    assert error["code"] == "invalid_query"
+    assert [detail["field"] for detail in error["details"]] == [old_name]
 
 
 @pytest.mark.parametrize(
     "params, field",
     [
-        ({"received_at_after": "2026-12-11", "received_at_before": "2026-12-10"}, "received_at_before"),
-        ({"received_at_after": "2026-12-11", "received_at_before": "2026-12-11"}, "received_at_before"),
-        ({"received_at_after": "11/12/2026"}, "received_at_after"),
-        ({"received_at_before": "2026-12-11T09:00:00"}, "received_at_before"),  # no offset
-        ({"received_at_after": ""}, "received_at_after"),
+        ({"received_at_gte": "2026-12-11", "received_at_lt": "2026-12-10"}, "received_at_lt"),
+        ({"received_at_gte": "2026-12-11", "received_at_lt": "2026-12-11"}, "received_at_lt"),
+        ({"received_at_gte": "11/12/2026"}, "received_at_gte"),
+        ({"received_at_lt": "2026-12-11T09:00:00"}, "received_at_lt"),  # no offset
+        ({"received_at_gte": ""}, "received_at_gte"),
     ],
 )
 def test_received_window_rejects_bad_bounds(client, params, field):

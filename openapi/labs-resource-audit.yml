@@ -11,12 +11,13 @@ paths:
         scanning & scoped sessions.
       parameters:
       - in: query
-        name: changed_since
+        name: changed_at_gte
         schema:
           type: string
-          format: date-time
-        description: Return only rows created, changed, audited, or deleted at or
-          after this time.
+        description: 'Inclusive lower bound: return only rows created, changed, audited,
+          or deleted at or after this time (change time >= value). Send the previous
+          sync''s meta server_time. YYYY-MM-DD (midnight in the server time zone)
+          or an offset-aware RFC 3339 datetime.'
       - in: query
         name: cursor
         schema:
@@ -979,20 +980,24 @@ paths:
       description: Query and filter audits across all lab resources.
       parameters:
       - in: query
+        name: audited_at_gte
+        schema:
+          type: string
+        description: 'Inclusive lower bound: only audits with audited_at at or after
+          this instant. YYYY-MM-DD (midnight in the server time zone) or an offset-aware
+          RFC 3339 datetime.'
+      - in: query
+        name: audited_at_lt
+        schema:
+          type: string
+        description: 'Exclusive upper bound: only audits with audited_at before this
+          instant. YYYY-MM-DD (midnight in the server time zone) or an offset-aware
+          RFC 3339 datetime. For 2-8 Dec, send audited_at_gte=2026-12-02 and audited_at_lt=2026-12-09.'
+      - in: query
         name: auditor_id
         schema:
           type: integer
           minimum: 1
-      - in: query
-        name: date_from
-        schema:
-          type: string
-          format: date-time
-      - in: query
-        name: date_to
-        schema:
-          type: string
-          format: date-time
       - in: query
         name: page
         schema:

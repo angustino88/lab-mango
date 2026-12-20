@@ -81,11 +81,11 @@ All paths are under `/api/labs/`. Writes to a requisition require `If-Match` wit
 ### Register and queries
 | Method & Path | Purpose |
 |---|---|
-| `GET requisitions` | Paginated register. Filters: `status`, `q` (number, vendor, PO, notes, line text), `overdue`, `shared_with_me`, `ordering`, day windows `request_date_after`/`request_date_before` and `needed_by_date_after`/`needed_by_date_before` (YYYY-MM-DD, `_after` included, `_before` excluded per QRY-5; no needed-by date is outside a needed-by window). Rows carry `is_overdue`. |
+| `GET requisitions` | Paginated register. Filters: `status`, `q` (number, vendor, PO, notes, line text), `overdue`, `shared_with_me`, `ordering`, day windows `request_date_gte`/`request_date_lt` and `needed_by_date_gte`/`needed_by_date_lt` (YYYY-MM-DD, `_gte` included, `_lt` excluded per QRY-5; no needed-by date is outside a needed-by window). Rows carry `is_overdue`. |
 | `POST requisitions` | Create a draft. |
 | `GET requisitions/summary` | Totals for the whole filtered register (`shared_with_me`, `q`): per-status counts, overdue, awaiting delivery, vendors, lines, estimated totals per currency (cancelled excluded). |
-| `GET requisition-lines/outstanding` | Ordered lines not yet fully received, across requisitions (`q`, `overdue`, `requisition_id`, `receivable`, `needed_by_date_after`/`needed_by_date_before`), with `days_late`, the requisition ETag and `can_receive` (whether the caller may receive the line; `receivable=true` keeps only those). |
-| `GET goods-receipts` | Goods receipt register across requisitions (`state`, `q`, `receivable`, `received_at_after`/`received_at_before`: half-open window, a date is midnight in the server time zone, a datetime needs an offset), each row with `can_receive`. |
+| `GET requisition-lines/outstanding` | Ordered lines not yet fully received, across requisitions (`q`, `overdue`, `requisition_id`, `receivable`, `needed_by_date_gte`/`needed_by_date_lt`), with `days_late`, the requisition ETag and `can_receive` (whether the caller may receive the line; `receivable=true` keeps only those). |
+| `GET goods-receipts` | Goods receipt register across requisitions (`state`, `q`, `receivable`, `received_at_gte`/`received_at_lt`: half-open window, a date is midnight in the server time zone, a datetime needs an offset), each row with `can_receive`. |
 | `GET requisitions/{id}` | Detail with `access`, `receiving` summary, `approval`, `is_overdue` and the `can_*` flags the UI uses. |
 
 ### Drafting and collaboration

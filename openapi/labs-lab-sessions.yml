@@ -35,11 +35,18 @@ paths:
           type: integer
           minimum: 1
       - in: query
-        name: end_date
+        name: login_at_gte
         schema:
           type: string
-          format: date
-        description: Last login day, inclusive (server time zone).
+        description: Sessions logged in at or after the start of this day (included;
+          YYYY-MM-DD, server time zone).
+        required: true
+      - in: query
+        name: login_at_lt
+        schema:
+          type: string
+        description: Sessions logged in before the start of this day (excluded; YYYY-MM-DD,
+          server time zone). For November 10 only, send login_at_gte=2026-11-10&login_at_lt=2026-11-11.
         required: true
       - in: query
         name: ordering
@@ -86,13 +93,6 @@ paths:
           maxLength: 200
           minLength: 1
         description: Free-text search term.
-      - in: query
-        name: start_date
-        schema:
-          type: string
-          format: date
-        description: First login day, inclusive (server time zone).
-        required: true
       - in: query
         name: user_id
         schema:

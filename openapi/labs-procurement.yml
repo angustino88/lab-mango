@@ -41,18 +41,18 @@ paths:
 
           * `false` - false'
       - in: query
-        name: received_at_after
+        name: received_at_gte
         schema:
           type: string
         description: 'Inclusive lower bound on the delivery time: YYYY-MM-DD (midnight
           in the server time zone) or an offset-aware RFC 3339 datetime.'
       - in: query
-        name: received_at_before
+        name: received_at_lt
         schema:
           type: string
         description: "Exclusive upper bound on the delivery time: YYYY-MM-DD (midnight\
           \ in the server time zone) or an offset-aware RFC 3339 datetime. To include\
-          \ 2\u20138 Dec, send received_at_after=2026-12-02 and received_at_before=2026-12-09."
+          \ 2\u20138 Dec, send received_at_gte=2026-12-02 and received_at_lt=2026-12-09."
       - in: query
         name: state
         schema:
@@ -426,13 +426,13 @@ paths:
         earliest needed-by first.
       parameters:
       - in: query
-        name: needed_by_date_after
+        name: needed_by_date_gte
         schema:
           type: string
         description: 'Inclusive lower bound, YYYY-MM-DD: only lines whose requisition
           is needed on or after this day.'
       - in: query
-        name: needed_by_date_before
+        name: needed_by_date_lt
         schema:
           type: string
         description: 'Exclusive upper bound, YYYY-MM-DD: only lines whose requisition
@@ -592,13 +592,13 @@ paths:
         register; only requesters create.
       parameters:
       - in: query
-        name: needed_by_date_after
+        name: needed_by_date_gte
         schema:
           type: string
         description: 'Inclusive lower bound, YYYY-MM-DD: only requisitions needed
           on or after this day.'
       - in: query
-        name: needed_by_date_before
+        name: needed_by_date_lt
         schema:
           type: string
         description: 'Exclusive upper bound, YYYY-MM-DD: only requisitions needed
@@ -658,18 +658,18 @@ paths:
         description: Number (RQN-000042), supplier, company request or PO number,
           notes or a line description.
       - in: query
-        name: request_date_after
+        name: request_date_gte
         schema:
           type: string
         description: 'Inclusive lower bound, YYYY-MM-DD: only requisitions requested
           on or after this day.'
       - in: query
-        name: request_date_before
+        name: request_date_lt
         schema:
           type: string
         description: "Exclusive upper bound, YYYY-MM-DD: only requisitions requested\
-          \ before this day. To include 2\u20138 Dec, send request_date_after=2026-12-02\
-          \ and request_date_before=2026-12-09."
+          \ before this day. To include 2\u20138 Dec, send request_date_gte=2026-12-02\
+          \ and request_date_lt=2026-12-09."
       - in: query
         name: shared_with_me
         schema:

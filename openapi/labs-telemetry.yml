@@ -1730,12 +1730,6 @@ paths:
         per hour or day (metering, no cost).
       parameters:
       - in: query
-        name: from
-        schema:
-          type: string
-          format: date-time
-        description: Start; default 7 local days ago.
-      - in: query
         name: include_descendants
         schema:
           type: boolean
@@ -1765,17 +1759,25 @@ paths:
         schema:
           type: integer
         required: true
+      - in: query
+        name: starts_at_gte
+        schema:
+          type: string
+        description: 'Inclusive lower bound: hourly buckets starting at or after this
+          instant; default local midnight 6 days before starts_at_lt. YYYY-MM-DD (midnight
+          in the server time zone) or an offset-aware RFC 3339 datetime.'
+      - in: query
+        name: starts_at_lt
+        schema:
+          type: string
+        description: 'Exclusive upper bound: hourly buckets starting before this instant;
+          default now. YYYY-MM-DD (midnight in the server time zone) or an offset-aware
+          RFC 3339 datetime.'
       - in: path
         name: target_type
         schema:
           type: string
         required: true
-      - in: query
-        name: to
-        schema:
-          type: string
-          format: date-time
-        description: End (exclusive); default now.
       tags:
       - Telemetry
       security:
@@ -1834,12 +1836,6 @@ paths:
         \ 1h \u2264 2 y, \u2264 50 series, else 422."
       parameters:
       - in: query
-        name: from
-        schema:
-          type: string
-          format: date-time
-        description: Start (inclusive); default 24 h ago.
-      - in: query
         name: include_descendants
         schema:
           type: boolean
@@ -1851,6 +1847,20 @@ paths:
           type: string
           minLength: 1
         description: Comma-separated metric keys, e.g. power_w,temperature_c.
+      - in: query
+        name: observed_at_gte
+        schema:
+          type: string
+        description: 'Inclusive lower bound: points observed (or buckets starting)
+          at or after this instant; default 24 h before observed_at_lt. YYYY-MM-DD
+          (midnight in the server time zone) or an offset-aware RFC 3339 datetime.'
+      - in: query
+        name: observed_at_lt
+        schema:
+          type: string
+        description: 'Exclusive upper bound: points observed (or buckets starting)
+          before this instant; default now. YYYY-MM-DD (midnight in the server time
+          zone) or an offset-aware RFC 3339 datetime.'
       - in: query
         name: resolution
         schema:
@@ -1873,12 +1883,6 @@ paths:
         schema:
           type: string
         required: true
-      - in: query
-        name: to
-        schema:
-          type: string
-          format: date-time
-        description: End (exclusive); default now.
       tags:
       - Telemetry
       security:

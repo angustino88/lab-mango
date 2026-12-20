@@ -90,6 +90,53 @@ class TestResourceAuditAPI:
         assert len(rows) >= 1
         assert all(item["result"]["value"] == "MISSING" for item in rows)
 
+    def test_global_audit_list_audited_at_range_includes_lower_and_excludes_upper(self, auditor_client):
+        client, _ = auditor_client
+        instants = {
+            "before": "2026-03-01T11:59:59Z",
+            "at_lower": "2026-03-01T12:00:00Z",
+            "inside": "2026-03-02T11:59:59Z",
+            "at_upper": "2026-03-02T12:00:00Z",
+        }
+        ids = {}
+        for index, (label, audited_at) in enumerate(instants.items()):
+            comp = LabComputerFactory(sku=f"COMP-API-RANGE-{index}")
+            res = client.post(
+                f"/api/labs/resources/uid/{comp.uid}/audits",
+                {"result": "PASS", "audited_at": audited_at},
+                format="json",
+            )
+            assert res.status_code == 201, res.content
+            ids[label] = res.json()["data"]["id"]
+
+        res = client.get(
+            "/api/labs/audits", {"audited_at_gte": "2026-03-01T12:00:00Z", "audited_at_lt": "2026-03-02T12:00:00Z"}
+        )
+        assert res.status_code == 200, res.content
+        assert {item["id"] for item in res.json()["data"]} == {ids["at_lower"], ids["inside"]}
+
+    def test_global_audit_list_rejects_naive_and_equal_bounds(self, auditor_client):
+        client, _ = auditor_client
+        naive = client.get("/api/labs/audits", {"audited_at_gte": "2026-03-01T12:00:00"})
+        assert naive.status_code == 400
+        assert naive.json()["error"]["details"][0]["field"] == "audited_at_gte"
+
+        equal = client.get(
+            "/api/labs/audits", {"audited_at_gte": "2026-03-01T12:00:00Z", "audited_at_lt": "2026-03-01T12:00:00Z"}
+        )
+        assert equal.status_code == 400
+        assert equal.json()["error"]["details"] == [
+            {"field": "audited_at_lt", "code": "invalid_range", "message": "Must be later than audited_at_gte."}
+        ]
+
+    @pytest.mark.parametrize("old_name", ["date" + "_from", "date" + "_to"])
+    def test_global_audit_list_removed_range_names_are_unknown_query_keys(self, auditor_client, old_name):
+        client, _ = auditor_client
+        res = client.get("/api/labs/audits", {old_name: "2026-03-01T12:00:00Z"})
+        assert res.status_code == 400
+        assert res.json()["error"]["code"] == "invalid_query"
+        assert res.json()["error"]["details"][0]["field"] == old_name
+
     def test_legacy_ambiguous_routes_are_removed(self, auditor_client):
         client, _ = auditor_client
         bench = BenchFactory(sku="BENCH-API-LEGACY-01")

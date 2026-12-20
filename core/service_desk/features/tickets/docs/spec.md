@@ -122,7 +122,7 @@ Base `/api/service-desk/`. All responses use the [standard envelope](../../../..
 | `GET/PATCH admin/settings` | read: any; write: admin | Singleton settings |
 
 ### Ticket list filters
-`key, status, status_id, system_state, priority_id, category_id, requester_id, assignee_id, unassigned, team_id, no_team, ticket_type, source, impact, urgency, label, parent_key, watcher_id, resolution_code, external_reference, resource_type, resource_id, created_after/before, updated_after/before, resolution_due_after/before`; search over `key, subject, description, external_reference`; ordering by `priority, created_at, updated_at, last_activity_at, resolution_due_at, number, id`.
+`key, status, status_id, system_state, priority_id, category_id, requester_id, assignee_id, unassigned, team_id, no_team, ticket_type, source, impact, urgency, label, parent_key, watcher_id, resolution_code, external_reference, resource_type, resource_id, created_at_gte/_lt, updated_at_gte/_lt, resolution_due_at_gte/_lt` (`_gte` included, `_lt` excluded, QRY-5); search over `key, subject, description, external_reference`; ordering by `priority, created_at, updated_at, last_activity_at, resolution_due_at, number, id`.
 
 ## 5. Background Tasks (Celery)
 `process_notification_outbox`, `auto_close_resolved_tickets` (moves to the `is_final` status), `scan_pending_attachments`, **`flag_sla_breaches`** (schedule every 1-5 minutes).

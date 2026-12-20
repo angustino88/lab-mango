@@ -54,8 +54,8 @@ class MonitoringEventListCreateAPIView(AppListAPIView, CommandAPIView):
                 action=request.query_params.get("action"),
                 subject_type=request.query_params.get("subject_type"),
                 bench_id=bench_id,
-                from_date=request.query_params.get("from_date"),
-                to_date=request.query_params.get("to_date"),
+                occurred_at_gte=request.query_params.get("occurred_at_gte"),
+                occurred_at_lt=request.query_params.get("occurred_at_lt"),
             )
         )
 
@@ -103,8 +103,8 @@ class MonitoringEventExportAPIView(MonitoringBaseAPIView):
             action=request.query_params.get("action"),
             subject_type=request.query_params.get("subject_type"),
             bench_id=bench_id,
-            from_date=request.query_params.get("from_date"),
-            to_date=request.query_params.get("to_date"),
+            occurred_at_gte=request.query_params.get("occurred_at_gte"),
+            occurred_at_lt=request.query_params.get("occurred_at_lt"),
         )
         return self.respond(qs, many=True)
 

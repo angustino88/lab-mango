@@ -24,10 +24,10 @@ _HOLDING_STATUSES = (BookingStatus.RESERVED, BookingStatus.IN_PROGRESS, BookingS
 _UNAVAILABLE_STATUSES = frozenset({"maintenance", "broken", "lost"})
 
 
-def _previous_window(from_date_time: datetime, to_date_time: datetime) -> tuple[datetime, datetime]:
+def _previous_window(window_start: datetime, window_end: datetime) -> tuple[datetime, datetime]:
     """Return the equal-length window immediately before the requested one."""
-    span = to_date_time - from_date_time
-    return from_date_time - span, from_date_time
+    span = window_end - window_start
+    return window_start - span, window_start
 
 
 def _count_bookings(start: datetime, end: datetime) -> int:
@@ -44,24 +44,27 @@ def _count_visits(start: datetime, end: datetime) -> int:
     ).count()
 
 
-def get_booked_vs_used(*, from_date_time: datetime, to_date_time: datetime) -> dict[str, Any]:
-    """Compare reserved bench hours with recorded session hours over the requested range.
+def get_booked_vs_used(*, window_start: datetime, window_end: datetime) -> dict[str, Any]:
+    """Compare reserved bench hours with recorded session hours over ``[window_start, window_end)``.
+
+    Bookings and sessions count when ``ends_at >= window_start`` and ``starts_at < window_end``
+    (sessions: ``logout_time`` / ``login_time``).
 
     Booked hours are reported per bench. Session logs carry no bench link, so used hours
     are reported as a single laboratory total; per-bench usage is not derivable from current data.
     Booked time is clipped to the requested range before summing.
     """
     bookings = BenchBooking.objects.filter(
-        starts_at__lt=to_date_time,
-        ends_at__gt=from_date_time,
+        starts_at__lt=window_end,
+        ends_at__gte=window_start,
         status__in=_HOLDING_STATUSES,
     ).select_related("bench")
 
     booked_hours: dict[str, float] = defaultdict(float)
     bench_names: dict[str, str] = {}
     for booking in bookings:
-        clipped_start = max(booking.starts_at, from_date_time)
-        clipped_end = min(booking.ends_at, to_date_time)
+        clipped_start = max(booking.starts_at, window_start)
+        clipped_end = min(booking.ends_at, window_end)
         hours = max(0.0, (clipped_end - clipped_start).total_seconds() / 3600.0)
         key = str(booking.bench_id)
         booked_hours[key] += hours
@@ -79,18 +82,18 @@ def get_booked_vs_used(*, from_date_time: datetime, to_date_time: datetime) -> d
 
     used_seconds = (
         LabSessionLog.objects.filter(
-            login_time__lt=to_date_time,
-            logout_time__gt=from_date_time,
+            login_time__lt=window_end,
+            logout_time__gte=window_start,
         ).aggregate(total=Sum("active_duration_seconds"))["total"]
         or 0.0
     )
     used_hours = used_seconds / 3600.0
     total_booked_hours = sum(booked_hours.values())
-    working_hours = calculate_official_working_hours(from_date_time, to_date_time)
+    working_hours = calculate_official_working_hours(window_start, window_end)
 
     return {
-        "period_start": from_date_time,
-        "period_end": to_date_time,
+        "period_start": window_start,
+        "period_end": window_end,
         "total_booked_hours": round(total_booked_hours, 2),
         "total_used_hours": round(used_hours, 2),
         "used_to_booked_ratio": round(min(used_hours / total_booked_hours, 1.0), 2) if total_booked_hours > 0 else None,
@@ -99,39 +102,39 @@ def get_booked_vs_used(*, from_date_time: datetime, to_date_time: datetime) -> d
     }
 
 
-def get_equipment_availability(*, from_date_time: datetime, to_date_time: datetime) -> dict[str, Any]:
-    """Estimate equipment availability from lifecycle and condition history over the range.
+def get_equipment_availability(*, window_start: datetime, window_end: datetime) -> dict[str, Any]:
+    """Estimate equipment availability from lifecycle and condition history over ``[window_start, window_end)``.
 
     Equipment owns the history (``equipment_state_timelines``): each non-deleted unit created
     before the window end has a known state from its creation onwards. Time in maintenance,
     out of service (broken) or lost counts against uptime.
     """
-    total_seconds = (to_date_time - from_date_time).total_seconds()
+    total_seconds = (window_end - window_start).total_seconds()
     if total_seconds <= 0:
-        return {"period_start": from_date_time, "period_end": to_date_time, "equipment_count": 0,
+        return {"period_start": window_start, "period_end": window_end, "equipment_count": 0,
                 "average_uptime_percent": None, "items": []}
 
-    timelines = equipment_state_timelines(until=to_date_time)
+    timelines = equipment_state_timelines(until=window_end)
 
     items = []
     for equipment_id, entry in timelines.items():
         history = entry["timeline"]
         # Status in force at window start is the last record created before the window.
-        before = [(ts, st) for ts, st in history if ts <= from_date_time]
-        inside = [(ts, st) for ts, st in history if from_date_time < ts < to_date_time]
+        before = [(ts, st) for ts, st in history if ts <= window_start]
+        inside = [(ts, st) for ts, st in history if window_start < ts < window_end]
         if not before and not inside:
             continue
 
         timeline: list[tuple[datetime, str]] = []
         if before:
-            timeline.append((from_date_time, before[-1][1]))
+            timeline.append((window_start, before[-1][1]))
         timeline.extend(inside)
 
         unavailable_seconds = 0.0
         outage_count = 0
         previous_unavailable = False
         for index, (start, status) in enumerate(timeline):
-            end = timeline[index + 1][0] if index + 1 < len(timeline) else to_date_time
+            end = timeline[index + 1][0] if index + 1 < len(timeline) else window_end
             is_unavailable = status in _UNAVAILABLE_STATUSES
             if is_unavailable:
                 unavailable_seconds += (end - start).total_seconds()
@@ -152,8 +155,8 @@ def get_equipment_availability(*, from_date_time: datetime, to_date_time: dateti
     items.sort(key=lambda row: row["uptime_percent"])
     average = round(sum(row["uptime_percent"] for row in items) / len(items), 2) if items else None
     return {
-        "period_start": from_date_time,
-        "period_end": to_date_time,
+        "period_start": window_start,
+        "period_end": window_end,
         "equipment_count": len(items),
         "average_uptime_percent": average,
         "items": items,

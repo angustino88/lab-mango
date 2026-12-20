@@ -2843,20 +2843,20 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from_date_time",
+            "name": "ends_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
+            "description": "Window start (included): counts bookings, sessions and equipment states whose end is at or after this instant (ends_at >= value). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
             "in": "query",
-            "name": "to_date_time",
+            "name": "starts_at_lt",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
+            "description": "Window end (excluded): counts bookings, sessions and equipment states whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           }
         ],
@@ -2933,21 +2933,19 @@
         "parameters": [
           {
             "in": "query",
-            "name": "date_after",
+            "name": "date_gte",
             "schema": {
-              "type": "string",
-              "format": "date"
+              "type": "string"
             },
-            "description": "First local day to include (YYYY-MM-DD, inclusive). Requires `unit`. For `unit=day` the default is 30 days before `date_before`."
+            "description": "Buckets whose local day is on or after this day (date >= value, included; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is 30 days before `date_lt`."
           },
           {
             "in": "query",
-            "name": "date_before",
+            "name": "date_lt",
             "schema": {
-              "type": "string",
-              "format": "date"
+              "type": "string"
             },
-            "description": "Local day to stop before (YYYY-MM-DD, exclusive). Requires `unit`. For `unit=day` the default is tomorrow, so today is included; a range covers at most 366 days."
+            "description": "Buckets whose local day is before this day (date < value, excluded; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is tomorrow, so today is included; a range covers at most 366 days. For November 2-8, send date_gte=2026-11-02 and date_lt=2026-11-09."
           },
           {
             "in": "query",
@@ -3039,20 +3037,20 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from_date_time",
+            "name": "ends_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
+            "description": "Window start (included): counts bookings, sessions and equipment states whose end is at or after this instant (ends_at >= value). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
             "in": "query",
-            "name": "to_date_time",
+            "name": "starts_at_lt",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
+            "description": "Window end (excluded): counts bookings, sessions and equipment states whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           }
         ],
@@ -3125,7 +3123,7 @@
     "/api/labs/analytics/finance/expense-type-breakdown": {
       "get": {
         "operationId": "labs_analytics_finance_expense_type_breakdown_retrieve",
-        "description": "Actual cash flow by expense type and source; requisitions use procurement.\n\nNo requisition commitment/allocation reporting. Same inclusive month window,\ntimezone boundaries, signed refunds, access, no-FX and no-dedup semantics.\nAll finance reads share 30 requests/minute per user, or per IP for API keys.\nInvalid queries return invalid_query (400); exhausted budgets return rate_limited (429).",
+        "description": "Actual cash flow by expense type and source; requisitions use procurement.\n\nNo requisition commitment/allocation reporting. Same [month_gte, month_lt) month window,\ntimezone boundaries, signed refunds, access, no-FX and no-dedup semantics.\nAll finance reads share 30 requests/minute per user, or per IP for API keys.\nInvalid queries return invalid_query (400); exhausted budgets return rate_limited (429).",
         "parameters": [
           {
             "in": "query",
@@ -3141,22 +3139,22 @@
           },
           {
             "in": "query",
-            "name": "end_month",
+            "name": "month_gte",
             "schema": {
               "type": "string",
               "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
             },
-            "description": "Inclusive last calendar month (YYYY-MM); maximum 24 months.",
+            "description": "First calendar month of the window (YYYY-MM, included).",
             "required": true
           },
           {
             "in": "query",
-            "name": "start_month",
+            "name": "month_lt",
             "schema": {
               "type": "string",
               "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
             },
-            "description": "Inclusive first calendar month (YYYY-MM).",
+            "description": "Calendar month the window stops before (YYYY-MM, excluded); 1 to 24 months after month_gte. For January to March 2026, send month_gte=2026-01 and month_lt=2026-04.",
             "required": true
           },
           {
@@ -3243,7 +3241,7 @@
     "/api/labs/analytics/finance/monthly-trends": {
       "get": {
         "operationId": "labs_analytics_finance_monthly_trends_retrieve",
-        "description": "Monthly actual cash-flow series, zero-filled, with separate source totals.\n\nSame currency, access, signed-refund and timezone rules as finance summary.\nInclusive calendar-month window is bounded to 24 months; no deduplication/FX.\nAll finance reads share 30 requests/minute per user, or per IP for API keys.\nInvalid queries return invalid_query (400); exhausted budgets return rate_limited (429).",
+        "description": "Monthly actual cash-flow series, zero-filled, with separate source totals.\n\nSame currency, access, signed-refund and timezone rules as finance summary.\nThe [month_gte, month_lt) calendar-month window is bounded to 24 months; no deduplication/FX.\nAll finance reads share 30 requests/minute per user, or per IP for API keys.\nInvalid queries return invalid_query (400); exhausted budgets return rate_limited (429).",
         "parameters": [
           {
             "in": "query",
@@ -3259,22 +3257,22 @@
           },
           {
             "in": "query",
-            "name": "end_month",
+            "name": "month_gte",
             "schema": {
               "type": "string",
               "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
             },
-            "description": "Inclusive last calendar month (YYYY-MM); maximum 24 months.",
+            "description": "First calendar month of the window (YYYY-MM, included).",
             "required": true
           },
           {
             "in": "query",
-            "name": "start_month",
+            "name": "month_lt",
             "schema": {
               "type": "string",
               "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
             },
-            "description": "Inclusive first calendar month (YYYY-MM).",
+            "description": "Calendar month the window stops before (YYYY-MM, excluded); 1 to 24 months after month_gte. For January to March 2026, send month_gte=2026-01 and month_lt=2026-04.",
             "required": true
           },
           {
@@ -3361,7 +3359,7 @@
     "/api/labs/analytics/finance/summary": {
       "get": {
         "operationId": "labs_analytics_finance_summary_retrieve",
-        "description": "Actual cash flow, no commitments, allocations, FX or deduplication.\n\nCalendar months are inclusive; the next month's local midnight is exclusive.\nDate-only expense payments retain their calendar date. Procurement instants\nare bucketed in the requested zone. Refunds are signed and net is not clamped.\nAccess: authenticated user or valid API key, as with existing finance reads.\nAll finance reads share 30 requests/minute per user, or per IP for API keys.\nInvalid queries return invalid_query (400); exhausted budgets return rate_limited (429).",
+        "description": "Actual cash flow, no commitments, allocations, FX or deduplication.\n\nMonths from month_gte (included) up to month_lt (excluded); boundaries are local midnights.\nDate-only expense payments retain their calendar date. Procurement instants\nare bucketed in the requested zone. Refunds are signed and net is not clamped.\nAccess: authenticated user or valid API key, as with existing finance reads.\nAll finance reads share 30 requests/minute per user, or per IP for API keys.\nInvalid queries return invalid_query (400); exhausted budgets return rate_limited (429).",
         "parameters": [
           {
             "in": "query",
@@ -3377,22 +3375,22 @@
           },
           {
             "in": "query",
-            "name": "end_month",
+            "name": "month_gte",
             "schema": {
               "type": "string",
               "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
             },
-            "description": "Inclusive last calendar month (YYYY-MM); maximum 24 months.",
+            "description": "First calendar month of the window (YYYY-MM, included).",
             "required": true
           },
           {
             "in": "query",
-            "name": "start_month",
+            "name": "month_lt",
             "schema": {
               "type": "string",
               "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
             },
-            "description": "Inclusive first calendar month (YYYY-MM).",
+            "description": "Calendar month the window stops before (YYYY-MM, excluded); 1 to 24 months after month_gte. For January to March 2026, send month_gte=2026-01 and month_lt=2026-04.",
             "required": true
           },
           {
@@ -3483,21 +3481,19 @@
         "parameters": [
           {
             "in": "query",
-            "name": "date_after",
+            "name": "date_gte",
             "schema": {
-              "type": "string",
-              "format": "date"
+              "type": "string"
             },
-            "description": "First local day to include (YYYY-MM-DD, inclusive). Requires `unit`. For `unit=day` the default is 30 days before `date_before`."
+            "description": "Buckets whose local day is on or after this day (date >= value, included; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is 30 days before `date_lt`."
           },
           {
             "in": "query",
-            "name": "date_before",
+            "name": "date_lt",
             "schema": {
-              "type": "string",
-              "format": "date"
+              "type": "string"
             },
-            "description": "Local day to stop before (YYYY-MM-DD, exclusive). Requires `unit`. For `unit=day` the default is tomorrow, so today is included; a range covers at most 366 days."
+            "description": "Buckets whose local day is before this day (date < value, excluded; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is tomorrow, so today is included; a range covers at most 366 days. For November 2-8, send date_gte=2026-11-02 and date_lt=2026-11-09."
           },
           {
             "in": "query",
@@ -3589,11 +3585,12 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from_date_time",
+            "name": "ends_at_gte",
             "schema": {
               "type": "string",
               "minLength": 1
             },
+            "description": "Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime.",
             "required": true
           },
           {
@@ -3607,11 +3604,12 @@
           },
           {
             "in": "query",
-            "name": "to_date_time",
+            "name": "starts_at_lt",
             "schema": {
               "type": "string",
               "minLength": 1
             },
+            "description": "Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.",
             "required": true
           },
           {
@@ -3766,20 +3764,22 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from_date_time",
+            "name": "ends_at_gte",
             "schema": {
               "type": "string",
               "minLength": 1
             },
+            "description": "Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime.",
             "required": true
           },
           {
             "in": "query",
-            "name": "to_date_time",
+            "name": "starts_at_lt",
             "schema": {
               "type": "string",
               "minLength": 1
             },
+            "description": "Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.",
             "required": true
           }
         ],
@@ -3856,21 +3856,19 @@
         "parameters": [
           {
             "in": "query",
-            "name": "date_after",
+            "name": "date_gte",
             "schema": {
-              "type": "string",
-              "format": "date"
+              "type": "string"
             },
-            "description": "First local day to include (YYYY-MM-DD, inclusive). Requires `unit`. For `unit=day` the default is 30 days before `date_before`."
+            "description": "Buckets whose local day is on or after this day (date >= value, included; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is 30 days before `date_lt`."
           },
           {
             "in": "query",
-            "name": "date_before",
+            "name": "date_lt",
             "schema": {
-              "type": "string",
-              "format": "date"
+              "type": "string"
             },
-            "description": "Local day to stop before (YYYY-MM-DD, exclusive). Requires `unit`. For `unit=day` the default is tomorrow, so today is included; a range covers at most 366 days."
+            "description": "Buckets whose local day is before this day (date < value, excluded; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is tomorrow, so today is included; a range covers at most 366 days. For November 2-8, send date_gte=2026-11-02 and date_lt=2026-11-09."
           },
           {
             "in": "query",
@@ -4059,15 +4057,6 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from_date_time",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "required": true
-          },
-          {
-            "in": "query",
             "name": "group_by",
             "schema": {
               "enum": [
@@ -4092,11 +4081,20 @@
           },
           {
             "in": "query",
-            "name": "to_date_time",
+            "name": "starts_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
+            "description": "Bookings that start at or after this instant (starts_at >= value, included). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "starts_at_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bookings that start before this instant (starts_at < value, excluded). Must be later than starts_at_gte; the window is at most 366 days. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime.",
             "required": true
           }
         ],
@@ -4173,11 +4171,12 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from_date_time",
+            "name": "ends_at_gte",
             "schema": {
               "type": "string",
               "minLength": 1
             },
+            "description": "Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime.",
             "required": true
           },
           {
@@ -4191,11 +4190,12 @@
           },
           {
             "in": "query",
-            "name": "to_date_time",
+            "name": "starts_at_lt",
             "schema": {
               "type": "string",
               "minLength": 1
             },
+            "description": "Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.",
             "required": true
           },
           {
@@ -4466,11 +4466,12 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from_date_time",
+            "name": "ends_at_gte",
             "schema": {
               "type": "string",
               "minLength": 1
             },
+            "description": "Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime.",
             "required": true
           },
           {
@@ -4484,11 +4485,12 @@
           },
           {
             "in": "query",
-            "name": "to_date_time",
+            "name": "starts_at_lt",
             "schema": {
               "type": "string",
               "minLength": 1
             },
+            "description": "Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.",
             "required": true
           },
           {
@@ -4573,21 +4575,19 @@
         "parameters": [
           {
             "in": "query",
-            "name": "date_after",
+            "name": "date_gte",
             "schema": {
-              "type": "string",
-              "format": "date"
+              "type": "string"
             },
-            "description": "First local day to include (YYYY-MM-DD, inclusive). Requires `unit`. For `unit=day` the default is 30 days before `date_before`."
+            "description": "Buckets whose local day is on or after this day (date >= value, included; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is 30 days before `date_lt`."
           },
           {
             "in": "query",
-            "name": "date_before",
+            "name": "date_lt",
             "schema": {
-              "type": "string",
-              "format": "date"
+              "type": "string"
             },
-            "description": "Local day to stop before (YYYY-MM-DD, exclusive). Requires `unit`. For `unit=day` the default is tomorrow, so today is included; a range covers at most 366 days."
+            "description": "Buckets whose local day is before this day (date < value, excluded; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is tomorrow, so today is included; a range covers at most 366 days. For November 2-8, send date_gte=2026-11-02 and date_lt=2026-11-09."
           },
           {
             "in": "query",
@@ -4679,11 +4679,12 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from_date_time",
+            "name": "ends_at_gte",
             "schema": {
               "type": "string",
               "minLength": 1
             },
+            "description": "Window start (included). Counts sessions, bookings and usage records whose end is at or after this instant (ends_at >= value). ISO 8601 datetime.",
             "required": true
           },
           {
@@ -4697,11 +4698,12 @@
           },
           {
             "in": "query",
-            "name": "to_date_time",
+            "name": "starts_at_lt",
             "schema": {
               "type": "string",
               "minLength": 1
             },
+            "description": "Window end (excluded). Counts sessions, bookings and usage records whose start is before this instant (starts_at < value). ISO 8601 datetime. For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.",
             "required": true
           },
           {
@@ -4786,12 +4788,11 @@
         "parameters": [
           {
             "in": "query",
-            "name": "changed_since",
+            "name": "changed_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
-            "description": "Return only rows created, changed, audited, or deleted at or after this time."
+            "description": "Inclusive lower bound: return only rows created, changed, audited, or deleted at or after this time (change time >= value). Send the previous sync's meta server_time. YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
           },
           {
             "in": "query",
@@ -6281,26 +6282,26 @@
         "parameters": [
           {
             "in": "query",
+            "name": "audited_at_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound: only audits with audited_at at or after this instant. YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
+          },
+          {
+            "in": "query",
+            "name": "audited_at_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound: only audits with audited_at before this instant. YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. For 2-8 Dec, send audited_at_gte=2026-12-02 and audited_at_lt=2026-12-09."
+          },
+          {
+            "in": "query",
             "name": "auditor_id",
             "schema": {
               "type": "integer",
               "minimum": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "date_from",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
-          },
-          {
-            "in": "query",
-            "name": "date_to",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
             }
           },
           {
@@ -7243,6 +7244,14 @@
           },
           {
             "in": "query",
+            "name": "ends_at_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Bookings whose end is at or after this instant (ends_at >= value, included). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM))."
+          },
+          {
+            "in": "query",
             "name": "ordering",
             "schema": {
               "type": "string",
@@ -7285,19 +7294,11 @@
           },
           {
             "in": "query",
-            "name": "starts_at_after",
+            "name": "starts_at_lt",
             "schema": {
               "type": "string"
             },
-            "description": "Inclusive lower bound. Accepts strict YYYY-MM-DD in Django TIME_ZONE or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM))."
-          },
-          {
-            "in": "query",
-            "name": "starts_at_before",
-            "schema": {
-              "type": "string"
-            },
-            "description": "Exclusive upper bound. Accepts strict YYYY-MM-DD in Django TIME_ZONE or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM)). A date-only value is midnight at the start of that date; to include November 2–8, use starts_at_after=2026-11-02 and starts_at_before=2026-11-09."
+            "description": "Bookings whose start is before this instant (starts_at < value, excluded). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM)). Together with ends_at_gte this lists the bookings overlapping a window: for November 2–8, use ends_at_gte=2026-11-02 and starts_at_lt=2026-11-09."
           },
           {
             "in": "query",
@@ -10736,12 +10737,12 @@
           },
           {
             "in": "query",
-            "name": "updated_after",
+            "name": "updated_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
             },
-            "description": "Only alerts changed at or after this time, e.g. recently notified follows (status=fulfilled)."
+            "description": "Only alerts changed at or after this time (updated_at >= value, included), e.g. recently notified follows (status=fulfilled)."
           }
         ],
         "tags": [
@@ -11779,19 +11780,21 @@
           },
           {
             "in": "query",
-            "name": "created_at_after",
+            "name": "created_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created at or after this instant (included)."
           },
           {
             "in": "query",
-            "name": "created_at_before",
+            "name": "created_at_lt",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created before this instant (excluded)."
           },
           {
             "in": "query",
@@ -14036,11 +14039,19 @@
         "parameters": [
           {
             "in": "query",
-            "name": "end_date",
+            "name": "date_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
-            }
+              "type": "string"
+            },
+            "description": "Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone)."
+          },
+          {
+            "in": "query",
+            "name": "date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
           },
           {
             "in": "path",
@@ -14049,14 +14060,6 @@
               "type": "integer"
             },
             "required": true
-          },
-          {
-            "in": "query",
-            "name": "start_date",
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            }
           }
         ],
         "tags": [
@@ -14142,11 +14145,19 @@
         "parameters": [
           {
             "in": "query",
-            "name": "end_date",
+            "name": "date_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
-            }
+              "type": "string"
+            },
+            "description": "Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone)."
+          },
+          {
+            "in": "query",
+            "name": "date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
           },
           {
             "in": "path",
@@ -14155,14 +14166,6 @@
               "type": "integer"
             },
             "required": true
-          },
-          {
-            "in": "query",
-            "name": "start_date",
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            }
           }
         ],
         "tags": [
@@ -14737,6 +14740,16 @@
           },
           {
             "in": "query",
+            "name": "free_minutes_min",
+            "schema": {
+              "type": "integer",
+              "maximum": 20160,
+              "minimum": 10
+            },
+            "description": "With mode=any_free: the shortest useful free period in minutes (included)."
+          },
+          {
+            "in": "query",
             "name": "has_computing",
             "schema": {
               "type": "boolean"
@@ -14751,16 +14764,6 @@
               "minimum": 1,
               "default": 10
             }
-          },
-          {
-            "in": "query",
-            "name": "min_free_minutes",
-            "schema": {
-              "type": "integer",
-              "maximum": 20160,
-              "minimum": 10
-            },
-            "description": "With mode=any_free: the shortest useful free period."
           },
           {
             "in": "query",
@@ -19717,19 +19720,21 @@
           },
           {
             "in": "query",
-            "name": "created_at_after",
+            "name": "created_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created at or after this instant (included)."
           },
           {
             "in": "query",
-            "name": "created_at_before",
+            "name": "created_at_lt",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created before this instant (excluded)."
           },
           {
             "in": "query",
@@ -22438,11 +22443,11 @@
           },
           {
             "in": "query",
-            "name": "ends_after",
+            "name": "ends_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+              "type": "string"
+            },
+            "description": "Only lines ending at or after this instant (included). RFC 3339 datetime with offset."
           },
           {
             "in": "query",
@@ -22471,11 +22476,11 @@
           },
           {
             "in": "query",
-            "name": "starts_before",
+            "name": "starts_at_lt",
             "schema": {
-              "type": "string",
-              "format": "date-time"
-            }
+              "type": "string"
+            },
+            "description": "Only lines starting before this instant (excluded). RFC 3339 datetime with offset."
           },
           {
             "in": "query",
@@ -26386,19 +26391,21 @@
           },
           {
             "in": "query",
-            "name": "created_at_after",
+            "name": "created_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created at or after this instant (included)."
           },
           {
             "in": "query",
-            "name": "created_at_before",
+            "name": "created_at_lt",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created before this instant (excluded)."
           },
           {
             "in": "query",
@@ -33358,14 +33365,6 @@
           },
           {
             "in": "query",
-            "name": "from_date",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          },
-          {
-            "in": "query",
             "name": "resource_id",
             "schema": {
               "type": "integer",
@@ -33398,18 +33397,26 @@
           },
           {
             "in": "query",
+            "name": "start_date_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day."
+          },
+          {
+            "in": "query",
+            "name": "start_date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01."
+          },
+          {
+            "in": "query",
             "name": "status",
             "schema": {
               "type": "string",
               "minLength": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "to_date",
-            "schema": {
-              "type": "string",
-              "format": "date"
             }
           }
         ],
@@ -33534,7 +33541,7 @@
           },
           {
             "in": "query",
-            "name": "received_at_after",
+            "name": "received_at_gte",
             "schema": {
               "type": "string"
             },
@@ -33542,11 +33549,11 @@
           },
           {
             "in": "query",
-            "name": "received_at_before",
+            "name": "received_at_lt",
             "schema": {
               "type": "string"
             },
-            "description": "Exclusive upper bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. To include 2–8 Dec, send received_at_after=2026-12-02 and received_at_before=2026-12-09."
+            "description": "Exclusive upper bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime. To include 2–8 Dec, send received_at_gte=2026-12-02 and received_at_lt=2026-12-09."
           },
           {
             "in": "query",
@@ -36774,12 +36781,20 @@
           },
           {
             "in": "query",
-            "name": "end_date",
+            "name": "login_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date"
+              "type": "string"
             },
-            "description": "Last login day, inclusive (server time zone).",
+            "description": "Sessions logged in at or after the start of this day (included; YYYY-MM-DD, server time zone).",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "login_at_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Sessions logged in before the start of this day (excluded; YYYY-MM-DD, server time zone). For November 10 only, send login_at_gte=2026-11-10&login_at_lt=2026-11-11.",
             "required": true
           },
           {
@@ -36825,16 +36840,6 @@
               "minLength": 1
             },
             "description": "Free-text search term."
-          },
-          {
-            "in": "query",
-            "name": "start_date",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            },
-            "description": "First login day, inclusive (server time zone).",
-            "required": true
           },
           {
             "in": "query",
@@ -36928,19 +36933,19 @@
         "parameters": [
           {
             "in": "query",
-            "name": "end_date",
+            "name": "date_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
-            }
+              "type": "string"
+            },
+            "description": "Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone)."
           },
           {
             "in": "query",
-            "name": "start_date",
+            "name": "date_lt",
             "schema": {
-              "type": "string",
-              "minLength": 1
-            }
+              "type": "string"
+            },
+            "description": "Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
           },
           {
             "in": "query",
@@ -37030,19 +37035,19 @@
         "parameters": [
           {
             "in": "query",
-            "name": "end_date",
+            "name": "date_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
-            }
+              "type": "string"
+            },
+            "description": "Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone)."
           },
           {
             "in": "query",
-            "name": "start_date",
+            "name": "date_lt",
             "schema": {
-              "type": "string",
-              "minLength": 1
-            }
+              "type": "string"
+            },
+            "description": "Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
           }
         ],
         "tags": [
@@ -37118,19 +37123,19 @@
         "parameters": [
           {
             "in": "query",
-            "name": "end_date",
+            "name": "date_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
-            }
+              "type": "string"
+            },
+            "description": "Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone)."
           },
           {
             "in": "query",
-            "name": "start_date",
+            "name": "date_lt",
             "schema": {
-              "type": "string",
-              "minLength": 1
-            }
+              "type": "string"
+            },
+            "description": "Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
           }
         ],
         "tags": [
@@ -37206,11 +37211,19 @@
         "parameters": [
           {
             "in": "query",
-            "name": "end_date",
+            "name": "date_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
-            }
+              "type": "string"
+            },
+            "description": "Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone)."
+          },
+          {
+            "in": "query",
+            "name": "date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
           },
           {
             "in": "path",
@@ -37219,14 +37232,6 @@
               "type": "integer"
             },
             "required": true
-          },
-          {
-            "in": "query",
-            "name": "start_date",
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            }
           }
         ],
         "tags": [
@@ -37312,11 +37317,19 @@
         "parameters": [
           {
             "in": "query",
-            "name": "end_date",
+            "name": "date_gte",
             "schema": {
-              "type": "string",
-              "minLength": 1
-            }
+              "type": "string"
+            },
+            "description": "Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone)."
+          },
+          {
+            "in": "query",
+            "name": "date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
           },
           {
             "in": "path",
@@ -37325,14 +37338,6 @@
               "type": "integer"
             },
             "required": true
-          },
-          {
-            "in": "query",
-            "name": "start_date",
-            "schema": {
-              "type": "string",
-              "minLength": 1
-            }
           }
         ],
         "tags": [
@@ -39790,19 +39795,21 @@
         "parameters": [
           {
             "in": "query",
-            "name": "created_at_after",
+            "name": "created_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created at or after this instant (included)."
           },
           {
             "in": "query",
-            "name": "created_at_before",
+            "name": "created_at_lt",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created before this instant (excluded)."
           },
           {
             "in": "query",
@@ -44176,11 +44183,21 @@
           },
           {
             "in": "query",
-            "name": "from_date",
+            "name": "occurred_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Inclusive lower bound: only events with occurred_at at or after this instant."
+          },
+          {
+            "in": "query",
+            "name": "occurred_at_lt",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Exclusive upper bound: only events with occurred_at before this instant."
           },
           {
             "in": "query",
@@ -44205,14 +44222,6 @@
             "schema": {
               "type": "string",
               "minLength": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "to_date",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
             }
           }
         ],
@@ -44527,11 +44536,21 @@
           },
           {
             "in": "query",
-            "name": "from_date",
+            "name": "occurred_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Inclusive lower bound: only events with occurred_at at or after this instant."
+          },
+          {
+            "in": "query",
+            "name": "occurred_at_lt",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Exclusive upper bound: only events with occurred_at before this instant."
           },
           {
             "in": "query",
@@ -44539,14 +44558,6 @@
             "schema": {
               "type": "string",
               "minLength": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "to_date",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
             }
           }
         ],
@@ -44986,7 +44997,7 @@
         "parameters": [
           {
             "in": "query",
-            "name": "needed_by_date_after",
+            "name": "needed_by_date_gte",
             "schema": {
               "type": "string"
             },
@@ -44994,7 +45005,7 @@
           },
           {
             "in": "query",
-            "name": "needed_by_date_before",
+            "name": "needed_by_date_lt",
             "schema": {
               "type": "string"
             },
@@ -45229,7 +45240,7 @@
         "parameters": [
           {
             "in": "query",
-            "name": "needed_by_date_after",
+            "name": "needed_by_date_gte",
             "schema": {
               "type": "string"
             },
@@ -45237,7 +45248,7 @@
           },
           {
             "in": "query",
-            "name": "needed_by_date_before",
+            "name": "needed_by_date_lt",
             "schema": {
               "type": "string"
             },
@@ -45300,7 +45311,7 @@
           },
           {
             "in": "query",
-            "name": "request_date_after",
+            "name": "request_date_gte",
             "schema": {
               "type": "string"
             },
@@ -45308,11 +45319,11 @@
           },
           {
             "in": "query",
-            "name": "request_date_before",
+            "name": "request_date_lt",
             "schema": {
               "type": "string"
             },
-            "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_after=2026-12-02 and request_date_before=2026-12-09."
+            "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_gte=2026-12-02 and request_date_lt=2026-12-09."
           },
           {
             "in": "query",
@@ -51039,19 +51050,21 @@
           },
           {
             "in": "query",
-            "name": "created_at_after",
+            "name": "created_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created at or after this instant (included)."
           },
           {
             "in": "query",
-            "name": "created_at_before",
+            "name": "created_at_lt",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created before this instant (excluded)."
           },
           {
             "in": "query",
@@ -53268,14 +53281,6 @@
           },
           {
             "in": "query",
-            "name": "from_date",
-            "schema": {
-              "type": "string",
-              "format": "date"
-            }
-          },
-          {
-            "in": "query",
             "name": "resource_id",
             "schema": {
               "type": "integer",
@@ -53316,18 +53321,26 @@
           },
           {
             "in": "query",
+            "name": "start_date_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day."
+          },
+          {
+            "in": "query",
+            "name": "start_date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01."
+          },
+          {
+            "in": "query",
             "name": "status",
             "schema": {
               "type": "string",
               "minLength": 1
-            }
-          },
-          {
-            "in": "query",
-            "name": "to_date",
-            "schema": {
-              "type": "string",
-              "format": "date"
             }
           }
         ],
@@ -56366,19 +56379,21 @@
           },
           {
             "in": "query",
-            "name": "created_at_after",
+            "name": "created_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created at or after this instant (included)."
           },
           {
             "in": "query",
-            "name": "created_at_before",
+            "name": "created_at_lt",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created before this instant (excluded)."
           },
           {
             "in": "query",
@@ -62361,15 +62376,6 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "Start; default 7 local days ago."
-          },
-          {
-            "in": "query",
             "name": "include_descendants",
             "schema": {
               "type": "boolean",
@@ -62411,21 +62417,28 @@
             "required": true
           },
           {
+            "in": "query",
+            "name": "starts_at_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound: hourly buckets starting at or after this instant; default local midnight 6 days before starts_at_lt. YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
+          },
+          {
+            "in": "query",
+            "name": "starts_at_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound: hourly buckets starting before this instant; default now. YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
+          },
+          {
             "in": "path",
             "name": "target_type",
             "schema": {
               "type": "string"
             },
             "required": true
-          },
-          {
-            "in": "query",
-            "name": "to",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "End (exclusive); default now."
           }
         ],
         "tags": [
@@ -62521,15 +62534,6 @@
         "parameters": [
           {
             "in": "query",
-            "name": "from",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "Start (inclusive); default 24 h ago."
-          },
-          {
-            "in": "query",
             "name": "include_descendants",
             "schema": {
               "type": "boolean",
@@ -62545,6 +62549,22 @@
               "minLength": 1
             },
             "description": "Comma-separated metric keys, e.g. power_w,temperature_c."
+          },
+          {
+            "in": "query",
+            "name": "observed_at_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound: points observed (or buckets starting) at or after this instant; default 24 h before observed_at_lt. YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
+          },
+          {
+            "in": "query",
+            "name": "observed_at_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound: points observed (or buckets starting) before this instant; default now. YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
           },
           {
             "in": "query",
@@ -62575,15 +62595,6 @@
               "type": "string"
             },
             "required": true
-          },
-          {
-            "in": "query",
-            "name": "to",
-            "schema": {
-              "type": "string",
-              "format": "date-time"
-            },
-            "description": "End (exclusive); default now."
           }
         ],
         "tags": [
@@ -64876,7 +64887,7 @@
     "/api/notifications": {
       "get": {
         "operationId": "notifications_list",
-        "description": "List visible, unexpired notifications in data with meta.pagination (count, page, page_size, next, previous). Page size defaults to 25 and is limited to 100. An invalid page_size returns 400; a nonexistent or invalid page returns 404. An unknown or repeated query parameter, or a since / user_id that is not a non-negative integer, returns 400 invalid_query.",
+        "description": "List visible, unexpired notifications in data with meta.pagination (count, page, page_size, next, previous). Page size defaults to 25 and is limited to 100. An invalid page_size returns 400; a nonexistent or invalid page returns 404. An unknown or repeated query parameter, or an id_min / user_id that is not a non-negative integer, returns 400 invalid_query.",
         "parameters": [
           {
             "in": "query",
@@ -64889,6 +64900,15 @@
               ]
             },
             "description": "Filter by presentation mode: alert (one-time bell/toast alerts) or banner (expiring top banners)."
+          },
+          {
+            "in": "query",
+            "name": "id_min",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "description": "Reconnection cursor: return only notifications whose id is this value or greater (included). Pass the highest id already received + 1."
           },
           {
             "in": "query",
@@ -64908,15 +64928,6 @@
               "maximum": 100
             },
             "description": "Number of results to return per page."
-          },
-          {
-            "in": "query",
-            "name": "since",
-            "schema": {
-              "type": "integer",
-              "minimum": 0
-            },
-            "description": "Reconnection cursor: return only notifications whose id is greater than this value. Pass the highest id already received."
           },
           {
             "in": "query",
@@ -69621,19 +69632,21 @@
           },
           {
             "in": "query",
-            "name": "created_after",
+            "name": "created_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created at or after this instant (included)."
           },
           {
             "in": "query",
-            "name": "created_before",
+            "name": "created_at_lt",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Created before this instant (excluded)."
           },
           {
             "in": "query",
@@ -69768,19 +69781,21 @@
           },
           {
             "in": "query",
-            "name": "resolution_due_after",
+            "name": "resolution_due_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Resolution due at or after this instant (included)."
           },
           {
             "in": "query",
-            "name": "resolution_due_before",
+            "name": "resolution_due_at_lt",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Resolution due before this instant (excluded)."
           },
           {
             "in": "query",
@@ -69865,19 +69880,21 @@
           },
           {
             "in": "query",
-            "name": "updated_after",
+            "name": "updated_at_gte",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Updated at or after this instant (included)."
           },
           {
             "in": "query",
-            "name": "updated_before",
+            "name": "updated_at_lt",
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
+            },
+            "description": "Updated before this instant (excluded)."
           },
           {
             "in": "query",
@@ -73033,21 +73050,19 @@
           },
           {
             "in": "query",
-            "name": "started_after",
+            "name": "started_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
-            "description": "Inclusive lower bound."
+            "description": "Entries started at or after this instant (included). RFC 3339 datetime with offset."
           },
           {
             "in": "query",
-            "name": "started_before",
+            "name": "started_at_lt",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
-            "description": "Exclusive upper bound."
+            "description": "Entries started before this instant (excluded). RFC 3339 datetime with offset."
           },
           {
             "in": "query",
@@ -73200,21 +73215,19 @@
           },
           {
             "in": "query",
-            "name": "started_after",
+            "name": "started_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
-            "description": "Inclusive lower bound."
+            "description": "Entries started at or after this instant (included). RFC 3339 datetime with offset."
           },
           {
             "in": "query",
-            "name": "started_before",
+            "name": "started_at_lt",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
-            "description": "Exclusive upper bound."
+            "description": "Entries started before this instant (excluded). RFC 3339 datetime with offset."
           },
           {
             "in": "query",
@@ -73350,21 +73363,19 @@
           },
           {
             "in": "query",
-            "name": "started_after",
+            "name": "started_at_gte",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
-            "description": "Inclusive lower bound."
+            "description": "Entries started at or after this instant (included). RFC 3339 datetime with offset."
           },
           {
             "in": "query",
-            "name": "started_before",
+            "name": "started_at_lt",
             "schema": {
-              "type": "string",
-              "format": "date-time"
+              "type": "string"
             },
-            "description": "Exclusive upper bound."
+            "description": "Entries started before this instant (excluded). RFC 3339 datetime with offset."
           },
           {
             "in": "query",
@@ -74254,11 +74265,11 @@
           },
           {
             "in": "query",
-            "name": "since",
+            "name": "version_min",
             "schema": {
               "type": "integer"
             },
-            "description": "Last seen version cursor",
+            "description": "First version to return, included: the last applied version + 1 (>= 1)",
             "required": true
           },
           {
@@ -95135,10 +95146,12 @@
             "type": "string"
           },
           "start_month": {
-            "type": "string"
+            "type": "string",
+            "description": "First month in the report (YYYY-MM), the requested month_gte."
           },
           "end_month": {
-            "type": "string"
+            "type": "string",
+            "description": "Last month in the report (YYYY-MM), the month before month_lt."
           },
           "timezone": {
             "type": "string"
@@ -95272,10 +95285,12 @@
             "type": "string"
           },
           "start_month": {
-            "type": "string"
+            "type": "string",
+            "description": "First month in the report (YYYY-MM), the requested month_gte."
           },
           "end_month": {
-            "type": "string"
+            "type": "string",
+            "description": "Last month in the report (YYYY-MM), the month before month_lt."
           },
           "timezone": {
             "type": "string"
@@ -95332,7 +95347,7 @@
           "ends_at": {
             "type": "string",
             "format": "date-time",
-            "description": "Exclusive instant at local midnight following end_month, represented in UTC."
+            "description": "Exclusive instant at local midnight starting month_lt, represented in UTC."
           }
         },
         "required": [
@@ -95373,10 +95388,12 @@
             "type": "string"
           },
           "start_month": {
-            "type": "string"
+            "type": "string",
+            "description": "First month in the report (YYYY-MM), the requested month_gte."
           },
           "end_month": {
-            "type": "string"
+            "type": "string",
+            "description": "Last month in the report (YYYY-MM), the month before month_lt."
           },
           "timezone": {
             "type": "string"
@@ -99976,11 +99993,13 @@
         "properties": {
           "starts_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "Start of the period (included)."
           },
           "ends_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "End of the period (excluded)."
           }
         },
         "required": [

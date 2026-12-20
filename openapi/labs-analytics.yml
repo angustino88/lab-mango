@@ -54,16 +54,22 @@ paths:
         date window.
       parameters:
       - in: query
-        name: from_date_time
+        name: ends_at_gte
         schema:
           type: string
-          format: date-time
+        description: 'Window start (included): counts bookings, sessions and equipment
+          states whose end is at or after this instant (ends_at >= value). Accepts
+          strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339
+          datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
-        name: to_date_time
+        name: starts_at_lt
         schema:
           type: string
-          format: date-time
+        description: 'Window end (excluded): counts bookings, sessions and equipment
+          states whose start is before this instant (starts_at < value). Must be later
+          than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE)
+          or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       tags:
       - Analytics
@@ -110,20 +116,20 @@ paths:
       description: Aggregate booking count and trend or bucketed changelog statistics.
       parameters:
       - in: query
-        name: date_after
+        name: date_gte
         schema:
           type: string
-          format: date
-        description: First local day to include (YYYY-MM-DD, inclusive). Requires
-          `unit`. For `unit=day` the default is 30 days before `date_before`.
+        description: Buckets whose local day is on or after this day (date >= value,
+          included; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is 30
+          days before `date_lt`.
       - in: query
-        name: date_before
+        name: date_lt
         schema:
           type: string
-          format: date
-        description: Local day to stop before (YYYY-MM-DD, exclusive). Requires `unit`.
-          For `unit=day` the default is tomorrow, so today is included; a range covers
-          at most 366 days.
+        description: Buckets whose local day is before this day (date < value, excluded;
+          YYYY-MM-DD). Requires `unit`. For `unit=day` the default is tomorrow, so
+          today is included; a range covers at most 366 days. For November 2-8, send
+          date_gte=2026-11-02 and date_lt=2026-11-09.
       - in: query
         name: unit
         schema:
@@ -190,16 +196,22 @@ paths:
         for a date window.
       parameters:
       - in: query
-        name: from_date_time
+        name: ends_at_gte
         schema:
           type: string
-          format: date-time
+        description: 'Window start (included): counts bookings, sessions and equipment
+          states whose end is at or after this instant (ends_at >= value). Accepts
+          strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339
+          datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
-        name: to_date_time
+        name: starts_at_lt
         schema:
           type: string
-          format: date-time
+        description: 'Window end (excluded): counts bookings, sessions and equipment
+          states whose start is before this instant (starts_at < value). Must be later
+          than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE)
+          or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       tags:
       - Analytics
@@ -247,7 +259,8 @@ paths:
         procurement.
 
 
-        No requisition commitment/allocation reporting. Same inclusive month window,
+        No requisition commitment/allocation reporting. Same [month_gte, month_lt)
+        month window,
 
         timezone boundaries, signed refunds, access, no-FX and no-dedup semantics.
 
@@ -266,18 +279,20 @@ paths:
         description: Explicit three-letter currency; no FX conversion.
         required: true
       - in: query
-        name: end_month
+        name: month_gte
         schema:
           type: string
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
-        description: Inclusive last calendar month (YYYY-MM); maximum 24 months.
+        description: First calendar month of the window (YYYY-MM, included).
         required: true
       - in: query
-        name: start_month
+        name: month_lt
         schema:
           type: string
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
-        description: Inclusive first calendar month (YYYY-MM).
+        description: Calendar month the window stops before (YYYY-MM, excluded); 1
+          to 24 months after month_gte. For January to March 2026, send month_gte=2026-01
+          and month_lt=2026-04.
         required: true
       - in: query
         name: timezone
@@ -335,7 +350,8 @@ paths:
 
         Same currency, access, signed-refund and timezone rules as finance summary.
 
-        Inclusive calendar-month window is bounded to 24 months; no deduplication/FX.
+        The [month_gte, month_lt) calendar-month window is bounded to 24 months; no
+        deduplication/FX.
 
         All finance reads share 30 requests/minute per user, or per IP for API keys.
 
@@ -352,18 +368,20 @@ paths:
         description: Explicit three-letter currency; no FX conversion.
         required: true
       - in: query
-        name: end_month
+        name: month_gte
         schema:
           type: string
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
-        description: Inclusive last calendar month (YYYY-MM); maximum 24 months.
+        description: First calendar month of the window (YYYY-MM, included).
         required: true
       - in: query
-        name: start_month
+        name: month_lt
         schema:
           type: string
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
-        description: Inclusive first calendar month (YYYY-MM).
+        description: Calendar month the window stops before (YYYY-MM, excluded); 1
+          to 24 months after month_gte. For January to March 2026, send month_gte=2026-01
+          and month_lt=2026-04.
         required: true
       - in: query
         name: timezone
@@ -418,7 +436,8 @@ paths:
       description: 'Actual cash flow, no commitments, allocations, FX or deduplication.
 
 
-        Calendar months are inclusive; the next month''s local midnight is exclusive.
+        Months from month_gte (included) up to month_lt (excluded); boundaries are
+        local midnights.
 
         Date-only expense payments retain their calendar date. Procurement instants
 
@@ -441,18 +460,20 @@ paths:
         description: Explicit three-letter currency; no FX conversion.
         required: true
       - in: query
-        name: end_month
+        name: month_gte
         schema:
           type: string
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
-        description: Inclusive last calendar month (YYYY-MM); maximum 24 months.
+        description: First calendar month of the window (YYYY-MM, included).
         required: true
       - in: query
-        name: start_month
+        name: month_lt
         schema:
           type: string
           pattern: ^[0-9]{4}-(0[1-9]|1[0-2])$
-        description: Inclusive first calendar month (YYYY-MM).
+        description: Calendar month the window stops before (YYYY-MM, excluded); 1
+          to 24 months after month_gte. For January to March 2026, send month_gte=2026-01
+          and month_lt=2026-04.
         required: true
       - in: query
         name: timezone
@@ -507,20 +528,20 @@ paths:
       description: Active laboratory/bench count trend or historical aggregated measurements.
       parameters:
       - in: query
-        name: date_after
+        name: date_gte
         schema:
           type: string
-          format: date
-        description: First local day to include (YYYY-MM-DD, inclusive). Requires
-          `unit`. For `unit=day` the default is 30 days before `date_before`.
+        description: Buckets whose local day is on or after this day (date >= value,
+          included; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is 30
+          days before `date_lt`.
       - in: query
-        name: date_before
+        name: date_lt
         schema:
           type: string
-          format: date
-        description: Local day to stop before (YYYY-MM-DD, exclusive). Requires `unit`.
-          For `unit=day` the default is tomorrow, so today is included; a range covers
-          at most 366 days.
+        description: Buckets whose local day is before this day (date < value, excluded;
+          YYYY-MM-DD). Requires `unit`. For `unit=day` the default is tomorrow, so
+          today is included; a range covers at most 366 days. For November 2-8, send
+          date_gte=2026-11-02 and date_lt=2026-11-09.
       - in: query
         name: unit
         schema:
@@ -587,10 +608,13 @@ paths:
         benches.
       parameters:
       - in: query
-        name: from_date_time
+        name: ends_at_gte
         schema:
           type: string
           minLength: 1
+        description: Window start (included). Counts sessions, bookings and usage
+          records whose end is at or after this instant (ends_at >= value). ISO 8601
+          datetime.
         required: true
       - in: query
         name: order
@@ -599,10 +623,13 @@ paths:
           default: desc
           minLength: 1
       - in: query
-        name: to_date_time
+        name: starts_at_lt
         schema:
           type: string
           minLength: 1
+        description: Window end (excluded). Counts sessions, bookings and usage records
+          whose start is before this instant (starts_at < value). ISO 8601 datetime.
+          For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.
         required: true
       - in: query
         name: top
@@ -699,16 +726,22 @@ paths:
         buckets.
       parameters:
       - in: query
-        name: from_date_time
+        name: ends_at_gte
         schema:
           type: string
           minLength: 1
+        description: Window start (included). Counts sessions, bookings and usage
+          records whose end is at or after this instant (ends_at >= value). ISO 8601
+          datetime.
         required: true
       - in: query
-        name: to_date_time
+        name: starts_at_lt
         schema:
           type: string
           minLength: 1
+        description: Window end (excluded). Counts sessions, bookings and usage records
+          whose start is before this instant (starts_at < value). ISO 8601 datetime.
+          For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.
         required: true
       tags:
       - Analytics
@@ -755,20 +788,20 @@ paths:
       description: Retrieve visit trend metrics or record an access visit event.
       parameters:
       - in: query
-        name: date_after
+        name: date_gte
         schema:
           type: string
-          format: date
-        description: First local day to include (YYYY-MM-DD, inclusive). Requires
-          `unit`. For `unit=day` the default is 30 days before `date_before`.
+        description: Buckets whose local day is on or after this day (date >= value,
+          included; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is 30
+          days before `date_lt`.
       - in: query
-        name: date_before
+        name: date_lt
         schema:
           type: string
-          format: date
-        description: Local day to stop before (YYYY-MM-DD, exclusive). Requires `unit`.
-          For `unit=day` the default is tomorrow, so today is included; a range covers
-          at most 366 days.
+        description: Buckets whose local day is before this day (date < value, excluded;
+          YYYY-MM-DD). Requires `unit`. For `unit=day` the default is tomorrow, so
+          today is included; a range covers at most 366 days. For November 2-8, send
+          date_gte=2026-11-02 and date_lt=2026-11-09.
       - in: query
         name: unit
         schema:
@@ -895,12 +928,6 @@ paths:
         bench, for a date window.
       parameters:
       - in: query
-        name: from_date_time
-        schema:
-          type: string
-          format: date-time
-        required: true
-      - in: query
         name: group_by
         schema:
           enum:
@@ -920,10 +947,21 @@ paths:
           minimum: 1
           default: 50
       - in: query
-        name: to_date_time
+        name: starts_at_gte
         schema:
           type: string
-          format: date-time
+        description: Bookings that start at or after this instant (starts_at >= value,
+          included). Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an
+          offset-aware RFC3339 datetime.
+        required: true
+      - in: query
+        name: starts_at_lt
+        schema:
+          type: string
+        description: Bookings that start before this instant (starts_at < value, excluded).
+          Must be later than starts_at_gte; the window is at most 366 days. Accepts
+          strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339
+          datetime.
         required: true
       tags:
       - Analytics
@@ -970,10 +1008,13 @@ paths:
       description: Aggregate duration and booking consumption grouped by project.
       parameters:
       - in: query
-        name: from_date_time
+        name: ends_at_gte
         schema:
           type: string
           minLength: 1
+        description: Window start (included). Counts sessions, bookings and usage
+          records whose end is at or after this instant (ends_at >= value). ISO 8601
+          datetime.
         required: true
       - in: query
         name: order
@@ -982,10 +1023,13 @@ paths:
           default: desc
           minLength: 1
       - in: query
-        name: to_date_time
+        name: starts_at_lt
         schema:
           type: string
           minLength: 1
+        description: Window end (excluded). Counts sessions, bookings and usage records
+          whose start is before this instant (starts_at < value). ISO 8601 datetime.
+          For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.
         required: true
       - in: query
         name: top
@@ -1152,10 +1196,13 @@ paths:
       description: Existing booking-duration report.
       parameters:
       - in: query
-        name: from_date_time
+        name: ends_at_gte
         schema:
           type: string
           minLength: 1
+        description: Window start (included). Counts sessions, bookings and usage
+          records whose end is at or after this instant (ends_at >= value). ISO 8601
+          datetime.
         required: true
       - in: query
         name: order
@@ -1164,10 +1211,13 @@ paths:
           default: desc
           minLength: 1
       - in: query
-        name: to_date_time
+        name: starts_at_lt
         schema:
           type: string
           minLength: 1
+        description: Window end (excluded). Counts sessions, bookings and usage records
+          whose start is before this instant (starts_at < value). ISO 8601 datetime.
+          For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.
         required: true
       - in: query
         name: top
@@ -1219,20 +1269,20 @@ paths:
       description: Active user count trend or historical aggregated measurements.
       parameters:
       - in: query
-        name: date_after
+        name: date_gte
         schema:
           type: string
-          format: date
-        description: First local day to include (YYYY-MM-DD, inclusive). Requires
-          `unit`. For `unit=day` the default is 30 days before `date_before`.
+        description: Buckets whose local day is on or after this day (date >= value,
+          included; YYYY-MM-DD). Requires `unit`. For `unit=day` the default is 30
+          days before `date_lt`.
       - in: query
-        name: date_before
+        name: date_lt
         schema:
           type: string
-          format: date
-        description: Local day to stop before (YYYY-MM-DD, exclusive). Requires `unit`.
-          For `unit=day` the default is tomorrow, so today is included; a range covers
-          at most 366 days.
+        description: Buckets whose local day is before this day (date < value, excluded;
+          YYYY-MM-DD). Requires `unit`. For `unit=day` the default is tomorrow, so
+          today is included; a range covers at most 366 days. For November 2-8, send
+          date_gte=2026-11-02 and date_lt=2026-11-09.
       - in: query
         name: unit
         schema:
@@ -1298,10 +1348,13 @@ paths:
       description: Existing session usage report.
       parameters:
       - in: query
-        name: from_date_time
+        name: ends_at_gte
         schema:
           type: string
           minLength: 1
+        description: Window start (included). Counts sessions, bookings and usage
+          records whose end is at or after this instant (ends_at >= value). ISO 8601
+          datetime.
         required: true
       - in: query
         name: order
@@ -1310,10 +1363,13 @@ paths:
           default: desc
           minLength: 1
       - in: query
-        name: to_date_time
+        name: starts_at_lt
         schema:
           type: string
           minLength: 1
+        description: Window end (excluded). Counts sessions, bookings and usage records
+          whose start is before this instant (starts_at < value). ISO 8601 datetime.
+          For November 2-8, send ends_at_gte=2026-11-02T00:00:00Z and starts_at_lt=2026-11-09T00:00:00Z.
         required: true
       - in: query
         name: top
@@ -1579,8 +1635,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:
@@ -1672,8 +1730,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:
@@ -1716,7 +1776,7 @@ components:
         ends_at:
           type: string
           format: date-time
-          description: Exclusive instant at local midnight following end_month, represented
+          description: Exclusive instant at local midnight starting month_lt, represented
             in UTC.
       required:
       - ends_at
@@ -1745,8 +1805,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:

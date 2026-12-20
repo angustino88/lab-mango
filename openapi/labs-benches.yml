@@ -1229,15 +1229,17 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
-        name: created_at_after
+        name: created_at_gte
         schema:
           type: string
           format: date-time
+        description: Created at or after this instant (included).
       - in: query
-        name: created_at_before
+        name: created_at_lt
         schema:
           type: string
           format: date-time
+        description: Created before this instant (excluded).
       - in: query
         name: favorite
         schema:

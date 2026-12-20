@@ -369,11 +369,6 @@ paths:
           type: string
           minLength: 1
       - in: query
-        name: from_date
-        schema:
-          type: string
-          format: date
-      - in: query
         name: resource_id
         schema:
           type: integer
@@ -404,15 +399,23 @@ paths:
           type: integer
           minimum: 1
       - in: query
+        name: start_date_gte
+        schema:
+          type: string
+        description: 'Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date
+          is on or after this day.'
+      - in: query
+        name: start_date_lt
+        schema:
+          type: string
+        description: 'Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date
+          is before this day. For all of 2026, send start_date_gte=2026-01-01 and
+          start_date_lt=2027-01-01.'
+      - in: query
         name: status
         schema:
           type: string
           minLength: 1
-      - in: query
-        name: to_date
-        schema:
-          type: string
-          format: date
       tags:
       - Expenses
       security:
@@ -668,11 +671,6 @@ paths:
           type: string
           minLength: 1
       - in: query
-        name: from_date
-        schema:
-          type: string
-          format: date
-      - in: query
         name: resource_id
         schema:
           type: integer
@@ -708,15 +706,23 @@ paths:
           type: integer
           minimum: 1
       - in: query
+        name: start_date_gte
+        schema:
+          type: string
+        description: 'Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date
+          is on or after this day.'
+      - in: query
+        name: start_date_lt
+        schema:
+          type: string
+        description: 'Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date
+          is before this day. For all of 2026, send start_date_gte=2026-01-01 and
+          start_date_lt=2027-01-01.'
+      - in: query
         name: status
         schema:
           type: string
           minLength: 1
-      - in: query
-        name: to_date
-        schema:
-          type: string
-          format: date
       tags:
       - Expenses
       security:

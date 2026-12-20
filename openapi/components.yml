@@ -15085,8 +15085,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:
@@ -15178,8 +15180,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:
@@ -15222,7 +15226,7 @@ components:
         ends_at:
           type: string
           format: date-time
-          description: Exclusive instant at local midnight following end_month, represented
+          description: Exclusive instant at local midnight starting month_lt, represented
             in UTC.
       required:
       - ends_at
@@ -15251,8 +15255,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:
@@ -18550,9 +18556,11 @@ components:
         starts_at:
           type: string
           format: date-time
+          description: Start of the period (included).
         ends_at:
           type: string
           format: date-time
+          description: End of the period (excluded).
       required:
       - ends_at
       - starts_at

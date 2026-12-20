@@ -217,22 +217,19 @@ def _check_money(schema: _Schema, location: str, node: dict[str, Any], found: se
 def _misnamed_range(parameter: dict[str, Any]) -> bool:
     """QRY-5 for one query parameter.
 
-    A deprecated parameter is an old name kept for one release while clients move to the new one, so it is not
-    reported. The suffix must also match the value: `_gte` / `_lt` on a number, or `_min` / `_max` on a declared
-    date or datetime, is misnamed. A value whose type the schema leaves open is judged by its name alone.
+    A name that ends in an allowed suffix is `<field>` plus that suffix, so only the suffix is judged, even when the
+    field itself starts like a range word (`start_date_gte` on a field named `start_date`). The suffix must match the
+    value: `_gte` / `_lt` on a number, or `_min` / `_max` on a declared date or datetime, is misnamed. A value whose
+    type the schema leaves open is judged by its name alone.
     """
-    if parameter.get("deprecated"):
-        return False
     name = str(parameter.get("name", ""))
-    if _RANGE_NAME.search(name):
-        return True
     raw_schema = parameter.get("schema")
     value: dict[str, Any] = raw_schema if isinstance(raw_schema, dict) else {}
     if _DATE_RANGE_SUFFIX.search(name):
         return value.get("type") in {"integer", "number"}
     if _NUMBER_RANGE_SUFFIX.search(name):
         return value.get("format") in {"date", "date-time"}
-    return False
+    return bool(_RANGE_NAME.search(name))
 
 
 def _check_operations(document: dict[str, Any], found: set[Violation]) -> None:

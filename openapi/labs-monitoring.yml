@@ -600,10 +600,19 @@ paths:
           type: integer
           minimum: 1
       - in: query
-        name: from_date
+        name: occurred_at_gte
         schema:
           type: string
           format: date-time
+        description: 'Inclusive lower bound: only events with occurred_at at or after
+          this instant.'
+      - in: query
+        name: occurred_at_lt
+        schema:
+          type: string
+          format: date-time
+        description: 'Exclusive upper bound: only events with occurred_at before this
+          instant.'
       - in: query
         name: page
         schema:
@@ -620,11 +629,6 @@ paths:
         schema:
           type: string
           minLength: 1
-      - in: query
-        name: to_date
-        schema:
-          type: string
-          format: date-time
       tags:
       - Monitoring
       security:
@@ -817,20 +821,24 @@ paths:
           type: integer
           minimum: 1
       - in: query
-        name: from_date
+        name: occurred_at_gte
         schema:
           type: string
           format: date-time
+        description: 'Inclusive lower bound: only events with occurred_at at or after
+          this instant.'
+      - in: query
+        name: occurred_at_lt
+        schema:
+          type: string
+          format: date-time
+        description: 'Exclusive upper bound: only events with occurred_at before this
+          instant.'
       - in: query
         name: subject_type
         schema:
           type: string
           minLength: 1
-      - in: query
-        name: to_date
-        schema:
-          type: string
-          format: date-time
       tags:
       - Monitoring
       security:

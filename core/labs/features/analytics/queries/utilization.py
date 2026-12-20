@@ -65,16 +65,16 @@ def get_equipment_status_distribution() -> list[dict[str, Any]]:
 
 def get_bench_efficiency_rankings(
     *,
-    from_date_time: datetime,
-    to_date_time: datetime,
+    window_start: datetime,
+    window_end: datetime,
     sort_order: str = "desc",
     top_n: int | None = None,
 ) -> list[dict[str, Any]]:
     """Calculate asset efficiency over official laboratory operating hours."""
-    working_hours = calculate_official_working_hours(from_date_time, to_date_time)
+    working_hours = calculate_official_working_hours(window_start, window_end)
     logs = LabSessionLog.objects.filter(
-        login_time__lt=to_date_time,
-        logout_time__gt=from_date_time,
+        login_time__lt=window_end,
+        logout_time__gte=window_start,
     ).select_related("computing_equipment", "bench")
 
     durations: dict[tuple[str, str], float] = defaultdict(float)
@@ -110,8 +110,8 @@ def get_bench_efficiency_rankings(
 
 def get_project_utilization(
     *,
-    from_date_time: datetime,
-    to_date_time: datetime,
+    window_start: datetime,
+    window_end: datetime,
     sort_order: str = "desc",
     top_n: int | None = 5,
 ) -> list[dict[str, Any]]:
@@ -119,8 +119,8 @@ def get_project_utilization(
     usage_by_project: dict[str, float] = defaultdict(float)
 
     observations = ProjectUsageObservation.objects.filter(
-        period_start__lt=to_date_time,
-        period_end__gt=from_date_time,
+        period_start__lt=window_end,
+        period_end__gte=window_start,
     ).select_related("project")
 
     for obs in observations:
@@ -128,8 +128,8 @@ def get_project_utilization(
         usage_by_project[name] += obs.booked_seconds / 3600.0
 
     bookings = BenchBooking.objects.filter(
-        starts_at__lt=to_date_time,
-        ends_at__gt=from_date_time,
+        starts_at__lt=window_end,
+        ends_at__gte=window_start,
     ).select_related("project")
 
     for b in bookings:
@@ -146,15 +146,15 @@ def get_project_utilization(
 
 def get_user_utilization(
     *,
-    from_date_time: datetime,
-    to_date_time: datetime,
+    window_start: datetime,
+    window_end: datetime,
     sort_order: str = "desc",
     top_n: int | None = 5,
 ) -> list[dict[str, Any]]:
     """Aggregate total logged usage duration by user."""
     logs = LabSessionLog.objects.filter(
-        login_time__lt=to_date_time,
-        logout_time__gt=from_date_time,
+        login_time__lt=window_end,
+        logout_time__gte=window_start,
     )
 
     usage_by_user: dict[str, float] = defaultdict(float)
@@ -182,15 +182,15 @@ def get_user_utilization(
 
 def get_user_booking_compliance(
     *,
-    from_date_time: datetime,
-    to_date_time: datetime,
+    window_start: datetime,
+    window_end: datetime,
     sort_order: str = "desc",
     top_n: int | None = 5,
 ) -> list[dict[str, Any]]:
     """Compare user active session usage to reserved booking duration."""
     bookings = BenchBooking.objects.filter(
-        starts_at__lt=to_date_time,
-        ends_at__gt=from_date_time,
+        starts_at__lt=window_end,
+        ends_at__gte=window_start,
     ).select_related("creator")
 
     booked_hours: dict[str, float] = defaultdict(float)
@@ -200,8 +200,8 @@ def get_user_booking_compliance(
         booked_hours[username] += max(0.0, hours)
 
     logs = LabSessionLog.objects.filter(
-        login_time__lt=to_date_time,
-        logout_time__gt=from_date_time,
+        login_time__lt=window_end,
+        logout_time__gte=window_start,
     )
 
     used_hours: dict[str, float] = defaultdict(float)
@@ -231,14 +231,14 @@ def get_user_booking_compliance(
 
 def get_timeframe_utilization(
     *,
-    from_date_time: datetime,
-    to_date_time: datetime,
+    window_start: datetime,
+    window_end: datetime,
 ) -> list[dict[str, Any]]:
     """Partition elapsed session duration across standard daily timeslot buckets."""
     usage = [0.0] * 12
     logs = LabSessionLog.objects.filter(
-        login_time__lt=to_date_time,
-        logout_time__gt=from_date_time,
+        login_time__lt=window_end,
+        logout_time__gte=window_start,
     ).values("login_time", "logout_time")
 
     for log in logs:

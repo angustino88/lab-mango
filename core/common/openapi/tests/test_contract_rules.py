@@ -254,9 +254,11 @@ def test_range_filters_use_gte_lt_for_dates_and_min_max_for_numbers():
             {"in": "query", "name": "occurred_at_lt", "schema": {"type": "string"}},
             {"in": "query", "name": "cost_max", "schema": {"type": "number"}},
             {"in": "query", "name": "cost_min"},
+            {"in": "query", "name": "start_date_gte", "schema": {"type": "string", "format": "date"}},
+            {"in": "query", "name": "end_month_lt"},
             {"in": "query", "name": "count_gte", "schema": {"type": "integer"}},
             {"in": "query", "name": "due_date_max", "schema": {"type": "string", "format": "date"}},
-            {"in": "query", "name": "starts_at_after", "deprecated": True},
+            {"in": "query", "name": "starts_at_after", "deprecated": True},  # no alias period: still reported
         ],
         "responses": {"200": PROBLEM, "400": PROBLEM, "429": PROBLEM},
     }
@@ -269,4 +271,5 @@ def test_range_filters_use_gte_lt_for_dates_and_min_max_for_numbers():
         ("QRY-5", "GET /api/events ?occurred_at_lte"),
         ("QRY-5", "GET /api/events ?count_gte"),
         ("QRY-5", "GET /api/events ?due_date_max"),
+        ("QRY-5", "GET /api/events ?starts_at_after"),
     }

@@ -10,7 +10,7 @@ paths:
       description: List visible, unexpired notifications in data with meta.pagination
         (count, page, page_size, next, previous). Page size defaults to 25 and is
         limited to 100. An invalid page_size returns 400; a nonexistent or invalid
-        page returns 404. An unknown or repeated query parameter, or a since / user_id
+        page returns 404. An unknown or repeated query parameter, or an id_min / user_id
         that is not a non-negative integer, returns 400 invalid_query.
       parameters:
       - in: query
@@ -22,6 +22,13 @@ paths:
           - banner
         description: 'Filter by presentation mode: alert (one-time bell/toast alerts)
           or banner (expiring top banners).'
+      - in: query
+        name: id_min
+        schema:
+          type: integer
+          minimum: 0
+        description: 'Reconnection cursor: return only notifications whose id is this
+          value or greater (included). Pass the highest id already received + 1.'
       - in: query
         name: page
         schema:
@@ -35,13 +42,6 @@ paths:
           minimum: 1
           maximum: 100
         description: Number of results to return per page.
-      - in: query
-        name: since
-        schema:
-          type: integer
-          minimum: 0
-        description: 'Reconnection cursor: return only notifications whose id is greater
-          than this value. Pass the highest id already received.'
       - in: query
         name: unread
         schema:

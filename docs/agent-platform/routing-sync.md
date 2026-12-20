@@ -336,7 +336,9 @@ Query: `limit` (integer 1..5000, default 1000), `after` (the last key of the pre
 
 ### 8.5 `GET /internal/changes/{entity}`
 
-Query: `since` (required, integer >= 0), `epoch` (required, canonical UUID the Router holds), `limit` (1..2000, default 500), `wait` (0..`longpoll_max_wait_s`, default 0).
+In this section and in the VER and CHG rules, `since` names the last applied version, `version_min - 1`; it is not a query parameter.
+
+Query: `version_min` (required, integer >= 1: the first version to return, included, so the last applied version + 1; request standard QRY-5), `epoch` (required, canonical UUID the Router holds), `limit` (1..2000, default 500), `wait` (0..`longpoll_max_wait_s`, default 0).
 
 Delta (`data`):
 

@@ -28,8 +28,13 @@ class FinanceQuerySerializer(serializers.Serializer):
     currency = serializers.RegexField(
         regex=r"^[A-Z]{3}$", max_length=3, help_text="Explicit three-letter currency; no FX conversion."
     )
-    start_month = CalendarMonthField(help_text="Inclusive first calendar month (YYYY-MM).")
-    end_month = CalendarMonthField(help_text="Inclusive last calendar month (YYYY-MM); maximum 24 months.")
+    month_gte = CalendarMonthField(help_text="First calendar month of the window (YYYY-MM, included).")
+    month_lt = CalendarMonthField(
+        help_text=(
+            "Calendar month the window stops before (YYYY-MM, excluded); 1 to 24 months after month_gte. "
+            "For January to March 2026, send month_gte=2026-01 and month_lt=2026-04."
+        )
+    )
     timezone = serializers.CharField(
         default="UTC",
         max_length=100,
@@ -44,12 +49,10 @@ class FinanceQuerySerializer(serializers.Serializer):
         return value
 
     def validate(self, attrs):
-        start, end = attrs["start_month"], attrs["end_month"]
-        count = (end.year - start.year) * 12 + end.month - start.month + 1
+        start, end = attrs["month_gte"], attrs["month_lt"]
+        count = (end.year - start.year) * 12 + end.month - start.month
         if not 1 <= count <= 24:
-            raise serializers.ValidationError({"end_month": "Window must span 1 to 24 calendar months."})
-        if end >= date(9999, 12, 1):
-            raise serializers.ValidationError({"end_month": "Exclusive next-month boundary must be representable."})
+            raise serializers.ValidationError({"month_lt": "Window must span 1 to 24 calendar months."})
         return attrs
 
 
@@ -87,14 +90,14 @@ class FinancePeriodSerializer(serializers.Serializer):
     ends_at = serializers.DateTimeField(
         source="period_end",
         default_timezone=datetime_timezone.utc,
-        help_text="Exclusive instant at local midnight following end_month, represented in UTC.",
+        help_text="Exclusive instant at local midnight starting month_lt, represented in UTC.",
     )
 
 
 class FinanceSummarySerializer(serializers.Serializer):
     currency = serializers.CharField()
-    start_month = serializers.CharField()
-    end_month = serializers.CharField()
+    start_month = serializers.CharField(help_text="First month in the report (YYYY-MM), the requested month_gte.")
+    end_month = serializers.CharField(help_text="Last month in the report (YYYY-MM), the month before month_lt.")
     timezone = serializers.CharField()
     period = FinancePeriodSerializer(source="*")
     combined = FinanceTotalsSerializer()

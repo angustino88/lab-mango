@@ -242,15 +242,17 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
-        name: created_at_after
+        name: created_at_gte
         schema:
           type: string
           format: date-time
+        description: Created at or after this instant (included).
       - in: query
-        name: created_at_before
+        name: created_at_lt
         schema:
           type: string
           format: date-time
+        description: Created before this instant (excluded).
       - in: query
         name: customer_id
         schema:
@@ -1806,10 +1808,11 @@ paths:
           maxLength: 255
           minLength: 1
       - in: query
-        name: ends_after
+        name: ends_at_gte
         schema:
           type: string
-          format: date-time
+        description: Only lines ending at or after this instant (included). RFC 3339
+          datetime with offset.
       - in: query
         name: equipment_id
         schema:
@@ -1827,10 +1830,11 @@ paths:
           maximum: 100
           minimum: 1
       - in: query
-        name: starts_before
+        name: starts_at_lt
         schema:
           type: string
-          format: date-time
+        description: Only lines starting before this instant (excluded). RFC 3339
+          datetime with offset.
       - in: query
         name: status
         schema:
@@ -4091,15 +4095,17 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
-        name: created_at_after
+        name: created_at_gte
         schema:
           type: string
           format: date-time
+        description: Created at or after this instant (included).
       - in: query
-        name: created_at_before
+        name: created_at_lt
         schema:
           type: string
           format: date-time
+        description: Created before this instant (excluded).
       - in: query
         name: customer_id
         schema:

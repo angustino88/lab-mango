@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
@@ -173,6 +173,47 @@ class TestMonitoringEventAPI:
         data = response.json()["data"]
         assert isinstance(data, list)
         assert len(data) == 1
+
+    def _events_around(self, computer, lower, upper):
+        """One event just before, at, and just inside each bound; returns ids by label."""
+        second = timedelta(seconds=1)
+        instants = {"before": lower - second, "at_lower": lower, "inside": upper - second, "at_upper": upper}
+        return {
+            label: MonitoringEvent.objects.create(
+                computer=computer,
+                occurred_at=at,
+                action=MonitoringEventAction.HEARTBEAT,
+                agent_id="agent-01",
+                event_id=uuid.uuid4(),
+                reported_at=at,
+            ).id
+            for label, at in instants.items()
+        }
+
+    def test_occurred_at_range_includes_the_lower_and_excludes_the_upper_bound(self, auth_client, computer):
+        lower, upper = datetime(2026, 3, 1, 12, tzinfo=UTC), datetime(2026, 3, 2, 12, tzinfo=UTC)
+        ids = self._events_around(computer, lower, upper)
+        window = {"occurred_at_gte": lower.isoformat(), "occurred_at_lt": upper.isoformat()}
+
+        for url in ("/api/labs/monitoring-events", "/api/labs/monitoring-events/export"):
+            response = auth_client.get(url, window)
+            assert response.status_code == 200, response.content
+            assert {row["id"] for row in response.json()["data"]} == {ids["at_lower"], ids["inside"]}
+
+    @pytest.mark.parametrize("old_name", ["from" + "_date", "to" + "_date"])
+    def test_removed_range_names_are_treated_like_any_unknown_key(self, auth_client, computer, old_name):
+        lower, upper = datetime(2026, 3, 1, 12, tzinfo=UTC), datetime(2026, 3, 2, 12, tzinfo=UTC)
+        ids = self._events_around(computer, lower, upper)
+
+        listed = auth_client.get("/api/labs/monitoring-events", {old_name: lower.isoformat()})
+        assert listed.status_code == 400
+        assert listed.json()["error"]["code"] == "invalid_query"
+        assert listed.json()["error"]["details"][0]["field"] == old_name
+
+        # The export does not reject unknown keys; the old name filters nothing, like any other unknown key.
+        exported = auth_client.get("/api/labs/monitoring-events/export", {old_name: upper.isoformat()})
+        assert exported.status_code == 200
+        assert {row["id"] for row in exported.json()["data"]} == set(ids.values())
 
     def test_create_missing_computer_returns_404(self, auth_client):
         payload = {

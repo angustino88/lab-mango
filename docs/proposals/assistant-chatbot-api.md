@@ -212,7 +212,7 @@ makes the tool visible. "(confirm)" means the tool only creates an A4 proposal.
 
 | Tool | Endpoint | Permission | State |
 |---|---|---|---|
-| `list_my_bookings` | `GET /api/labs/bench-bookings?view_side=my_booking&status=&approval_status=&starts_at_after=&starts_at_before=&ordering=starts_at` | `bench_booking.manage_own` | Exists |
+| `list_my_bookings` | `GET /api/labs/bench-bookings?view_side=my_booking&status=&approval_status=&ends_at_gte=&starts_at_lt=&ordering=starts_at` | `bench_booking.manage_own` | Exists |
 | `get_booking` | `GET /api/labs/bench-bookings/{booking_id}` · `GET /api/labs/bench-bookings/code/{booking_code}` | `bench_booking.manage_own` | Exists |
 | `find_bench` | `GET /api/labs/benches/booking-choices?q=&has_computing=` | `bench_booking.manage_own` | Exists |
 | `list_lab_projects` | `GET /api/labs/lab-projects/options` | `bench_booking.manage_own` | Exists |
@@ -294,7 +294,7 @@ callers with `bench_booking.book_during_downtime`.
 | `type_id`, `bench_group_id`, `setup_location_id` | int, comma list | Same meanings as `GET /api/labs/benches` |
 | `has_computing` | bool | Same as booking-choices |
 | `q` | string 1–100 | Bench name or UID |
-| `min_free_minutes` | int ≥ 10 | Return benches with any free period at least this long, not only fully free (for "any 2 hours tomorrow") |
+| `free_minutes_min` | int ≥ 10 | Return benches with any free period at least this long, not only fully free (for "any 2 hours tomorrow") |
 | `mode` | `fully_free` (default) \| `any_free` | |
 | `limit` | int ≤ 20, default 10 | No pagination: this is a ranked answer, not a listing |
 
@@ -321,7 +321,7 @@ callers with `bench_booking.book_during_downtime`.
 - `busy_periods[].reason`: `booking` or `downtime`. **Other users' names, booking codes and booking reasons are never
   returned** (open question Q2).
 - Ranking: fully free first, then favorites, then the longest free period, then name.
-- Errors: `400 validation_failed` (bad range, window > 14 days, `min_free_minutes` without `mode=any_free`),
+- Errors: `400 validation_failed` (bad range, window > 14 days, `free_minutes_min` without `mode=any_free`),
   `400 invalid_query` (unknown parameter), `403`.
 
 ### C2. `POST /api/labs/bench-bookings/actions/check` — booking preview, no write [bench_bookings]

@@ -123,7 +123,7 @@ class BenchBookingSerializer(AppModelSerializer):
 class BenchBookingListQuerySerializer(TemporalRangeQueryMixin, PageNumberQuerySerializer):
     """Allowlisted list filters and ordering, including strict calendar-window bounds."""
 
-    temporal_range_fields = ("starts_at_after", "starts_at_before")
+    temporal_range_fields = ("ends_at_gte", "starts_at_lt")
 
     view_side = serializers.ChoiceField(choices=("my_booking", "booking_calendar"), required=False)
     creator_id = serializers.IntegerField(required=False, min_value=1)
@@ -142,20 +142,21 @@ class BenchBookingListQuerySerializer(TemporalRangeQueryMixin, PageNumberQuerySe
             "Defaults to -starts_at,-id. An id tie-breaker is added when omitted."
         ),
     )
-    starts_at_after = TemporalBoundField(
+    ends_at_gte = TemporalBoundField(
         required=False,
         help_text=(
-            "Inclusive lower bound. Accepts strict YYYY-MM-DD in Django TIME_ZONE or an offset-aware "
-            "RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM))."
+            "Bookings whose end is at or after this instant (ends_at >= value, included). Accepts strict "
+            "YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime "
+            "(YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM))."
         ),
     )
-    starts_at_before = TemporalBoundField(
+    starts_at_lt = TemporalBoundField(
         required=False,
         help_text=(
-            "Exclusive upper bound. Accepts strict YYYY-MM-DD in Django TIME_ZONE or an offset-aware "
-            "RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM)). A date-only value is midnight "
-            "at the start of that date; to include November 2–8, use starts_at_after=2026-11-02 and "
-            "starts_at_before=2026-11-09."
+            "Bookings whose start is before this instant (starts_at < value, excluded). Accepts strict "
+            "YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime "
+            "(YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM)). Together with ends_at_gte this lists the bookings "
+            "overlapping a window: for November 2–8, use ends_at_gte=2026-11-02 and starts_at_lt=2026-11-09."
         ),
     )
 
@@ -335,8 +336,11 @@ class BenchAvailabilityQuerySerializer(serializers.Serializer):
         required=False,
         default="fully_free",
     )
-    min_free_minutes = serializers.IntegerField(
-        required=False, min_value=10, max_value=20160, help_text="With mode=any_free: the shortest useful free period."
+    free_minutes_min = serializers.IntegerField(
+        required=False,
+        min_value=10,
+        max_value=20160,
+        help_text="With mode=any_free: the shortest useful free period in minutes (included).",
     )
     limit = serializers.IntegerField(required=False, min_value=1, max_value=20, default=10)
 
@@ -345,8 +349,8 @@ class BenchAvailabilityQuerySerializer(serializers.Serializer):
             raise serializers.ValidationError({"ends_at": "The window must end after it starts."}, code="invalid")
         if attrs["ends_at"] - attrs["starts_at"] > MAX_AVAILABILITY_WINDOW:
             raise serializers.ValidationError({"ends_at": "The window is at most 14 days."}, code="invalid")
-        if "min_free_minutes" in attrs and attrs["mode"] != "any_free":
-            raise serializers.ValidationError({"min_free_minutes": "Use with mode=any_free."}, code="invalid")
+        if "free_minutes_min" in attrs and attrs["mode"] != "any_free":
+            raise serializers.ValidationError({"free_minutes_min": "Use with mode=any_free."}, code="invalid")
         return attrs
 
     @staticmethod
@@ -412,9 +416,12 @@ class BenchSlotWatchCreateSerializer(serializers.Serializer):
 
 class BenchSlotWatchListQuerySerializer(PageNumberQuerySerializer):
     status = serializers.ChoiceField(choices=SlotWatchStatus.choices, required=False)
-    updated_after = serializers.DateTimeField(
+    updated_at_gte = serializers.DateTimeField(
         required=False,
-        help_text="Only alerts changed at or after this time, e.g. recently notified follows (status=fulfilled).",
+        help_text=(
+            "Only alerts changed at or after this time (updated_at >= value, included), e.g. recently notified "
+            "follows (status=fulfilled)."
+        ),
     )
 
 

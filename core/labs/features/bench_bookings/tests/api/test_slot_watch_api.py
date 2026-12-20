@@ -99,11 +99,27 @@ class TestSlotWatchAPI:
     def test_list_recently_notified(self, api_client, bench, now):
         watch_id = api_client.post(URL, _payload(bench, now), format="json").json()["data"]["id"]
         BenchSlotWatch.objects.filter(pk=watch_id).update(status="fulfilled")
-        recent = api_client.get(URL, {"status": "fulfilled", "updated_after": (now - H).isoformat()})
+        recent = api_client.get(URL, {"status": "fulfilled", "updated_at_gte": (now - H).isoformat()})
         assert [row["id"] for row in recent.json()["data"]] == [watch_id]
         assert (
-            api_client.get(URL, {"status": "fulfilled", "updated_after": (now + H).isoformat()}).json()["data"] == []
+            api_client.get(URL, {"status": "fulfilled", "updated_at_gte": (now + H).isoformat()}).json()["data"] == []
         )
+
+    def test_updated_at_gte_includes_the_bound(self, api_client, bench, now):
+        watch_id = api_client.post(URL, _payload(bench, now), format="json").json()["data"]["id"]
+        changed_at = now.replace(microsecond=0)
+        BenchSlotWatch.objects.filter(pk=watch_id).update(modified=changed_at)
+        at_bound = api_client.get(URL, {"updated_at_gte": changed_at.isoformat()})
+        after_bound = api_client.get(URL, {"updated_at_gte": (changed_at + timedelta(seconds=1)).isoformat()})
+        assert [row["id"] for row in at_bound.json()["data"]] == [watch_id]
+        assert after_bound.json()["data"] == []
+
+    def test_removed_updated_name_is_unknown_query_key(self, api_client):
+        old_name = "updated_" + "after"
+        response = api_client.get(URL, {old_name: "2026-11-02T00:00:00Z"})
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "invalid_query"
+        assert response.json()["error"]["details"][0]["field"] == old_name
 
     def test_availability_shows_busy_blocks_next_free_and_demand(self, api_client, actor, bench, make_booking, now):
         from core.labs.models import BenchBooking
