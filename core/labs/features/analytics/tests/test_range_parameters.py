@@ -97,7 +97,7 @@ class TestUtilizationWindow:
         data = coord_client.get(f"{BASE}/project-usage", WINDOW).json()["data"]
 
         assert {row["project_name"]: row["usage"] for row in data} == {
-            ProjectUsageObservation.objects.values_list("project__name", flat=True).get(): 1.0
+            ProjectUsageObservation.objects.values_list("project__project_name", flat=True).get(): 1.0
         }
 
     def test_user_booking_efficiency_clips_both_bookings_and_sessions(self, coord_client):
