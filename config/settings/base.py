@@ -144,7 +144,7 @@ ENTRA_STUB_ISSUER_ENABLED = env.bool("ENTRA_STUB_ISSUER_ENABLED", default=False)
 ENTRA_STUB_TENANT_ID = "00000000-0000-0000-0000-0000000057ab"
 
 AUTH_USER_MODEL = "users.User"
-BACKEND_ID = env("BACKEND_ID", default="dept_a")
+BACKEND_ID = env("BACKEND_ID", default="workspace_a")
 # Signed agent requests: accepted clock skew; nonces are remembered for twice this window.
 AGENT_REQUEST_MAX_SKEW_S = env.int("AGENT_REQUEST_MAX_SKEW_S", default=300)
 # Operator health of an active agent, derived from last_seen_at: online within ONLINE_S, stale until

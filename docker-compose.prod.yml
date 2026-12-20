@@ -1,12 +1,12 @@
-# Production stack for ONE department backend. Departments deploy independently (own Compose project,
+# Production stack for ONE workspace backend. Workspaces deploy independently (own Compose project,
 # containers, image tag, Redis, volumes) and can share a host when their ports differ.
-# Deploy with the helper, which decrypts the department's files and sets the variables below:
-#   scripts/deploy/backend.sh deploy <department>
-# Committed, all SOPS-encrypted (.envs/.production/<department>/):
+# Deploy with the helper, which decrypts the workspace's files and sets the variables below:
+#   scripts/deploy/backend.sh deploy <workspace>
+# Committed, all SOPS-encrypted (.envs/.production/<workspace>/):
 #   .backend.enc   topology: ports, COMPOSE_PROFILES, optional image overrides
 #   .django.enc    Django settings
 #   .postgres.enc  database settings
-# Server state (LABMANGO_STATE_DIR = /srv/labmango/<department> by default), never in the checkout:
+# Server state (LABMANGO_STATE_DIR = /srv/labmango/<workspace> by default), never in the checkout:
 #   .backend .django .postgres   decrypted on each deploy (mode 600)
 #   staticfiles/                 collectstatic output, served by nginx
 #   ssl/                         server.crt and server.key for nginx

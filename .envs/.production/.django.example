@@ -1,7 +1,7 @@
-# Template for one department's Django settings. scripts/deploy/backend.sh init <department> copies it to
-# .envs/.production/<department>/.django; fill in the replace-with-* values, then
-# scripts/deploy/backend.sh encrypt <department> (removes the plaintext) and commit the .enc files.
-# Ports, BACKEND_ID and Redis URLs are NOT set here: they come from the department's .backend.
+# Template for one workspace's Django settings. scripts/deploy/backend.sh init <workspace> copies it to
+# .envs/.production/<workspace>/.django; fill in the replace-with-* values, then
+# scripts/deploy/backend.sh encrypt <workspace> (removes the plaintext) and commit the .enc files.
+# Ports, BACKEND_ID and Redis URLs are NOT set here: they come from the workspace's .backend.
 # Commented-out lines show the default; uncomment only to change it. Every variable, its default and meaning:
 # docs/architecture/environment-variables.md
 # Django
@@ -10,10 +10,13 @@ DJANGO_SETTINGS_MODULE=config.settings.production
 DJANGO_READ_DOT_ENV_FILE=False
 DJANGO_DEBUG=False
 DJANGO_SECRET_KEY=replace-with-a-long-random-secret
+# Router on the same server, backend registered as http://host.docker.internal:<UVICORN_PORT>: add
+# host.docker.internal (the router sends the registered host as Host).
 DJANGO_ALLOWED_HOSTS=replace-with-backend-hostname,localhost,127.0.0.1
 DJANGO_CSRF_TRUSTED_ORIGINS=https://replace-with-frontend-hostname
 DJANGO_CORS_ALLOWED_ORIGINS=https://replace-with-frontend-hostname
 # TLS is terminated by nginx (or the router) and forwarded with X-Forwarded-Proto.
+# /internal/ (routing sync, called by the router) is never redirected: config/settings/production.py.
 DJANGO_SECURE_SSL_REDIRECT=True
 # DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS=True
 # DJANGO_SECURE_HSTS_PRELOAD=True
@@ -31,9 +34,14 @@ DJANGO_SECURE_SSL_REDIRECT=True
 # Uvicorn (compose/production/django/start)
 # ------------------------------------------------------------------------------
 # Host networking: bind 127.0.0.1 when only the local nginx should reach Uvicorn;
-# keep 0.0.0.0 when a router on another host proxies to this backend.
+# keep 0.0.0.0 when a router proxies to this backend, from another host or from its Docker network on this
+# server (that traffic arrives on a Docker bridge address, not 127.0.0.1). With 0.0.0.0, firewall
+# UVICORN_PORT so that only the router can reach it.
 UVICORN_HOST=0.0.0.0
 WEB_CONCURRENCY=2
+# Proxies whose X-Forwarded-* headers are trusted, comma separated: 127.0.0.1 for the local nginx; the router's
+# address, or for a router on this server the subnet of its Docker network (docker network inspect
+# labmango-router_default), e.g. 127.0.0.1,172.18.0.0/16. Recheck the subnet when that network is recreated.
 FORWARDED_ALLOW_IPS=127.0.0.1
 
 # Celery (CELERY_BROKER_URL and REDIS_URL are derived from REDIS_PORT in .backend)
@@ -156,7 +164,7 @@ MINIO_REGION=us-east-1
 # ------------------------------------------------------------------------------
 # DSN of the GlitchTip project ("Settings > Client keys"). Empty = error tracking off.
 SENTRY_DSN=
-# Groups events in GlitchTip, e.g. production, staging. The department is sent as the tag backend_id.
+# Groups events in GlitchTip, e.g. production, staging. The workspace is sent as the tag backend_id.
 SENTRY_ENVIRONMENT=production
 # 0 = errors only. GlitchTip can also record performance traces; Grafana covers metrics today.
 SENTRY_TRACES_SAMPLE_RATE=0

@@ -992,7 +992,7 @@ components:
       properties:
         backend_key:
           type: string
-          description: Logical name of this department backend (routing-sync backend_id).
+          description: Logical name of this workspace backend (routing-sync backend_id).
         server_time:
           type: string
         capabilities:

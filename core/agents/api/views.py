@@ -1334,7 +1334,7 @@ class AgentInfoAPIView(APIView):
         tags=["Agents"],
     )
     def get(self, request: Request) -> Response:
-        backend_id = getattr(settings, "BACKEND_ID", "dept_a")
+        backend_id = getattr(settings, "BACKEND_ID", "workspace_a")
         return Response(
             {
                 "data": {
