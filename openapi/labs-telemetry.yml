@@ -75,12 +75,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedChannelUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedChannelUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedChannelUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -158,12 +152,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BindTarget'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BindTarget'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BindTarget'
         required: true
@@ -389,12 +377,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/DeviceProfileCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DeviceProfileCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/DeviceProfileCreate'
         required: true
@@ -762,12 +744,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SourceClaim'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/SourceClaim'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/SourceClaim'
         required: true
       security:
       - jwtAuth: []
@@ -897,12 +873,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/GatewayCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/GatewayCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GatewayCreate'
         required: true
       security:
       - jwtAuth: []
@@ -983,12 +953,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedGatewayUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedGatewayUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedGatewayUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1066,12 +1030,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BindTarget'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BindTarget'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BindTarget'
         required: true
@@ -1276,12 +1234,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SourceCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/SourceCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/SourceCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1362,12 +1314,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedSourceUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedSourceUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedSourceUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1445,12 +1391,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BindTarget'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BindTarget'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BindTarget'
         required: true
@@ -1658,12 +1598,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/ChannelsFromProfile'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ChannelsFromProfile'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/ChannelsFromProfile'
         required: true
@@ -2159,12 +2093,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ThresholdCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ThresholdCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ThresholdCreate'
         required: true
       security:
       - jwtAuth: []
@@ -2243,12 +2171,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedThresholdUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedThresholdUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedThresholdUpdate'
       security:

@@ -24,12 +24,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingSeriesCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesCreate'
         required: true
       security:
       - jwtAuth: []
@@ -165,12 +159,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingSeriesCancel'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesCancel'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesCancel'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -242,12 +230,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesRule'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingSeriesRule'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BenchBookingSeriesRule'
         required: true
@@ -462,12 +444,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCreate'
         required: true
       security:
       - jwtAuth: []
@@ -608,12 +584,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchBookingUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchBookingUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedBenchBookingUpdate'
       security:
@@ -764,12 +734,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCancelAction'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCancelAction'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BenchBookingCancelAction'
       security:
@@ -969,12 +933,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchBookingRejectAction'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingRejectAction'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchBookingRejectAction'
         required: true
       security:
       - jwtAuth: []
@@ -1048,12 +1006,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCheckRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCheckRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BenchBookingCheckRequest'
       security:
@@ -1344,12 +1296,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedBenchBookingUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchBookingUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchBookingUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1435,12 +1381,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCancelAction'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchBookingCancelAction'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BenchBookingCancelAction'
       security:
@@ -1635,12 +1575,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/LabProjectCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LabProjectCatalogCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/LabProjectCatalogCreate'
         required: true
@@ -1846,12 +1780,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BenchSlotWatchCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchSlotWatchCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BenchSlotWatchCreate'
         required: true

@@ -20,16 +20,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AgentBookingValidationRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentBookingValidationRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentBookingValidationRequest"
-              }
             }
           },
           "required": true
@@ -117,16 +107,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AgentBookingValidationRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentBookingValidationRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentBookingValidationRequest"
-              }
             }
           },
           "required": true
@@ -211,16 +191,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentBookingExtendRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentBookingExtendRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AgentBookingExtendRequest"
               }
@@ -318,16 +288,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentBookingValidationRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentBookingValidationRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AgentBookingValidationRequest"
               }
@@ -536,16 +496,6 @@
               "schema": {
                 "$ref": "#/components/schemas/EnrollAgentRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/EnrollAgentRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/EnrollAgentRequest"
-              }
             }
           },
           "required": true
@@ -624,16 +574,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAgentActivityReport"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAgentActivityReport"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAgentActivityReport"
               }
@@ -730,16 +670,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAgentComputingProfileReport"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAgentComputingProfileReport"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAgentComputingProfileReport"
               }
@@ -846,16 +776,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentHeartbeatRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentHeartbeatRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AgentHeartbeatRequest"
               }
@@ -1242,16 +1162,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AgentSessionLogReport"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentSessionLogReport"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentSessionLogReport"
-              }
             }
           },
           "required": true
@@ -1356,16 +1266,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentStorageQuotaReport"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentStorageQuotaReport"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AgentStorageQuotaReport"
               }
@@ -1790,16 +1690,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AgentUserAccessRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentUserAccessRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AgentUserAccessRequest"
-              }
             }
           },
           "required": true
@@ -1883,16 +1773,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AADLogin"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AADLogin"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AADLogin"
               }
@@ -2124,16 +2004,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CreateAgentGrantRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateAgentGrantRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateAgentGrantRequest"
-              }
             }
           },
           "required": true
@@ -2328,19 +2198,6 @@
         "tags": [
           "Agents (operator)"
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {}
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {}
-            },
-            "multipart/form-data": {
-              "schema": {}
-            }
-          }
-        },
         "security": [
           {
             "jwtAuth": []
@@ -2431,19 +2288,6 @@
         "tags": [
           "Agents (operator)"
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {}
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {}
-            },
-            "multipart/form-data": {
-              "schema": {}
-            }
-          }
-        },
         "security": [
           {
             "jwtAuth": []
@@ -2644,16 +2488,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateGrantForAgentRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateGrantForAgentRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/CreateGrantForAgentRequest"
               }
@@ -4132,16 +3966,6 @@
               "schema": {
                 "$ref": "#/components/schemas/LabVisitLogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LabVisitLogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/LabVisitLogCreate"
-              }
             }
           }
         },
@@ -4546,16 +4370,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StorageQuotaCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StorageQuotaCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/StorageQuotaCreate"
               }
@@ -5239,16 +5053,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CreateAuditSessionRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateAuditSessionRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateAuditSessionRequest"
-              }
             }
           },
           "required": true
@@ -5453,16 +5257,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedUpdateAuditSessionRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedUpdateAuditSessionRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedUpdateAuditSessionRequest"
-              }
             }
           }
         },
@@ -5595,16 +5389,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AuditSessionActionRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AuditSessionActionRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AuditSessionActionRequest"
-              }
             }
           }
         },
@@ -5734,16 +5518,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/AuditSessionActionRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AuditSessionActionRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/AuditSessionActionRequest"
               }
@@ -6057,16 +5831,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordSessionScanRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordSessionScanRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RecordSessionScanRequest"
               }
@@ -6783,16 +6547,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedUpdateResourceAuditRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedUpdateResourceAuditRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedUpdateResourceAuditRequest"
-              }
             }
           }
         },
@@ -7001,16 +6755,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingSeriesCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingSeriesCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BenchBookingSeriesCreate"
               }
@@ -7234,16 +6978,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchBookingSeriesCancel"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingSeriesCancel"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingSeriesCancel"
-              }
             }
           }
         },
@@ -7360,16 +7094,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingSeriesRule"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingSeriesRule"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BenchBookingSeriesRule"
               }
@@ -7695,16 +7419,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchBookingCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingCreate"
-              }
             }
           },
           "required": true
@@ -7929,16 +7643,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchBookingUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchBookingUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedBenchBookingUpdate"
               }
@@ -8177,16 +7881,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingCancelAction"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingCancelAction"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BenchBookingCancelAction"
               }
@@ -8509,16 +8203,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchBookingRejectAction"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingRejectAction"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingRejectAction"
-              }
             }
           },
           "required": true
@@ -8636,16 +8320,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingCheckRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingCheckRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BenchBookingCheckRequest"
               }
@@ -9115,16 +8789,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedBenchBookingUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchBookingUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchBookingUpdate"
-              }
             }
           }
         },
@@ -9260,16 +8924,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingCancelAction"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchBookingCancelAction"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BenchBookingCancelAction"
               }
@@ -9578,16 +9232,6 @@
               "schema": {
                 "$ref": "#/components/schemas/LabProjectCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LabProjectCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/LabProjectCatalogCreate"
-              }
             }
           },
           "required": true
@@ -9885,16 +9529,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchReferenceWrite"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchReferenceWrite"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchReferenceWrite"
-              }
             }
           },
           "required": true
@@ -10110,16 +9744,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchReferenceWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchReferenceWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedBenchReferenceWrite"
               }
@@ -10558,16 +10182,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchSetupTemplateWrite"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchSetupTemplateWrite"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchSetupTemplateWrite"
-              }
             }
           },
           "required": true
@@ -10783,16 +10397,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchSetupTemplateWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchSetupTemplateWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BenchSetupTemplateWrite"
               }
@@ -11227,16 +10831,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchSlotWatchCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchSlotWatchCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchSlotWatchCreate"
-              }
             }
           },
           "required": true
@@ -11644,16 +11238,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchReferenceWrite"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchReferenceWrite"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchReferenceWrite"
-              }
             }
           },
           "required": true
@@ -11869,16 +11453,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchReferenceWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchReferenceWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedBenchReferenceWrite"
               }
@@ -12412,16 +11986,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchCreate"
-              }
             }
           },
           "required": true
@@ -12640,16 +12204,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchUpdate"
-              }
             }
           },
           "required": true
@@ -12775,16 +12329,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedBenchUpdate"
               }
@@ -12995,16 +12539,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchLifecycleWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchLifecycleWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BenchLifecycleWrite"
               }
@@ -13309,16 +12843,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchForceDelete"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchForceDelete"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchForceDelete"
-              }
             }
           },
           "required": true
@@ -13449,16 +12973,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchPlacement"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchPlacement"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchPlacement"
-              }
             }
           }
         },
@@ -13583,16 +13097,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchPlacement"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedBenchPlacement"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedBenchPlacement"
               }
@@ -14415,16 +13919,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchLayoutWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchLayoutWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BenchLayoutWrite"
               }
@@ -15948,16 +15442,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BenchGroupCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchGroupCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchGroupCatalogCreate"
-              }
             }
           },
           "required": true
@@ -16271,16 +15755,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchTypeCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BenchTypeCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BenchTypeCatalogCreate"
               }
@@ -18181,16 +17655,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedDcimContainmentZoneUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedDcimContainmentZoneUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedDcimContainmentZoneUpdate"
-              }
             }
           }
         },
@@ -18401,16 +17865,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedDcimLinkUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedDcimLinkUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedDcimLinkUpdate"
-              }
             }
           }
         },
@@ -18618,16 +18072,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedDcimNodeUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedDcimNodeUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedDcimNodeUpdate"
               }
@@ -19367,16 +18811,6 @@
               "schema": {
                 "$ref": "#/components/schemas/LinkDeviceConnectionRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkDeviceConnectionRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkDeviceConnectionRequest"
-              }
             }
           },
           "required": true
@@ -19735,16 +19169,6 @@
               "schema": {
                 "$ref": "#/components/schemas/DowntimeCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DowntimeCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/DowntimeCreate"
-              }
             }
           },
           "required": true
@@ -20052,16 +19476,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DowntimeChangeBookingAccess"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DowntimeChangeBookingAccess"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/DowntimeChangeBookingAccess"
               }
@@ -33104,16 +32518,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CreateExpectedDeviceRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateExpectedDeviceRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CreateExpectedDeviceRequest"
-              }
             }
           },
           "required": true
@@ -33241,16 +32645,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedUpdateExpectedDeviceRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedUpdateExpectedDeviceRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedUpdateExpectedDeviceRequest"
               }
@@ -33610,16 +33004,6 @@
               "schema": {
                 "$ref": "#/components/schemas/ExpenseCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpenseCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpenseCreate"
-              }
             }
           },
           "required": true
@@ -33842,16 +33226,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpensePaymentWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpensePaymentWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/ExpensePaymentWrite"
               }
@@ -34275,11 +33649,6 @@
         "requestBody": {
           "content": {
             "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/DeliveryUpload"
-              }
-            },
-            "application/x-www-form-urlencoded": {
               "schema": {
                 "$ref": "#/components/schemas/DeliveryUpload"
               }
@@ -34876,16 +34245,6 @@
               "schema": {
                 "$ref": "#/components/schemas/KeyBookingCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/KeyBookingCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/KeyBookingCreate"
-              }
             }
           },
           "required": true
@@ -35419,16 +34778,6 @@
               "schema": {
                 "$ref": "#/components/schemas/KeyDeviceObservationResolve"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/KeyDeviceObservationResolve"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/KeyDeviceObservationResolve"
-              }
             }
           },
           "required": true
@@ -35665,16 +35014,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/KeyDeviceEventBatch"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/KeyDeviceEventBatch"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/KeyDeviceEventBatch"
               }
@@ -36015,16 +35354,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/KeyLoanCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/KeyLoanCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/KeyLoanCreate"
               }
@@ -36464,16 +35793,6 @@
               "schema": {
                 "$ref": "#/components/schemas/KeyLockerCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/KeyLockerCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/KeyLockerCreate"
-              }
             }
           },
           "required": true
@@ -36786,16 +36105,6 @@
               "schema": {
                 "$ref": "#/components/schemas/LabKeyCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LabKeyCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/LabKeyCreate"
-              }
             }
           },
           "required": true
@@ -37011,16 +36320,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedLabKeyUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedLabKeyUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedLabKeyUpdate"
               }
@@ -38609,16 +37908,6 @@
               "schema": {
                 "$ref": "#/components/schemas/LicenseCheckWrite"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseCheckWrite"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseCheckWrite"
-              }
             }
           }
         },
@@ -38833,16 +38122,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedLicenseCheckWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedLicenseCheckWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedLicenseCheckWrite"
               }
@@ -40683,16 +39962,6 @@
               "schema": {
                 "$ref": "#/components/schemas/LicenseCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseCreate"
-              }
             }
           },
           "required": true
@@ -40898,16 +40167,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedLicenseUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedLicenseUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedLicenseUpdate"
               }
@@ -41118,16 +40377,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseAssignmentRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseAssignmentRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/LicenseAssignmentRequest"
               }
@@ -41349,16 +40598,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseStatus"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseStatus"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/LicenseStatus"
               }
@@ -42164,16 +41403,6 @@
               "schema": {
                 "$ref": "#/components/schemas/LicenseCategoryCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseCategoryCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseCategoryCatalogCreate"
-              }
             }
           },
           "required": true
@@ -42490,16 +41719,6 @@
               "schema": {
                 "$ref": "#/components/schemas/LicenseProductCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseProductCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseProductCatalogCreate"
-              }
             }
           },
           "required": true
@@ -42805,16 +42024,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseRestrictionCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseRestrictionCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/LicenseRestrictionCatalogCreate"
               }
@@ -43126,16 +42335,6 @@
               "schema": {
                 "$ref": "#/components/schemas/LicenseTypeCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseTypeCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseTypeCatalogCreate"
-              }
             }
           },
           "required": true
@@ -43441,16 +42640,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseVendorCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LicenseVendorCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/LicenseVendorCatalogCreate"
               }
@@ -43840,16 +43029,6 @@
               "schema": {
                 "$ref": "#/components/schemas/BuildingCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BuildingCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/BuildingCatalogCreate"
-              }
             }
           },
           "required": true
@@ -44166,16 +43345,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CityCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CityCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CityCatalogCreate"
-              }
             }
           },
           "required": true
@@ -44484,16 +43653,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CountryCatalogCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CountryCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CountryCatalogCreate"
-              }
             }
           },
           "required": true
@@ -44799,16 +43958,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StationTypeCatalogCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationTypeCatalogCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/StationTypeCatalogCreate"
               }
@@ -45151,16 +44300,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/MonitoringEventCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/MonitoringEventCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/MonitoringEventCreate"
               }
@@ -45605,16 +44744,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RequisitionItemResourceCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionItemResourceCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionItemResourceCreate"
-              }
             }
           },
           "required": true
@@ -45740,16 +44869,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionCorrectionInput"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionCorrectionInput"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionCorrectionInput"
               }
@@ -46340,16 +45459,6 @@
               "schema": {
                 "$ref": "#/components/schemas/Requisition"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/Requisition"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Requisition"
-              }
             }
           },
           "required": true
@@ -46540,16 +45649,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AmendOrderInput"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AmendOrderInput"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AmendOrderInput"
-              }
             }
           },
           "required": true
@@ -46677,16 +45776,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DraftLineChangesInput"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DraftLineChangesInput"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/DraftLineChangesInput"
               }
@@ -46819,16 +45908,6 @@
               "schema": {
                 "$ref": "#/components/schemas/ApprovalDecisionInput"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ApprovalDecisionInput"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ApprovalDecisionInput"
-              }
             }
           }
         },
@@ -46955,16 +46034,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionStatusTransitionInput"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionStatusTransitionInput"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionStatusTransitionInput"
               }
@@ -47098,16 +46167,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CloseRemainingInput"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CloseRemainingInput"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CloseRemainingInput"
-              }
             }
           },
           "required": true
@@ -47238,16 +46297,6 @@
               "schema": {
                 "$ref": "#/components/schemas/DuplicateRequisitionInput"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DuplicateRequisitionInput"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/DuplicateRequisitionInput"
-              }
             }
           }
         },
@@ -47364,16 +46413,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LoanReturnInput"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LoanReturnInput"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/LoanReturnInput"
               }
@@ -47507,16 +46546,6 @@
               "schema": {
                 "$ref": "#/components/schemas/ApprovalDecisionInput"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ApprovalDecisionInput"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ApprovalDecisionInput"
-              }
             }
           }
         },
@@ -47646,16 +46675,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RequisitionPresenceInput"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionPresenceInput"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionPresenceInput"
-              }
             }
           }
         },
@@ -47772,16 +46791,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequestApprovalInput"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequestApprovalInput"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RequestApprovalInput"
               }
@@ -47915,16 +46924,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RequisitionPriceRevisionInput"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionPriceRevisionInput"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionPriceRevisionInput"
-              }
             }
           },
           "required": true
@@ -48052,16 +47051,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionReferencesInput"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionReferencesInput"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionReferencesInput"
               }
@@ -48640,16 +47629,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RequisitionCollaboratorInput"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionCollaboratorInput"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionCollaboratorInput"
-              }
             }
           },
           "required": true
@@ -48954,11 +47933,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RequisitionDocumentUpload"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionDocumentUpload"
-              }
             }
           },
           "required": true
@@ -49094,16 +48068,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionVoidInput"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionVoidInput"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionVoidInput"
               }
@@ -49333,16 +48297,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedRequisitionDraftHeaderInput"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedRequisitionDraftHeaderInput"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedRequisitionDraftHeaderInput"
               }
@@ -49580,16 +48534,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RequisitionItem"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionItem"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionItem"
-              }
             }
           },
           "required": true
@@ -49801,16 +48745,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedDraftLinePatchInput"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedDraftLinePatchInput"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedDraftLinePatchInput"
               }
@@ -50057,16 +48991,6 @@
               "schema": {
                 "$ref": "#/components/schemas/ReplaceLineInput"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ReplaceLineInput"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ReplaceLineInput"
-              }
             }
           },
           "required": true
@@ -50272,16 +49196,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DraftLineInput"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DraftLineInput"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/DraftLineInput"
               }
@@ -50573,16 +49487,6 @@
               "schema": {
                 "$ref": "#/components/schemas/GoodsReceiptInput"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/GoodsReceiptInput"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/GoodsReceiptInput"
-              }
             }
           },
           "required": true
@@ -50806,16 +49710,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionVoidInput"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionVoidInput"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionVoidInput"
               }
@@ -51221,16 +50115,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionTransactionWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RequisitionTransactionWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RequisitionTransactionWrite"
               }
@@ -51994,16 +50878,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RecordResourceAuditRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordResourceAuditRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RecordResourceAuditRequest"
-              }
             }
           },
           "required": true
@@ -52334,16 +51208,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RoomCreate"
               }
@@ -52719,16 +51583,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RoomUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomUpdate"
-              }
             }
           },
           "required": true
@@ -52854,16 +51708,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedRoomUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedRoomUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedRoomUpdate"
               }
@@ -53067,16 +51911,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RoomLifecycleWrite"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomLifecycleWrite"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomLifecycleWrite"
-              }
             }
           }
         },
@@ -53203,16 +52037,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomForceDelete"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomForceDelete"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RoomForceDelete"
               }
@@ -53436,16 +52260,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RoomSlotPlace"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomSlotPlace"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomSlotPlace"
-              }
             }
           },
           "required": true
@@ -53573,16 +52387,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DcimContainmentZoneCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DcimContainmentZoneCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/DcimContainmentZoneCreate"
               }
@@ -53716,16 +52520,6 @@
               "schema": {
                 "$ref": "#/components/schemas/DcimLinkCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DcimLinkCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/DcimLinkCreate"
-              }
             }
           },
           "required": true
@@ -53853,16 +52647,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DcimNodeCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DcimNodeCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/DcimNodeCreate"
               }
@@ -54083,16 +52867,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BootstrapRoomTopology"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BootstrapRoomTopology"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BootstrapRoomTopology"
               }
@@ -54362,16 +53136,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpenseWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ExpenseWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/ExpenseWrite"
               }
@@ -55157,16 +53921,6 @@
               "schema": {
                 "$ref": "#/components/schemas/RoomObservationWrite"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomObservationWrite"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomObservationWrite"
-              }
             }
           },
           "required": true
@@ -55622,16 +54376,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomSlotReserve"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/RoomSlotReserve"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/RoomSlotReserve"
               }
@@ -56202,16 +54946,6 @@
               "schema": {
                 "$ref": "#/components/schemas/ServiceRecordCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ServiceRecordCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ServiceRecordCreate"
-              }
             }
           },
           "required": true
@@ -56429,11 +55163,6 @@
         "requestBody": {
           "content": {
             "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ServiceRecordCertificateUpload"
-              }
-            },
-            "application/x-www-form-urlencoded": {
               "schema": {
                 "$ref": "#/components/schemas/ServiceRecordCertificateUpload"
               }
@@ -56908,16 +55637,6 @@
               "schema": {
                 "$ref": "#/components/schemas/StationTypeWrite"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationTypeWrite"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/StationTypeWrite"
-              }
             }
           },
           "required": true
@@ -57331,16 +56050,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationTypeWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationTypeWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedStationTypeWrite"
               }
@@ -57844,16 +56553,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StationCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/StationCreate"
               }
@@ -58437,16 +57136,6 @@
               "schema": {
                 "$ref": "#/components/schemas/StationUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/StationUpdate"
-              }
             }
           },
           "required": true
@@ -58572,16 +57261,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedStationUpdate"
               }
@@ -58785,16 +57464,6 @@
               "schema": {
                 "$ref": "#/components/schemas/StationLifecycleWrite"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationLifecycleWrite"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/StationLifecycleWrite"
-              }
             }
           }
         },
@@ -58921,16 +57590,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StationForceDelete"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationForceDelete"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/StationForceDelete"
               }
@@ -59064,16 +57723,6 @@
               "schema": {
                 "$ref": "#/components/schemas/StationPlacement"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationPlacement"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/StationPlacement"
-              }
             }
           }
         },
@@ -59198,16 +57847,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationPlacement"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationPlacement"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedStationPlacement"
               }
@@ -59831,16 +58470,6 @@
               "schema": {
                 "$ref": "#/components/schemas/StationSlotCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationSlotCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/StationSlotCreate"
-              }
             }
           },
           "required": true
@@ -60065,16 +58694,6 @@
               "schema": {
                 "$ref": "#/components/schemas/StationSlotUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StationSlotUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/StationSlotUpdate"
-              }
             }
           }
         },
@@ -60207,16 +58826,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationSlotUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedStationSlotUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedStationSlotUpdate"
               }
@@ -60523,16 +59132,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/StorageLayoutWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/StorageLayoutWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/StorageLayoutWrite"
               }
@@ -61111,16 +59710,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedChannelUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedChannelUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedChannelUpdate"
-              }
             }
           }
         },
@@ -61247,16 +59836,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BindTarget"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BindTarget"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BindTarget"
               }
@@ -61616,16 +60195,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/DeviceProfileCreate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/DeviceProfileCreate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/DeviceProfileCreate"
               }
@@ -62198,16 +60767,6 @@
               "schema": {
                 "$ref": "#/components/schemas/SourceClaim"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/SourceClaim"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/SourceClaim"
-              }
             }
           },
           "required": true
@@ -62418,16 +60977,6 @@
               "schema": {
                 "$ref": "#/components/schemas/GatewayCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/GatewayCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/GatewayCreate"
-              }
             }
           },
           "required": true
@@ -62558,16 +61107,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedGatewayUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedGatewayUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedGatewayUpdate"
-              }
             }
           }
         },
@@ -62694,16 +61233,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BindTarget"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BindTarget"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BindTarget"
               }
@@ -63026,16 +61555,6 @@
               "schema": {
                 "$ref": "#/components/schemas/SourceCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/SourceCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/SourceCreate"
-              }
             }
           },
           "required": true
@@ -63166,16 +61685,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedSourceUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedSourceUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedSourceUpdate"
-              }
             }
           }
         },
@@ -63302,16 +61811,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/BindTarget"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/BindTarget"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/BindTarget"
               }
@@ -63647,16 +62146,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ChannelsFromProfile"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ChannelsFromProfile"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/ChannelsFromProfile"
               }
@@ -64437,16 +62926,6 @@
               "schema": {
                 "$ref": "#/components/schemas/ThresholdCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/ThresholdCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/ThresholdCreate"
-              }
             }
           },
           "required": true
@@ -64574,16 +63053,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedThresholdUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedThresholdUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedThresholdUpdate"
               }
@@ -66288,16 +64757,6 @@
               "schema": {
                 "$ref": "#/components/schemas/Login"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/Login"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/Login"
-              }
             }
           },
           "required": true
@@ -66551,16 +65010,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/NotificationWrite"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/NotificationWrite"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/NotificationWrite"
               }
@@ -67162,16 +65611,6 @@
               "schema": {
                 "$ref": "#/components/schemas/SendOTP"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/SendOTP"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/SendOTP"
-              }
             }
           },
           "required": true
@@ -67360,16 +65799,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminCannedResponseCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCannedResponseCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCannedResponseCreate"
-              }
             }
           },
           "required": true
@@ -67497,16 +65926,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminCannedResponseUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminCannedResponseUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminCannedResponseUpdate"
               }
@@ -67788,16 +66207,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminSettingsUpdate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminSettingsUpdate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminSettingsUpdate"
-              }
             }
           }
         },
@@ -67995,16 +66404,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminTransitionCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTransitionCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTransitionCreate"
-              }
             }
           },
           "required": true
@@ -68132,16 +66531,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminTransitionUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminTransitionUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminTransitionUpdate"
               }
@@ -68604,16 +66993,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminCategoryCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCategoryCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminCategoryCreate"
-              }
             }
           },
           "required": true
@@ -68741,16 +67120,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminCategoryUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminCategoryUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminCategoryUpdate"
               }
@@ -69134,16 +67503,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminLabelCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminLabelCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminLabelCreate"
-              }
             }
           },
           "required": true
@@ -69271,16 +67630,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminLabelUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminLabelUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminLabelUpdate"
               }
@@ -69774,16 +68123,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminPriorityCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminPriorityCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminPriorityCreate"
-              }
             }
           },
           "required": true
@@ -69911,16 +68250,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminPriorityUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminPriorityUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminPriorityUpdate"
               }
@@ -70402,16 +68731,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminStatusCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminStatusCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminStatusCreate"
-              }
             }
           },
           "required": true
@@ -70539,16 +68858,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminStatusUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminStatusUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminStatusUpdate"
               }
@@ -70866,16 +69175,6 @@
               "schema": {
                 "$ref": "#/components/schemas/AdminTeamCreate"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTeamCreate"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AdminTeamCreate"
-              }
             }
           },
           "required": true
@@ -71003,16 +69302,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminTeamUpdate"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedAdminTeamUpdate"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedAdminTeamUpdate"
               }
@@ -71707,16 +69996,6 @@
               "schema": {
                 "$ref": "#/components/schemas/TicketCreateRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketCreateRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketCreateRequest"
-              }
             }
           },
           "required": true
@@ -71935,16 +70214,6 @@
               "schema": {
                 "$ref": "#/components/schemas/PatchedTicketUpdateRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedTicketUpdateRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedTicketUpdateRequest"
-              }
             }
           }
         },
@@ -72071,16 +70340,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketAssignRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketAssignRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/TicketAssignRequest"
               }
@@ -72214,16 +70473,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CsatRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CsatRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CsatRequest"
-              }
             }
           },
           "required": true
@@ -72351,16 +70600,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketTransitionRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketTransitionRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/TicketTransitionRequest"
               }
@@ -72581,11 +70820,6 @@
         "requestBody": {
           "content": {
             "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/AttachmentUploadRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
               "schema": {
                 "$ref": "#/components/schemas/AttachmentUploadRequest"
               }
@@ -72898,16 +71132,6 @@
               "schema": {
                 "$ref": "#/components/schemas/CommentCreateRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/CommentCreateRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/CommentCreateRequest"
-              }
             }
           },
           "required": true
@@ -73043,16 +71267,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedCommentUpdateRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/PatchedCommentUpdateRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/PatchedCommentUpdateRequest"
               }
@@ -73362,16 +71576,6 @@
               "schema": {
                 "$ref": "#/components/schemas/TicketLinkRequest"
               }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketLinkRequest"
-              }
-            },
-            "multipart/form-data": {
-              "schema": {
-                "$ref": "#/components/schemas/TicketLinkRequest"
-              }
             }
           },
           "required": true
@@ -73590,16 +71794,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkResourceRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/LinkResourceRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/LinkResourceRequest"
               }
@@ -73831,16 +72025,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/WatcherRequest"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/WatcherRequest"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/WatcherRequest"
               }
@@ -75677,16 +73861,6 @@
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Patched_UpdateUser"
-              }
-            },
-            "application/x-www-form-urlencoded": {
-              "schema": {
-                "$ref": "#/components/schemas/Patched_UpdateUser"
-              }
-            },
-            "multipart/form-data": {
               "schema": {
                 "$ref": "#/components/schemas/Patched_UpdateUser"
               }
@@ -78806,7 +76980,7 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "uri"
+            "format": "binary"
           },
           "comment_id": {
             "type": "integer",
@@ -88691,8 +86865,8 @@
           },
           "file": {
             "type": "string",
-            "format": "uri",
-            "description": "Proof of delivery (PDF, image, Office or text document; at most 25 MB)."
+            "description": "Proof of delivery (PDF, image, Office or text document; at most 25 MB).",
+            "format": "binary"
           },
           "document_type": {
             "allOf": [
@@ -111313,8 +109487,8 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "uri",
-            "description": "PDF, image, Office or text document; at most 25 MB."
+            "description": "PDF, image, Office or text document; at most 25 MB.",
+            "format": "binary"
           },
           "document_type": {
             "$ref": "#/components/schemas/RequisitionDocumentUploadDocumentTypeEnum"
@@ -113255,8 +111429,8 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
-            "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content."
+            "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content.",
+            "format": "binary"
           }
         },
         "required": [
@@ -115857,8 +114031,8 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "uri",
-            "description": "Certificate or report: PDF, PNG or JPEG; at most 10 MB."
+            "description": "Certificate or report: PDF, PNG or JPEG; at most 10 MB.",
+            "format": "binary"
           }
         },
         "required": [
@@ -122939,7 +121113,7 @@
         "properties": {
           "avatar": {
             "type": "string",
-            "format": "uri"
+            "format": "binary"
           }
         },
         "required": [
@@ -124023,8 +122197,8 @@
         "properties": {
           "file": {
             "type": "string",
-            "format": "binary",
-            "description": "The data workbook (.xlsx), at most 10 MB and 5,000 rows per sheet."
+            "description": "The data workbook (.xlsx), at most 10 MB and 5,000 rows per sheet.",
+            "format": "binary"
           },
           "mode": {
             "allOf": [

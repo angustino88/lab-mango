@@ -838,12 +838,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LabVisitLogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LabVisitLogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/LabVisitLogCreate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1100,12 +1094,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/StorageQuotaCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StorageQuotaCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/StorageQuotaCreate'
       security:

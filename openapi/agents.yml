@@ -22,12 +22,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AgentBookingValidationRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AgentBookingValidationRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AgentBookingValidationRequest'
         required: true
       security:
       - agentSignatureAuth: []
@@ -85,12 +79,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AgentBookingValidationRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AgentBookingValidationRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AgentBookingValidationRequest'
         required: true
@@ -152,12 +140,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AgentBookingExtendRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AgentBookingExtendRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AgentBookingExtendRequest'
         required: true
@@ -226,12 +208,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AgentBookingValidationRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AgentBookingValidationRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AgentBookingValidationRequest'
         required: true
@@ -360,12 +336,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/EnrollAgentRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/EnrollAgentRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/EnrollAgentRequest'
         required: true
       security:
       - jwtAuth: []
@@ -416,12 +386,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedAgentActivityReport'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAgentActivityReport'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedAgentActivityReport'
       security:
@@ -486,12 +450,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedAgentComputingProfileReport'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAgentComputingProfileReport'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedAgentComputingProfileReport'
       security:
@@ -560,12 +518,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AgentHeartbeatRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AgentHeartbeatRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AgentHeartbeatRequest'
       security:
@@ -807,12 +759,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AgentSessionLogReport'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AgentSessionLogReport'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AgentSessionLogReport'
         required: true
       security:
       - agentSignatureAuth: []
@@ -882,12 +828,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AgentStorageQuotaReport'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AgentStorageQuotaReport'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AgentStorageQuotaReport'
         required: true
@@ -1177,12 +1117,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AgentUserAccessRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AgentUserAccessRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AgentUserAccessRequest'
         required: true
       security:
       - agentSignatureAuth: []
@@ -1316,12 +1250,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateAgentGrantRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CreateAgentGrantRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CreateAgentGrantRequest'
         required: true
       security:
       - jwtAuth: []
@@ -1439,14 +1367,6 @@ paths:
         required: true
       tags:
       - Agents (operator)
-      requestBody:
-        content:
-          application/json:
-            schema: {}
-          application/x-www-form-urlencoded:
-            schema: {}
-          multipart/form-data:
-            schema: {}
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1501,14 +1421,6 @@ paths:
         required: true
       tags:
       - Agents (operator)
-      requestBody:
-        content:
-          application/json:
-            schema: {}
-          application/x-www-form-urlencoded:
-            schema: {}
-          multipart/form-data:
-            schema: {}
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1635,12 +1547,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/CreateGrantForAgentRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CreateGrantForAgentRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/CreateGrantForAgentRequest'
       security:

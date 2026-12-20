@@ -21,12 +21,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedDcimContainmentZoneUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedDcimContainmentZoneUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedDcimContainmentZoneUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -152,12 +146,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedDcimLinkUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedDcimLinkUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedDcimLinkUpdate'
       security:
@@ -287,12 +275,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedDcimNodeUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedDcimNodeUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedDcimNodeUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -420,12 +402,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DcimContainmentZoneCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DcimContainmentZoneCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/DcimContainmentZoneCreate'
         required: true
       security:
       - jwtAuth: []
@@ -506,12 +482,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DcimLinkCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DcimLinkCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/DcimLinkCreate'
         required: true
       security:
       - jwtAuth: []
@@ -590,12 +560,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/DcimNodeCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DcimNodeCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/DcimNodeCreate'
         required: true
@@ -731,12 +695,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BootstrapRoomTopology'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BootstrapRoomTopology'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BootstrapRoomTopology'
       security:

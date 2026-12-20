@@ -715,12 +715,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BuildingCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BuildingCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BuildingCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -925,12 +919,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CityCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CityCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CityCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1130,12 +1118,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CountryCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CountryCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CountryCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1333,12 +1315,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/StationTypeCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationTypeCatalogCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/StationTypeCatalogCreate'
         required: true
@@ -1601,12 +1577,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1735,12 +1705,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomUpdate'
         required: true
       security:
       - jwtAuth: []
@@ -1818,12 +1782,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedRoomUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedRoomUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedRoomUpdate'
       security:
@@ -1950,12 +1908,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomLifecycleWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomLifecycleWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomLifecycleWrite'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2034,12 +1986,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RoomForceDelete'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomForceDelete'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RoomForceDelete'
         required: true
@@ -2176,12 +2122,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RoomSlotPlace'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomSlotPlace'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RoomSlotPlace'
         required: true
@@ -2569,12 +2509,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomObservationWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomObservationWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomObservationWrite'
         required: true
       security:
       - jwtAuth: []
@@ -2857,12 +2791,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RoomSlotReserve'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomSlotReserve'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RoomSlotReserve'
         required: true
@@ -3181,12 +3109,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationTypeWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationTypeWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationTypeWrite'
         required: true
       security:
       - jwtAuth: []
@@ -3313,12 +3235,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedStationTypeWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationTypeWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedStationTypeWrite'
       security:
@@ -3641,12 +3557,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationCreate'
         required: true
       security:
       - jwtAuth: []
@@ -3775,12 +3685,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationUpdate'
         required: true
       security:
       - jwtAuth: []
@@ -3858,12 +3762,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedStationUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedStationUpdate'
       security:
@@ -3990,12 +3888,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationLifecycleWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationLifecycleWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationLifecycleWrite'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -4074,12 +3966,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/StationForceDelete'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationForceDelete'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/StationForceDelete'
         required: true
@@ -4162,12 +4048,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationPlacement'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationPlacement'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationPlacement'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -4244,12 +4124,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedStationPlacement'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationPlacement'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedStationPlacement'
       security:
@@ -4636,12 +4510,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationSlotCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationSlotCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationSlotCreate'
         required: true
       security:
       - jwtAuth: []
@@ -4780,12 +4648,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationSlotUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationSlotUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationSlotUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -4867,12 +4729,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedStationSlotUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationSlotUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedStationSlotUpdate'
       security:
@@ -5060,12 +4916,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/StorageLayoutWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StorageLayoutWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/StorageLayoutWrite'
         required: true
@@ -6596,9 +6446,9 @@ components:
       properties:
         file:
           type: string
-          format: binary
           description: JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected
             from the content.
+          format: binary
       required:
       - file
     ResourceLastAudit:

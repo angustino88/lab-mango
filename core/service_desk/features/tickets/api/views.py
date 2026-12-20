@@ -6,7 +6,7 @@ from django.http import FileResponse, HttpResponse
 from drf_api_contracts import ResponseContract
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -441,7 +441,8 @@ def _typed_upload_fields(data: Any) -> dict[str, Any]:
 class TicketAttachmentListCreateAPIView(ServiceDeskAPIView):
     """Upload a file attachment to a ticket."""
 
-    parser_classes = [MultiPartParser, FormParser]
+    # Uploads are multipart only: a form-encoded body cannot carry the file (req SAF-3, UPL).
+    parser_classes = [MultiPartParser]
     post_contract = operation(
         "TicketAttachmentCreate",
         TicketAttachmentSerializer,

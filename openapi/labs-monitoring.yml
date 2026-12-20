@@ -171,12 +171,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LinkDeviceConnectionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LinkDeviceConnectionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/LinkDeviceConnectionRequest'
         required: true
       security:
       - jwtAuth: []
@@ -387,12 +381,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateExpectedDeviceRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CreateExpectedDeviceRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CreateExpectedDeviceRequest'
         required: true
       security:
       - jwtAuth: []
@@ -472,12 +460,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedUpdateExpectedDeviceRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedUpdateExpectedDeviceRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedUpdateExpectedDeviceRequest'
       security:
@@ -696,12 +678,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/MonitoringEventCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/MonitoringEventCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/MonitoringEventCreate'
       security:

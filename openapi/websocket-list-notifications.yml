@@ -104,12 +104,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/NotificationWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/NotificationWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/NotificationWrite'
         required: true
       security:
       - jwtAuth: []

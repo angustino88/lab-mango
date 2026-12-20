@@ -130,9 +130,6 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/DeliveryUpload'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DeliveryUpload'
         required: true
       security:
       - jwtAuth: []
@@ -278,12 +275,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionItemResourceCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionItemResourceCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RequisitionItemResourceCreate'
         required: true
       security:
       - jwtAuth: []
@@ -362,12 +353,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionCorrectionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionCorrectionInput'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RequisitionCorrectionInput'
         required: true
@@ -797,12 +782,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/Requisition'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/Requisition'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/Requisition'
         required: true
       security:
       - jwtAuth: []
@@ -928,12 +907,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AmendOrderInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AmendOrderInput'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AmendOrderInput'
         required: true
       security:
       - jwtAuth: []
@@ -1013,12 +986,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/DraftLineChangesInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DraftLineChangesInput'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/DraftLineChangesInput'
       security:
@@ -1101,12 +1068,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ApprovalDecisionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ApprovalDecisionInput'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ApprovalDecisionInput'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1185,12 +1146,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionStatusTransitionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionStatusTransitionInput'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RequisitionStatusTransitionInput'
         required: true
@@ -1274,12 +1229,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CloseRemainingInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CloseRemainingInput'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CloseRemainingInput'
         required: true
       security:
       - jwtAuth: []
@@ -1361,12 +1310,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DuplicateRequisitionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DuplicateRequisitionInput'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/DuplicateRequisitionInput'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1439,12 +1382,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/LoanReturnInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LoanReturnInput'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/LoanReturnInput'
         required: true
@@ -1527,12 +1464,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ApprovalDecisionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ApprovalDecisionInput'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ApprovalDecisionInput'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1613,12 +1544,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionPresenceInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionPresenceInput'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RequisitionPresenceInput'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1690,12 +1615,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequestApprovalInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequestApprovalInput'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RequestApprovalInput'
         required: true
@@ -1779,12 +1698,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionPriceRevisionInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionPriceRevisionInput'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RequisitionPriceRevisionInput'
         required: true
       security:
       - jwtAuth: []
@@ -1864,12 +1777,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionReferencesInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionReferencesInput'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RequisitionReferencesInput'
       security:
@@ -2230,12 +2137,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionCollaboratorInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionCollaboratorInput'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RequisitionCollaboratorInput'
         required: true
       security:
       - jwtAuth: []
@@ -2424,9 +2325,6 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/RequisitionDocumentUpload'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionDocumentUpload'
         required: true
       security:
       - jwtAuth: []
@@ -2511,12 +2409,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionVoidInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionVoidInput'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RequisitionVoidInput'
         required: true
@@ -2668,12 +2560,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedRequisitionDraftHeaderInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedRequisitionDraftHeaderInput'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedRequisitionDraftHeaderInput'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2816,12 +2702,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionItem'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionItem'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RequisitionItem'
         required: true
@@ -2968,12 +2848,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedDraftLinePatchInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedDraftLinePatchInput'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedDraftLinePatchInput'
       security:
@@ -3139,12 +3013,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReplaceLineInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ReplaceLineInput'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ReplaceLineInput'
         required: true
       security:
       - jwtAuth: []
@@ -3285,12 +3153,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/DraftLineInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DraftLineInput'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/DraftLineInput'
         required: true
@@ -3471,12 +3333,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/GoodsReceiptInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/GoodsReceiptInput'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/GoodsReceiptInput'
         required: true
       security:
       - jwtAuth: []
@@ -3622,12 +3478,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionVoidInput'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionVoidInput'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RequisitionVoidInput'
         required: true
@@ -3879,12 +3729,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionTransactionWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RequisitionTransactionWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RequisitionTransactionWrite'
         required: true
@@ -4284,9 +4128,9 @@ components:
           maxLength: 200000
         file:
           type: string
-          format: uri
           description: Proof of delivery (PDF, image, Office or text document; at
             most 25 MB).
+          format: binary
         document_type:
           allOf:
           - $ref: '#/components/schemas/DeliveryUploadDocumentTypeEnum'
@@ -6274,8 +6118,8 @@ components:
       properties:
         file:
           type: string
-          format: uri
           description: PDF, image, Office or text document; at most 25 MB.
+          format: binary
         document_type:
           $ref: '#/components/schemas/RequisitionDocumentUploadDocumentTypeEnum'
         reference_number:

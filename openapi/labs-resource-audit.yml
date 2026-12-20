@@ -195,12 +195,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CreateAuditSessionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CreateAuditSessionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CreateAuditSessionRequest'
         required: true
       security:
       - entraAccessToken: []
@@ -325,12 +319,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedUpdateAuditSessionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedUpdateAuditSessionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedUpdateAuditSessionRequest'
       security:
       - entraAccessToken: []
       - jwtAuth: []
@@ -412,12 +400,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AuditSessionActionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AuditSessionActionRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AuditSessionActionRequest'
       security:
       - entraAccessToken: []
       - jwtAuth: []
@@ -497,12 +479,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AuditSessionActionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AuditSessionActionRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/AuditSessionActionRequest'
       security:
@@ -720,12 +696,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RecordSessionScanRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RecordSessionScanRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RecordSessionScanRequest'
         required: true
@@ -1193,12 +1163,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedUpdateResourceAuditRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedUpdateResourceAuditRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedUpdateResourceAuditRequest'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1403,12 +1367,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RecordResourceAuditRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RecordResourceAuditRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RecordResourceAuditRequest'
         required: true

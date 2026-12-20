@@ -62,12 +62,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminCannedResponseCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminCannedResponseCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminCannedResponseCreate'
         required: true
       security:
       - jwtAuth: []
@@ -145,12 +139,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
       security:
@@ -321,12 +309,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -446,12 +428,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminTransitionCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminTransitionCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminTransitionCreate'
         required: true
       security:
       - jwtAuth: []
@@ -529,12 +505,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
       security:
@@ -815,12 +785,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminCategoryCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminCategoryCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminCategoryCreate'
         required: true
       security:
       - jwtAuth: []
@@ -898,12 +862,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
       security:
@@ -1142,12 +1100,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminLabelCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminLabelCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminLabelCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1225,12 +1177,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminLabelUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminLabelUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedAdminLabelUpdate'
       security:
@@ -1543,12 +1489,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminPriorityCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminPriorityCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminPriorityCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1626,12 +1566,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
       security:
@@ -1930,12 +1864,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminStatusCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminStatusCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminStatusCreate'
         required: true
       security:
       - jwtAuth: []
@@ -2013,12 +1941,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminStatusUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminStatusUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedAdminStatusUpdate'
       security:
@@ -2225,12 +2147,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AdminTeamCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/AdminTeamCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AdminTeamCreate'
         required: true
       security:
       - jwtAuth: []
@@ -2308,12 +2224,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminTeamUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminTeamUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedAdminTeamUpdate'
       security:
@@ -2758,12 +2668,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TicketCreateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TicketCreateRequest'
         required: true
       security:
       - jwtAuth: []
@@ -2896,12 +2800,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedTicketUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2978,12 +2876,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/TicketAssignRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketAssignRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/TicketAssignRequest'
         required: true
@@ -3065,12 +2957,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CsatRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CsatRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CsatRequest'
         required: true
       security:
       - jwtAuth: []
@@ -3148,12 +3034,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/TicketTransitionRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketTransitionRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/TicketTransitionRequest'
         required: true
@@ -3287,9 +3167,6 @@ paths:
       requestBody:
         content:
           multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/AttachmentUploadRequest'
-          application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/AttachmentUploadRequest'
         required: true
@@ -3479,12 +3356,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CommentCreateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CommentCreateRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CommentCreateRequest'
         required: true
       security:
       - jwtAuth: []
@@ -3567,12 +3438,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedCommentUpdateRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedCommentUpdateRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedCommentUpdateRequest'
       security:
@@ -3762,12 +3627,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/TicketLinkRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/TicketLinkRequest'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/TicketLinkRequest'
         required: true
       security:
       - jwtAuth: []
@@ -3900,12 +3759,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/LinkResourceRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LinkResourceRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/LinkResourceRequest'
         required: true
@@ -4047,12 +3900,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/WatcherRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/WatcherRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/WatcherRequest'
       security:
@@ -5337,7 +5184,7 @@ components:
       properties:
         file:
           type: string
-          format: uri
+          format: binary
         comment_id:
           type: integer
           nullable: true

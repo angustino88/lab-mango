@@ -139,12 +139,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ServiceRecordCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ServiceRecordCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ServiceRecordCreate'
         required: true
       security:
       - jwtAuth: []
@@ -278,9 +272,6 @@ paths:
       requestBody:
         content:
           multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ServiceRecordCertificateUpload'
-          application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/ServiceRecordCertificateUpload'
         required: true
@@ -709,8 +700,8 @@ components:
       properties:
         file:
           type: string
-          format: uri
           description: 'Certificate or report: PDF, PNG or JPEG; at most 10 MB.'
+          format: binary
       required:
       - file
     ServiceRecordCreate:

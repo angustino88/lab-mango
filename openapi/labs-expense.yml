@@ -151,12 +151,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ExpenseCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ExpenseCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/ExpenseCreate'
         required: true
       security:
       - jwtAuth: []
@@ -294,12 +288,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/ExpensePaymentWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ExpensePaymentWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/ExpensePaymentWrite'
         required: true
@@ -599,12 +587,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/ExpenseWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/ExpenseWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/ExpenseWrite'
         required: true

@@ -187,7 +187,7 @@ components:
       properties:
         avatar:
           type: string
-          format: uri
+          format: binary
       required:
       - avatar
   securitySchemes:

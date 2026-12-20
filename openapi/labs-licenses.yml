@@ -1077,12 +1077,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LicenseCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LicenseCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/LicenseCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1211,12 +1205,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedLicenseUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedLicenseUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedLicenseUpdate'
       security:
@@ -1348,12 +1336,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/LicenseAssignmentRequest'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LicenseAssignmentRequest'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/LicenseAssignmentRequest'
         required: true
@@ -1491,12 +1473,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/LicenseStatus'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LicenseStatus'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/LicenseStatus'
         required: true
@@ -2005,12 +1981,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LicenseCategoryCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LicenseCategoryCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/LicenseCategoryCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -2215,12 +2185,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LicenseProductCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LicenseProductCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/LicenseProductCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -2418,12 +2382,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/LicenseRestrictionCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LicenseRestrictionCatalogCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/LicenseRestrictionCatalogCreate'
         required: true
@@ -2625,12 +2583,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LicenseTypeCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LicenseTypeCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/LicenseTypeCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -2828,12 +2780,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/LicenseVendorCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LicenseVendorCatalogCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/LicenseVendorCatalogCreate'
         required: true
@@ -4594,9 +4540,9 @@ components:
       properties:
         file:
           type: string
-          format: binary
           description: JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected
             from the content.
+          format: binary
       required:
       - file
     ResourceLastAudit:

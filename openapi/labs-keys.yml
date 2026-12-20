@@ -109,12 +109,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/KeyBookingCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/KeyBookingCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/KeyBookingCreate'
         required: true
       security:
       - jwtAuth: []
@@ -461,12 +455,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/KeyDeviceObservationResolve'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/KeyDeviceObservationResolve'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/KeyDeviceObservationResolve'
         required: true
       security:
       - jwtAuth: []
@@ -623,12 +611,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/KeyDeviceEventBatch'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/KeyDeviceEventBatch'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/KeyDeviceEventBatch'
         required: true
@@ -842,12 +824,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/KeyLoanCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/KeyLoanCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/KeyLoanCreate'
         required: true
@@ -1126,12 +1102,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/KeyLockerCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/KeyLockerCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/KeyLockerCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1286,12 +1256,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/LabKeyCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/LabKeyCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/LabKeyCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1425,12 +1389,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedLabKeyUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedLabKeyUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedLabKeyUpdate'
       security:

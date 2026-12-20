@@ -520,6 +520,9 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "EXCEPTION_HANDLER": "core.common.api.exceptions.api_exception_handler",
+    # req SAF-3, SAF-4, BDY-2..BDY-5: JSON objects only; upload views opt into MultiPartParser explicitly.
+    "DEFAULT_PARSER_CLASSES": ("core.common.api.strict_json.StandardJSONParser",),
+    "TEST_REQUEST_DEFAULT_FORMAT": "json",
     "DEFAULT_SCHEMA_CLASS": "config.schema.ProjectAutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 25,

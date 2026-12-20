@@ -1,10 +1,14 @@
-"""Strict JSON resource parsing for the endpoints that opt in."""
+"""Strict JSON request parsing (req BDY-2, BDY-3, BDY-4, BDY-5, SAF-3, SAF-4).
+
+`StandardJSONParser` is the project default (`REST_FRAMEWORK["DEFAULT_PARSER_CLASSES"]`): JSON objects only, so
+form, multipart, XML and other media types answer 415. An upload view opts into `MultiPartParser` explicitly.
+"""
 
 import json
 from typing import Any
 
 from django.utils.http import parse_header_parameters
-from rest_framework.exceptions import ParseError, UnsupportedMediaType
+from rest_framework.exceptions import APIException, ParseError, UnsupportedMediaType
 from rest_framework.parsers import JSONParser
 
 from core.common.domain.errors import BadRequest, DetailMessage
@@ -25,8 +29,18 @@ def _reject_constant(value: str) -> None:
     raise ValueError("Non-finite JSON number.")
 
 
+class RequestBodyTooLarge(APIException):
+    """req BDY-5, LIM-1: a body over the endpoint's size limit answers 413."""
+
+    status_code = 413
+    error_code = "payload_too_large"
+    default_detail = "The request body exceeds the size limit."
+
+
 class StrictObjectJSONParser(JSONParser):
     """Reject ambiguous encodings/keys and non-object request bodies."""
+
+    max_body_bytes = 262144
 
     def parse(self, stream: Any, media_type: str | None = None, parser_context: Any = None) -> dict[str, Any]:
         _, parameters = parse_header_parameters(media_type or "application/json")
@@ -37,9 +51,9 @@ class StrictObjectJSONParser(JSONParser):
         if encoding.lower() != "identity":
             raise UnsupportedMediaType(encoding)
         try:
-            raw = stream.read(262145)
-            if len(raw) > 262144:
-                raise ValueError("JSON body exceeds the endpoint limit.")
+            raw = stream.read(self.max_body_bytes + 1)
+            if len(raw) > self.max_body_bytes:
+                raise RequestBodyTooLarge()
             depth, quoted, escaped = 0, False, False
             for character in raw.decode("utf-8"):
                 if quoted:
@@ -69,3 +83,9 @@ class StrictObjectJSONParser(JSONParser):
             return value
         except (ValueError, UnicodeError, RecursionError) as error:
             raise ParseError("Request body is not a valid JSON object.") from error
+
+
+class StandardJSONParser(StrictObjectJSONParser):
+    """The default parser for every API view, with the LIM-1 default JSON body limit of 1 MiB."""
+
+    max_body_bytes = 1024 * 1024

@@ -4,7 +4,9 @@ from drf_api_contracts import ResponseContract, ResponseSchemaFactory
 from drf_spectacular.openapi import AutoSchema
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse
+from rest_framework import serializers
 from rest_framework.generics import GenericAPIView
+from rest_framework.parsers import MultiPartParser
 from rest_framework.views import APIView
 
 from core.common.api.options import IncludeIDsField
@@ -44,6 +46,18 @@ class ProjectAutoSchema(AutoSchema):
                 status_code,
             )
         operation["responses"] = dict(sorted(responses.items(), key=lambda item: str(item[0])))
+
+    def _map_serializer_field(self, field, direction, bypass_extensions=False):
+        schema = super()._map_serializer_field(field, direction, bypass_extensions)
+        if direction == "request" and isinstance(field, serializers.FileField) and self._accepts_multipart():
+            # req UPL: an upload's file part is binary content, not a URL (drf-spectacular documents `binary` only
+            # with COMPONENT_SPLIT_REQUEST, which would rename every component).
+            schema = {key: value for key, value in schema.items() if key not in {"format", "nullable"}}
+            schema.update(type="string", format="binary")
+        return schema
+
+    def _accepts_multipart(self):
+        return any(issubclass(parser, MultiPartParser) for parser in getattr(self.view, "parser_classes", ()))
 
     def get_override_parameters(self):
         parameters = super().get_override_parameters()

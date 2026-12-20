@@ -93,6 +93,7 @@ def test_awaiting_signature_excludes_receipts_with_a_signed_record(client):
             "document_type": "goods_receipt",
             "receipt_id": signed["id"],
         },
+        format="multipart",
     )
     assert attach.status_code == 201, attach.content
 

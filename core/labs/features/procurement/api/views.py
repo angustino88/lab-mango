@@ -6,7 +6,7 @@ from drf_api_contracts import OperationContract, ResponseContract
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import status
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -652,7 +652,8 @@ class RequisitionDocumentListCreateAPIView(_RequisitionEvidenceAPIView):
     requisition_write_capability = Capability.RECEIVE
 
     pagination_class = None
-    parser_classes = [MultiPartParser, FormParser]
+    # Uploads are multipart only: a form-encoded body cannot carry the file (req SAF-3, UPL).
+    parser_classes = [MultiPartParser]
     schema_tags = ("Procurement",)
     get_contract = OperationContract(
         success=ResponseContract.success("RequisitionDocumentList", RequisitionDocumentSerializer, many=True),
@@ -1530,7 +1531,8 @@ class GoodsDeliveryRecordAPIView(_RequisitionEvidenceAPIView):
     transaction as the receipts.
     """
 
-    parser_classes = [MultiPartParser, FormParser]
+    # Uploads are multipart only: a form-encoded body cannot carry the file (req SAF-3, UPL).
+    parser_classes = [MultiPartParser]
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
         request=DeliveryUploadSerializer,

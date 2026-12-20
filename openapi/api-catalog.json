@@ -17,9 +17,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -366,9 +364,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -699,9 +695,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -1104,9 +1098,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -2007,9 +1999,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -2419,9 +2409,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -2870,9 +2858,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -3570,9 +3556,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -5139,9 +5123,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -5653,9 +5635,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -7531,9 +7511,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -7866,9 +7844,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -8814,9 +8790,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -9629,18 +9603,7 @@
           }
         }
       ],
-      "request_body": {
-        "content_type": "application/json",
-        "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
-        ],
-        "required": false,
-        "description": "",
-        "schema": {},
-        "example_payload": null
-      },
+      "request_body": null,
       "responses": {
         "200": {
           "description": "Agent decommissioned",
@@ -10051,18 +10014,7 @@
           }
         }
       ],
-      "request_body": {
-        "content_type": "application/json",
-        "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
-        ],
-        "required": false,
-        "description": "",
-        "schema": {},
-        "example_payload": null
-      },
+      "request_body": null,
       "responses": {
         "200": {
           "description": "Agent revoked",
@@ -10882,9 +10834,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -15747,9 +15697,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -17119,9 +17067,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -19781,9 +19727,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -21855,9 +21799,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -22674,9 +22616,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -23489,9 +23429,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -24873,9 +24811,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -26607,9 +26543,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -27485,9 +27419,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -28176,9 +28108,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -29203,9 +29133,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -30304,9 +30232,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -30934,9 +30860,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -32929,9 +32853,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -33579,9 +33501,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -34901,9 +34821,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -36159,9 +36077,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -37253,9 +37169,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -38702,9 +38616,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -39766,9 +39678,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -40973,9 +40883,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -42302,9 +42210,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -43312,9 +43218,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -45110,9 +45014,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -46926,9 +46828,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -48133,9 +48033,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -49841,9 +49739,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -52994,9 +52890,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -54135,9 +54029,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -55801,9 +55693,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -56790,9 +56680,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -58071,9 +57959,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -59538,9 +59424,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -60061,9 +59945,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -60894,9 +60776,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -63131,8 +63011,8 @@
           "properties": {
             "file": {
               "type": "string",
-              "format": "binary",
-              "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content."
+              "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content.",
+              "format": "binary"
             }
           },
           "required": [
@@ -64304,9 +64184,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -73056,9 +72934,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -74033,9 +73909,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -75061,9 +74935,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -78481,9 +78353,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -79726,9 +79596,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -81376,9 +81244,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -126640,8 +126506,8 @@
           "properties": {
             "file": {
               "type": "string",
-              "format": "binary",
-              "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content."
+              "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content.",
+              "format": "binary"
             }
           },
           "required": [
@@ -133872,9 +133738,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -134461,9 +134325,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -135867,9 +135729,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -137468,9 +137328,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -138607,8 +138465,7 @@
       "request_body": {
         "content_type": "multipart/form-data",
         "supported_content_types": [
-          "multipart/form-data",
-          "application/x-www-form-urlencoded"
+          "multipart/form-data"
         ],
         "required": true,
         "description": "",
@@ -138623,8 +138480,8 @@
             },
             "file": {
               "type": "string",
-              "format": "uri",
-              "description": "Proof of delivery (PDF, image, Office or text document; at most 25 MB)."
+              "description": "Proof of delivery (PDF, image, Office or text document; at most 25 MB).",
+              "format": "binary"
             },
             "document_type": {
               "allOf": [
@@ -138650,7 +138507,7 @@
         },
         "example_payload": {
           "delivery": "string",
-          "file": "https://example.com/resource",
+          "file": "string",
           "document_type": {}
         }
       },
@@ -140935,9 +140792,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -143203,9 +143058,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -144284,9 +144137,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -145726,9 +145577,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -147612,9 +147461,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -148888,9 +148735,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -149776,9 +149621,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -155804,9 +155647,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -157121,9 +156962,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -163610,9 +163449,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -165508,9 +165345,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -166634,9 +166469,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -167763,9 +167596,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -168872,9 +168703,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -169981,9 +169810,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -171479,9 +171306,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -172583,9 +172408,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -173471,9 +173294,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -174852,8 +174673,8 @@
           "properties": {
             "file": {
               "type": "string",
-              "format": "binary",
-              "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content."
+              "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content.",
+              "format": "binary"
             }
           },
           "required": [
@@ -175992,9 +175813,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -177157,9 +176976,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -178293,9 +178110,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -179422,9 +179237,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -180684,9 +180497,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -182615,9 +182426,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -183225,9 +183034,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -185263,9 +185070,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -187838,9 +187643,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -188787,9 +188590,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -189472,9 +189273,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -190322,9 +190121,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -191216,9 +191013,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -192114,9 +191909,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -192787,9 +192580,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -193658,9 +193449,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -194508,9 +194297,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -195020,9 +194807,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -195885,9 +195670,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -196801,9 +196584,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -199319,9 +199100,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -200588,8 +200367,7 @@
       "request_body": {
         "content_type": "multipart/form-data",
         "supported_content_types": [
-          "multipart/form-data",
-          "application/x-www-form-urlencoded"
+          "multipart/form-data"
         ],
         "required": true,
         "description": "",
@@ -200598,8 +200376,8 @@
           "properties": {
             "file": {
               "type": "string",
-              "format": "uri",
-              "description": "PDF, image, Office or text document; at most 25 MB."
+              "description": "PDF, image, Office or text document; at most 25 MB.",
+              "format": "binary"
             },
             "document_type": {
               "enum": [
@@ -200657,7 +200435,7 @@
           ]
         },
         "example_payload": {
-          "file": "https://example.com/resource",
+          "file": "string",
           "document_type": "quotation",
           "reference_number": "",
           "document_date": "2026-10-20",
@@ -201297,9 +201075,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -202264,9 +202040,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -203521,9 +203295,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -204658,9 +204430,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -205843,9 +205613,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -206948,9 +206716,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -208649,9 +208415,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -209821,9 +209585,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -211407,9 +211169,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -213309,9 +213069,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -214681,9 +214439,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -217832,9 +217588,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -218856,9 +218610,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -220119,9 +219871,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -220984,9 +220734,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -222007,9 +221755,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -222715,9 +222461,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -223415,9 +223159,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -224164,9 +223906,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -225345,9 +225085,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -226454,9 +226192,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -228302,8 +228038,8 @@
           "properties": {
             "file": {
               "type": "string",
-              "format": "binary",
-              "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content."
+              "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content.",
+              "format": "binary"
             }
           },
           "required": [
@@ -229461,9 +229197,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -231446,9 +231180,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -232689,9 +232421,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -234427,8 +234157,7 @@
       "request_body": {
         "content_type": "multipart/form-data",
         "supported_content_types": [
-          "multipart/form-data",
-          "application/x-www-form-urlencoded"
+          "multipart/form-data"
         ],
         "required": true,
         "description": "",
@@ -234437,8 +234166,8 @@
           "properties": {
             "file": {
               "type": "string",
-              "format": "uri",
-              "description": "Certificate or report: PDF, PNG or JPEG; at most 10 MB."
+              "description": "Certificate or report: PDF, PNG or JPEG; at most 10 MB.",
+              "format": "binary"
             }
           },
           "required": [
@@ -234446,7 +234175,7 @@
           ]
         },
         "example_payload": {
-          "file": "https://example.com/resource"
+          "file": "string"
         }
       },
       "responses": {
@@ -235688,9 +235417,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -237713,9 +237440,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -239370,9 +239095,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -243703,9 +243426,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -244729,9 +244450,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -245994,9 +245713,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -246878,9 +246595,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -247401,9 +247116,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -248289,9 +248002,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -249867,8 +249578,8 @@
           "properties": {
             "file": {
               "type": "string",
-              "format": "binary",
-              "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content."
+              "description": "JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected from the content.",
+              "format": "binary"
             }
           },
           "required": [
@@ -251090,9 +250801,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -252186,9 +251895,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -252888,9 +252595,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -254302,9 +254007,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -255369,9 +255072,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -255973,9 +255674,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -257582,9 +257281,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -260428,9 +260125,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -261932,9 +261627,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -262692,9 +262385,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -263444,9 +263135,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -264834,9 +264523,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -265799,9 +265486,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -266657,9 +266342,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -268510,9 +268193,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -271599,9 +271280,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -272257,9 +271936,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -277797,8 +277474,8 @@
           "properties": {
             "file": {
               "type": "string",
-              "format": "binary",
-              "description": "The data workbook (.xlsx), at most 10 MB and 5,000 rows per sheet."
+              "description": "The data workbook (.xlsx), at most 10 MB and 5,000 rows per sheet.",
+              "format": "binary"
             },
             "mode": {
               "allOf": [
@@ -278324,8 +278001,8 @@
           "properties": {
             "file": {
               "type": "string",
-              "format": "binary",
-              "description": "The data workbook (.xlsx), at most 10 MB and 5,000 rows per sheet."
+              "description": "The data workbook (.xlsx), at most 10 MB and 5,000 rows per sheet.",
+              "format": "binary"
             },
             "mode": {
               "allOf": [
@@ -279551,9 +279228,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -280518,9 +280193,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -282283,9 +281956,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -283083,9 +282754,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -283642,9 +283311,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -284877,9 +284544,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -285883,9 +285548,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -286465,9 +286128,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -288393,9 +288054,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -289294,9 +288953,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -290493,9 +290150,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -291330,9 +290985,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -292838,9 +292491,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -293773,9 +293424,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -295394,9 +295043,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -296327,9 +295974,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -297283,9 +296928,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -298187,9 +297830,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -300019,9 +299660,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -302434,9 +302073,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -303480,9 +303117,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -304433,9 +304068,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -305387,9 +305020,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -306741,8 +306372,7 @@
       "request_body": {
         "content_type": "multipart/form-data",
         "supported_content_types": [
-          "multipart/form-data",
-          "application/x-www-form-urlencoded"
+          "multipart/form-data"
         ],
         "required": true,
         "description": "",
@@ -306751,7 +306381,7 @@
           "properties": {
             "file": {
               "type": "string",
-              "format": "uri"
+              "format": "binary"
             },
             "comment_id": {
               "type": "integer",
@@ -306767,7 +306397,7 @@
           ]
         },
         "example_payload": {
-          "file": "https://example.com/resource",
+          "file": "string",
           "comment_id": 1,
           "is_restricted": false
         }
@@ -307982,9 +307612,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -308547,9 +308175,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -309757,9 +309383,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -310618,9 +310242,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": true,
         "description": "",
@@ -311604,9 +311226,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",
@@ -317686,7 +317306,7 @@
           "properties": {
             "avatar": {
               "type": "string",
-              "format": "uri"
+              "format": "binary"
             }
           },
           "required": [
@@ -317694,7 +317314,7 @@
           ]
         },
         "example_payload": {
-          "avatar": "https://example.com/resource"
+          "avatar": "string"
         }
       },
       "responses": {
@@ -318794,9 +318414,7 @@
       "request_body": {
         "content_type": "application/json",
         "supported_content_types": [
-          "application/json",
-          "application/x-www-form-urlencoded",
-          "multipart/form-data"
+          "application/json"
         ],
         "required": false,
         "description": "",

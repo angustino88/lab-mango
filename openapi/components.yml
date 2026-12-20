@@ -1722,7 +1722,7 @@ components:
       properties:
         file:
           type: string
-          format: uri
+          format: binary
         comment_id:
           type: integer
           nullable: true
@@ -8962,9 +8962,9 @@ components:
           maxLength: 200000
         file:
           type: string
-          format: uri
           description: Proof of delivery (PDF, image, Office or text document; at
             most 25 MB).
+          format: binary
         document_type:
           allOf:
           - $ref: '#/components/schemas/DeliveryUploadDocumentTypeEnum'
@@ -25713,8 +25713,8 @@ components:
       properties:
         file:
           type: string
-          format: uri
           description: PDF, image, Office or text document; at most 25 MB.
+          format: binary
         document_type:
           $ref: '#/components/schemas/RequisitionDocumentUploadDocumentTypeEnum'
         reference_number:
@@ -27240,9 +27240,9 @@ components:
       properties:
         file:
           type: string
-          format: binary
           description: JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected
             from the content.
+          format: binary
       required:
       - file
     ResourceLastAudit:
@@ -29159,8 +29159,8 @@ components:
       properties:
         file:
           type: string
-          format: uri
           description: 'Certificate or report: PDF, PNG or JPEG; at most 10 MB.'
+          format: binary
       required:
       - file
     ServiceRecordCreate:
@@ -34393,7 +34393,7 @@ components:
       properties:
         avatar:
           type: string
-          format: uri
+          format: binary
       required:
       - avatar
     UserBookingEfficiency:
@@ -35177,9 +35177,9 @@ components:
       properties:
         file:
           type: string
-          format: binary
           description: The data workbook (.xlsx), at most 10 MB and 5,000 rows per
             sheet.
+          format: binary
         mode:
           allOf:
           - $ref: '#/components/schemas/WorkbookImportModeEnum'

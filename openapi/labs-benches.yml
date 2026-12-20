@@ -81,12 +81,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchReferenceWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchReferenceWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchReferenceWrite'
         required: true
       security:
       - jwtAuth: []
@@ -219,12 +213,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchReferenceWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchReferenceWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedBenchReferenceWrite'
       security:
@@ -503,12 +491,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchSetupTemplateWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchSetupTemplateWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchSetupTemplateWrite'
         required: true
       security:
       - jwtAuth: []
@@ -641,12 +623,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BenchSetupTemplateWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchSetupTemplateWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BenchSetupTemplateWrite'
         required: true
@@ -915,12 +891,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchReferenceWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchReferenceWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchReferenceWrite'
         required: true
       security:
       - jwtAuth: []
@@ -1053,12 +1023,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchReferenceWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchReferenceWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedBenchReferenceWrite'
       security:
@@ -1397,12 +1361,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchCreate'
         required: true
       security:
       - jwtAuth: []
@@ -1537,12 +1495,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchUpdate'
         required: true
       security:
       - jwtAuth: []
@@ -1620,12 +1572,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchUpdate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedBenchUpdate'
       security:
@@ -1756,12 +1702,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BenchLifecycleWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchLifecycleWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BenchLifecycleWrite'
         required: true
@@ -1949,12 +1889,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchForceDelete'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchForceDelete'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchForceDelete'
         required: true
       security:
       - jwtAuth: []
@@ -2035,12 +1969,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchPlacement'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchPlacement'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchPlacement'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2117,12 +2045,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchPlacement'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedBenchPlacement'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/PatchedBenchPlacement'
       security:
@@ -2660,12 +2582,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchLayoutWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchLayoutWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchLayoutWrite'
         required: true
       security:
       - jwtAuth: []
@@ -3109,12 +3025,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BenchGroupCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchGroupCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BenchGroupCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -3317,12 +3227,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/BenchTypeCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BenchTypeCatalogCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/BenchTypeCatalogCreate'
         required: true
@@ -6121,9 +6025,9 @@ components:
       properties:
         file:
           type: string
-          format: binary
           description: JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected
             from the content.
+          format: binary
       required:
       - file
     ResourceLastAudit:

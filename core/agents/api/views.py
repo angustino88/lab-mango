@@ -416,6 +416,7 @@ class AgentRevokeActionAPIView(APIView):
 
     @extend_schema(
         operation_id="revoke_agent",
+        request=None,  # the action takes no body
         summary="Revoke an agent identity",
         responses={
             200: OpenApiResponse(response=AgentDetailResponseSerializer, description="Agent revoked"),
@@ -444,6 +445,7 @@ class AgentDecommissionActionAPIView(APIView):
 
     @extend_schema(
         operation_id="decommission_agent",
+        request=None,  # the action takes no body
         summary="Decommission an agent identity",
         responses={
             200: OpenApiResponse(response=AgentDetailResponseSerializer, description="Agent decommissioned"),
