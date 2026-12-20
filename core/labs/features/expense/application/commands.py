@@ -54,9 +54,7 @@ class CreateExpensePaymentInput:
 
 def _resolve_target_resource(command: CreateExpenseInput):
     if command.room_id is not None:
-        if command.resource_id is not None and (
-            command.resource_kind != "room" or command.resource_id != command.room_id
-        ):
+        if command.resource_id is not None and (command.resource_kind != "room" or command.resource_id != command.room_id):
             raise ValidationError({"resource_id": "Conflicting target resource identifiers."})
         resource_kind = "room"
         resource_id = command.room_id

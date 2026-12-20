@@ -100,5 +100,5 @@ name rules the draft had missed (`agent.read` was merged into `agent.manage` whe
 
 ## 8. Not in scope
 
-Per-key API key scopes (one switch for all keys is enough while keys are for testing only), per-room or per-department scoping (each department has its own backend),
+Per-key API key scopes (one switch for all keys is enough while keys are for testing only), per-room or per-department scoping (each workspace has its own backend),
 database-editable permission bundles, URS group sync.

@@ -49,7 +49,7 @@ class StubJWKClient:
         return SimpleNamespace(key=key, key_id=kid)
 
 
-def stub_settings(issuer: StubIssuer, *, backend_id: str = "dept_a") -> dict[str, object]:
+def stub_settings(issuer: StubIssuer, *, backend_id: str = "workspace_a") -> dict[str, object]:
     return {
         "DEBUG": True,
         "ENTRA_SSO_ONLY": False,

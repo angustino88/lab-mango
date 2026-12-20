@@ -41,8 +41,9 @@ def test_equipment_reference_docs_match_anonymous_denial(endpoint):
     view_class = getattr(callback, "view_class")
     document = SchemaGenerator(patterns=[path(endpoint.lstrip("/"), view_class.as_view())]).get_schema(public=True)
     operation = document["paths"][endpoint]["get"]
-    # 400 documents an invalid optional ``category`` query parameter.
-    assert set(operation["responses"]) == {"200", "400", "401"}
+    # 400 documents an invalid optional ``category`` query parameter; 403 the HasAPIKeyAccess | LabOperationsAccess
+    # role check and 429 the default throttles (ProjectAutoSchema, resp DOC-2).
+    assert set(operation["responses"]) == {"200", "400", "401", "403", "429"}
     assert_error(document, operation["responses"]["401"])
     request = APIRequestFactory().get(endpoint)
     response = async_to_sync(callback)(request)
@@ -57,7 +58,8 @@ def test_schema_docs_preserve_success_and_third_party_runtime_configuration():
     original = SchemaGenerator(patterns=[path("schema/", SpectacularAPIView.as_view())]).get_schema(public=True)
     responses = document["paths"]["/schema/"]["get"]["responses"]
     assert responses["200"] == original["paths"]["/schema/"]["get"]["responses"]["200"]
-    assert set(responses) == {"200", "401", "403"}
+    # 429: the schema view keeps the default throttles (ProjectAutoSchema, resp DOC-2).
+    assert set(responses) == {"200", "401", "403", "429"}
     for status in ("401", "403"):
         assert set(responses[status]["content"]) == set(SCHEMA_MEDIA_TYPES)
         for media_type in SCHEMA_MEDIA_TYPES:

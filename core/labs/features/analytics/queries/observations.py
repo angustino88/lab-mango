@@ -70,8 +70,8 @@ def _day_bounds(day: date) -> tuple[datetime, datetime]:
 def _daily_series(
     model: Any,
     *,
-    date_after: date | None,
-    date_before: date | None,
+    date_gte: date | None,
+    date_lt: date | None,
     live_today: Callable[[date], int],
     fill_missing_with_zero: bool,
 ) -> list[dict[str, Any]]:
@@ -84,10 +84,10 @@ def _daily_series(
     Population counts leave such days out, because 0 would wrongly read as "nobody".
     """
     today = timezone.localdate()
-    start, end = resolve_daily_window(date_after, date_before, today=today)
+    start, end = resolve_daily_window(date_gte, date_lt, today=today)
     counts: dict[date, int] = {
         row["date"]: row["count"]
-        for row in aggregate_observation_buckets(model, "day", date_after=start, date_before=end)
+        for row in aggregate_observation_buckets(model, "day", date_gte=start, date_lt=end)
     }
     if start <= today < end:
         counts[today] = live_today(today)
@@ -108,35 +108,35 @@ def _bucketed(
     model: Any,
     unit: str,
     *,
-    date_after: date | None,
-    date_before: date | None,
+    date_gte: date | None,
+    date_lt: date | None,
     live_today: Callable[[date], int],
     fill_missing_with_zero: bool,
 ) -> list[dict[str, Any]]:
     if unit.lower() == "day":
         return _daily_series(
             model,
-            date_after=date_after,
-            date_before=date_before,
+            date_gte=date_gte,
+            date_lt=date_lt,
             live_today=live_today,
             fill_missing_with_zero=fill_missing_with_zero,
         )
-    return list(aggregate_observation_buckets(model, unit, date_after=date_after, date_before=date_before))
+    return list(aggregate_observation_buckets(model, unit, date_gte=date_gte, date_lt=date_lt))
 
 
 def get_booking_volume_metrics(
     *,
     unit: str | None = None,
-    date_after: date | None = None,
-    date_before: date | None = None,
+    date_gte: date | None = None,
+    date_lt: date | None = None,
 ) -> MetricResult:
     """Retrieve booking volume trend or historical time-bucketed aggregates."""
     if unit:
         return _bucketed(
             BookingVolumeObservation,
             unit,
-            date_after=date_after,
-            date_before=date_before,
+            date_gte=date_gte,
+            date_lt=date_lt,
             live_today=lambda day: count_bookings_created(*_day_bounds(day)),
             fill_missing_with_zero=True,
         )
@@ -167,16 +167,16 @@ def get_booking_volume_metrics(
 def get_active_bench_metrics(
     *,
     unit: str | None = None,
-    date_after: date | None = None,
-    date_before: date | None = None,
+    date_gte: date | None = None,
+    date_lt: date | None = None,
 ) -> MetricResult:
     """Retrieve active bench population count or historical bucketed snapshots."""
     if unit:
         return _bucketed(
             ActiveLaboratoryObservation,
             unit,
-            date_after=date_after,
-            date_before=date_before,
+            date_gte=date_gte,
+            date_lt=date_lt,
             live_today=lambda _day: count_active_benches(),
             fill_missing_with_zero=False,
         )
@@ -192,16 +192,16 @@ def get_active_bench_metrics(
 def get_active_user_metrics(
     *,
     unit: str | None = None,
-    date_after: date | None = None,
-    date_before: date | None = None,
+    date_gte: date | None = None,
+    date_lt: date | None = None,
 ) -> MetricResult:
     """Retrieve active user count or historical bucketed snapshots."""
     if unit:
         return _bucketed(
             ActiveUserObservation,
             unit,
-            date_after=date_after,
-            date_before=date_before,
+            date_gte=date_gte,
+            date_lt=date_lt,
             live_today=lambda _day: count_active_users(),
             fill_missing_with_zero=False,
         )
@@ -217,8 +217,8 @@ def get_active_user_metrics(
 def get_facility_visit_metrics(
     *,
     unit: str | None = None,
-    date_after: date | None = None,
-    date_before: date | None = None,
+    date_gte: date | None = None,
+    date_lt: date | None = None,
 ) -> MetricResult:
     """Retrieve distinct facility visitors: a rolling 7-day count with trend, or bucketed history.
 
@@ -229,8 +229,8 @@ def get_facility_visit_metrics(
         return _bucketed(
             VisitorVolumeObservation,
             unit,
-            date_after=date_after,
-            date_before=date_before,
+            date_gte=date_gte,
+            date_lt=date_lt,
             live_today=lambda day: count_distinct_visitors(*_day_bounds(day)),
             fill_missing_with_zero=True,
         )

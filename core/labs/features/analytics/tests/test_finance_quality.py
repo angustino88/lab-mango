@@ -49,8 +49,8 @@ def user(db):
     return caller
 
 BASE = "/api/labs/analytics/finance/"
-PARAMS = {"currency": "EUR", "start_month": "2026-01", "end_month": "2026-03"}
-WINDOW = {"currency": "EUR", "start_month": date(2026, 1, 1), "end_month": date(2026, 3, 1)}
+PARAMS = {"currency": "EUR", "month_gte": "2026-01", "month_lt": "2026-04"}
+WINDOW = {"currency": "EUR", "month_gte": date(2026, 1, 1), "month_lt": date(2026, 4, 1)}
 ENDPOINTS = ("summary", "monthly-trends", "expense-type-breakdown")
 
 

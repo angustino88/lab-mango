@@ -75,7 +75,7 @@ always bench then holder, so writers cannot deadlock. Tested with two threads.
 
 ## P2.3 No-show report
 
-`GET /api/labs/analytics/no-shows?from_date_time=&to_date_time=&group_by=user|bench&limit=` (lab operators, the
+`GET /api/labs/analytics/no-shows?starts_at_gte=&starts_at_lt=&group_by=user|bench&limit=` (lab operators, the
 default Labs access; the report names people). Counts approved, not cancelled bench bookings that started in the
 window (at most 366 days); a no-show is one whose status is `expired`. Bookings that expired while still pending
 never had an approval and are not counted. Derived data only: no new status and no new table. Three queries.

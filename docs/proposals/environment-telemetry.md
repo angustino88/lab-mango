@@ -527,7 +527,7 @@ retention); `channel_not_bound` (wrong source, disabled, no binding at `observed
 | Method and path | Purpose | Bounds |
 |---|---|---|
 | `GET {base}/telemetry/latest?metrics=&include_descendants=` | current value per channel of the target (and of everything placed inside it) | ≤ 200 channels |
-| `GET {base}/telemetry?from=&to=&resolution=raw\|1m\|1h&metrics=&include_descendants=` | series per (target, metric) | raw ≤ 24 h, 1m ≤ 30 d, 1h ≤ 2 y; ≤ 50 series; else `422` |
+| `GET {base}/telemetry?observed_at_gte=&observed_at_lt=&resolution=raw\|1m\|1h&metrics=&include_descendants=` | series per (target, metric) | raw ≤ 24 h, 1m ≤ 30 d, 1h ≤ 2 y; ≤ 50 series; else `422` |
 | `GET {base}/telemetry/sources` | sources **installed** at this target, with health | ≤ 200 |
 | `GET /api/labs/telemetry/metrics` | metric definitions | |
 
@@ -621,7 +621,7 @@ humidity 65/75 %, power 80/95 % of a fixed 200 kW).
 - **Live updates**: the client subscribes to `ws/telemetry/rooms/{id}`, merges `telemetry.latest` and
   `telemetry.status_changed` into the scene, and re-fetches the scene on reconnect or when `thresholds_version`
   changes.
-- **History** for the side panel: `GET /api/labs/stations/{id}/telemetry?resolution=1m&from=…` (§7.2).
+- **History** for the side panel: `GET /api/labs/stations/{id}/telemetry?resolution=1m&observed_at_gte=…` (§7.2).
 
 **Frontend changes (in `angustino88/beauty`)**: an RTK Query endpoint for the scene, a WS hook, `rackMapper.ts`
 reading scene metrics instead of station fields, removal of `config/rackThresholds.ts` in favour of server

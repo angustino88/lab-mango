@@ -4,11 +4,8 @@ from rest_framework.response import Response
 
 from core.common.api.api_views import AppListAPIView
 from core.common.api.pagination import PageNumberQuerySerializer
-from core.common.api.strict_json import StrictObjectJSONParser
 from core.labs.features.base import CommandAPIView
 from core.labs.features.base.access import FINANCE_ACCESS
-from core.labs.features.base.contract_docs import DocumentedProblemsMixin
-from core.labs.features.base.idempotency import OPTIONAL_IDEMPOTENCY_KEY, IdempotentCreateMixin
 from core.labs.features.expense import public
 from core.labs.features.expense.api.serializers import (
     ExpenseCreateSerializer,
@@ -28,14 +25,12 @@ from core.labs.features.expense.public import (
 from core.labs.models.finance import PaymentTransactionType
 
 
-class ExpenseAPIView(DocumentedProblemsMixin, AppListAPIView, CommandAPIView):
+class ExpenseAPIView(AppListAPIView, CommandAPIView):
     # Reads and writes: lab coordinators and admins (owner decision 2026-11-11), and API keys.
     permission_classes = FINANCE_ACCESS
-    # Writes take one strict JSON object (audit E-02): form and multipart bodies are 415.
-    parser_classes = [StrictObjectJSONParser]
 
 
-class ExpenseListCreateAPIView(IdempotentCreateMixin, ExpenseAPIView):
+class ExpenseListCreateAPIView(ExpenseAPIView):
     """List and create expense obligations for any supported lab resource (room, station, bench, equipment, license)."""
 
     schema_tags = ("Expenses",)
@@ -51,8 +46,6 @@ class ExpenseListCreateAPIView(IdempotentCreateMixin, ExpenseAPIView):
         bad_request=ResponseContract.bad_request(),
         validation_error=ResponseContract.problem(422),
         not_found=ResponseContract.not_found(),
-        conflict=ResponseContract.conflict(),
-        parameters=[OPTIONAL_IDEMPOTENCY_KEY],
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
@@ -77,7 +70,7 @@ class ExpenseListCreateAPIView(IdempotentCreateMixin, ExpenseAPIView):
         return self._execute(lambda: public.create_expense(command, actor=self.acting_user))
 
 
-class RoomExpenseListCreateAPIView(IdempotentCreateMixin, ExpenseAPIView):
+class RoomExpenseListCreateAPIView(ExpenseAPIView):
     """List and create expense obligations for a room."""
 
     schema_tags = ("Expenses",)
@@ -93,8 +86,6 @@ class RoomExpenseListCreateAPIView(IdempotentCreateMixin, ExpenseAPIView):
         bad_request=ResponseContract.bad_request(),
         validation_error=ResponseContract.problem(422),
         not_found=ResponseContract.not_found(),
-        conflict=ResponseContract.conflict(),
-        parameters=[OPTIONAL_IDEMPOTENCY_KEY],
     )
 
     def handle_get(self, request: Request, room_id: int, *args, **kwargs) -> Response:
@@ -118,7 +109,7 @@ class RoomExpenseListCreateAPIView(IdempotentCreateMixin, ExpenseAPIView):
         return self._execute(lambda: public.create_expense(command, actor=self.acting_user))
 
 
-class ExpensePaymentListCreateAPIView(IdempotentCreateMixin, ExpenseAPIView):
+class ExpensePaymentListCreateAPIView(ExpenseAPIView):
     """List and record payments or refunds against an expense."""
 
     schema_tags = ("Expenses",)
@@ -133,8 +124,6 @@ class ExpensePaymentListCreateAPIView(IdempotentCreateMixin, ExpenseAPIView):
         bad_request=ResponseContract.bad_request(),
         validation_error=ResponseContract.problem(422),
         not_found=ResponseContract.not_found(),
-        conflict=ResponseContract.conflict(),
-        parameters=[OPTIONAL_IDEMPOTENCY_KEY],
     )
 
     def handle_get(self, request: Request, expense_id: int, *args, **kwargs) -> Response:

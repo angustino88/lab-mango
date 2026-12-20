@@ -1170,7 +1170,7 @@ class GoodsReceiptRegisterSerializer(GoodsReceiptSerializer):
 
 
 def _day_bound(what: str, *, upper: bool = False, note: str = "") -> TemporalBoundField:
-    """A calendar-day bound (QRY-5): ``_after`` is the first day kept, ``_before`` the first day left out."""
+    """A calendar-day bound (QRY-5): ``_gte`` is the first day kept, ``_lt`` the first day left out."""
     if upper:
         text = f"Exclusive upper bound, YYYY-MM-DD: only {what} before this day. {note}".strip()
     else:
@@ -1179,23 +1179,23 @@ def _day_bound(what: str, *, upper: bool = False, note: str = "") -> TemporalBou
 
 
 class GoodsReceiptRegisterQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
-    temporal_range_fields = ("received_at_after", "received_at_before")
+    temporal_range_fields = ("received_at_gte", "received_at_lt")
 
     state = serializers.ChoiceField(choices=public.RECEIPT_STATES, required=False)
     q = serializers.CharField(required=False, allow_blank=True, max_length=100)
     receivable = serializers.ChoiceField(
         choices=["true", "false"], required=False, help_text="`true`: only receipts the caller may receive on."
     )
-    received_at_after = TemporalBoundField(
+    received_at_gte = TemporalBoundField(
         required=False,
         help_text="Inclusive lower bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an "
         "offset-aware RFC 3339 datetime.",
     )
-    received_at_before = TemporalBoundField(
+    received_at_lt = TemporalBoundField(
         required=False,
         help_text="Exclusive upper bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an "
-        "offset-aware RFC 3339 datetime. To include 2–8 Dec, send received_at_after=2026-12-02 and "
-        "received_at_before=2026-12-09.",
+        "offset-aware RFC 3339 datetime. To include 2–8 Dec, send received_at_gte=2026-12-02 and "
+        "received_at_lt=2026-12-09.",
     )
 
 
@@ -1289,8 +1289,8 @@ class RequisitionListQuerySerializer(
     TemporalRangeQueryMixin, PageNumberQuerySerializer, RequisitionRegisterScopeQuerySerializer
 ):
     # The mixin checks one declared pair; the needed-by pair is checked the same way below.
-    temporal_range_fields = ("request_date_after", "request_date_before")
-    needed_by_range_fields = ("needed_by_date_after", "needed_by_date_before")
+    temporal_range_fields = ("request_date_gte", "request_date_lt")
+    needed_by_range_fields = ("needed_by_date_gte", "needed_by_date_lt")
 
     status = serializers.ChoiceField(choices=Requisition._meta.get_field("status").choices, required=False)
     overdue = serializers.ChoiceField(
@@ -1299,14 +1299,14 @@ class RequisitionListQuerySerializer(
         help_text="true: only late requisitions (past needed-by while awaiting goods, or a loan past its return).",
     )
     ordering = serializers.ChoiceField(choices=tuple(public.REQUISITION_ORDERINGS), required=False)
-    request_date_after = _day_bound("requisitions requested")
-    request_date_before = _day_bound(
+    request_date_gte = _day_bound("requisitions requested")
+    request_date_lt = _day_bound(
         "requisitions requested",
         upper=True,
-        note="To include 2–8 Dec, send request_date_after=2026-12-02 and request_date_before=2026-12-09.",
+        note="To include 2–8 Dec, send request_date_gte=2026-12-02 and request_date_lt=2026-12-09.",
     )
-    needed_by_date_after = _day_bound("requisitions needed")
-    needed_by_date_before = _day_bound(
+    needed_by_date_gte = _day_bound("requisitions needed")
+    needed_by_date_lt = _day_bound(
         "requisitions needed",
         upper=True,
         note="Requisitions without a needed-by date are left out when either bound is set.",
@@ -1546,7 +1546,7 @@ def register_summary_payload(summary) -> dict[str, object]:
 
 
 class OutstandingLineQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
-    temporal_range_fields = ("needed_by_date_after", "needed_by_date_before")
+    temporal_range_fields = ("needed_by_date_gte", "needed_by_date_lt")
 
     q = serializers.CharField(required=False, allow_blank=True, max_length=100)
     overdue = serializers.ChoiceField(choices=["true", "false"], required=False)
@@ -1554,8 +1554,8 @@ class OutstandingLineQuerySerializer(TemporalRangeQueryMixin, serializers.Serial
     receivable = serializers.ChoiceField(
         choices=["true", "false"], required=False, help_text="`true`: only lines the caller may receive."
     )
-    needed_by_date_after = _day_bound("lines whose requisition is needed")
-    needed_by_date_before = _day_bound(
+    needed_by_date_gte = _day_bound("lines whose requisition is needed")
+    needed_by_date_lt = _day_bound(
         "lines whose requisition is needed",
         upper=True,
         note="Lines of requisitions without a needed-by date are left out when either bound is set.",

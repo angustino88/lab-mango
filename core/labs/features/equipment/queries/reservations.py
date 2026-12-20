@@ -12,8 +12,8 @@ def list_reservations(
     status: str | None = BookingStatus.RESERVED,
     equipment_id: int | None = None,
     batch_id: int | None = None,
-    starts_before: datetime | None = None,
-    ends_after: datetime | None = None,
+    ends_at_gte: datetime | None = None,
+    starts_at_lt: datetime | None = None,
     borrower_name: str | None = None,
 ) -> QuerySet[EquipmentBooking]:
     """Reservation lines made through the reservation commands, by start time. Page + count = 2 queries."""
@@ -28,10 +28,10 @@ def list_reservations(
         queryset = queryset.filter(equipment_id=equipment_id)
     if batch_id is not None:
         queryset = queryset.filter(batch_id=batch_id)
-    if starts_before is not None:
-        queryset = queryset.filter(starts_at__lt=starts_before)
-    if ends_after is not None:
-        queryset = queryset.filter(ends_at__gt=ends_after)
+    if ends_at_gte is not None:
+        queryset = queryset.filter(ends_at__gte=ends_at_gte)
+    if starts_at_lt is not None:
+        queryset = queryset.filter(starts_at__lt=starts_at_lt)
     if borrower_name:
         queryset = queryset.filter(
             Q(batch__borrower_name__icontains=borrower_name)

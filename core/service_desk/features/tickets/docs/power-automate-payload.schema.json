@@ -1,0 +1,263 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Lab Mango service desk event for Power Automate",
+  "description": "Body POSTed to SERVICE_DESK_TEAMS_WORKFLOW_URL for each ticket event. Paste into the Power Automate 'Parse JSON' action. New optional fields may be added within schema_version 1.x; a breaking change raises the major version.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "occurred_at",
+    "summary",
+    "actor",
+    "ticket",
+    "details",
+    "card"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "description": "Contract version, currently 1.0."
+    },
+    "event_id": {
+      "type": "string",
+      "description": "Unique per event; use it to ignore a repeated delivery."
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "ticket.created_unassigned",
+        "ticket.assigned",
+        "ticket.routed",
+        "ticket.comment_added",
+        "ticket.status_changed",
+        "ticket.resolved",
+        "ticket.reopened",
+        "ticket.sla_breached"
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "description": "UTC, ISO 8601 (2026-12-20T07:05:00.123456Z)."
+    },
+    "summary": {
+      "type": "string",
+      "description": "One plain sentence describing the event."
+    },
+    "actor": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "required": [
+        "name",
+        "email"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "email": {
+          "type": "string",
+          "description": "Use it to @mention the person in Teams; may be empty."
+        }
+      },
+      "description": "Who caused the event; null for system jobs (SLA scan, auto-close)."
+    },
+    "ticket": {
+      "type": "object",
+      "required": [
+        "key",
+        "subject",
+        "url",
+        "type",
+        "status",
+        "priority",
+        "category",
+        "team",
+        "requester",
+        "assignee",
+        "created_at",
+        "response_due_at",
+        "resolution_due_at"
+      ],
+      "properties": {
+        "key": {
+          "type": "string",
+          "description": "SUP-000142"
+        },
+        "subject": {
+          "type": "string"
+        },
+        "url": {
+          "type": "string",
+          "description": "Link to the ticket in Lab Mango (absolute when SERVICE_DESK_BASE_URL is set)."
+        },
+        "type": {
+          "type": "object",
+          "required": [
+            "value",
+            "label"
+          ],
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        },
+        "status": {
+          "type": "object",
+          "required": [
+            "name",
+            "state"
+          ],
+          "properties": {
+            "name": {
+              "type": "string",
+              "description": "Admin-defined status name, e.g. In Progress."
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "open",
+                "active",
+                "waiting",
+                "done"
+              ]
+            }
+          }
+        },
+        "priority": {
+          "type": "object",
+          "required": [
+            "name",
+            "color"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "color": {
+              "type": "string",
+              "description": "#RRGGBB or empty."
+            }
+          }
+        },
+        "category": {
+          "type": "string"
+        },
+        "team": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "requester": {
+          "type": "object",
+          "required": [
+            "name",
+            "email"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string",
+              "description": "Use it to @mention the person in Teams; may be empty."
+            }
+          }
+        },
+        "assignee": {
+          "type": [
+            "object",
+            "null"
+          ],
+          "required": [
+            "name",
+            "email"
+          ],
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "email": {
+              "type": "string",
+              "description": "Use it to @mention the person in Teams; may be empty."
+            }
+          },
+          "description": "null while nobody owns the ticket."
+        },
+        "created_at": {
+          "type": "string"
+        },
+        "response_due_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resolution_due_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "details": {
+      "type": "object",
+      "description": "Event-specific extras: sla_kind for ticket.sla_breached; resolution_code for ticket.resolved. Empty object otherwise.",
+      "properties": {
+        "sla_kind": {
+          "type": "string",
+          "enum": [
+            "response",
+            "resolution"
+          ]
+        },
+        "resolution_code": {
+          "type": "object",
+          "required": [
+            "value",
+            "label"
+          ],
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "description": "Ready-made Adaptive Card 1.5. Post it as is with 'Post card in a chat or channel'.",
+      "required": [
+        "type",
+        "version",
+        "body"
+      ],
+      "properties": {
+        "type": {
+          "const": "AdaptiveCard"
+        },
+        "version": {
+          "type": "string"
+        },
+        "body": {
+          "type": "array"
+        },
+        "actions": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

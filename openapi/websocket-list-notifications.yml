@@ -10,7 +10,7 @@ paths:
       description: List visible, unexpired notifications in data with meta.pagination
         (count, page, page_size, next, previous). Page size defaults to 25 and is
         limited to 100. An invalid page_size returns 400; a nonexistent or invalid
-        page returns 404. An unknown or repeated query parameter, or a since / user_id
+        page returns 404. An unknown or repeated query parameter, or an id_min / user_id
         that is not a non-negative integer, returns 400 invalid_query.
       parameters:
       - in: query
@@ -22,6 +22,13 @@ paths:
           - banner
         description: 'Filter by presentation mode: alert (one-time bell/toast alerts)
           or banner (expiring top banners).'
+      - in: query
+        name: id_min
+        schema:
+          type: integer
+          minimum: 0
+        description: 'Reconnection cursor: return only notifications whose id is this
+          value or greater (included). Pass the highest id already received + 1.'
       - in: query
         name: page
         schema:
@@ -35,13 +42,6 @@ paths:
           minimum: 1
           maximum: 100
         description: Number of results to return per page.
-      - in: query
-        name: since
-        schema:
-          type: integer
-          minimum: 0
-        description: 'Reconnection cursor: return only notifications whose id is greater
-          than this value. Pass the highest id already received.'
       - in: query
         name: unread
         schema:
@@ -74,12 +74,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: List Notifications
     post:
       operationId: notifications_create
@@ -89,12 +102,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/NotificationWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/NotificationWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/NotificationWrite'
         required: true
@@ -108,12 +115,46 @@ paths:
               schema:
                 $ref: '#/components/schemas/NotificationSerializerNotificationDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: 'The request is malformed: an unparseable body or an unknown
+            query parameter (QRY-1).'
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: One or more fields are invalid (BDY-6, VAL-7).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Notifications
   /api/notifications/{notification_id}/actions/mark-read:
     post:
@@ -138,12 +179,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/NotificationMarkReadSerializerNotificationDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Mark Read Notifications by Notification ID
   /api/notifications/actions/mark-all-read:
     post:
@@ -168,6 +229,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Mark All Read Notifications
   /api/notifications/unread-count:
     get:
@@ -193,6 +268,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Notifications Unread Count
 components:
   schemas:

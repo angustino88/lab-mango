@@ -105,17 +105,17 @@ Invariants:
 | 3 | `POST /api/labs/resources/uid/{uid}/audits` | Exists; adds `Idempotency-Key` |
 
 **1. `GET /api/labs/audit-catalog`**
-- Query: `changed_since` (ISO 8601, optional), `cursor` (opaque, optional), `page_size` (default 500, max 1000).
-- **Implemented:** first page takes `changed_since` and `page_size`; later pages take `cursor` alone (it carries
+- Query: `changed_at_gte` (ISO 8601, optional), `cursor` (opaque, optional), `page_size` (default 500, max 1000).
+- **Implemented:** first page takes `changed_at_gte` and `page_size`; later pages take `cursor` alone (it carries
   both); combining them is `400`. Order is `(resource_type, id)` with types in a fixed order, one query per type.
   Response `{"data": [...], "meta": {"pagination": {"count": null, "page_size", "next_cursor",
   "previous_cursor": null}, "server_time"}}` (COL-9 cursor style). `server_time` is the time the first page was
-  served; the tool stores it as its next `changed_since`.
+  served; the tool stores it as its next `changed_at_gte`.
 - **Implemented item:** `uid`, `resource_type`, `sku`, `name`, `serial_number` (equipment only), `status`
   (equipment `lifecycle_state`, bench `lifecycle_status`; empty for station, room and license, whose status
   lives in status-history records), `condition` (equipment only), `location` (a name: bench → setup station,
   station → room, room → building; empty otherwise), `updated_at`, `deleted` (soft-deleted since
-  `changed_since`; a full download excludes deleted rows). Retired or lost equipment stays in the catalog with
+  `changed_at_gte`; a full download excludes deleted rows). Retired or lost equipment stays in the catalog with
   its `status`.
 - Never: `License.identifier` (the query selects explicit columns only), prices, user data.
 - Errors: `400 invalid_query` / `invalid_cursor`, `401`, `403`.
@@ -214,7 +214,7 @@ nullable and can stay. Migration: folded into `core/labs/migrations/0001_initial
 | Criterion | Test |
 |---|---|
 | AC1 | Valid access token with scope → audit has that user as `auditor`; missing scope → 403; unknown `oid` → 401; wrong audience or tenant → 401 |
-| AC2 | Catalog returns all five types; `changed_since` returns only changed rows; deleted rows returned with `deleted: true`; cursor paging stable |
+| AC2 | Catalog returns all five types; `changed_at_gte` returns only changed rows; deleted rows returned with `deleted: true`; cursor paging stable |
 | AC3 | Each catalog row has a unique `uid`; tag parsing accepts a UUID and rejects other text (tool-side test) |
 | AC4 | Record by uid for each of the five types |
 | AC5 | Same key + body → one row, replay header; different body → 422; parallel same key → one row |

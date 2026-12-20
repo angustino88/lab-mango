@@ -6,6 +6,7 @@ from drf_api_contracts import PaginatedResponseEnvelopeSerializer, ResponseEnvel
 from rest_framework import serializers
 
 from core.common.api.summary_serializers import choice_field
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 
 from ..queries.assessment import AssessmentKpi, AssessmentRating, KpiStatus
 
@@ -159,8 +160,8 @@ class UserProfileSerializer(serializers.Serializer):
 
 
 class AssessmentPeriodSerializer(serializers.Serializer):
-    starts_at = serializers.DateTimeField()
-    ends_at = serializers.DateTimeField()
+    starts_at = serializers.DateTimeField(help_text="Start of the period (included).")
+    ends_at = serializers.DateTimeField(help_text="End of the period (excluded).")
 
     class Meta:
         ref_name = "LeaderboardAssessmentPeriod"
@@ -236,15 +237,28 @@ class DashboardSummaryDataSerializer(serializers.Serializer):
 # --- Query Serializers ---
 
 
-class LeaderboardDateRangeQuerySerializer(serializers.Serializer):
-    start_date = serializers.CharField(required=False)
-    end_date = serializers.CharField(required=False)
+class LeaderboardDateRangeQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    """KPI window ``[date_gte, date_lt)`` in server-time-zone days; default: the last 30 days, at most 731 days."""
+
+    temporal_range_fields = ("date_gte", "date_lt")
+
+    date_gte = TemporalBoundField(
+        mode="date",
+        required=False,
+        help_text="Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone).",
+    )
+    date_lt = TemporalBoundField(
+        mode="date",
+        required=False,
+        help_text=(
+            "Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). "
+            "For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
+        ),
+    )
 
 
-class LeaderboardExportQuerySerializer(serializers.Serializer):
+class LeaderboardExportQuerySerializer(LeaderboardDateRangeQuerySerializer):
     type = serializers.ChoiceField(choices=["persona", "lab"], default="persona")
-    start_date = serializers.CharField(required=False)
-    end_date = serializers.CharField(required=False)
 
 
 __all__ = [

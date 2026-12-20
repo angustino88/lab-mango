@@ -1,8 +1,7 @@
 """Unit tests for leaderboard helper functions — pure logic, no DB access."""
 from __future__ import annotations
 
-from datetime import datetime
-from unittest.mock import MagicMock
+from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -21,28 +20,37 @@ _TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 class TestCountWeekdays:
+    """The window is half-open: a day counts when [start, end) touches it; midnight ``end`` is excluded."""
+
     def test_single_monday(self):
-        dt = datetime(2026, 4, 20, tzinfo=_TZ)
-        assert count_weekdays(dt, dt) == 1
+        start = datetime(2026, 4, 20, tzinfo=_TZ)
+        end = datetime(2026, 4, 21, tzinfo=_TZ)
+        assert count_weekdays(start, end) == 1
 
     def test_full_workweek(self):
         start = datetime(2026, 4, 20, tzinfo=_TZ)
-        end = datetime(2026, 4, 24, tzinfo=_TZ)
+        end = datetime(2026, 4, 25, tzinfo=_TZ)
         assert count_weekdays(start, end) == 5
 
     def test_weekend_only_returns_zero(self):
         start = datetime(2026, 4, 18, tzinfo=_TZ)
-        end = datetime(2026, 4, 19, tzinfo=_TZ)
+        end = datetime(2026, 4, 20, tzinfo=_TZ)
         assert count_weekdays(start, end) == 0
 
     def test_two_full_weeks(self):
         start = datetime(2026, 4, 13, tzinfo=_TZ)
-        end = datetime(2026, 4, 24, tzinfo=_TZ)
+        end = datetime(2026, 4, 25, tzinfo=_TZ)
         assert count_weekdays(start, end) == 10
 
     def test_single_weekend_day(self):
-        sat = datetime(2026, 4, 18, tzinfo=_TZ)
-        assert count_weekdays(sat, sat) == 0
+        start = datetime(2026, 4, 18, tzinfo=_TZ)
+        end = datetime(2026, 4, 19, tzinfo=_TZ)
+        assert count_weekdays(start, end) == 0
+
+    def test_end_after_midnight_counts_its_day(self):
+        start = datetime(2026, 4, 20, tzinfo=_TZ)
+        end = datetime(2026, 4, 21, 10, 0, tzinfo=_TZ)
+        assert count_weekdays(start, end) == 2
 
 
 class TestClamp:
@@ -146,38 +154,24 @@ class TestGetCacheTimeout:
 
 
 class TestParseDateRange:
-    def _req(self, params: dict) -> MagicMock:
-        r = MagicMock()
-        r.query_params = params
-        return r
-
-    def test_valid_params_parsed(self):
+    def test_days_become_half_open_midnights(self):
         baseline = datetime(2026, 1, 1, tzinfo=_TZ)
-        start, end = parse_date_range(
-            self._req({"start_date": "2026-04-01", "end_date": "2026-04-30"}),
-            baseline,
-        )
-        assert start.date().isoformat() == "2026-04-01"
-        assert end.date().isoformat() == "2026-04-30"
-
-    def test_invalid_format_raises_validation_error(self):
-        baseline = datetime(2026, 1, 1, tzinfo=_TZ)
-        with pytest.raises(ValidationError):
-            parse_date_range(self._req({"start_date": "not-a-date"}), baseline)
+        start, end = parse_date_range(date(2026, 4, 1), date(2026, 5, 1), baseline)
+        assert start == datetime(2026, 4, 1, tzinfo=_TZ)  # included
+        assert end == datetime(2026, 5, 1, tzinfo=_TZ)  # excluded by the selectors
 
     def test_no_params_uses_baseline_and_now(self):
         baseline = datetime(2026, 1, 1, tzinfo=_TZ)
-        start, end = parse_date_range(self._req({}), baseline)
+        start, end = parse_date_range(None, None, baseline)
         assert start == baseline
         assert (timezone.now() - end).total_seconds() < 5
 
-    def test_range_exceeding_730_days_raises(self):
+    def test_731_days_is_the_longest_window(self):
         baseline = datetime(2026, 1, 1, tzinfo=_TZ)
-        with pytest.raises(ValidationError):
-            parse_date_range(
-                self._req({"start_date": "2020-01-01", "end_date": "2026-04-30"}),
-                baseline,
-            )
+        parse_date_range(date(2024, 1, 1), date(2026, 1, 1), baseline)
+        with pytest.raises(ValidationError) as error:
+            parse_date_range(date(2024, 1, 1), date(2026, 1, 2), baseline)
+        assert set(error.value.detail) == {"date_lt"}
 
 
 class TestCalculateExtendedHoursRateFromTuples:

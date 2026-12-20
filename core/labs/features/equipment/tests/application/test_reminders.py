@@ -23,6 +23,7 @@ from core.labs.models import (
     EquipmentLoanBatch,
     EquipmentLoanReminder,
 )
+from core.websocket.models import TeamsMessage
 from tests.factories import create_computing_equipment
 
 User = get_user_model()
@@ -151,3 +152,25 @@ def test_reminder_constraints(kind):
         EquipmentLoanReminder.objects.create(batch=batch, slot=8, recipient_email="a@example.com", expires_at=expires)
     assert "equipment_loan_reminder_slot_range" in str(error.value)
     assert EquipmentLoanBatch.objects.get(pk=batch.pk).reminders.count() == 1
+
+
+@pytest.mark.django_db
+def test_borrower_with_an_account_gets_one_teams_card_per_slot(kind, teams_on):
+    user = User.objects.create_user(username="rm-teams", email="")
+    with_account, items = _lend(kind, count=2, prefix="RM-T", borrower_id=user.pk, borrower_name="")
+    contact_only, _ = _lend(kind, prefix="RM-U", borrower_contact="anna@example.com")
+    for batch in (with_account, contact_only):
+        _overdue_by(batch, timedelta(minutes=5))
+
+    collect_overdue_reminders()
+    collect_overdue_reminders()  # re-run queues nothing new
+
+    card = TeamsMessage.objects.get()  # the contact-only borrower has no account to chat with
+    assert (card.event_type, card.recipient_id) == ("equipment_loan.overdue", user.pk)
+    assert card.body["title"] == "Reminder: please return 2 borrowed items"
+    assert [item["sku"] for item in card.body["data"]["items"]] == [item.sku for item in items]
+    assert "EMC test week" not in str(card.body)  # the typed purpose stays out of Teams
+
+    _overdue_by(with_account, timedelta(days=1, minutes=5))
+    collect_overdue_reminders()
+    assert TeamsMessage.objects.filter(recipient=user).count() == 2

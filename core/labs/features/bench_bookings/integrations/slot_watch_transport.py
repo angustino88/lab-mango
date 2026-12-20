@@ -16,10 +16,12 @@ from django.utils import timezone
 
 from core.common.notifications import DeliveryOutcome
 from core.infrastructure.email.service import send_email
+from core.infrastructure.teams.cards import adaptive_card
 from core.infrastructure.teams.service import TeamsProxyPolicy, post_teams_json
 from core.users.public import VerifiedTeamsRecipient
 
-from .notification_transport import _teams_delivery_outcome, protect_workflow_logs, teams_notification_payload
+from .notification_transport import _teams_delivery_outcome, protect_workflow_logs
+from .teams_flow import SLOT_WATCH_EVENT_TYPES, app_link, envelope, utc_iso
 
 # The booking form opens with this much time selected; users adjust before booking.
 SUGGESTED_BOOKING = timedelta(hours=2)
@@ -137,17 +139,52 @@ def send_slot_email(*, recipient: str, kind: str, snapshot: dict, event_id: UUID
     return DeliveryOutcome("sent", "accepted") if sent else DeliveryOutcome("retry", "email_not_sent")
 
 
+def slot_flow_body(*, kind: str, snapshot: dict, event_id: UUID, teams_recipient: VerifiedTeamsRecipient) -> dict:
+    """Structured body for the Power Automate flow (``teams_flow`` module docstring has the contract)."""
+    context = message_context(kind=kind, snapshot=snapshot)
+    is_follow = bool(snapshot.get("is_follow"))
+    body = envelope(
+        event_id=event_id,
+        event_type=SLOT_WATCH_EVENT_TYPES[kind],
+        teams_recipient=teams_recipient,
+        title=context["title"],
+        summary=context["intro"],
+        tone="info",
+        text=slot_text(kind=kind, snapshot=snapshot),
+    )
+    body["slot"] = {
+        "bench": snapshot.get("bench_name") or None,
+        "free_from": utc_iso(snapshot["free_from"]),
+        "free_until": utc_iso(snapshot.get("free_until")),
+        "watching": "booking" if is_follow else "time_range",
+        "watched_from": None if is_follow else utc_iso(snapshot.get("range_start")),
+        "watched_until": None if is_follow else utc_iso(snapshot.get("range_end")),
+        "book_url": context["booking_url"] or None,
+        "alerts_url": app_link("/dashboard"),
+    }
+    body["card"] = adaptive_card(
+        title=context["title"],
+        summary=context["intro"],
+        tone="info",
+        facts=[
+            ("Bench", context["bench_name"]),
+            ("Available", context["window"]),
+            ("Watching", "The booking you follow" if is_follow else context["watched"]),
+            ("Time zone", context["time_zone"]),
+        ],
+        note="Not reserved for you. Book now to secure it.",
+        actions=[("Book now", body["slot"]["book_url"]), ("Manage alerts", body["slot"]["alerts_url"])],
+    )
+    return body
+
+
 def send_slot_teams(
     *, kind: str, snapshot: dict, event_id: UUID, teams_recipient: VerifiedTeamsRecipient
 ) -> DeliveryOutcome:
     protect_workflow_logs()
     result = post_teams_json(
         getattr(settings, "BOOKING_NOTIFICATIONS_TEAMS_WORKFLOW_URL", ""),
-        teams_notification_payload(
-            event_id=event_id,
-            text=slot_text(kind=kind, snapshot=snapshot),
-            teams_recipient=teams_recipient,
-        ),
+        slot_flow_body(kind=kind, snapshot=snapshot, event_id=event_id, teams_recipient=teams_recipient),
         timeout=(3.0, 5.0),
         proxy_policy=TeamsProxyPolicy.DISABLED,
     )

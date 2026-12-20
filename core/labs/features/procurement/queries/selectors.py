@@ -143,19 +143,19 @@ def list_requisitions(
     source_department: int | None = None,
     source_group: int | None = None,
     source_user: int | None = None,
-    request_date_after: date | None = None,
-    request_date_before: date | None = None,
-    needed_by_date_after: date | None = None,
-    needed_by_date_before: date | None = None,
+    request_date_gte: date | None = None,
+    request_date_lt: date | None = None,
+    needed_by_date_gte: date | None = None,
+    needed_by_date_lt: date | None = None,
 ) -> QuerySet[Requisition]:
     """The requisition register, filtered on the server so the page count, tabs and totals agree.
 
     Only what ``actor`` may see (``visible_requisitions``; ``None`` for an admitted API key). ``shared_with``
     keeps only requisitions the person was invited to collaborate on; ``overdue`` keeps late ones (see
     ``overdue_q``); ``source_department`` / ``source_group`` / ``source_user`` keep internal transfers from that source. Each row
-    carries ``item_count`` and ``is_overdue``. ``request_date_after`` / ``request_date_before`` and
-    ``needed_by_date_after`` / ``needed_by_date_before`` keep requisitions whose request or needed-by date lies in
-    ``[after, before)``; a requisition with no needed-by date is outside any needed-by window.
+    carries ``item_count`` and ``is_overdue``. ``request_date_gte`` / ``request_date_lt`` and
+    ``needed_by_date_gte`` / ``needed_by_date_lt`` keep requisitions whose request or needed-by date lies in
+    ``[gte, lt)``; a requisition with no needed-by date is outside any needed-by window.
     """
     requisitions = _scoped_requisitions(
         actor=actor,
@@ -168,8 +168,8 @@ def list_requisitions(
     if status:
         requisitions = requisitions.filter(status=status)
     requisitions = requisitions.filter(
-        window_q("request_date", request_date_after, request_date_before),
-        window_q("needed_by_date", needed_by_date_after, needed_by_date_before),
+        window_q("request_date", request_date_gte, request_date_lt),
+        window_q("needed_by_date", needed_by_date_gte, needed_by_date_lt),
     )
     late = overdue_q()
     if overdue:
@@ -207,12 +207,12 @@ def summarize_requisitions(
     source_department: int | None = None,
     source_group: int | None = None,
     source_user: int | None = None,
-    request_date_after: date | None = None,
-    request_date_before: date | None = None,
-    needed_by_date_after: date | None = None,
-    needed_by_date_before: date | None = None,
+    request_date_gte: date | None = None,
+    request_date_lt: date | None = None,
+    needed_by_date_gte: date | None = None,
+    needed_by_date_lt: date | None = None,
 ) -> RequisitionRegisterSummary:
-    """Summary over the same scope and ``[after, before)`` date windows as ``list_requisitions``."""
+    """Summary over the same scope and ``[gte, lt)`` date windows as ``list_requisitions``."""
     requisitions = _scoped_requisitions(
         actor=actor,
         shared_with=shared_with,
@@ -221,8 +221,8 @@ def summarize_requisitions(
         source_group=source_group,
         source_user=source_user,
     ).filter(
-        window_q("request_date", request_date_after, request_date_before),
-        window_q("needed_by_date", needed_by_date_after, needed_by_date_before),
+        window_q("request_date", request_date_gte, request_date_lt),
+        window_q("needed_by_date", needed_by_date_gte, needed_by_date_lt),
     )
     status_counts = {
         row["status"]: row["count"]

@@ -40,11 +40,11 @@ def test_compute_digest_appendix_e_vectors():
 def test_get_stream_info():
     SyncState.objects.create(entity_type="users", version=12, epoch=uuid.UUID("5f0c2d1e-0b57-4c1e-9d65-3a1e8f5d7a10"))
     info = get_stream_info(
-        backend_id="dept_a",
+        backend_id="workspace_a",
         enabled_entities=["users", "agents"],
         limits={"snapshot_max_limit": 5000, "changes_max_limit": 2000, "longpoll_max_wait_s": 30},
     )
-    assert info["backend_id"] == "dept_a"
+    assert info["backend_id"] == "workspace_a"
     assert info["entities"]["users"] == {"version": 12, "epoch": "5f0c2d1e-0b57-4c1e-9d65-3a1e8f5d7a10"}
     assert info["entities"]["agents"]["version"] == 0
     assert info["limits"]["snapshot_max_limit"] == 5000

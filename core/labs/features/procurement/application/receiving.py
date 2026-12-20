@@ -548,6 +548,9 @@ def transition_requisition_status(command: TransitionRequisitionStatusInput, *, 
             message=verb,
             details=f"{actor_name(actor)}: {reason}",
             message_type="warning",
+            event_type="procurement.returned_to_draft"
+            if target == RequisitionStatus.DRAFT
+            else "procurement.cancelled",
         )
     return requisition
 
@@ -982,6 +985,7 @@ def record_goods_receipt(command: RecordGoodsReceiptInput, *, actor) -> GoodsRec
         details=f"{actor_name(actor)} recorded {units} accepted unit(s)"
         + (" — fully received." if requisition.status == RequisitionStatus.RECEIVED else "."),
         message_type="success",
+        event_type="procurement.goods_received",
     )
     return receipt
 

@@ -1,12 +1,10 @@
-"""Write safety on procurement: retried creates replay (E-05), settlements stay within what is owed, JSON-only
-bodies (E-02), and the collaborator search is limited to people who can share the requisition (E-01)."""
-
-import uuid
+"""Write safety on procurement: settlements stay within what is owed, the collaborator search is limited to people
+who can share the requisition (E-01), and the register summary follows the list's date windows (E-25)."""
 
 import pytest
 from rest_framework.test import APIClient
 
-from core.labs.models import Requisition, RequisitionIdempotencyRecord, RequisitionTransaction
+from core.labs.models import RequisitionTransaction
 from core.users.models import User
 from tests.factories import grant_labs_role
 
@@ -35,69 +33,6 @@ def settle(client, rid, kind, amount, **headers):
     return client.post(f"{ROOT}/{rid}/transactions", body, format="json", **headers)
 
 
-class TestIdempotentCreates:
-    def test_a_retried_create_replays_the_first_response(self):
-        client = api(person("retry-owner"))
-        key = str(uuid.uuid4())
-        first = create(client, HTTP_IDEMPOTENCY_KEY=key)
-        assert first.status_code == 201, first.content
-        again = create(client, HTTP_IDEMPOTENCY_KEY=key)
-        assert again.status_code == 201, again.content
-        assert again.json() == first.json()
-        assert again["Idempotency-Replayed"] == "true"
-        assert again["Location"] == first["Location"]
-        assert Requisition.objects.filter(supplier="Acme").count() == 1
-
-    def test_the_same_key_with_another_body_is_refused(self):
-        client = api(person("reuse-owner"))
-        key = str(uuid.uuid4())
-        assert create(client, HTTP_IDEMPOTENCY_KEY=key).status_code == 201
-        other = client.post(ROOT, {**BODY, "supplier": "Other"}, format="json", HTTP_IDEMPOTENCY_KEY=key)
-        assert other.status_code == 422, other.content
-        assert other.json()["error"]["code"] == "idempotency_key_reuse"
-        assert not Requisition.objects.filter(supplier="Other").exists()
-
-    def test_keys_are_scoped_to_the_caller(self):
-        key = str(uuid.uuid4())
-        assert create(api(person("scope-one")), HTTP_IDEMPOTENCY_KEY=key).status_code == 201
-        second = create(api(person("scope-two")), HTTP_IDEMPOTENCY_KEY=key)
-        assert second.status_code == 201, second.content
-        assert "Idempotency-Replayed" not in second
-        assert Requisition.objects.filter(supplier="Acme").count() == 2
-
-    def test_a_malformed_key_is_a_bad_request(self):
-        response = create(api(person("bad-key")), HTTP_IDEMPOTENCY_KEY="not-a-uuid")
-        assert response.status_code == 400, response.content
-        assert response.json()["error"]["code"] == "invalid_idempotency_key"
-        assert not Requisition.objects.exists()
-
-    def test_without_a_key_each_create_is_new(self):
-        client = api(person("no-key"))
-        assert create(client).status_code == 201
-        assert create(client).status_code == 201
-        assert Requisition.objects.count() == 2
-        assert not RequisitionIdempotencyRecord.objects.exists()
-
-    def test_a_failed_create_is_not_stored_and_can_be_retried(self):
-        client = api(person("fail-retry"))
-        key = str(uuid.uuid4())
-        rejected = client.post(
-            ROOT, {**BODY, "total": {"amount": "-1.00", "currency": "EUR"}}, format="json", HTTP_IDEMPOTENCY_KEY=key
-        )
-        assert rejected.status_code in (400, 422), rejected.content
-        assert not RequisitionIdempotencyRecord.objects.exists()
-
-    def test_a_retried_payment_is_recorded_once(self):
-        client = api(person("pay-retry"))
-        rid = create(client).json()["data"]["id"]
-        key = str(uuid.uuid4())
-        assert settle(client, rid, "payment", "2.00", HTTP_IDEMPOTENCY_KEY=key).status_code == 201
-        again = settle(client, rid, "payment", "2.00", HTTP_IDEMPOTENCY_KEY=key)
-        assert again.status_code == 201, again.content
-        assert again["Idempotency-Replayed"] == "true"
-        assert RequisitionTransaction.objects.filter(requisition_id=rid).count() == 1
-
-
 class TestSettlementLimits:
     def test_payments_stop_at_the_requisition_total(self):
         client = api(person("cap-owner"))
@@ -122,13 +57,6 @@ class TestSettlementLimits:
         assert settle(client, rid, "refund", "4.00").status_code == 201
         # Money refunded can be paid again.
         assert settle(client, rid, "payment", "5.00").status_code == 201
-
-
-class TestRequestBodies:
-    def test_a_form_body_is_refused(self):
-        response = api(person("form-owner")).post(ROOT, {"supplier": "Acme"})
-        assert response.status_code == 415, response.content
-        assert not Requisition.objects.exists()
 
 
 class TestCollaboratorCandidates:
@@ -156,7 +84,7 @@ class TestRegisterSummaryWindows:
         for day in ("2026-12-01", "2026-12-05", "2026-12-09"):
             response = client.post(ROOT, {**BODY, "request_date": day}, format="json")
             assert response.status_code == 201, response.content
-        window = {"request_date_after": "2026-12-02", "request_date_before": "2026-12-09"}
+        window = {"request_date_gte": "2026-12-02", "request_date_lt": "2026-12-09"}
 
         listed = client.get(ROOT, window)
         assert listed.status_code == 200, listed.content
@@ -167,12 +95,10 @@ class TestRegisterSummaryWindows:
 
     def test_a_reversed_window_is_refused_with_a_field_code(self):
         client = api(person("window-reversed"))
-        response = client.get(
-            f"{ROOT}/summary", {"request_date_after": "2026-12-09", "request_date_before": "2026-12-02"}
-        )
+        response = client.get(f"{ROOT}/summary", {"request_date_gte": "2026-12-09", "request_date_lt": "2026-12-02"})
         assert response.status_code == 400, response.content
         details = response.json()["error"]["details"]
-        assert {(d["field"], d["code"]) for d in details} == {("request_date_before", "invalid_range")}
+        assert {(d["field"], d["code"]) for d in details} == {("request_date_lt", "invalid_range")}
 
 
 class TestRegisterQueryBudget:

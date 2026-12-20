@@ -116,14 +116,14 @@ class TestVolumeSeries:
     def test_today_snapshot_never_overrides_the_live_count(self, today):
         _daily(BookingVolumeObservationFactory, today, booking_count=99)
 
-        series = get_booking_volume_metrics(unit="day", date_after=today)
+        series = get_booking_volume_metrics(unit="day", date_gte=today)
 
         assert series == [{"date": today.isoformat(), "count": 0}]
 
     def test_future_days_are_omitted(self, today):
         series = _series(
             get_booking_volume_metrics(
-                unit="day", date_after=today - timedelta(days=1), date_before=today + timedelta(days=5)
+                unit="day", date_gte=today - timedelta(days=1), date_lt=today + timedelta(days=5)
             )
         )
         assert [row["date"] for row in series] == [(today - timedelta(days=1)).isoformat(), today.isoformat()]
@@ -133,7 +133,7 @@ class TestVolumeSeries:
         _daily(VisitorVolumeObservationFactory, day, distinct_visitor_count=7)
 
         with django_assert_num_queries(1):
-            series = get_facility_visit_metrics(unit="day", date_after=day, date_before=day + timedelta(days=2))
+            series = get_facility_visit_metrics(unit="day", date_gte=day, date_lt=day + timedelta(days=2))
 
         assert series == [
             {"date": day.isoformat(), "count": 7},
@@ -145,7 +145,7 @@ class TestVolumeSeries:
             _daily(BookingVolumeObservationFactory, today - timedelta(days=offset))
         with django_assert_num_queries(2):  # one aggregate + one live count for today
             series = _series(
-                get_booking_volume_metrics(unit="day", date_after=today - timedelta(days=MAX_DAILY_WINDOW_DAYS - 1))
+                get_booking_volume_metrics(unit="day", date_gte=today - timedelta(days=MAX_DAILY_WINDOW_DAYS - 1))
             )
         assert len(series) == MAX_DAILY_WINDOW_DAYS
 
@@ -154,7 +154,7 @@ class TestVolumeSeries:
         LaboratoryVisitEventFactory.create_batch(3, visitor=visitor)
         LaboratoryVisitEventFactory(visitor=UserFactory())
 
-        series = get_facility_visit_metrics(unit="day", date_after=today)
+        series = get_facility_visit_metrics(unit="day", date_gte=today)
 
         assert series == [{"date": today.isoformat(), "count": 2}]
 
@@ -187,7 +187,7 @@ class TestPopulationSeries:
         BenchFactory.create_batch(3)
         BenchFactory(deleted_at=timezone.now())
 
-        series = get_active_bench_metrics(unit="day", date_after=today - timedelta(days=3))
+        series = get_active_bench_metrics(unit="day", date_gte=today - timedelta(days=3))
 
         assert series == [
             {"date": (today - timedelta(days=2)).isoformat(), "count": 5},
@@ -199,7 +199,7 @@ class TestPopulationSeries:
         UserFactory(is_active=False)
         from core.users.models import User
 
-        series = get_active_user_metrics(unit="day", date_after=today)
+        series = get_active_user_metrics(unit="day", date_gte=today)
 
         assert series == [{"date": today.isoformat(), "count": User.objects.filter(is_active=True).count()}]
 
@@ -221,7 +221,7 @@ class TestBucketRange:
 
         rows = list(
             aggregate_observation_buckets(
-                BookingVolumeObservation, "month", date_after=date(2026, 11, 1), date_before=date(2026, 12, 1)
+                BookingVolumeObservation, "month", date_gte=date(2026, 11, 1), date_lt=date(2026, 12, 1)
             )
         )
 
@@ -245,7 +245,7 @@ class TestDailySeriesHTTP:
 
         response = auth_client.get(
             f"{BASE}/booking",
-            {"unit": "day", "date_after": (today - timedelta(days=2)).isoformat(), "date_before": today.isoformat()},
+            {"unit": "day", "date_gte": (today - timedelta(days=2)).isoformat(), "date_lt": today.isoformat()},
         )
 
         assert response.json()["data"] == [
@@ -257,9 +257,9 @@ class TestDailySeriesHTTP:
         "params",
         [
             {"unit": "hour"},
-            {"unit": "day", "date_after": "2020-01-01", "date_before": "2026-01-01"},
-            {"unit": "day", "date_after": "not-a-date"},
-            {"date_after": "2026-01-01"},
+            {"unit": "day", "date_gte": "2020-01-01", "date_lt": "2026-01-01"},
+            {"unit": "day", "date_gte": "not-a-date"},
+            {"date_gte": "2026-01-01"},
         ],
     )
     def test_invalid_query_returns_400(self, auth_client, params):

@@ -68,11 +68,12 @@ class TestAvailability:
         assert len(item["free_periods"]) == 2
         assert item["next_free_at"] == item["free_periods"][0]["starts_at"]
 
-    def test_min_free_minutes_filters_short_gaps(self, api_client, bench, window, make_booking):
+    def test_free_minutes_min_filters_short_gaps(self, api_client, bench, window, make_booking):
         make_booking(starts_at=window[0] + timedelta(minutes=30), ends_at=window[1] - timedelta(minutes=30))
 
-        short = _get(api_client, window, mode="any_free", min_free_minutes=60, bench_id=str(bench.pk))
-        ok = _get(api_client, window, mode="any_free", min_free_minutes=30, bench_id=str(bench.pk))
+        short = _get(api_client, window, mode="any_free", free_minutes_min=60, bench_id=str(bench.pk))
+        # The free periods are exactly 30 minutes long: the minimum is included.
+        ok = _get(api_client, window, mode="any_free", free_minutes_min=30, bench_id=str(bench.pk))
 
         assert _names(short) == []
         assert _names(ok) == [bench.name]
@@ -140,7 +141,7 @@ class TestAvailability:
             {"ends_at": "2026-01-01T00:00:00Z", "starts_at": "2026-01-02T00:00:00Z"},
             {"starts_at": "2026-01-01T00:00:00Z", "ends_at": "2026-01-20T00:00:00Z"},
             {"starts_at": "2026-01-01", "ends_at": "2026-01-02T00:00:00Z"},
-            {"starts_at": "2026-01-01T00:00:00Z", "ends_at": "2026-01-02T00:00:00Z", "min_free_minutes": "30"},
+            {"starts_at": "2026-01-01T00:00:00Z", "ends_at": "2026-01-02T00:00:00Z", "free_minutes_min": "30"},
         ],
     )
     def test_bad_value_is_400(self, api_client, params):
@@ -156,6 +157,14 @@ class TestAvailability:
 
         assert response.status_code == 400
         assert response.json()["error"]["code"] == "invalid_query"
+
+    def test_removed_minimum_name_is_unknown_parameter(self, api_client, window):
+        old_name = "min_" + "free_minutes"
+        response = _get(api_client, window, mode="any_free", **{old_name: "30"})
+
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "invalid_query"
+        assert response.json()["error"]["details"][0]["field"] == old_name
 
     def test_anonymous_is_refused(self, window):
         assert _get(APIClient(), window).status_code in (401, 403)

@@ -56,7 +56,7 @@ class TestLeaderboardPersona:
         with patch(_PATCH_APIKEY, return_value=True):
             response = await AsyncClient().get(
                 "/api/labs/leaderboard/persona",
-                {"start_date": "2026-04-01", "end_date": "2026-04-20"},
+                {"date_gte": "2026-04-01", "date_lt": "2026-04-21"},
             )
         assert response.status_code == 200
 
@@ -68,7 +68,7 @@ class TestLeaderboardPersona:
         with patch(_PATCH_APIKEY, return_value=True):
             response = await AsyncClient().get(
                 "/api/labs/leaderboard/persona",
-                {"start_date": "2026-10-01", "end_date": "2026-10-01"},
+                {"date_gte": "2026-10-01", "date_lt": "2026-10-02"},
             )
         assert response.status_code == 200
 
@@ -111,7 +111,7 @@ class TestLeaderboardPersona:
         )
         with patch(_PATCH_APIKEY, return_value=True):
             response = analytics_client.get(
-                "/api/labs/leaderboard/persona", {"start_date": "2026-04-01", "end_date": "2026-04-30"}
+                "/api/labs/leaderboard/persona", {"date_gte": "2026-04-01", "date_lt": "2026-05-01"}
             )
         assert response.status_code == 200
         row = next(row for row in response.json()["data"] if row["username"] == "wire-pilot")

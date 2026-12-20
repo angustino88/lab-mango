@@ -148,7 +148,7 @@ def test_agent_info_and_heartbeat(api_client, admin_user, computing_equipment):
     info_resp = api_client.get("/agent/info")
     assert info_resp.status_code == 200
     assert "capabilities" in info_resp.data["data"]
-    assert info_resp.data["data"]["backend_key"] == getattr(settings, "BACKEND_ID", "dept_a")
+    assert info_resp.data["data"]["backend_key"] == getattr(settings, "BACKEND_ID", "workspace_a")
 
     # 2. Unsigned heartbeat, even for an unknown agent, is rejected without revealing existence
     hb_resp = api_client.post("/agent/heartbeat", {"agent_uid": str(uuid.uuid4())}, format="json")

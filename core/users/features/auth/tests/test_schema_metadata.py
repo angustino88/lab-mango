@@ -90,9 +90,11 @@ def test_explicit_public_security_preserves_contracts_and_authenticators(view_cl
     assert view_class().get_authenticators() == []
     assert "CSRF" in operation["description"]
     assert "cookie" in operation["description"]
-    assert set(operation["responses"]) == {
-        str(status) for status in view_class.post_contract.responses.document_configured()
-    }
+    configured = {str(status) for status in view_class.post_contract.responses.document_configured()}
+    # ProjectAutoSchema (resp DOC-2) adds the shared problem responses each view can reach: 429 from the auth
+    # throttles, 415 for a body; never 401, since these views have no authenticators.
+    added = {UserLoginView: {"415", "429"}, UserAADLoginView: {"415", "429"}}.get(view_class, {"429"})
+    assert set(operation["responses"]) == configured | added
     assert ("requestBody" in operation) == (view_class.post_contract.request is not None)
     expected = [] if view_class is UserLoginView else [CookieCSRFPermission]
     assert view_class.permission_classes == expected

@@ -41,18 +41,18 @@ paths:
 
           * `false` - false'
       - in: query
-        name: received_at_after
+        name: received_at_gte
         schema:
           type: string
         description: 'Inclusive lower bound on the delivery time: YYYY-MM-DD (midnight
           in the server time zone) or an offset-aware RFC 3339 datetime.'
       - in: query
-        name: received_at_before
+        name: received_at_lt
         schema:
           type: string
         description: "Exclusive upper bound on the delivery time: YYYY-MM-DD (midnight\
           \ in the server time zone) or an offset-aware RFC 3339 datetime. To include\
-          \ 2\u20138 Dec, send received_at_after=2026-12-02 and received_at_before=2026-12-09."
+          \ 2\u20138 Dec, send received_at_gte=2026-12-02 and received_at_lt=2026-12-09."
       - in: query
         name: state
         schema:
@@ -90,25 +90,27 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Goods Receipts
   /api/labs/goods-receipts/actions/record-delivery:
     post:
@@ -128,9 +130,6 @@ paths:
           multipart/form-data:
             schema:
               $ref: '#/components/schemas/DeliveryUpload'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/DeliveryUpload'
         required: true
       security:
       - jwtAuth: []
@@ -148,12 +147,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -166,13 +172,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -183,7 +190,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Record Delivery Goods Receipts
   /api/labs/requisition-items/{requisition_item_id}/resources:
     get:
@@ -229,39 +237,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisition Items Resources by Requisition Item ID
     post:
       operationId: labs_requisition_items_resources_create_by_requisition_item_id
       description: List and allocate physical resources to a requisition line.
       parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-          format: uuid
-        description: 'Optional UUID (request standard WRT-8), kept for 24 hours. A
-          repeat with the same key and body returns the first response with Idempotency-Replayed:
-          true and creates nothing; the same key with another body or path returns
-          422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress.'
       - in: path
         name: requisition_item_id
         schema:
@@ -272,9 +273,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionItemResourceCreate'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionItemResourceCreate'
         required: true
@@ -294,31 +292,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '409':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -329,7 +329,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Requisition Items Resources by Requisition Item ID
   /api/labs/requisition-items/{requisition_item_id}/resources/{allocation_id}/actions/release:
     post:
@@ -354,9 +355,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionCorrectionInput'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/RequisitionCorrectionInput'
         required: true
       security:
       - jwtAuth: []
@@ -374,12 +372,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -392,13 +397,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -409,7 +415,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Release Requisition Items Resources by Requisition Item ID Allocation
         ID
   /api/labs/requisition-lines/outstanding:
@@ -419,13 +426,13 @@ paths:
         earliest needed-by first.
       parameters:
       - in: query
-        name: needed_by_date_after
+        name: needed_by_date_gte
         schema:
           type: string
         description: 'Inclusive lower bound, YYYY-MM-DD: only lines whose requisition
           is needed on or after this day.'
       - in: query
-        name: needed_by_date_before
+        name: needed_by_date_lt
         schema:
           type: string
         description: 'Exclusive upper bound, YYYY-MM-DD: only lines whose requisition
@@ -500,35 +507,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisition Lines Outstanding
   /api/labs/requisition-priorities:
     get:
       operationId: labs_requisition_priorities_retrieve
-      description: 'Rewrite each ``<method>_contract`` a subclass declares, before
-        ``CommandAPIView`` builds its schema.
-
-
-        ``if_match_methods`` lists the methods whose handler requires the ``If-Match``
-        header.'
+      description: Cross-feature API foundation without domain-specific behavior.
       parameters:
       - in: query
         name: include_inactive
@@ -565,19 +569,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisition Priorities
   /api/labs/requisitions:
     get:
@@ -586,13 +592,13 @@ paths:
         register; only requesters create.
       parameters:
       - in: query
-        name: needed_by_date_after
+        name: needed_by_date_gte
         schema:
           type: string
         description: 'Inclusive lower bound, YYYY-MM-DD: only requisitions needed
           on or after this day.'
       - in: query
-        name: needed_by_date_before
+        name: needed_by_date_lt
         schema:
           type: string
         description: 'Exclusive upper bound, YYYY-MM-DD: only requisitions needed
@@ -652,18 +658,18 @@ paths:
         description: Number (RQN-000042), supplier, company request or PO number,
           notes or a line description.
       - in: query
-        name: request_date_after
+        name: request_date_gte
         schema:
           type: string
         description: 'Inclusive lower bound, YYYY-MM-DD: only requisitions requested
           on or after this day.'
       - in: query
-        name: request_date_before
+        name: request_date_lt
         schema:
           type: string
         description: "Exclusive upper bound, YYYY-MM-DD: only requisitions requested\
-          \ before this day. To include 2\u20138 Dec, send request_date_after=2026-12-02\
-          \ and request_date_before=2026-12-09."
+          \ before this day. To include 2\u20138 Dec, send request_date_gte=2026-12-02\
+          \ and request_date_lt=2026-12-09."
       - in: query
         name: shared_with_me
         schema:
@@ -743,48 +749,37 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions
     post:
       operationId: labs_requisitions_create
       description: List and create requisitions. Storekeepers and auditors read the
         register; only requesters create.
-      parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-          format: uuid
-        description: 'Optional UUID (request standard WRT-8), kept for 24 hours. A
-          repeat with the same key and body returns the first response with Idempotency-Replayed:
-          true and creates nothing; the same key with another body or path returns
-          422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress.'
       tags:
       - Procurement
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/Requisition'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/Requisition'
         required: true
@@ -804,25 +799,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -833,7 +830,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Requisitions
   /api/labs/requisitions/{requisition_id}:
     get:
@@ -864,19 +862,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/RequisitionDetailSerializersRequisitionDetailDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -887,7 +886,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/amend-order:
     post:
@@ -895,14 +895,6 @@ paths:
       description: Change a committed order (quantities, extra lines); a reason is
         mandatory and the amendment is numbered.
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -913,9 +905,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/AmendOrderInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/AmendOrderInput'
         required: true
@@ -935,12 +924,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -953,13 +949,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -970,19 +967,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Amend Order Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/apply-line-changes:
     post:
@@ -1002,9 +988,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DraftLineChangesInput'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/DraftLineChangesInput'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1021,12 +1004,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1039,13 +1029,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -1056,7 +1047,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Apply Line Changes Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/approve:
     post:
@@ -1064,14 +1056,6 @@ paths:
       description: Approve the pending request (not one's own, nor a requisition one
         owns or edits).
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1082,9 +1066,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/ApprovalDecisionInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/ApprovalDecisionInput'
       security:
@@ -1103,12 +1084,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1121,13 +1109,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -1138,19 +1127,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Approve Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/change-status:
     post:
@@ -1158,14 +1136,6 @@ paths:
       description: 'Move a requisition through its lifecycle: draft -> ordered, or
         cancel with a reason.'
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1176,9 +1146,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionStatusTransitionInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionStatusTransitionInput'
         required: true
@@ -1198,12 +1165,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1216,13 +1190,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -1233,19 +1208,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Change Status Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/close-remaining:
     post:
@@ -1253,14 +1217,6 @@ paths:
       description: Close the units that will never arrive (short delivery accepted,
         back-order cancelled); reason required.
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1271,9 +1227,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/CloseRemainingInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/CloseRemainingInput'
         required: true
@@ -1293,12 +1246,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1311,13 +1271,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -1328,19 +1289,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Close Remaining Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/duplicate:
     post:
@@ -1348,15 +1298,6 @@ paths:
       description: 'Start a new draft from this requisition (a repeat order): the
         caller owns it; replaced lines are left out.'
       parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-          format: uuid
-        description: 'Optional UUID (request standard WRT-8), kept for 24 hours. A
-          repeat with the same key and body returns the first response with Idempotency-Replayed:
-          true and creates nothing; the same key with another body or path returns
-          422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress.'
       - in: path
         name: requisition_id
         schema:
@@ -1367,9 +1308,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/DuplicateRequisitionInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/DuplicateRequisitionInput'
       security:
@@ -1388,31 +1326,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '409':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -1423,7 +1363,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Duplicate Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/record-return:
     post:
@@ -1431,14 +1372,6 @@ paths:
       description: Record that loaned equipment went back to the lender (signed return
         record required).
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1449,9 +1382,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/LoanReturnInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/LoanReturnInput'
         required: true
@@ -1471,12 +1401,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1489,13 +1426,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -1506,33 +1444,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Record Return Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/reject:
     post:
       operationId: labs_requisitions_actions_reject_create_by_requisition_id
       description: Reject the pending request with a reason.
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1543,9 +1462,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/ApprovalDecisionInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/ApprovalDecisionInput'
       security:
@@ -1564,12 +1480,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1582,13 +1505,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -1599,19 +1523,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Reject Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/report-presence:
     post:
@@ -1631,9 +1544,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionPresenceInput'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/RequisitionPresenceInput'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1644,18 +1554,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/RequisitionPresenceSerializersRequisitionPresenceDetailResponse'
           description: ''
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
@@ -1667,8 +1565,28 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -1679,21 +1597,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Report Presence Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/request-approval:
     post:
       operationId: labs_requisitions_actions_request_approval_create_by_requisition_id
       description: Ask for approval of the draft as it stands now (owner or editor).
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1704,9 +1615,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequestApprovalInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequestApprovalInput'
         required: true
@@ -1726,12 +1634,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1744,13 +1659,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -1761,19 +1677,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Request Approval Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/revise-prices:
     post:
@@ -1781,14 +1686,6 @@ paths:
       description: Record prices that became known after ordering (e.g. from the invoice);
         a reason is mandatory.
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1799,9 +1696,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionPriceRevisionInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionPriceRevisionInput'
         required: true
@@ -1821,12 +1715,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1839,13 +1740,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -1856,19 +1758,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Revise Prices Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/actions/update-references:
     post:
@@ -1876,14 +1767,6 @@ paths:
       description: Record company-side references (request/ticket number, PO number,
         vendor) once the request was sent.
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -1894,9 +1777,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionReferencesInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionReferencesInput'
       security:
@@ -1915,12 +1795,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1933,13 +1820,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -1950,19 +1838,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update References Requisitions by Requisition ID
   /api/labs/requisitions/{requisition_id}/approver-candidates:
     get:
@@ -1999,19 +1876,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2022,7 +1900,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Approver Candidates by Requisition ID
   /api/labs/requisitions/{requisition_id}/audit-events:
     get:
@@ -2047,19 +1926,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventListResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2070,7 +1950,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Audit Events by Requisition ID
   /api/labs/requisitions/{requisition_id}/audit-integrity:
     get:
@@ -2095,19 +1976,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/RequisitionAuditIntegritySerializersRequisitionAuditIntegrityDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2118,7 +2000,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Audit Integrity by Requisition ID
   /api/labs/requisitions/{requisition_id}/collaborator-candidates:
     get:
@@ -2158,19 +2041,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2181,7 +2065,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Collaborator Candidates by Requisition ID
   /api/labs/requisitions/{requisition_id}/collaborators:
     get:
@@ -2205,19 +2090,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/RequisitionCollaboratorListSerializersRequisitionCollaboratorListDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2228,7 +2114,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Collaborators by Requisition ID
   /api/labs/requisitions/{requisition_id}/collaborators/{user_id}:
     put:
@@ -2253,9 +2140,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionCollaboratorInput'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/RequisitionCollaboratorInput'
         required: true
       security:
       - jwtAuth: []
@@ -2273,12 +2157,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -2291,13 +2182,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -2308,7 +2200,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Requisitions Collaborators by Requisition ID User ID
     delete:
       operationId: labs_requisitions_collaborators_destroy_by_requisition_id_user_id
@@ -2337,6 +2230,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/RequisitionCollaboratorRemovedEmptyResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -2349,24 +2255,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Requisitions Collaborators by Requisition ID User ID
   /api/labs/requisitions/{requisition_id}/documents:
     get:
@@ -2390,19 +2285,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentListResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2413,7 +2309,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Documents by Requisition ID
     post:
       operationId: labs_requisitions_documents_create_by_requisition_id
@@ -2429,9 +2326,6 @@ paths:
       requestBody:
         content:
           multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RequisitionDocumentUpload'
-          application/x-www-form-urlencoded:
             schema:
               $ref: '#/components/schemas/RequisitionDocumentUpload'
         required: true
@@ -2451,12 +2345,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -2469,13 +2370,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -2486,7 +2388,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Requisitions Documents by Requisition ID
   /api/labs/requisitions/{requisition_id}/documents/{document_id}/actions/void:
     post:
@@ -2511,9 +2414,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RequisitionVoidInput'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/RequisitionVoidInput'
         required: true
       security:
       - jwtAuth: []
@@ -2531,12 +2431,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -2549,13 +2456,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -2566,7 +2474,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Void Requisitions Documents by Requisition ID Document ID
   /api/labs/requisitions/{requisition_id}/documents/{document_id}/download:
     get:
@@ -2622,6 +2531,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The stored binary is missing or does not match its recorded
             fingerprint
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Documents Download by Requisition ID Document ID
   /api/labs/requisitions/{requisition_id}/draft:
     patch:
@@ -2635,14 +2551,6 @@ paths:
         leak; readable ones the caller may not change answer 403. Lists filter on
         the server the same way.'
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -2653,9 +2561,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedRequisitionDraftHeaderInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedRequisitionDraftHeaderInput'
       security:
@@ -2674,12 +2579,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -2692,13 +2604,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -2709,19 +2622,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Requisitions Draft by Requisition ID
   /api/labs/requisitions/{requisition_id}/items:
     get:
@@ -2767,39 +2669,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Items by Requisition ID
     post:
       operationId: labs_requisitions_items_create_by_requisition_id
       description: List and create allocated requisition cost lines.
       parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-          format: uuid
-        description: 'Optional UUID (request standard WRT-8), kept for 24 hours. A
-          repeat with the same key and body returns the first response with Idempotency-Replayed:
-          true and creates nothing; the same key with another body or path returns
-          422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress.'
       - in: path
         name: requisition_id
         schema:
@@ -2810,9 +2705,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionItem'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionItem'
         required: true
@@ -2832,31 +2724,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '409':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -2867,7 +2761,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Requisitions Items by Requisition ID
   /api/labs/requisitions/{requisition_id}/items/{item_id}:
     get:
@@ -2903,19 +2798,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/RequisitionDraftLineSerializersRequisitionItemDetailDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2926,7 +2822,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Items by Requisition ID Item ID
     patch:
       operationId: labs_requisitions_items_partial_update_by_requisition_id_item_id
@@ -2939,14 +2836,6 @@ paths:
         leak; readable ones the caller may not change answer 403. Lists filter on
         the server the same way.'
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: item_id
         schema:
@@ -2962,9 +2851,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedDraftLinePatchInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedDraftLinePatchInput'
       security:
@@ -2983,12 +2869,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -3001,13 +2894,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -3018,19 +2912,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Requisitions Items by Requisition ID Item ID
     delete:
       operationId: labs_requisitions_items_destroy_by_requisition_id_item_id
@@ -3043,14 +2926,6 @@ paths:
         leak; readable ones the caller may not change answer 403. Lists filter on
         the server the same way.'
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: item_id
         schema:
@@ -3079,6 +2954,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -3091,36 +2979,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Requisitions Items by Requisition ID Item ID
   /api/labs/requisitions/{requisition_id}/items/{requisition_item_id}/actions/replace:
     post:
@@ -3134,14 +2999,6 @@ paths:
 
         increments.'
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -3157,9 +3014,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/ReplaceLineInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/ReplaceLineInput'
         required: true
@@ -3179,12 +3033,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -3197,13 +3058,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -3214,19 +3076,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Replace Requisitions Items by Requisition ID Requisition Item ID
   /api/labs/requisitions/{requisition_id}/items/draft:
     get:
@@ -3257,19 +3108,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/RequisitionDraftLineListSerializersRequisitionItemDetailListResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -3280,7 +3132,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Items Draft by Requisition ID
     post:
       operationId: labs_requisitions_items_draft_create_by_requisition_id
@@ -3293,14 +3146,6 @@ paths:
         leak; readable ones the caller may not change answer 403. Lists filter on
         the server the same way.'
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -3311,9 +3156,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/DraftLineInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/DraftLineInput'
         required: true
@@ -3333,12 +3175,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -3351,13 +3200,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -3368,19 +3218,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Requisitions Items Draft by Requisition ID
   /api/labs/requisitions/{requisition_id}/line-cell-changes:
     get:
@@ -3405,19 +3244,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/LineCellChangeListSerializersLineCellChangeListResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -3428,7 +3268,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Line Cell Changes by Requisition ID
   /api/labs/requisitions/{requisition_id}/receipts:
     get:
@@ -3452,19 +3293,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/GoodsReceiptListSerializersGoodsReceiptListResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -3475,20 +3317,13 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Receipts by Requisition ID
     post:
       operationId: labs_requisitions_receipts_create_by_requisition_id
       description: List goods receipts (GRN) and record a delivery against the requisition.
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: requisition_id
         schema:
@@ -3499,9 +3334,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/GoodsReceiptInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/GoodsReceiptInput'
         required: true
@@ -3521,12 +3353,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -3539,13 +3378,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -3556,19 +3396,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Requisitions Receipts by Requisition ID
   /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}:
     get:
@@ -3604,19 +3433,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/GoodsReceiptSerializersGoodsReceiptDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -3627,7 +3457,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Receipts by Requisition ID Receipt ID
   /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}/actions/void:
     post:
@@ -3635,14 +3466,6 @@ paths:
       description: Reverse a goods receipt recorded by mistake (a reason is mandatory;
         the receipt stays on record).
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The strong ETag of the resource as last read (request standard
-          WRT-9). Missing returns 428 precondition_required; a stale value returns
-          412 precondition_failed.
-        required: true
       - in: path
         name: receipt_id
         schema:
@@ -3658,9 +3481,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionVoidInput'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionVoidInput'
         required: true
@@ -3680,12 +3500,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -3698,13 +3525,14 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '401':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -3715,19 +3543,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '412':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Void Requisitions Receipts by Requisition ID Receipt ID
   /api/labs/requisitions/{requisition_id}/receipts/{receipt_id}/record:
     get:
@@ -3777,6 +3594,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Receipts Record by Requisition ID Receipt ID
   /api/labs/requisitions/{requisition_id}/request-form:
     get:
@@ -3820,6 +3644,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Request Form by Requisition ID
   /api/labs/requisitions/{requisition_id}/transactions:
     get:
@@ -3865,39 +3696,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Transactions by Requisition ID
     post:
       operationId: labs_requisitions_transactions_create_by_requisition_id
       description: List and create requisition payments or refunds.
       parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-          format: uuid
-        description: 'Optional UUID (request standard WRT-8), kept for 24 hours. A
-          repeat with the same key and body returns the first response with Idempotency-Replayed:
-          true and creates nothing; the same key with another body or path returns
-          422 idempotency_key_reuse, and while the first request still runs 409 request_in_progress.'
       - in: path
         name: requisition_id
         schema:
@@ -3908,9 +3732,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RequisitionTransactionWrite'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/RequisitionTransactionWrite'
         required: true
@@ -3930,31 +3751,33 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '409':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -3965,7 +3788,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Requisitions Transactions by Requisition ID
   /api/labs/requisitions/source-people:
     get:
@@ -3997,13 +3821,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '401':
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
           content:
             application/json:
               schema:
@@ -4014,7 +3838,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Source People
   /api/labs/requisitions/source-units:
     get:
@@ -4033,13 +3858,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/RequisitionSourceUnitOptionsSerializersSourceUnitOptionListResponse'
           description: ''
-        '403':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '401':
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
           content:
             application/json:
               schema:
@@ -4050,7 +3875,8 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Source Units
   /api/labs/requisitions/summary:
     get:
@@ -4059,13 +3885,13 @@ paths:
         tabs and KPIs are not page-bound.
       parameters:
       - in: query
-        name: needed_by_date_after
+        name: needed_by_date_gte
         schema:
           type: string
         description: 'Inclusive lower bound, YYYY-MM-DD: only requisitions needed
           on or after this day.'
       - in: query
-        name: needed_by_date_before
+        name: needed_by_date_lt
         schema:
           type: string
         description: 'Exclusive upper bound, YYYY-MM-DD: only requisitions needed
@@ -4079,18 +3905,18 @@ paths:
         description: Number (RQN-000042), supplier, company request or PO number,
           notes or a line description.
       - in: query
-        name: request_date_after
+        name: request_date_gte
         schema:
           type: string
         description: 'Inclusive lower bound, YYYY-MM-DD: only requisitions requested
           on or after this day.'
       - in: query
-        name: request_date_before
+        name: request_date_lt
         schema:
           type: string
         description: "Exclusive upper bound, YYYY-MM-DD: only requisitions requested\
-          \ before this day. To include 2\u20138 Dec, send request_date_after=2026-12-02\
-          \ and request_date_before=2026-12-09."
+          \ before this day. To include 2\u20138 Dec, send request_date_gte=2026-12-02\
+          \ and request_date_lt=2026-12-09."
       - in: query
         name: shared_with_me
         schema:
@@ -4147,19 +3973,21 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Requisitions Summary
 components:
   schemas:
@@ -4329,9 +4157,9 @@ components:
           maxLength: 200000
         file:
           type: string
-          format: uri
           description: Proof of delivery (PDF, image, Office or text document; at
             most 25 MB).
+          format: binary
         document_type:
           allOf:
           - $ref: '#/components/schemas/DeliveryUploadDocumentTypeEnum'
@@ -6319,8 +6147,8 @@ components:
       properties:
         file:
           type: string
-          format: uri
           description: PDF, image, Office or text document; at most 25 MB.
+          format: binary
         document_type:
           $ref: '#/components/schemas/RequisitionDocumentUploadDocumentTypeEnum'
         reference_number:

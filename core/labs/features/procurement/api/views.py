@@ -6,7 +6,7 @@ from drf_api_contracts import OperationContract, ResponseContract
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import status
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -14,12 +14,9 @@ from rest_framework.response import Response
 from core.common.api.api_views import AppListAPIView
 from core.common.api.correlation import get_request_id
 from core.common.api.pagination import PageNumberQuerySerializer, with_page_query
-from core.common.api.strict_json import StrictObjectJSONParser
 from core.common.api.summary_serializers import UserReferenceSerializer, user_display_name
 from core.labs.features.base import CommandAPIView, FeatureAPIView
 from core.labs.features.base.access import PROCUREMENT_ACCESS, REQUISITION_CREATE_ACCESS
-from core.labs.features.base.contract_docs import DocumentedProblemsMixin
-from core.labs.features.base.idempotency import OPTIONAL_IDEMPOTENCY_KEY, IdempotentCreateMixin
 from core.labs.features.procurement import public
 from core.labs.features.procurement.api.pdf_records import (
     render_goods_receipt_pdf,
@@ -127,24 +124,13 @@ from core.labs.features.procurement.public import (
 )
 
 
-class _MergePatchJSONParser(StrictObjectJSONParser):
-    media_type = "application/merge-patch+json"
-
-
-# JSON writes take one strict JSON object (request standard SAF-3, TRN-2, HDR-1, BDY; audit E-02): form-encoded and
-# multipart bodies are 415, and duplicate keys, a bare array, NaN, over-deep nesting or a non-UTF-8 charset are 400.
-# Evidence uploads and record-delivery keep their multipart parsers.
-JSON_OBJECT_PARSERS = [StrictObjectJSONParser, _MergePatchJSONParser]
-
-
-class ProcurementAPIView(DocumentedProblemsMixin, AppListAPIView, CommandAPIView):
+class ProcurementAPIView(AppListAPIView, CommandAPIView):
     """Requisitions are private: every route that names a requisition (or one of its lines) checks the caller's
     access to that requisition before the handler runs. Unreadable ones answer 404, so their existence does not
     leak; readable ones the caller may not change answer 403. Lists filter on the server the same way."""
 
     # Who reaches procurement at all: requesters, storekeepers and auditors (and API keys, when enabled).
     permission_classes = PROCUREMENT_ACCESS
-    parser_classes = JSON_OBJECT_PARSERS
     #: What a write (POST, PUT, PATCH, DELETE) needs on the requisition in the URL; reads need ``READ``.
     requisition_write_capability = Capability.ACT
 
@@ -161,7 +147,7 @@ class ProcurementAPIView(DocumentedProblemsMixin, AppListAPIView, CommandAPIView
         public.require_requisition_capability(requisition, self.acting_user, capability)
 
 
-class RequisitionPriorityOptionsAPIView(DocumentedProblemsMixin, FeatureAPIView):
+class RequisitionPriorityOptionsAPIView(FeatureAPIView):
     schema_tags = ("Procurement",)
     permission_classes = PROCUREMENT_ACCESS
     get_contract = OperationContract(
@@ -182,7 +168,7 @@ class RequisitionPriorityOptionsAPIView(DocumentedProblemsMixin, FeatureAPIView)
         )
 
 
-class RequisitionSourceUnitOptionsAPIView(DocumentedProblemsMixin, FeatureAPIView):
+class RequisitionSourceUnitOptionsAPIView(FeatureAPIView):
     """Active departments with their active groups: where an internal transfer can come from."""
 
     schema_tags = ("Procurement",)
@@ -196,7 +182,7 @@ class RequisitionSourceUnitOptionsAPIView(DocumentedProblemsMixin, FeatureAPIVie
         return self.respond(public.list_source_units())
 
 
-class RequisitionSourcePeopleAPIView(DocumentedProblemsMixin, FeatureAPIView):
+class RequisitionSourcePeopleAPIView(FeatureAPIView):
     """Active Lab Mango users an internal transfer can come from (by name; at most 20)."""
 
     schema_tags = ("Procurement",)
@@ -236,8 +222,6 @@ class RequisitionDetailAPIView(ProcurementAPIView):
 
 
 class RequisitionDraftHeaderAPIView(ProcurementAPIView):
-    if_match_methods = ("patch",)
-
     # The command itself checks who may do this (draft editors, the owner, chosen approvers).
     requisition_write_capability = Capability.READ
     schema_tags = ("Procurement",)
@@ -282,8 +266,6 @@ class RequisitionDraftHeaderAPIView(ProcurementAPIView):
 
 
 class RequisitionDraftLineListCreateAPIView(ProcurementAPIView):
-    if_match_methods = ("post",)
-
     # The command itself checks who may do this (draft editors, the owner, chosen approvers).
     requisition_write_capability = Capability.READ
     pagination_class = None
@@ -336,8 +318,6 @@ class RequisitionDraftLineListCreateAPIView(ProcurementAPIView):
 
 
 class RequisitionDraftLineDetailAPIView(ProcurementAPIView):
-    if_match_methods = ("patch", "delete")
-
     # The command itself checks who may do this (draft editors, the owner, chosen approvers).
     requisition_write_capability = Capability.READ
     schema_tags = ("Procurement",)
@@ -415,7 +395,7 @@ class RequisitionDraftLineDetailAPIView(ProcurementAPIView):
         return response
 
 
-class RequisitionListCreateAPIView(IdempotentCreateMixin, ProcurementAPIView):
+class RequisitionListCreateAPIView(ProcurementAPIView):
     """List and create requisitions. Storekeepers and auditors read the register; only requesters create."""
 
     permission_classes = REQUISITION_CREATE_ACCESS
@@ -430,8 +410,6 @@ class RequisitionListCreateAPIView(IdempotentCreateMixin, ProcurementAPIView):
         success=ResponseContract.created("Requisition", RequisitionSerializer),
         bad_request=ResponseContract.bad_request(),
         validation_error=ResponseContract.problem(422),
-        conflict=ResponseContract.conflict(),
-        parameters=[OPTIONAL_IDEMPOTENCY_KEY],
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
@@ -454,10 +432,10 @@ class RequisitionListCreateAPIView(IdempotentCreateMixin, ProcurementAPIView):
                 source_department=filters.get("source_department"),
                 source_group=filters.get("source_group"),
                 source_user=filters.get("source_user"),
-                request_date_after=filters.get("request_date_after"),
-                request_date_before=filters.get("request_date_before"),
-                needed_by_date_after=filters.get("needed_by_date_after"),
-                needed_by_date_before=filters.get("needed_by_date_before"),
+                request_date_gte=filters.get("request_date_gte"),
+                request_date_lt=filters.get("request_date_lt"),
+                needed_by_date_gte=filters.get("needed_by_date_gte"),
+                needed_by_date_lt=filters.get("needed_by_date_lt"),
             )
         )
 
@@ -474,7 +452,7 @@ class RequisitionListCreateAPIView(IdempotentCreateMixin, ProcurementAPIView):
         return self._execute(lambda: public.create_requisition(command, actor=self.acting_user))
 
 
-class RequisitionItemListCreateAPIView(IdempotentCreateMixin, ProcurementAPIView):
+class RequisitionItemListCreateAPIView(ProcurementAPIView):
     """List and create allocated requisition cost lines."""
 
     schema_tags = ("Procurement",)
@@ -488,8 +466,6 @@ class RequisitionItemListCreateAPIView(IdempotentCreateMixin, ProcurementAPIView
         bad_request=ResponseContract.bad_request(),
         validation_error=ResponseContract.problem(422),
         not_found=ResponseContract.not_found(),
-        conflict=ResponseContract.conflict(),
-        parameters=[OPTIONAL_IDEMPOTENCY_KEY],
     )
 
     def handle_get(self, request: Request, requisition_id: int, *args, **kwargs) -> Response:
@@ -508,7 +484,7 @@ class RequisitionItemListCreateAPIView(IdempotentCreateMixin, ProcurementAPIView
         return self._execute(lambda: public.create_requisition_item(command, actor=self.acting_user))
 
 
-class RequisitionItemResourceListCreateAPIView(IdempotentCreateMixin, ProcurementAPIView):
+class RequisitionItemResourceListCreateAPIView(ProcurementAPIView):
     """List and allocate physical resources to a requisition line."""
 
     schema_tags = ("Procurement",)
@@ -525,8 +501,6 @@ class RequisitionItemResourceListCreateAPIView(IdempotentCreateMixin, Procuremen
         bad_request=ResponseContract.bad_request(),
         validation_error=ResponseContract.problem(422),
         not_found=ResponseContract.not_found(),
-        conflict=ResponseContract.conflict(),
-        parameters=[OPTIONAL_IDEMPOTENCY_KEY],
     )
 
     def handle_post(self, request: Request, requisition_item_id: int, *args, **kwargs) -> Response:
@@ -552,7 +526,7 @@ class RequisitionItemResourceListCreateAPIView(IdempotentCreateMixin, Procuremen
         return self._execute(lambda: public.list_requisition_item_resources(requisition_item_id=requisition_item_id))
 
 
-class RequisitionTransactionListCreateAPIView(IdempotentCreateMixin, ProcurementAPIView):
+class RequisitionTransactionListCreateAPIView(ProcurementAPIView):
     """List and create requisition payments or refunds."""
 
     schema_tags = ("Procurement",)
@@ -566,8 +540,6 @@ class RequisitionTransactionListCreateAPIView(IdempotentCreateMixin, Procurement
         bad_request=ResponseContract.bad_request(),
         validation_error=ResponseContract.problem(422),
         not_found=ResponseContract.not_found(),
-        conflict=ResponseContract.conflict(),
-        parameters=[OPTIONAL_IDEMPOTENCY_KEY],
     )
 
     def handle_get(self, request: Request, requisition_id: int, *args, **kwargs) -> Response:
@@ -614,8 +586,6 @@ class _RequisitionEvidenceAPIView(ProcurementAPIView):
 class RequisitionStatusTransitionAPIView(_RequisitionEvidenceAPIView):
     """Move a requisition through its lifecycle: draft -> ordered, or cancel with a reason."""
 
-    if_match_methods = ("post",)
-
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
         request=RequisitionStatusTransitionInputSerializer,
@@ -646,8 +616,6 @@ class RequisitionStatusTransitionAPIView(_RequisitionEvidenceAPIView):
 
 class RequisitionReferencesAPIView(_RequisitionEvidenceAPIView):
     """Record company-side references (request/ticket number, PO number, vendor) once the request was sent."""
-
-    if_match_methods = ("post",)
 
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
@@ -684,7 +652,8 @@ class RequisitionDocumentListCreateAPIView(_RequisitionEvidenceAPIView):
     requisition_write_capability = Capability.RECEIVE
 
     pagination_class = None
-    parser_classes = [MultiPartParser, FormParser]
+    # Uploads are multipart only: a form-encoded body cannot carry the file (req SAF-3, UPL).
+    parser_classes = [MultiPartParser]
     schema_tags = ("Procurement",)
     get_contract = OperationContract(
         success=ResponseContract.success("RequisitionDocumentList", RequisitionDocumentSerializer, many=True),
@@ -833,16 +802,14 @@ class GoodsReceiptRegisterAPIView(ProcurementAPIView):
                 state=filters.get("state"),
                 search=filters.get("q", ""),
                 receivable=filters.get("receivable") == "true",
-                received_at_after=filters.get("received_at_after"),
-                received_at_before=filters.get("received_at_before"),
+                received_at_gte=filters.get("received_at_gte"),
+                received_at_lt=filters.get("received_at_lt"),
             )
         )
 
 
 class GoodsReceiptListCreateAPIView(_RequisitionEvidenceAPIView):
     """List goods receipts (GRN) and record a delivery against the requisition."""
-
-    if_match_methods = ("post",)
 
     # Storekeepers receive deliveries and their evidence too.
     requisition_write_capability = Capability.RECEIVE
@@ -995,8 +962,6 @@ class RequisitionRequestFormAPIView(ProcurementAPIView):
 class GoodsReceiptVoidAPIView(_RequisitionEvidenceAPIView):
     """Reverse a goods receipt recorded by mistake (a reason is mandatory; the receipt stays on record)."""
 
-    if_match_methods = ("post",)
-
     # Storekeepers receive deliveries and their evidence too.
     requisition_write_capability = Capability.RECEIVE
 
@@ -1038,8 +1003,6 @@ class GoodsReceiptVoidAPIView(_RequisitionEvidenceAPIView):
 
 class RequisitionPriceRevisionAPIView(_RequisitionEvidenceAPIView):
     """Record prices that became known after ordering (e.g. from the invoice); a reason is mandatory."""
-
-    if_match_methods = ("post",)
 
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
@@ -1409,10 +1372,10 @@ class RequisitionRegisterSummaryAPIView(ProcurementAPIView):
                 source_department=filters.get("source_department"),
                 source_group=filters.get("source_group"),
                 source_user=filters.get("source_user"),
-                request_date_after=filters.get("request_date_after"),
-                request_date_before=filters.get("request_date_before"),
-                needed_by_date_after=filters.get("needed_by_date_after"),
-                needed_by_date_before=filters.get("needed_by_date_before"),
+                request_date_gte=filters.get("request_date_gte"),
+                request_date_lt=filters.get("request_date_lt"),
+                needed_by_date_gte=filters.get("needed_by_date_gte"),
+                needed_by_date_lt=filters.get("needed_by_date_lt"),
             ),
             project=lambda summary: self.respond(register_summary_payload(summary)),
         )
@@ -1440,8 +1403,8 @@ class OutstandingLineListAPIView(ProcurementAPIView):
                 overdue=filters.get("overdue") == "true",
                 requisition_id=filters.get("requisition_id"),
                 receivable=filters.get("receivable") == "true",
-                needed_by_date_after=filters.get("needed_by_date_after"),
-                needed_by_date_before=filters.get("needed_by_date_before"),
+                needed_by_date_gte=filters.get("needed_by_date_gte"),
+                needed_by_date_lt=filters.get("needed_by_date_lt"),
             )
         )
 
@@ -1459,8 +1422,6 @@ def _detail_contract(request_serializer):
 
 class RequisitionCloseRemainingAPIView(_RequisitionEvidenceAPIView):
     """Close the units that will never arrive (short delivery accepted, back-order cancelled); reason required."""
-
-    if_match_methods = ("post",)
 
     schema_tags = ("Procurement",)
     post_contract = _detail_contract(CloseRemainingInputSerializer)
@@ -1487,7 +1448,7 @@ class RequisitionCloseRemainingAPIView(_RequisitionEvidenceAPIView):
         )
 
 
-class RequisitionDuplicateAPIView(IdempotentCreateMixin, _RequisitionEvidenceAPIView):
+class RequisitionDuplicateAPIView(_RequisitionEvidenceAPIView):
     """Start a new draft from this requisition (a repeat order): the caller owns it; replaced lines are left out."""
 
     permission_classes = REQUISITION_CREATE_ACCESS
@@ -1499,8 +1460,6 @@ class RequisitionDuplicateAPIView(IdempotentCreateMixin, _RequisitionEvidenceAPI
         bad_request=ResponseContract.bad_request(),
         validation_error=ResponseContract.problem(422),
         not_found=ResponseContract.not_found(),
-        conflict=ResponseContract.conflict(),
-        parameters=[OPTIONAL_IDEMPOTENCY_KEY],
     )
 
     def handle_post(self, request, requisition_id: int, *args, **kwargs):
@@ -1522,8 +1481,6 @@ class RequisitionReplaceLineAPIView(_RequisitionEvidenceAPIView):
     A reason code, a reason and the supplier's or company's document are required; the order's amendment number
     increments.
     """
-
-    if_match_methods = ("post",)
 
     schema_tags = ("Procurement",)
     post_contract = _detail_contract(ReplaceLineInputSerializer)
@@ -1588,7 +1545,8 @@ class GoodsDeliveryRecordAPIView(_RequisitionEvidenceAPIView):
     transaction as the receipts.
     """
 
-    parser_classes = [MultiPartParser, FormParser]
+    # Uploads are multipart only: a form-encoded body cannot carry the file (req SAF-3, UPL).
+    parser_classes = [MultiPartParser]
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
         request=DeliveryUploadSerializer,
@@ -1659,8 +1617,6 @@ class GoodsDeliveryRecordAPIView(_RequisitionEvidenceAPIView):
 class RequisitionLoanReturnAPIView(_RequisitionEvidenceAPIView):
     """Record that loaned equipment went back to the lender (signed return record required)."""
 
-    if_match_methods = ("post",)
-
     # Storekeepers receive deliveries and their evidence too.
     requisition_write_capability = Capability.RECEIVE
 
@@ -1690,8 +1646,6 @@ class RequisitionLoanReturnAPIView(_RequisitionEvidenceAPIView):
 
 class RequisitionAmendOrderAPIView(_RequisitionEvidenceAPIView):
     """Change a committed order (quantities, extra lines); a reason is mandatory and the amendment is numbered."""
-
-    if_match_methods = ("post",)
 
     schema_tags = ("Procurement",)
     post_contract = _detail_contract(AmendOrderInputSerializer)
@@ -1723,8 +1677,6 @@ class RequisitionAmendOrderAPIView(_RequisitionEvidenceAPIView):
 class RequisitionRequestApprovalAPIView(_RequisitionEvidenceAPIView):
     """Ask for approval of the draft as it stands now (owner or editor)."""
 
-    if_match_methods = ("post",)
-
     # The command itself checks who may do this (draft editors, the owner, chosen approvers).
     requisition_write_capability = Capability.READ
 
@@ -1751,8 +1703,6 @@ class RequisitionRequestApprovalAPIView(_RequisitionEvidenceAPIView):
 
 
 class _ApprovalDecisionAPIView(_RequisitionEvidenceAPIView):
-    if_match_methods = ("post",)
-
     # The command itself checks who may do this (draft editors, the owner, chosen approvers).
     requisition_write_capability = Capability.READ
     decision = ""

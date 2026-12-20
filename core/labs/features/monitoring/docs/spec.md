@@ -31,7 +31,7 @@ does not update that projection.
 
 | Method & Path | View Class | Purpose & Contract |
 |---|---|---|
-| `GET /api/labs/monitoring-events` | `MonitoringEventListCreateAPIView` | Query events with computer, action, and date filters. |
+| `GET /api/labs/monitoring-events` | `MonitoringEventListCreateAPIView` | Query events with computer, action, and time filters (`occurred_at_gte` included, `occurred_at_lt` excluded). |
 | `POST /api/labs/monitoring-events` | `MonitoringEventListCreateAPIView` | Ingest agent telemetry event. |
 | `GET /api/labs/monitoring-events/{id}` | `MonitoringEventDetailAPIView` | Single telemetry event details. |
-| `GET /api/labs/monitoring-events/export` | `MonitoringEventExportAPIView` | Stream export of monitoring events. |
+| `GET /api/labs/monitoring-events/export` | `MonitoringEventExportAPIView` | Stream export of monitoring events; same filters as the list. |

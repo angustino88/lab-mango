@@ -180,7 +180,7 @@ def _with_alternatives(
         lab_operator=lab_operator,
         bench_ids=[bench.pk],
         only_fully_free=False,
-        min_free_minutes=int(duration.total_seconds() // 60),
+        free_minutes_min=int(duration.total_seconds() // 60),
         exclude_booking_id=booking.pk if booking is not None else None,
         limit=1,
     ).benches
