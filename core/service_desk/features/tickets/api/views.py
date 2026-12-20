@@ -654,17 +654,18 @@ class TicketWatcherAPIView(ServiceDeskAPIView):
 
     post_contract = operation("TicketWatcherAdd", WatcherSerializer, request=WatcherRequestSerializer, created=True)
     delete_contract = operation(delete=True, request=WatcherRequestSerializer)
+    created_location_without_id = True
+
+    def created_location_path(self, payload: Mapping[str, Any]) -> str:
+        # A watcher has no id or route of its own; the ticket detail lists it (HTTP-4, audit F11).
+        return self.request.path.rstrip("/").rsplit("/", 1)[0]
 
     def handle_post(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
         if error is not None:
             return error
         cmd = WatcherInput(ticket_key=key, user_id=serializer.validated_data.get("user_id"))
-        response = self._execute(lambda: add_watcher(cmd, actor=request.user))
-        if response.status_code == 201:
-            # A watcher has no id or route of its own; the ticket detail lists it (HTTP-4, audit F11).
-            response["Location"] = request.build_absolute_uri(request.path.rstrip("/").rsplit("/", 1)[0])
-        return response
+        return self._execute(lambda: add_watcher(cmd, actor=request.user))
 
     def handle_delete(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         raw = request.data.get("user_id")

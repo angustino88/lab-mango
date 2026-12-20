@@ -50,14 +50,28 @@ def visible_ticket_keys(user: Any, ticket_keys: Iterable[str]) -> set[str]:
     return set(visible_tickets(Ticket.objects.filter(key__in=keys), user).values_list("key", flat=True))
 
 
-def redact_resource_snapshot(user: Any, resource_type: str, resource_id: Any, snapshot: Any) -> dict[str, Any]:
-    """The point-in-time resource snapshot, or a placeholder when ``user`` cannot view the resource."""
+def redact_resource_snapshot(
+    user: Any,
+    resource_type: str,
+    resource_id: Any,
+    snapshot: Any,
+    *,
+    seen: dict[tuple[str, Any], bool] | None = None,
+) -> dict[str, Any]:
+    """The point-in-time resource snapshot, or a placeholder when ``user`` cannot view the resource.
+
+    ``seen`` caches the answer per resource, so a history that names one resource many times looks it up once.
+    """
     if user and not getattr(user, "is_superuser", False):
-        try:
-            if not get_adapter(resource_type).can_view(resource_id, user):
-                return {"name": f"{resource_type} #{resource_id}", "restricted": True}
-        except Exception:  # noqa: BLE001 - an unknown or failing adapter falls back to the stored snapshot
-            pass
+        cache = {} if seen is None else seen
+        key = (resource_type, resource_id)
+        if key not in cache:
+            try:
+                cache[key] = bool(get_adapter(resource_type).can_view(resource_id, user))
+            except Exception:  # noqa: BLE001 - an unknown or failing adapter hides the snapshot (deny by default)
+                cache[key] = False
+        if not cache[key]:
+            return {"name": f"{resource_type} #{resource_id}", "restricted": True}
     return snapshot or {}
 
 
@@ -73,8 +87,8 @@ def activities_for_viewer(user: Any, ticket: Ticket, activities: Iterable[Ticket
         rows = _without_internal_comments(ticket, rows)
     if not show_restricted:
         rows = _without_restricted_attachments(ticket, rows)
-    rows = _with_redacted_snapshots(user, rows)
     if not is_service_desk_agent(user):
+        rows = _with_redacted_snapshots(user, rows)
         rows = _with_hidden_ticket_keys(user, rows)
     return rows
 
@@ -130,12 +144,14 @@ def _without_restricted_attachments(ticket: Ticket, rows: list[TicketActivity]) 
 
 
 def _with_redacted_snapshots(user: Any, rows: list[TicketActivity]) -> list[TicketActivity]:
+    """One visibility lookup per distinct linked resource, not per history row."""
+    seen: dict[tuple[str, Any], bool] = {}
     result = []
     for row in rows:
         payload = _payload(row)
         if row.event_type == ActivityEventType.RESOURCE_LINKED.value and "snapshot" in payload:
             snapshot = redact_resource_snapshot(
-                user, payload.get("resource_type", ""), payload.get("resource_id"), payload["snapshot"]
+                user, payload.get("resource_type", ""), payload.get("resource_id"), payload["snapshot"], seen=seen
             )
             if snapshot is not payload["snapshot"]:
                 row = _copy_with(row, {**payload, "snapshot": snapshot})
@@ -143,7 +159,7 @@ def _with_redacted_snapshots(user: Any, rows: list[TicketActivity]) -> list[Tick
     return result
 
 
-def _ticket_keys_in(row: TicketActivity) -> list[str]:
+def _ticket_keys_in(row: TicketActivity) -> list[str | None]:
     payload = _payload(row)
     if row.event_type in _TICKET_LINK_EVENTS:
         return [payload.get("source"), payload.get("target")]
