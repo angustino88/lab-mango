@@ -48,15 +48,16 @@ def _session(user: str, login: datetime, logout: datetime) -> None:
 class TestUtilizationWindow:
     """lab-efficiency, project-usage, user-lab-usage, user-booking-efficiency, lab-usage-by-timeframe."""
 
-    def test_session_ending_at_ends_at_gte_counts_and_session_starting_at_starts_at_lt_does_not(self, coord_client):
-        _session("edge-lower", LOWER - timedelta(hours=1), LOWER)  # logout_time == ends_at_gte: included
+    def test_sessions_with_no_time_inside_the_window_are_left_out(self, coord_client):
+        _session("edge-lower", LOWER - timedelta(hours=1), LOWER)  # ends at ends_at_gte: matched, 0 h inside
         _session("edge-upper", UPPER, UPPER + timedelta(hours=1))  # login_time == starts_at_lt: excluded
         _session("before", LOWER - timedelta(hours=2), LOWER - timedelta(seconds=1))
+        _session("inside", LOWER, LOWER + timedelta(seconds=36))  # starts at ends_at_gte: 0.01 h inside
 
         response = coord_client.get(f"{BASE}/user-lab-usage", {**WINDOW, "top": "10"})
 
         assert response.status_code == 200, response.content
-        assert {row["remote_user"] for row in response.json()["data"]} == {"edge-lower"}
+        assert {row["remote_user"]: row["usage"] for row in response.json()["data"]} == {"inside": 0.01}
 
     def test_only_the_part_of_a_booking_inside_the_window_counts(self, coord_client):
         BenchBookingFactory(starts_at=LOWER - timedelta(hours=2), ends_at=LOWER)  # touches the start: 0 h
@@ -75,7 +76,7 @@ class TestUtilizationWindow:
 
         data = coord_client.get(f"{BASE}/user-lab-usage", {**WINDOW, "top": "10"}).json()["data"]
 
-        assert {row["remote_user"]: row["usage"] for row in data} == {"half": 2.0, "touch": 0.0}
+        assert {row["remote_user"]: row["usage"] for row in data} == {"half": 2.0}
 
     def test_lab_efficiency_counts_only_session_time_inside_the_window(self, coord_client):
         LabSessionLogFactory(
@@ -88,6 +89,19 @@ class TestUtilizationWindow:
         data = coord_client.get(f"{BASE}/lab-efficiency", {**WINDOW, "top": "10"}).json()["data"]
 
         assert [row["duration"] for row in data] == [2.0]
+
+    def test_lab_efficiency_does_not_count_a_booking_whose_session_only_touches_the_window(self, coord_client):
+        LabSessionLogFactory(
+            bench=None,
+            booking_code="BOOKING-TOUCH",
+            login_time=LOWER - timedelta(hours=1),
+            logout_time=LOWER,
+            active_duration_seconds=3600,
+        )
+
+        data = coord_client.get(f"{BASE}/lab-efficiency", {**WINDOW, "top": "10"}).json()["data"]
+
+        assert data == []
 
     def test_project_usage_counts_only_the_observed_time_inside_the_window(self, coord_client):
         ProjectUsageObservationFactory(
@@ -185,6 +199,9 @@ class TestInsightWindow:
         BenchBookingFactory(
             starts_at=UPPER, ends_at=UPPER + timedelta(hours=1), status=BookingStatus.COMPLETED
         )  # excluded: starts_at == starts_at_lt
+        BenchBookingFactory(
+            starts_at=LOWER - timedelta(hours=1), ends_at=LOWER, status=BookingStatus.COMPLETED
+        )  # matched (ends_at == ends_at_gte) but no booked time inside: left out
 
         data = coord_client.get(f"{BASE}/booked-vs-used", WINDOW).json()["data"]
 

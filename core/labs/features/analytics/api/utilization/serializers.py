@@ -41,14 +41,16 @@ class LabUsageTimeframeSerializer(serializers.Serializer):
 class TimeframeQuerySerializer(InsightRangeQuerySerializer):
     """The report window ``[ends_at_gte, starts_at_lt)``, parsed by the shared temporal field (QRY-3, QRY-5).
 
-    Sessions, bookings and usage records count when they overlap the window; their time is clipped to it.
+    Sessions, bookings and usage records count when they overlap the window; their time is clipped to it,
+    and one with no time inside (it only touches a bound) is left out.
     """
 
     ends_at_gte = TemporalBoundField(
         required=True,
         help_text=(
             "Window start (included): counts sessions, bookings and usage records whose end is at or after this "
-            f"instant (ends_at >= value); only their time inside the window counts. {_BOUND_FORMAT}"
+            f"instant (ends_at >= value); only their time inside the window counts, and one that only touches "
+            f"this bound has none and is left out. {_BOUND_FORMAT}"
         ),
     )
     starts_at_lt = TemporalBoundField(

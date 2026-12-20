@@ -93,13 +93,15 @@ def get_bench_efficiency_rankings(
     bookings: dict[tuple[str, str], set[str]] = defaultdict(set)
 
     for log in logs:
+        share = _session_share(log, window_start, window_end)
+        if share <= 0:
+            continue  # only touches the window: no time inside it, so neither hours nor its booking count
         eq_name = getattr(log.computing_equipment, "name", None) or log.host_name or "N/A"
         # The bench the computer stood on at login (resolved when the session was stored).
         bench_name = (log.bench.name or log.bench.sku) if log.bench is not None else "No bench"
         key = (bench_name, eq_name)
         if log.booking_code:
             bookings[key].add(log.booking_code)
-        share = _session_share(log, window_start, window_end)
         durations[key] += (log.duration_minutes or 0.0) * share / 60.0
 
     data = []
@@ -136,8 +138,10 @@ def get_project_utilization(
     ).select_related("project")
 
     for obs in observations:
-        name = obs.project.name if obs.project else obs.project_identifier or "Unassigned"
         share = share_in_window(obs.period_start, obs.period_end, window_start, window_end)
+        if share <= 0:
+            continue
+        name = obs.project.name if obs.project else obs.project_identifier or "Unassigned"
         usage_by_project[name] += obs.booked_seconds * share / 3600.0
 
     bookings = BenchBooking.objects.filter(
@@ -146,8 +150,11 @@ def get_project_utilization(
     ).select_related("project")
 
     for b in bookings:
+        seconds = overlap_seconds(b.starts_at, b.ends_at, window_start, window_end)
+        if seconds <= 0:
+            continue
         proj_name = b.project.name if b.project else "Unassigned"
-        usage_by_project[proj_name] += overlap_seconds(b.starts_at, b.ends_at, window_start, window_end) / 3600.0
+        usage_by_project[proj_name] += seconds / 3600.0
 
     data = [{"project_name": name, "usage": round(usage, 2)} for name, usage in usage_by_project.items()]
     data.sort(key=lambda x: x["usage"], reverse=(sort_order == "desc"))
@@ -173,9 +180,11 @@ def get_user_utilization(
     display_names: dict[str, str] = {}
 
     for log in logs:
+        share = _session_share(log, window_start, window_end)
+        if share <= 0:
+            continue
         user = log.remote_user or "anonymous"
         display_names[user] = log.remote_user_display_name or user
-        share = _session_share(log, window_start, window_end)
         usage_by_user[user] += (log.duration_minutes or 0.0) * share / 60.0
 
     data = [
@@ -207,8 +216,11 @@ def get_user_booking_compliance(
 
     booked_hours: dict[str, float] = defaultdict(float)
     for b in bookings:
+        seconds = overlap_seconds(b.starts_at, b.ends_at, window_start, window_end)
+        if seconds <= 0:
+            continue
         username = b.creator.username if b.creator else "anonymous"
-        booked_hours[username] += overlap_seconds(b.starts_at, b.ends_at, window_start, window_end) / 3600.0
+        booked_hours[username] += seconds / 3600.0
 
     logs = LabSessionLog.objects.filter(
         login_time__lt=window_end,
@@ -218,9 +230,11 @@ def get_user_booking_compliance(
     used_hours: dict[str, float] = defaultdict(float)
     display_names: dict[str, str] = {}
     for log in logs:
+        share = _session_share(log, window_start, window_end)
+        if share <= 0:
+            continue
         user = log.remote_user or "anonymous"
         display_names[user] = log.remote_user_display_name or user
-        share = _session_share(log, window_start, window_end)
         used_hours[user] += (log.duration_minutes or 0.0) * share / 60.0
 
     all_users = set(booked_hours.keys()) | set(used_hours.keys())

@@ -613,8 +613,9 @@ paths:
           type: string
         description: 'Window start (included): counts sessions, bookings and usage
           records whose end is at or after this instant (ends_at >= value); only their
-          time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django
-          TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
+          time inside the window counts, and one that only touches this bound has
+          none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE)
+          or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: order
@@ -737,8 +738,9 @@ paths:
           type: string
         description: 'Window start (included): counts sessions, bookings and usage
           records whose end is at or after this instant (ends_at >= value); only their
-          time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django
-          TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
+          time inside the window counts, and one that only touches this bound has
+          none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE)
+          or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: starts_at_lt
@@ -1019,8 +1021,9 @@ paths:
           type: string
         description: 'Window start (included): counts sessions, bookings and usage
           records whose end is at or after this instant (ends_at >= value); only their
-          time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django
-          TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
+          time inside the window counts, and one that only touches this bound has
+          none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE)
+          or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: order
@@ -1213,8 +1216,9 @@ paths:
           type: string
         description: 'Window start (included): counts sessions, bookings and usage
           records whose end is at or after this instant (ends_at >= value); only their
-          time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django
-          TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
+          time inside the window counts, and one that only touches this bound has
+          none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE)
+          or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: order
@@ -1371,8 +1375,9 @@ paths:
           type: string
         description: 'Window start (included): counts sessions, bookings and usage
           records whose end is at or after this instant (ends_at >= value); only their
-          time inside the window counts. Accepts strict YYYY-MM-DD (midnight in Django
-          TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
+          time inside the window counts, and one that only touches this bound has
+          none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE)
+          or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: order

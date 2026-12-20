@@ -53,7 +53,7 @@ def get_booked_vs_used(*, window_start: datetime, window_end: datetime) -> dict[
 
     Booked hours are reported per bench. Session logs carry no bench link, so used hours
     are reported as a single laboratory total; per-bench usage is not derivable from current data.
-    Booked time is clipped to the requested range before summing.
+    Booked time is clipped to the requested range before summing; a booking with none inside is left out.
     """
     bookings = BenchBooking.objects.filter(
         starts_at__lt=window_end,
@@ -67,6 +67,8 @@ def get_booked_vs_used(*, window_start: datetime, window_end: datetime) -> dict[
         clipped_start = max(booking.starts_at, window_start)
         clipped_end = min(booking.ends_at, window_end)
         hours = max(0.0, (clipped_end - clipped_start).total_seconds() / 3600.0)
+        if hours <= 0:
+            continue  # only touches the window: no booked time inside it
         key = str(booking.bench_id)
         booked_hours[key] += hours
         bench_names[key] = booking.bench.name or booking.bench.sku or key
