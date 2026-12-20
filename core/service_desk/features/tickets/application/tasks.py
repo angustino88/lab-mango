@@ -22,6 +22,7 @@ from core.service_desk.contracts import (
 )
 from core.service_desk.features.tickets.application.attachment_scanner import get_scanner
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
+from core.service_desk.features.tickets.application.power_automate import absolute_link
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.attachment import TicketAttachment
 from core.service_desk.models.outbox import NotificationOutbox
@@ -37,13 +38,6 @@ logger = logging.getLogger(__name__)
 
 
 OUTBOX_LEASE_SECONDS = 300
-
-
-def _absolute_link(deep_link: str) -> str:
-    base = (getattr(settings, "SERVICE_DESK_BASE_URL", "") or "").rstrip("/")
-    if deep_link.startswith("/") and base:
-        return f"{base}{deep_link}"
-    return deep_link
 
 
 _HEX_COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -110,46 +104,14 @@ class _DispatchError(Exception):
         self.permanent = permanent
 
 
-def _teams_card(payload: dict, *, link: str) -> dict:
-    """Adaptive Card message for a Teams "post to a channel when a webhook request is received" workflow."""
-    body: list[dict] = [
-        {
-            "type": "TextBlock",
-            "text": str(payload.get("subject", "")),
-            "weight": "Bolder",
-            "size": "Medium",
-            "wrap": True,
-        },
-        {"type": "TextBlock", "text": str(payload.get("intro") or payload.get("message", "")), "wrap": True},
-    ]
-    facts = [
-        {"title": str(f.get("title", "")), "value": str(f.get("value", ""))}
-        for f in payload.get("facts") or []
-        if isinstance(f, dict)
-    ]
-    if facts:
-        body.append({"type": "FactSet", "facts": facts})
-    card: dict = {
-        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
-        "type": "AdaptiveCard",
-        "version": "1.4",
-        "body": body,
-    }
-    if link.startswith("https://"):
-        card["actions"] = [{"type": "Action.OpenUrl", "title": "View ticket", "url": link}]
-    return {
-        "type": "message",
-        "attachments": [
-            {"contentType": "application/vnd.microsoft.card.adaptive", "contentUrl": None, "content": card}
-        ],
-    }
-
-
 def _post_to_teams(payload: dict) -> None:
     url = getattr(settings, "SERVICE_DESK_TEAMS_WORKFLOW_URL", "") or ""
     if not url:
         raise _DispatchError("teams_not_configured", permanent=True)
-    result = post_teams_json(url, _teams_card(payload, link=_absolute_link(payload.get("deep_link", ""))))
+    body = payload.get("body")
+    if not isinstance(body, dict):
+        raise _DispatchError("teams_payload_missing", permanent=True)
+    result = post_teams_json(url, body)
     if not result.sent:
         raise _DispatchError(f"teams_{result.code.value}", permanent=not result.retryable)
 
@@ -197,7 +159,7 @@ def process_notification_outbox(batch_size: int = 50) -> int:
                 if recipient_email:
                     subject = payload.get("subject", "Service desk notification")
                     message = payload.get("message", "")
-                    deep_link = _absolute_link(payload.get("deep_link", ""))
+                    deep_link = absolute_link(payload.get("deep_link", ""))
 
                     text_body, html_body = _email_bodies(payload, subject=subject, message=message, link=deep_link)
 

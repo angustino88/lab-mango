@@ -187,7 +187,7 @@ Details: `core/service_desk/features/tickets/docs/spec.md` section 3.4.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `SERVICE_DESK_TEAMS_WORKFLOW_URL` | empty | Teams workflow ("post to a channel when a webhook request is received") that receives a card for every new ticket. Empty turns it off. Secret |
+| `SERVICE_DESK_TEAMS_WORKFLOW_URL` | empty | Power Automate flow ("When a HTTP request is received") that receives service desk ticket events as JSON data; the flow designs the Teams message. Contract: `core/service_desk/features/tickets/docs/power-automate.md`. Empty turns it off. Secret |
 | `SERVICE_DESK_TEAMS_ALLOWED_HOSTS` | empty | Exact hosts the workflow URL may use; startup fails if the URL's host is not listed |
 | `BENCH_SLOT_WATCH_DELIVER_INTERVAL_SECONDS` | `15` | How often slot alerts are sent (5-60 s) |
 | `BENCH_BOOKING_RECONCILE_INTERVAL_SECONDS` | `60` | How often booking statuses are reconciled |

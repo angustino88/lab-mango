@@ -12,6 +12,7 @@ from django.utils import timezone
 
 from core.service_desk.contracts import TICKET_TYPE_CHOICES, OutboxChannel, OutboxStatus
 from core.service_desk.features.tickets.application.policies import can_view_ticket
+from core.service_desk.features.tickets.application.power_automate import flow_body
 from core.service_desk.features.tickets.application.shared import actor_display_name
 from core.service_desk.models.outbox import NotificationOutbox
 from core.service_desk.models.ticket import Ticket
@@ -228,7 +229,7 @@ def queue_address_email(*, event_id: str, address: str, payload: dict[str, Any])
 
 
 def queue_teams_post(*, event_id: str, payload: dict[str, Any]) -> None:
-    """Queue one Microsoft Teams channel post for this event, at most once (no recipient: the channel is fixed)."""
+    """Queue one Power Automate (Teams) delivery for this event, at most once. ``payload["body"]`` is sent as-is."""
     NotificationOutbox.objects.get_or_create(
         event_id=event_id,
         recipient=None,
@@ -264,7 +265,7 @@ def _new_ticket_broadcast(ticket: Ticket) -> dict[str, Any]:
 
 
 def _queue_unassigned_broadcast(ticket: Ticket, event_id: str, payload: Callable[..., dict[str, Any]]) -> None:
-    """E-mail each lab management list and post to the Teams channel (if configured) about an unassigned ticket."""
+    """E-mail each lab management list about an unassigned ticket (Power Automate gets its own event)."""
     broadcast = _new_ticket_broadcast(ticket)
     group_payload = payload(
         f"New unassigned ticket: {ticket.subject}",
@@ -279,8 +280,6 @@ def _queue_unassigned_broadcast(ticket: Ticket, event_id: str, payload: Callable
     )
     for address in lab_management_email_addresses():
         queue_address_email(event_id=event_id, address=address, payload=group_payload)
-    if getattr(settings, "SERVICE_DESK_TEAMS_WORKFLOW_URL", ""):
-        queue_teams_post(event_id=event_id, payload=group_payload)
 
 
 def _fan_out(
@@ -373,8 +372,7 @@ def queue_ticket_notifications(
                 payload(f"Watching: {ticket.subject}", f"You are watching [{ticket.key}]."),
             )
             # A ticket that nobody owns (no explicit or automatic assignee, or one who cannot see it) is also sent
-            # by e-mail to the lab management mailing lists (admin-managed in core.users) and posted to the
-            # configured Microsoft Teams channel, so someone picks it up.
+            # by e-mail to the lab management mailing lists (admin-managed in core.users), so someone picks it up.
             if assignee is None:
                 _queue_unassigned_broadcast(ticket, event_id, payload)
 
@@ -489,3 +487,17 @@ def queue_ticket_notifications(
                     f"Ticket [{ticket.key}] has breached its {sla_kind} SLA.",
                 ),
             )
+
+        # Power Automate (Teams): plain data for the flow to design its own message; see power_automate.py.
+        if getattr(settings, "SERVICE_DESK_TEAMS_WORKFLOW_URL", ""):
+            body = flow_body(
+                ticket,
+                event_name,
+                event_id=event_id,
+                actor=actor,
+                assignee=assignee,
+                extra=extra,
+                occurred_at=timezone.now(),
+            )
+            if body is not None:
+                queue_teams_post(event_id=event_id, payload={"body": body})
