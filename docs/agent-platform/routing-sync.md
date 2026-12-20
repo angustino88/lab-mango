@@ -23,6 +23,7 @@
 | 7 | Conflict policy clarified: the Router **fails closed** on a double claim and alerts; "existing owner wins" (old O3) is withdrawn | The Router has no reliable cross-backend ordering to decide who was first |
 | 8 | Normative text separated from implementation status and history. Equipment/`agent_keys` material moved to Appendix D | The previous draft mixed requirements with status notes and superseded designs |
 | 9 | Requirement IDs, error catalog, limits, reference sizing, threat model, consumer contract | Testable and reviewable |
+| 10 | AUTH-4 and AUTH-5: plain `http://` is allowed for a backend on the **Router's own host** (Docker bridge or loopback), and the backend never redirects `/internal/*` | A backend that shares the Router's server is reached over the host's Docker bridge, which never leaves the host. **Confirmed 2026-12-19 by the repository owner** |
 
 ## 0. How to read this document
 
@@ -33,7 +34,7 @@
 
 ## 1. Purpose, scope and non-goals
 
-The Router routes authenticated Entra users and enrolled agents to the department backend that owns them. To do that it needs to know which backend owns which identity. Each backend publishes a **claim** for every identity it owns, and the Router pulls those claims over a read-only API and combines them into one routing table.
+The Router routes authenticated Entra users and enrolled agents to the workspace backend that owns them. To do that it needs to know which backend owns which identity. Each backend publishes a **claim** for every identity it owns, and the Router pulls those claims over a read-only API and combines them into one routing table.
 
 | In scope | Out of scope |
 |---|---|
@@ -56,7 +57,7 @@ Router ──── GET only (pull) ──▶ Backend /internal/*   routing sync
 |---|---|---|
 | Router (Nginx + router service) | `labmango-router` | Owns `{entity, key} -> backend_id`, public prefix routing, backend registry, user and agent resolve |
 | Gateway | `gateway` | App-agnostic control plane for agents: resolve, signed config, updates, agent auth |
-| Backend (one per department) | `labmango-backend` | Business data, read-only sync API, agent enrollment and tokens, telemetry, bookings |
+| Backend (one per workspace) | `labmango-backend` | Business data, read-only sync API, agent enrollment and tokens, telemetry, bookings |
 | Agent | `agent` | Runs on equipment; pushes data to its backend; fetches config and updates |
 
 **Dependency rules (never violate)**
@@ -70,8 +71,8 @@ Router ──── GET only (pull) ──▶ Backend /internal/*   routing sync
 
 | Term | Meaning |
 |---|---|
-| `backend_id` | Immutable logical name of a department backend (`dept_a`). Never a hostname |
-| Prefix | Public path of a backend, for example `/api/dept_a/`. Nginx strips it before the backend sees the request |
+| `backend_id` | Immutable logical name of a workspace backend (`workspace_a`). Never a hostname |
+| Prefix | Public path of a backend, for example `/api/workspace_a/`. Nginx strips it before the backend sees the request |
 | `user_key` | `entra:<lowercase-tenant-uuid>:<lowercase-object-uuid>`. Derived from the persisted Entra identity. Never a local ID, username or display name |
 | `agent_uid` | Server-generated, globally unique UUIDv4 of one enrolled agent. Distinct from equipment `uid`. An identity locator, **not** a credential |
 | Claim | A backend's statement "I own this key", published as a live `RoutingEntity` row |
@@ -101,7 +102,7 @@ Agent-platform terms (grants, assertions, booking codes, sessions) are defined i
 
 | ID | Decision |
 |---|---|
-| C1 | One backend per department behind one shared frontend; `backend_id` is immutable |
+| C1 | One backend per workspace behind one shared frontend; `backend_id` is immutable |
 | C2 | Entity names are `users` and `agents`. No equipment stream |
 | C3 | User routing key is `user_key` from the persisted `EntraIdentity` tenant/object UUID pair. Only active local users with an Entra binding are eligible. The Router validates the Entra ID token and derives the key from trusted `tid` and `oid`; it never routes by username |
 | C4 | Agent routing key is `agent_uid`. Only an active `AgentIdentity` is eligible |
@@ -288,7 +289,7 @@ No query parameters. `data`:
 
 ```json
 {
-  "backend_id": "dept_a",
+  "backend_id": "workspace_a",
   "server_time": "2026-11-09T09:30:00Z",
   "entities": {
     "users":  { "version": 12, "epoch": "5f0c2d1e-0b57-4c1e-9d65-3a1e8f5d7a10" },
@@ -308,7 +309,7 @@ Query: `limit` (integer 1..5000, default 1000), `after` (the last key of the pre
 
 ```json
 {
-  "backend_id": "dept_a",
+  "backend_id": "workspace_a",
   "entity_type": "users",
   "epoch": "5f0c2d1e-0b57-4c1e-9d65-3a1e8f5d7a10",
   "head_version": 12,
@@ -341,7 +342,7 @@ Delta (`data`):
 
 ```json
 {
-  "backend_id": "dept_a",
+  "backend_id": "workspace_a",
   "entity_type": "users",
   "epoch": "5f0c2d1e-0b57-4c1e-9d65-3a1e8f5d7a10",
   "mode": "delta",
@@ -359,7 +360,7 @@ Delta (`data`):
 Reset (the Router must run a new snapshot scan; **status is still `200`** so a client can never be left stuck):
 
 ```json
-{ "backend_id": "dept_a", "entity_type": "users", "epoch": "<current epoch>", "mode": "reset",
+{ "backend_id": "workspace_a", "entity_type": "users", "epoch": "<current epoch>", "mode": "reset",
   "reason": "epoch_changed", "head_version": 13 }
 ```
 
@@ -443,7 +444,7 @@ The Router is specified in its own repository. The backend relies on these behav
 | CNS-3 | On first contact, epoch change, history loss or a `reset`: run a snapshot scan (SNAP-3), stage validated pages, drain `changes` from the watermark, and apply everything **atomically** with the cursor `(epoch, version)` for that backend and stream |
 | CNS-4 | Otherwise pull `changes` from the stored version and long-poll. Apply upserts and deletes idempotently with per-key versions, and commit the cursor in the same transaction. Use backoff with jitter after errors |
 | CNS-5 | Schema-validate every response (backend id, entity, epoch, key format, state, ordering) before writing anything |
-| CNS-6 | Build the effective view from live claims: one owner resolves through its configured prefix, zero owners is unknown, **more than one owner is a conflict and resolves to nothing**. Alert on conflicts. Never silently choose one. A `delete` removes only that backend's claim. A user must not exist in two departments; operators fix the source |
+| CNS-6 | Build the effective view from live claims: one owner resolves through its configured prefix, zero owners is unknown, **more than one owner is a conflict and resolves to nothing**. Alert on conflicts. Never silently choose one. A `delete` removes only that backend's claim. A user must not exist in two workspaces; operators fix the source |
 | CNS-7 | Never purge a backend's claims because it is unreachable. Keep last-known claims, expose staleness as a metric, and apply the O-R8 policy |
 | CNS-8 | Compare `digest` periodically when supported; a mismatch triggers a resync. A periodic full resync is a backstop |
 | CNS-9 | Only one Router instance pulls at a time (leader election); other instances serve routes from the shared store |
@@ -456,15 +457,15 @@ The Router is specified in its own repository. The backend relies on these behav
 
 | Asset | Sensitivity |
 |---|---|
-| Stream contents: `user_key` (tenant + object ID) for every active user of a department, and every active `agent_uid` | Pseudonymous but linkable identity directory. **Confidentiality matters** |
+| Stream contents: `user_key` (tenant + object ID) for every active user of a workspace, and every active `agent_uid` | Pseudonymous but linkable identity directory. **Confidentiality matters** |
 | Routing integrity: which backend a key maps to | Misrouting is a denial of service and can leak a user's login attempt to the wrong backend; it does not grant access (P1) |
 | Sync credential | Lets the holder read the directory of the backend it was issued for |
 
 | Threat | Control |
 |---|---|
 | Unauthorized read from the internal network | Credential required on every request (AUTH-1); network segmentation (AUTH-6) |
-| Eavesdropping or tampering on the wire | TLS 1.2+ (AUTH-5) |
-| Rogue server impersonating a backend, collecting the credential or injecting claims | Router verifies the backend certificate (AUTH-4); claims accepted only for the registered `backend_id` |
+| Eavesdropping or tampering on the wire | TLS 1.2+ (AUTH-5); for a plain-`http://` backend on the Router's host, only the traffic staying on that host and the host firewall (AUTH-5, AUTH-6) |
+| Rogue server impersonating a backend, collecting the credential or injecting claims | Router verifies the backend certificate (AUTH-4), except for a plain-`http://` backend on its own host, where only that host's integrity protects it; claims accepted only for the registered `backend_id` |
 | Stolen or leaked credential | Method A: short-lived token, the Router's Entra secret never leaves the Router. Method B: scoped per backend, hashed at rest, rotatable (AUTH-2, AUTH-8, AUTH-16) |
 | A compromised backend replays the credential it received against another backend | Per-backend audience (AUTH-13) or per-backend token (AUTH-2) |
 | Abuse of the API to change data | Impossible by construction: GET-only, read-only transaction, no writes (GET-1, GET-2) |
@@ -508,8 +509,8 @@ The Router is specified in its own repository. The backend relies on these behav
 | AUTH-1 | Every request MUST carry `Authorization: Bearer <credential>`, an access token (Method A) or a static token (Method B). Missing or invalid returns `401`. Valid but not authorized returns `403`. Deny by default |
 | AUTH-2 | **Method B token:** at least 256 bits from a CSPRNG, base64url. One token per backend (never shared across backends). The backend stores only a SHA-256 digest, compares in constant time, and accepts at most two tokens during rotation. The digest is not associated with a named client (AUTH-11) |
 | AUTH-3 | The credential authorizes only `GET /internal/info`, `snapshot`, `changes` and `digest`. It is a separate credential class with its own verifier and auth class, and it is rejected by every other API. Agent tokens, user tokens and Gateway credentials MUST NOT be accepted on `/internal/*` |
-| AUTH-4 | The Router MUST verify the backend's TLS certificate chain and hostname against a configured CA, MUST refuse `http://` in production, and MUST NOT follow redirects |
-| AUTH-5 | TLS 1.2 or higher (1.3 preferred) on every hop that crosses a host boundary. A proxy-to-application hop on loopback or a Unix socket on the same host MAY be plain |
+| AUTH-4 | The Router MUST verify the backend's TLS certificate chain and hostname against a configured CA, MUST refuse `http://` in production except for a backend on the Router's own host (AUTH-5), and MUST NOT follow redirects. The exception is an explicit operator setting (`SYNC_ALLOW_INSECURE_UPSTREAM`), off by default; it covers every `http://` backend, so it is set only when every `http://` backend in the registry is on the Router's host. The backend MUST NOT redirect `/internal/*` to HTTPS (`SECURE_REDIRECT_EXEMPT`): the Router does not follow the redirect, and the credential is already sent |
+| AUTH-5 | TLS 1.2 or higher (1.3 preferred) on every hop that crosses a host boundary. A hop that stays on one host MAY be plain: loopback, a Unix socket, or a Docker bridge between containers and the host (e.g. the Router's nginx to a backend at `host.docker.internal`). That backend port MUST be closed to other hosts by the host firewall (AUTH-6): ports published by Docker bypass the host's INPUT rules (ufw) and are filtered in the `DOCKER-USER` chain; host-network services such as the production Uvicorn use the INPUT rules |
 | AUTH-6 | `/internal/*` is served only on a dedicated private listener or vhost, blocked at the public Nginx, and reachable only from the platform's internal network segment through platform network policy. Segmentation is defense in depth and does not replace AUTH-1 |
 | AUTH-7 | Secrets are files, Docker secrets or systemd secrets (mode 0400), never in the URL, image, repository or process arguments |
 | AUTH-8 | Rotation: Method B tokens at least every 90 days and on any suspicion, with overlap and no downtime (section 11); Method A client secret or certificate per the platform's credential policy. Rotations and failures are audited |

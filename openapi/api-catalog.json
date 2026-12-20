@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 677,
-  "generated_at": "2026-12-19",
+  "generated_at": "2026-12-20",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -3320,7 +3320,7 @@
                 "properties": {
                   "backend_key": {
                     "type": "string",
-                    "description": "Logical name of this department backend (routing-sync backend_id)."
+                    "description": "Logical name of this workspace backend (routing-sync backend_id)."
                   },
                   "server_time": {
                     "type": "string"

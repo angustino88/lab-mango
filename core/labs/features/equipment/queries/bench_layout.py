@@ -13,6 +13,7 @@ from core.labs.models import Bench, EquipmentAssignment, ResourceChangeLog, Stat
 from core.labs.models.resource.location.station import StationKind
 
 from ..surface_geometry import (
+    bench_layout_warnings,
     compartment_accepts,
     compartment_surfaces,
     dimensions_source,
@@ -20,7 +21,6 @@ from ..surface_geometry import (
     equipment_height_mm,
     fits_surface,
     model_dimensions,
-    overlap_warnings,
     resolve_surfaces,
     shown_compartments,
 )
@@ -52,7 +52,7 @@ class LayoutState:
             "revision": self.revision(),
             "surfaces": self.surfaces,
             "items": self.items,
-            "warnings": overlap_warnings(self.items),
+            "warnings": bench_layout_warnings(self.items, self.surfaces),
             "updated_at": change.created if change else None,
             "updated_by": (
                 {"id": creator.pk, "name": creator.display_name or creator.name or creator.username}
@@ -173,6 +173,7 @@ def load_layout_state(bench_id: int, *, for_update: bool = False) -> LayoutState
     for surface in surfaces:
         surface.setdefault("compartment_id", None)
         surface.setdefault("holds", None)
+        surface.setdefault("clear_height_mm", None)
         surface.setdefault("mount_visual_model_id", None)
     rows.sort(key=lambda row: (row.position, row.equipment_id))
     items = []

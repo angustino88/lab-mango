@@ -707,14 +707,15 @@ def embedded_test_rack() -> Builder:
     def monitor_carriage(cid: str, label: str) -> dict[str, Any]:
         """One monitor on the carriage's tilting VESA 100 plate, centred on it, its back against it.
 
-        The tier is in the plate's standing frame: up to 600 mm wide, 250 mm deep and 400 mm tall (up to the control
-        crossbar), its back on the plate. It folds flat with the plate as the carriage slides in.
+        The tier is in the plate's standing frame: up to 620 mm wide, 250 mm deep and 400 mm tall (up to the control
+        crossbar), its back on the plate. It folds flat with the plate as the carriage slides in. The carriages stand
+        620 mm apart, so two monitors up to 620 mm wide (a 27-inch panel is about 615 mm) hang side by side.
         """
         return {
             "id": cid,
             "label": label,
             "kind": "tray",
-            "width_mm": 600,
+            "width_mm": 620,
             "depth_mm": 250,
             "height_mm": 400,
             "attach_to_node": f"{cid}_screen",
