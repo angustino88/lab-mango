@@ -37,7 +37,7 @@ interact with this document).
   (`service.py:46-56`, `:94-99`).
 - [ ] Activity changes go through the lifecycle command with locks and routing publication
   (`service.py:139-147`, `lifecycle/application.py`).
-- [ ] Each department backend has its own roles and groups; nothing is shared across backends.
+- [ ] Each workspace backend has its own roles and groups; nothing is shared across backends.
 
 ## Findings and proposed changes
 
@@ -242,8 +242,8 @@ database is recreated from them, so no existing data needs checking.
 |---|---|---|---|
 | **A. Current hierarchy** (recommended now) | `admin` > `coord` > `user` | One team runs equipment and money together | None |
 | **B. Functional roles added to the hierarchy** | Keep the three, add independent roles: `finance` (procurement, expenses, finance reports), `auditor` (read everything including finance and audit, write nothing), optionally `approver` (decide bookings only) and `viewer` (dashboard and leaderboard only, no bookings) | Money must be separated from equipment management, or reviewers need read-only access (separation of duties) | New role values (migration of the role check), permission classes for procurement, expenses and finance, URS groups mapped per role |
-| **C. Permission bundles (NIST RBAC core)** | Roles are named sets of permissions (`booking.approve`, `bench.write`, `finance.read`, ...) edited in Django admin and assigned to URS groups | Roles change often, or each department wants different bundles | Large: permission registry, admin UI, every view checks a permission |
-| D. Scoped roles (ABAC) | Roles per room or lab | One backend serves several teams | Not needed: each department has its own backend |
+| **C. Permission bundles (NIST RBAC core)** | Roles are named sets of permissions (`booking.approve`, `bench.write`, `finance.read`, ...) edited in Django admin and assigned to URS groups | Roles change often, or each workspace wants different bundles | Large: permission registry, admin UI, every view checks a permission |
+| D. Scoped roles (ABAC) | Roles per room or lab | One backend serves several teams | Not needed: each workspace has its own backend |
 
 **Decision (2026-11-11): keep model A.** `core/users/access.py` now states what the code does: coordinators manage procurement, expenses and finance reports; admins add the user directory.
 
