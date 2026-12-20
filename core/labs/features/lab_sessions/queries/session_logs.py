@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date, datetime, time, timedelta
+from datetime import date, datetime, time
 
 from django.db.models import QuerySet
 from django.utils import timezone
@@ -28,8 +28,8 @@ def _start_of(day: date) -> datetime:
 
 def list_session_logs(
     *,
-    start_date: date,
-    end_date: date,
+    login_at_gte: date,
+    login_at_lt: date,
     bench_id: int | None = None,
     computer_id: int | None = None,
     user_id: int | None = None,
@@ -37,14 +37,14 @@ def list_session_logs(
     q: str | None = None,
     ordering: str | None = None,
 ) -> QuerySet[LabSessionLog]:
-    """Sessions whose login falls on ``start_date``..``end_date`` (inclusive, server time zone).
+    """Sessions logged in on or after the day ``login_at_gte`` and before the day ``login_at_lt`` (server time zone).
 
     Bounded read: the date range is required (the caller caps its length) and the result is paged by
     the view. Related rows are joined in the same query, so a page costs one query plus the count.
     """
     queryset = LabSessionLog.objects.select_related("computing_equipment", "bench", "user", "booking__project").filter(
-        login_time__gte=_start_of(start_date),
-        login_time__lt=_start_of(end_date + timedelta(days=1)),
+        login_time__gte=_start_of(login_at_gte),
+        login_time__lt=_start_of(login_at_lt),
     )
     if bench_id is not None:
         queryset = queryset.filter(bench_id=bench_id)

@@ -88,7 +88,9 @@ never sent or stored.
 When a found license first needs attention, comes back after being gone, or its reason changes,
 the check's owner (creator, else last editor) gets one in-app warning notification (kept 14 days,
 pushed after commit). Matched licenses and repeated runs with the same outcome never notify. The
-web app shows the open count on Licenses → Found on lab hardware.
+web app shows the open count on Licenses → Found on lab hardware. With the shared Teams flow configured, the
+same events (and expiry and missing-license warnings) also arrive as Teams cards: `license_check.attention`,
+`license_check.missing`, `license.expiring`, `license.expired` (`core/websocket/features/teams_delivery/docs/power-automate.md`).
 
 ## Expected licenses
 

@@ -20,6 +20,8 @@ from .calculations import (
     SLOT_LABELS,
     calculate_official_working_hours,
     calculate_timeslot_distribution,
+    overlap_seconds,
+    share_in_window,
 )
 
 
@@ -63,32 +65,44 @@ def get_equipment_status_distribution() -> list[dict[str, Any]]:
     ]
 
 
+def _session_share(log: LabSessionLog, window_start: datetime, window_end: datetime) -> float:
+    """Share of a closed session inside the window; the queries below only match closed sessions."""
+    if log.login_time is None or log.logout_time is None:
+        return 0.0
+    return share_in_window(log.login_time, log.logout_time, window_start, window_end)
+
+
 def get_bench_efficiency_rankings(
     *,
-    from_date_time: datetime,
-    to_date_time: datetime,
+    window_start: datetime,
+    window_end: datetime,
     sort_order: str = "desc",
     top_n: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Calculate asset efficiency over official laboratory operating hours."""
-    working_hours = calculate_official_working_hours(from_date_time, to_date_time)
+    """Calculate asset efficiency over official laboratory operating hours.
+
+    Only the part of each session inside the window counts: its stored duration is scaled by that share.
+    """
+    working_hours = calculate_official_working_hours(window_start, window_end)
     logs = LabSessionLog.objects.filter(
-        login_time__lt=to_date_time,
-        logout_time__gt=from_date_time,
+        login_time__lt=window_end,
+        logout_time__gte=window_start,
     ).select_related("computing_equipment", "bench")
 
     durations: dict[tuple[str, str], float] = defaultdict(float)
     bookings: dict[tuple[str, str], set[str]] = defaultdict(set)
 
     for log in logs:
+        share = _session_share(log, window_start, window_end)
+        if share <= 0:
+            continue  # only touches the window: no time inside it, so neither hours nor its booking count
         eq_name = getattr(log.computing_equipment, "name", None) or log.host_name or "N/A"
         # The bench the computer stood on at login (resolved when the session was stored).
         bench_name = (log.bench.name or log.bench.sku) if log.bench is not None else "No bench"
         key = (bench_name, eq_name)
         if log.booking_code:
             bookings[key].add(log.booking_code)
-        duration_minutes = log.duration_minutes or 0.0
-        durations[key] += duration_minutes / 60.0
+        durations[key] += (log.duration_minutes or 0.0) * share / 60.0
 
     data = []
     for (bench_name, eq_name), hours in durations.items():
@@ -110,32 +124,37 @@ def get_bench_efficiency_rankings(
 
 def get_project_utilization(
     *,
-    from_date_time: datetime,
-    to_date_time: datetime,
+    window_start: datetime,
+    window_end: datetime,
     sort_order: str = "desc",
     top_n: int | None = 5,
 ) -> list[dict[str, Any]]:
-    """Aggregate utilization duration by project."""
+    """Aggregate utilization duration by project, counting only the part of each period inside the window."""
     usage_by_project: dict[str, float] = defaultdict(float)
 
     observations = ProjectUsageObservation.objects.filter(
-        period_start__lt=to_date_time,
-        period_end__gt=from_date_time,
+        period_start__lt=window_end,
+        period_end__gte=window_start,
     ).select_related("project")
 
     for obs in observations:
+        share = share_in_window(obs.period_start, obs.period_end, window_start, window_end)
+        if share <= 0:
+            continue
         name = obs.project.name if obs.project else obs.project_identifier or "Unassigned"
-        usage_by_project[name] += obs.booked_seconds / 3600.0
+        usage_by_project[name] += obs.booked_seconds * share / 3600.0
 
     bookings = BenchBooking.objects.filter(
-        starts_at__lt=to_date_time,
-        ends_at__gt=from_date_time,
+        starts_at__lt=window_end,
+        ends_at__gte=window_start,
     ).select_related("project")
 
     for b in bookings:
+        seconds = overlap_seconds(b.starts_at, b.ends_at, window_start, window_end)
+        if seconds <= 0:
+            continue
         proj_name = b.project.name if b.project else "Unassigned"
-        duration_hours = (b.ends_at - b.starts_at).total_seconds() / 3600.0
-        usage_by_project[proj_name] += duration_hours
+        usage_by_project[proj_name] += seconds / 3600.0
 
     data = [{"project_name": name, "usage": round(usage, 2)} for name, usage in usage_by_project.items()]
     data.sort(key=lambda x: x["usage"], reverse=(sort_order == "desc"))
@@ -146,25 +165,27 @@ def get_project_utilization(
 
 def get_user_utilization(
     *,
-    from_date_time: datetime,
-    to_date_time: datetime,
+    window_start: datetime,
+    window_end: datetime,
     sort_order: str = "desc",
     top_n: int | None = 5,
 ) -> list[dict[str, Any]]:
-    """Aggregate total logged usage duration by user."""
+    """Aggregate logged usage by user, counting only the part of each session inside the window."""
     logs = LabSessionLog.objects.filter(
-        login_time__lt=to_date_time,
-        logout_time__gt=from_date_time,
+        login_time__lt=window_end,
+        logout_time__gte=window_start,
     )
 
     usage_by_user: dict[str, float] = defaultdict(float)
     display_names: dict[str, str] = {}
 
     for log in logs:
+        share = _session_share(log, window_start, window_end)
+        if share <= 0:
+            continue
         user = log.remote_user or "anonymous"
         display_names[user] = log.remote_user_display_name or user
-        dur = (log.duration_minutes or 0.0) / 60.0
-        usage_by_user[user] += dur
+        usage_by_user[user] += (log.duration_minutes or 0.0) * share / 60.0
 
     data = [
         {
@@ -182,34 +203,39 @@ def get_user_utilization(
 
 def get_user_booking_compliance(
     *,
-    from_date_time: datetime,
-    to_date_time: datetime,
+    window_start: datetime,
+    window_end: datetime,
     sort_order: str = "desc",
     top_n: int | None = 5,
 ) -> list[dict[str, Any]]:
-    """Compare user active session usage to reserved booking duration."""
+    """Compare user active session usage to reserved booking duration, both counted inside the window only."""
     bookings = BenchBooking.objects.filter(
-        starts_at__lt=to_date_time,
-        ends_at__gt=from_date_time,
+        starts_at__lt=window_end,
+        ends_at__gte=window_start,
     ).select_related("creator")
 
     booked_hours: dict[str, float] = defaultdict(float)
     for b in bookings:
+        seconds = overlap_seconds(b.starts_at, b.ends_at, window_start, window_end)
+        if seconds <= 0:
+            continue
         username = b.creator.username if b.creator else "anonymous"
-        hours = (b.ends_at - b.starts_at).total_seconds() / 3600.0
-        booked_hours[username] += max(0.0, hours)
+        booked_hours[username] += seconds / 3600.0
 
     logs = LabSessionLog.objects.filter(
-        login_time__lt=to_date_time,
-        logout_time__gt=from_date_time,
+        login_time__lt=window_end,
+        logout_time__gte=window_start,
     )
 
     used_hours: dict[str, float] = defaultdict(float)
     display_names: dict[str, str] = {}
     for log in logs:
+        share = _session_share(log, window_start, window_end)
+        if share <= 0:
+            continue
         user = log.remote_user or "anonymous"
         display_names[user] = log.remote_user_display_name or user
-        used_hours[user] += (log.duration_minutes or 0.0) / 60.0
+        used_hours[user] += (log.duration_minutes or 0.0) * share / 60.0
 
     all_users = set(booked_hours.keys()) | set(used_hours.keys())
     data = []
@@ -231,14 +257,14 @@ def get_user_booking_compliance(
 
 def get_timeframe_utilization(
     *,
-    from_date_time: datetime,
-    to_date_time: datetime,
+    window_start: datetime,
+    window_end: datetime,
 ) -> list[dict[str, Any]]:
-    """Partition elapsed session duration across standard daily timeslot buckets."""
+    """Partition the session time inside the window across standard daily timeslot buckets."""
     usage = [0.0] * 12
     logs = LabSessionLog.objects.filter(
-        login_time__lt=to_date_time,
-        logout_time__gt=from_date_time,
+        login_time__lt=window_end,
+        logout_time__gte=window_start,
     ).values("login_time", "logout_time")
 
     for log in logs:
@@ -246,7 +272,11 @@ def get_timeframe_utilization(
         logout = log["logout_time"]
         if not login or not logout:
             continue
-        slots = calculate_timeslot_distribution(login, logout)
+        # Clip in the session's own zone: the buckets are read from the start's wall-clock hour and weekday,
+        # and the bounds arrive in whatever offset the client sent.
+        start = max(login, window_start.astimezone(login.tzinfo))
+        end = min(logout, window_end.astimezone(logout.tzinfo))
+        slots = calculate_timeslot_distribution(start, end)
         for i, hours in enumerate(slots):
             usage[i] += hours
 

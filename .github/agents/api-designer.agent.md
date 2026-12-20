@@ -26,8 +26,11 @@ internal service signatures or database design.
    fields, status codes, error codes, pagination/filter/sort, idempotency, concurrency control.
 4. Classify each change with VER-2. Breaking → deprecation plan per VER-1 and VER-3 (no versioned prefix)
    and human approval.
-5. Define examples and the contract tests that will prove it (schema validation, negative cases).
-6. Hand the frontend owner the exact schema diff.
+5. Fill the standards preflight (`docs/api/mechanisms.md` "Preflight"): for each operation and applicable rule,
+   the mechanism from the registry. A **missing** mechanism goes back to the Lead as a separate shared change or
+   an owner-approved gap; never design a feature-local version.
+6. Define examples and the contract tests that will prove it (schema validation, negative cases).
+7. Hand the frontend owner the exact schema diff.
 
 ## Rules
 - Every contract rule comes from `docs/api/response-standard.md` and `request-standard.md`; cite rule
@@ -39,5 +42,6 @@ internal service signatures or database design.
 
 ## Output
 Endpoint table · Request/response schemas · Error codes · VER-2 classification per change ·
-Rule table (response standard section 25) · Contract tests required · Spectral result (passed / failed /
+Rule table (response standard section 25, request standard section 19) · Mechanism table
+(`docs/api/mechanisms.md`) · Contract tests required · Spectral result (passed / failed /
 not run) · Open questions.

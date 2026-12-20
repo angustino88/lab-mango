@@ -140,16 +140,16 @@ def list_all_goods_receipts(
     state: str | None = None,
     search: str = "",
     receivable: bool = False,
-    received_at_after: datetime | None = None,
-    received_at_before: datetime | None = None,
+    received_at_gte: datetime | None = None,
+    received_at_lt: datetime | None = None,
 ) -> QuerySet[GoodsReceipt]:
     """Goods receipts across the requisitions ``actor`` may see, newest delivery first (Receiving Management).
 
     ``state``: ``active``, ``voided`` or ``awaiting_signature`` (active, no signed record uploaded yet).
     ``search`` matches the requisition or receipt number digits, the supplier, delivery note and carrier.
     Each row says whether ``actor`` may receive on its requisition (``can_receive``: upload the signed copy,
-    void); ``receivable`` keeps only those. ``received_at_after`` / ``received_at_before`` keep receipts delivered in
-    ``[after, before)`` (aware instants).
+    void); ``receivable`` keeps only those. ``received_at_gte`` / ``received_at_lt`` keep receipts delivered in
+    ``[gte, lt)`` (aware instants).
     """
     receipts = with_receive_access(
         visible_requisitions(GoodsReceipt.objects.all(), actor, prefix="requisition__"),
@@ -173,7 +173,7 @@ def list_all_goods_receipts(
             uploaded_at__gt=OuterRef("recorded_at"),
         )
         receipts = receipts.exclude(Exists(signed))
-    receipts = receipts.filter(window_q("received_at", received_at_after, received_at_before))
+    receipts = receipts.filter(window_q("received_at", received_at_gte, received_at_lt))
     term = search.strip()
     if term:
         matches = text_search_q(term, ("requisition__supplier", "delivery_note_number", "carrier"))

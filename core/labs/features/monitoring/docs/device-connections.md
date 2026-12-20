@@ -179,7 +179,8 @@ device left.
 computing unit and equipment has its disconnect alert enabled (`notify_on_disconnect`), the expectation's creator receives an
 in-app `Notification` (warning, kept 7 days). The row is written in the reporting transaction;
 the websocket push to that user's channel only (never the broadcast channel) runs after commit.
-Repeated snapshots of an already-disconnected device do not alert again.
+Repeated snapshots of an already-disconnected device do not alert again. When the shared Teams flow is
+configured, the creator also gets a `monitoring.device_disconnected` card in a private Teams chat (`core/websocket/features/teams_delivery/docs/power-automate.md`).
 
 **Lock order for linking.** Reporting computing unit → target equipment row → projection rows,
 the same parent-first order as ingestion. A hardware ID is unique per kind (and computer, for

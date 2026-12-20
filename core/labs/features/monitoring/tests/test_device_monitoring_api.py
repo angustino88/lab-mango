@@ -17,7 +17,7 @@ from core.labs.models.monitoring import DeviceConnection, ExpectedDevice
 from core.labs.models.resource.equipment import EquipmentInterface
 from core.labs.models.resource.equipment.hardware_id import EquipmentHardwareId
 from core.users.models import User
-from core.websocket.models import Notification
+from core.websocket.models import Notification, TeamsMessage
 from tests.factories import (
     BenchFactory,
     ComputingEquipmentFactory,
@@ -335,7 +335,7 @@ def test_event_list_accepts_its_filters_including_computing(staff, scope):
     assert ids({}) == {computing.pk, other.pk}
     assert ids({"computing_id": computing.pk}) == {computing.pk}
     assert ids({"bench_id": bench.pk}) == {computing.pk}
-    assert ids({"from_date": (timezone.now() - timedelta(hours=1)).isoformat(), "page": 1, "page_size": 10}) == {
+    assert ids({"occurred_at_gte": (timezone.now() - timedelta(hours=1)).isoformat(), "page": 1, "page_size": 10}) == {
         computing.pk,
         other.pk,
     }
@@ -367,3 +367,24 @@ def test_discovery_snapshots_are_link_evidence_only(staff, scope, monkeypatch, d
         report(replace(discovery, batch_key=uuid4(), sequence=2, devices=()))  # next discovery omits it
     assert pushed == []
     assert staff.get(EXPECTED, {"computing_id": computing.pk}).data["data"][0]["presence"]["value"] == "present"
+
+
+def test_disconnect_of_expected_device_sends_its_creator_one_teams_card(staff, scope, teams_on):
+    computing, peripheral = scope
+    expected = ExpectedDevice(computing=computing, equipment=peripheral, notify_on_disconnect=True)
+    expected.save(actor=staff.user)
+    generation = uuid4()
+    report(snapshot(computing, device("a", "SER-1"), generation=generation))
+    report(snapshot(computing, generation=generation, sequence=2))
+    report(snapshot(computing, generation=generation, sequence=3))
+
+    message = TeamsMessage.objects.get()
+    assert (message.event_type, message.audience, message.recipient_id) == (
+        "monitoring.device_disconnected",
+        "user",
+        staff.user.pk,
+    )
+    assert message.body["title"] == "Scope disconnected"
+    facts = {f["title"]: f["value"] for f in message.body["card"]["body"][2]["items"][0]["facts"]}
+    assert (facts["Device"], facts["Computer"]) == ("Scope", "Lab PC 07")
+    assert message.body["link"] == "https://mango.example.com/lab-monitoring"

@@ -292,6 +292,41 @@ class Migration(migrations.Migration):
                         to=settings.AUTH_USER_MODEL,
                     ),
                 ),
+                (
+                    "assignment_strategy",
+                    models.CharField(
+                        choices=[
+                            ("manual", "Manual"),
+                            ("round_robin", "Round Robin"),
+                            ("load_balanced", "Load Balanced"),
+                        ],
+                        default="manual",
+                        help_text="How new unassigned tickets routed to this team get an assignee among its members.",
+                        max_length=20,
+                    ),
+                ),
+                (
+                    "max_open_tickets_per_member",
+                    models.PositiveIntegerField(
+                        blank=True,
+                        help_text=(
+                            "Automatic assignment skips members who already hold this many open tickets (empty: no cap)."
+                        ),
+                        null=True,
+                    ),
+                ),
+                (
+                    "last_auto_assignee",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        help_text="Round-robin cursor: the member who received the team's last automatic assignment.",
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
             ],
             options={
                 "verbose_name": "Service Desk Team",
@@ -718,6 +753,20 @@ class Migration(migrations.Migration):
                         on_delete=django.db.models.deletion.SET_NULL,
                         related_name="default_categories",
                         to="service_desk.servicedeskteam",
+                    ),
+                ),
+                (
+                    "default_assignee",
+                    models.ForeignKey(
+                        blank=True,
+                        help_text=(
+                            "Delegate who receives new unassigned tickets in this category, ahead of the team's "
+                            "automatic assignment. Skipped while they are inactive or no longer a service desk agent."
+                        ),
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="+",
+                        to=settings.AUTH_USER_MODEL,
                     ),
                 ),
             ],
@@ -1343,7 +1392,7 @@ class Migration(migrations.Migration):
                 (
                     "channel",
                     models.CharField(
-                        choices=[("email", "Email"), ("in_app", "In_App")],
+                        choices=[("email", "Email"), ("in_app", "In_App"), ("teams", "Teams")],
                         max_length=20,
                     ),
                 ),
@@ -1372,9 +1421,26 @@ class Migration(migrations.Migration):
                 (
                     "recipient",
                     models.ForeignKey(
+                        blank=True,
+                        help_text=(
+                            "User to notify. Empty for a mailing-list row (``recipient_email``) or a Teams channel post."
+                        ),
+                        null=True,
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="+",
                         to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "recipient_email",
+                    models.EmailField(
+                        blank=True,
+                        default="",
+                        help_text=(
+                            "Mailing-list address (e.g. a lab management group) for e-mail rows that have no user "
+                            "recipient."
+                        ),
+                        max_length=254,
                     ),
                 ),
             ],
@@ -1392,7 +1458,29 @@ class Migration(migrations.Migration):
                     models.UniqueConstraint(
                         fields=("event_id", "recipient", "channel"),
                         name="unique_outbox_event_recipient_channel",
-                    )
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("recipient__isnull", True)),
+                        fields=("event_id", "recipient_email", "channel"),
+                        name="unique_outbox_event_address_channel",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(
+                                ("recipient__isnull", False),
+                                ("recipient_email", ""),
+                                models.Q(("channel", "teams"), _negated=True),
+                            ),
+                            models.Q(
+                                ("channel", "email"),
+                                ("recipient__isnull", True),
+                                models.Q(("recipient_email", ""), _negated=True),
+                            ),
+                            models.Q(("channel", "teams"), ("recipient__isnull", True), ("recipient_email", "")),
+                            _connector="OR",
+                        ),
+                        name="outbox_user_or_address_recipient",
+                    ),
                 ],
             },
         ),
@@ -1410,6 +1498,24 @@ class Migration(migrations.Migration):
                 condition=models.Q(("is_active", True)),
                 fields=("name",),
                 name="unique_active_sd_team_name",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="servicedeskteam",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("assignment_strategy__in", ["manual", "round_robin", "load_balanced"])),
+                name="sd_team_assignment_strategy_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="servicedeskteam",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("max_open_tickets_per_member__isnull", True),
+                    ("max_open_tickets_per_member__gte", 1),
+                    _connector="OR",
+                ),
+                name="sd_team_max_open_tickets_positive",
             ),
         ),
         migrations.AddConstraint(

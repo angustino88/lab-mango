@@ -104,6 +104,22 @@ def calculate_timeslot_distribution(from_date: datetime, to_date: datetime) -> l
     return slots
 
 
+def overlap_seconds(start: datetime, end: datetime, window_start: datetime, window_end: datetime) -> float:
+    """Seconds of ``[start, end)`` inside ``[window_start, window_end)``; 0 when they only touch or miss."""
+    return max(0.0, (min(end, window_end) - max(start, window_start)).total_seconds())
+
+
+def share_in_window(start: datetime, end: datetime, window_start: datetime, window_end: datetime) -> float:
+    """Fraction (0 to 1) of ``[start, end)`` that falls inside the window, to scale a stored duration.
+
+    A zero-length interval counts fully when it lies inside the window and not at all otherwise.
+    """
+    total = (end - start).total_seconds()
+    if total <= 0:
+        return 1.0 if window_start <= start < window_end else 0.0
+    return overlap_seconds(start, end, window_start, window_end) / total
+
+
 def calculate_period_trend(previous_count: int, current_count: int) -> int:
     """Return the percentage change from ``previous_count`` to ``current_count``.
 
@@ -140,8 +156,8 @@ def local_day_start(day: date) -> datetime:
 
 
 def resolve_daily_window(
-    date_after: date | None,
-    date_before: date | None,
+    date_gte: date | None,
+    date_lt: date | None,
     *,
     today: date,
 ) -> tuple[date, date]:
@@ -152,10 +168,10 @@ def resolve_daily_window(
     ``DEFAULT_DAILY_WINDOW_DAYS`` before the end. Raises ``ValueError`` for an empty window or
     one longer than ``MAX_DAILY_WINDOW_DAYS``.
     """
-    end = date_before if date_before is not None else today + timedelta(days=1)
-    start = date_after if date_after is not None else end - timedelta(days=DEFAULT_DAILY_WINDOW_DAYS)
+    end = date_lt if date_lt is not None else today + timedelta(days=1)
+    start = date_gte if date_gte is not None else end - timedelta(days=DEFAULT_DAILY_WINDOW_DAYS)
     if start >= end:
-        raise ValueError("date_after must be before date_before.")
+        raise ValueError("date_gte must be before date_lt.")
     if (end - start).days > MAX_DAILY_WINDOW_DAYS:
         raise ValueError(f"A daily series covers at most {MAX_DAILY_WINDOW_DAYS} days.")
     return start, end
@@ -165,12 +181,12 @@ def aggregate_observation_buckets(
     model: Any,
     unit: str,
     *,
-    date_after: date | None = None,
-    date_before: date | None = None,
+    date_gte: date | None = None,
+    date_lt: date | None = None,
 ) -> QuerySet:
     """Aggregate observation model metrics across standardized time buckets.
 
-    ``date_after`` (inclusive) and ``date_before`` (exclusive) bound ``period_start`` by local
+    ``date_gte`` (inclusive) and ``date_lt`` (exclusive) bound ``period_start`` by local
     calendar day; omitted bounds leave that side open.
     """
     unit_key = unit.lower()
@@ -224,10 +240,10 @@ def aggregate_observation_buckets(
 
     mapping = unit_mappings[unit_key]
     queryset = model.objects.all()
-    if date_after is not None:
-        queryset = queryset.filter(**{f"{date_field}__gte": local_day_start(date_after)})
-    if date_before is not None:
-        queryset = queryset.filter(**{f"{date_field}__lt": local_day_start(date_before)})
+    if date_gte is not None:
+        queryset = queryset.filter(**{f"{date_field}__gte": local_day_start(date_gte)})
+    if date_lt is not None:
+        queryset = queryset.filter(**{f"{date_field}__lt": local_day_start(date_lt)})
     return (
         queryset.annotate(**mapping["annotation"])
         .values(*mapping["group_by"])
@@ -249,5 +265,7 @@ __all__ = [
     "get_nearest_monday",
     "get_nearest_tuesday",
     "local_day_start",
+    "overlap_seconds",
     "resolve_daily_window",
+    "share_in_window",
 ]

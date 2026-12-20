@@ -1,5 +1,6 @@
 import copy
 import json
+import re
 from io import StringIO
 from pathlib import Path
 
@@ -237,9 +238,9 @@ def test_api_workflow_covers_sources_and_preserves_existing_lint_gates():
     assert "services" not in job
     steps = job["steps"]
     assert any(
-        step.get("uses") == "actions/setup-python@v5" and step["with"]["python-version"] == "3.14" for step in steps
+        _pinned(step, "actions/setup-python") and step["with"]["python-version"] == "3.14" for step in steps
     )
-    assert any(step.get("uses") == "astral-sh/setup-uv@v5" for step in steps)
+    assert any(_pinned(step, "astral-sh/setup-uv") for step in steps)
     assert [step["run"] for step in steps if "run" in step] == [
         "uv sync --frozen",
         "uv run pytest tests/unit/test_openapi*.py core/common/openapi/tests -q --ds=config.settings.test",
@@ -249,3 +250,23 @@ def test_api_workflow_covers_sources_and_preserves_existing_lint_gates():
         "npx --yes @redocly/cli@1.34.21 bundle openapi/openapi.yml -o build/openapi.bundled.yml",
         "npx --yes @stoplight/spectral-cli@6.17.0 lint build/openapi.bundled.yml --ruleset .spectral.yaml --fail-severity=error",
     ]
+
+
+_SHA_PIN = re.compile(r"^[0-9a-f]{40}$")
+
+
+def _pinned(step, action):
+    """The step uses ``action`` pinned to a full commit SHA (supply chain; docs/ai-team/quality-gates.md)."""
+    name, _, ref = step.get("uses", "").partition("@")
+    return name == action and bool(_SHA_PIN.match(ref))
+
+
+def test_every_workflow_action_is_pinned_to_a_commit_sha():
+    unpinned = []
+    for path in sorted((Path(__file__).resolve().parents[2] / ".github" / "workflows").glob("*.yml")):
+        for job_name, job in yaml.safe_load(path.read_text(encoding="utf-8"))["jobs"].items():
+            for step in job.get("steps", []):
+                uses = step.get("uses")
+                if uses and not uses.startswith("./") and not _SHA_PIN.match(uses.partition("@")[2]):
+                    unpinned.append(f"{path.name} {job_name}: {uses}")
+    assert not unpinned, "Pin actions to a full commit SHA with the version as a comment:\n" + "\n".join(unpinned)

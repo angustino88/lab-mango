@@ -2,7 +2,6 @@
 
 from core.common.api.api_views import AppListAPIView
 from core.common.api.pagination import PAGE_QUERY_PARAMS, with_page_query
-from core.common.api.strict_json import StrictObjectJSONParser
 from core.labs.features.base import CommandAPIView, operation
 from core.labs.features.downtime import queries
 from core.labs.features.downtime.application import (
@@ -27,7 +26,6 @@ class DowntimeAPIView(AppListAPIView, CommandAPIView):
     """Coordinators and administrators (``LAB_OPERATIONS_ACCESS``), like every other resource write."""
 
     schema_tags = ("Downtime",)
-    parser_classes = [StrictObjectJSONParser]
 
 
 def _project(window):

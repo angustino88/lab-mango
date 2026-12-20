@@ -1,4 +1,4 @@
-"""Technical HTTP middleware for API responses (BREACH-safe GZip compression, caching headers)."""
+"""Technical HTTP middleware for API responses (BREACH-safe GZip compression, caching and security headers)."""
 
 from __future__ import annotations
 
@@ -74,4 +74,31 @@ class ApiCacheHeadersMiddleware(MiddlewareMixin):
                 if header in response:
                     not_modified[header] = response[header]
             return not_modified
+        return response
+
+
+API_CONTENT_SECURITY_POLICY = "default-src 'none'; frame-ancestors 'none'"
+"""Response standard SEC-9: an API response is data, never a document that loads or frames anything."""
+API_REFERRER_POLICY = "no-referrer"
+
+
+class ApiSecurityHeadersMiddleware(MiddlewareMixin):
+    """Security headers for API responses (response standard SEC-9).
+
+    On API paths, a response that does not set them gets ``Referrer-Policy: no-referrer`` and, unless it is an HTML
+    page (the schema UI), ``Content-Security-Policy: default-src 'none'; frame-ancestors 'none'``. A view that sets
+    its own value keeps it. ``Strict-Transport-Security`` and ``X-Content-Type-Options`` come from Django's
+    ``SecurityMiddleware`` (production settings).
+
+    It sits right after ``SecurityMiddleware`` so it answers first on the way out, and Django's default
+    ``Referrer-Policy: same-origin`` does not replace the API value.
+    """
+
+    def process_response(self, request, response):
+        if not is_api_request(request):
+            return response
+        response.headers.setdefault("Referrer-Policy", API_REFERRER_POLICY)
+        content_type = response.get("Content-Type", "").split(";", 1)[0].strip()
+        if content_type != "text/html":
+            response.headers.setdefault("Content-Security-Policy", API_CONTENT_SECURITY_POLICY)
         return response

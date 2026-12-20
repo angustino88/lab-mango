@@ -65,6 +65,10 @@ CACHES = {
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 USE_X_FORWARDED_HOST = True
 SECURE_SSL_REDIRECT = env.bool("DJANGO_SECURE_SSL_REDIRECT", default=True)
+# The routing sync API is called by the labmango-router's private listener, which sends no X-Forwarded-Proto and
+# never follows redirects (routing sync GET-6): a redirect would only break sync, since the request (and its bearer
+# token) has already been sent. The router decides which scheme it may use (https, or http on its own server).
+SECURE_REDIRECT_EXEMPT = [r"^internal/"]
 SESSION_COOKIE_SECURE = True
 CSRF_COOKIE_SECURE = True
 CSRF_TRUSTED_ORIGINS = env.list("DJANGO_CSRF_TRUSTED_ORIGINS", default=[])

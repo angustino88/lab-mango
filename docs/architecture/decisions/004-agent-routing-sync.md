@@ -56,7 +56,7 @@ These identity constraints remain applicable to the revised `users` target. The 
 
 ## Alternatives considered
 
-- **Username or email as `user_key`:** rejected for routing because these are mutable/profile identifiers and may be ambiguous across departments; also conflicts with routing payload minimization.
+- **Username or email as `user_key`:** rejected for routing because these are mutable/profile identifiers and may be ambiguous across workspaces; also conflicts with routing payload minimization.
 - **General `UserRoutingKey` field/table:** not selected because the existing verified Entra pair already supplies a unique identity for the approved supported population. A separate key may be reconsidered only if non-Entra accounts must be routed.
 - **Send display names to Edge:** rejected for routing; Edge needs an identity key, not user profile data.
 

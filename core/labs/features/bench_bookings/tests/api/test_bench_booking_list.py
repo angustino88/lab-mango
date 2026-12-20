@@ -102,7 +102,7 @@ class TestBenchBookingList:
         )
         hidden.creator = other
         hidden.save(update_fields=["creator"])
-        query = {"starts_at_after": lower.isoformat(), "starts_at_before": upper.isoformat()}
+        query = {"ends_at_gte": lower.isoformat(), "starts_at_lt": upper.isoformat()}
 
         _role(actor, "member", 80109)
         member = _client(actor).get(URL, query)
@@ -287,7 +287,8 @@ class TestBenchBookingList:
         default_zone = timezone.get_default_timezone()
         lower = datetime(2026, 11, 2, 0, 0, tzinfo=default_zone)
         upper = datetime(2026, 11, 9, 0, 0, tzinfo=default_zone)
-        before = make_booking(starts_at=lower - timedelta(days=2), ends_at=lower)
+        before = make_booking(starts_at=lower - timedelta(days=3), ends_at=lower - timedelta(days=2))
+        ends_at_lower = make_booking(starts_at=lower - timedelta(days=1), ends_at=lower)
         starts_at_lower = make_booking(starts_at=lower, ends_at=lower + timedelta(hours=1))
         inside = make_booking(starts_at=lower + timedelta(days=1), ends_at=lower + timedelta(days=1, hours=1))
         ends_at_upper = make_booking(starts_at=upper - timedelta(hours=1), ends_at=upper)
@@ -295,30 +296,35 @@ class TestBenchBookingList:
 
         response = _client(actor).get(
             URL,
-            {"starts_at_after": "2026-11-02", "starts_at_before": "2026-11-09", "view_side": "booking_calendar"},
+            {"ends_at_gte": "2026-11-02", "starts_at_lt": "2026-11-09", "view_side": "booking_calendar"},
         )
 
         assert response.status_code == 200
         returned_ids = {item["id"] for item in response.json()["data"]}
+        assert ends_at_lower.pk in returned_ids  # ends_at >= ends_at_gte: equal is included
         assert starts_at_lower.pk in returned_ids
         assert inside.pk in returned_ids
         assert ends_at_upper.pk in returned_ids
         assert before.pk not in returned_ids
-        assert after.pk not in returned_ids
+        assert after.pk not in returned_ids  # starts_at < starts_at_lt: equal is excluded
 
     def test_date_range_bounds_are_partial_and_datetime_offsets_are_instants(self, actor, make_booking):
         _role(actor, "coord", 80106)
         base = datetime(2026, 11, 2, 0, 0, tzinfo=datetime_timezone.utc)
         overlapping = make_booking(starts_at=base - timedelta(hours=1), ends_at=base + timedelta(hours=1))
         ends_at_lower = make_booking(starts_at=base - timedelta(hours=2), ends_at=base, status="cancelled")
+        ended_before = make_booking(
+            starts_at=base - timedelta(hours=4), ends_at=base - timedelta(hours=3), status="cancelled"
+        )
         begins_at_upper = make_booking(starts_at=base, ends_at=base + timedelta(hours=1), status="cancelled")
 
-        lower_response = _client(actor).get(URL, {"starts_at_after": "2026-11-02T07:00:00+07:00"})
-        upper_response = _client(actor).get(URL, {"starts_at_before": "2026-11-02T01:00:00+01:00"})
+        lower_response = _client(actor).get(URL, {"ends_at_gte": "2026-11-02T07:00:00+07:00"})
+        upper_response = _client(actor).get(URL, {"starts_at_lt": "2026-11-02T01:00:00+01:00"})
 
         assert lower_response.status_code == 200
         assert overlapping.pk in {item["id"] for item in lower_response.json()["data"]}
-        assert ends_at_lower.pk not in {item["id"] for item in lower_response.json()["data"]}
+        assert ends_at_lower.pk in {item["id"] for item in lower_response.json()["data"]}
+        assert ended_before.pk not in {item["id"] for item in lower_response.json()["data"]}
         assert upper_response.status_code == 200
         assert overlapping.pk in {item["id"] for item in upper_response.json()["data"]}
         assert begins_at_upper.pk not in {item["id"] for item in upper_response.json()["data"]}
@@ -327,19 +333,19 @@ class TestBenchBookingList:
     def test_date_only_bound_uses_configured_timezone(self):
         from core.labs.features.bench_bookings.api.serializers import BenchBookingListQuerySerializer
 
-        serializer = BenchBookingListQuerySerializer(data={"starts_at_after": "2026-11-02"})
+        serializer = BenchBookingListQuerySerializer(data={"ends_at_gte": "2026-11-02"})
         assert serializer.is_valid(), serializer.errors
-        assert serializer.validated_data["starts_at_after"].utcoffset() == timedelta(hours=7)
+        assert serializer.validated_data["ends_at_gte"].utcoffset() == timedelta(hours=7)
 
     @pytest.mark.parametrize(
         "query",
         [
-            {"starts_at_after": ""},
-            {"starts_at_before": "2026-02-30"},
-            {"starts_at_after": "2026-11-02T12:00:00"},
-            {"starts_at_before": "2026-11-02 12:00:00Z"},
-            {"starts_at_after": "2026-11-02", "starts_at_before": "2026-11-02"},
-            {"starts_at_after": "2026-11-03", "starts_at_before": "2026-11-02"},
+            {"ends_at_gte": ""},
+            {"starts_at_lt": "2026-02-30"},
+            {"ends_at_gte": "2026-11-02T12:00:00"},
+            {"starts_at_lt": "2026-11-02 12:00:00Z"},
+            {"ends_at_gte": "2026-11-02", "starts_at_lt": "2026-11-02"},
+            {"ends_at_gte": "2026-11-03", "starts_at_lt": "2026-11-02"},
         ],
     )
     def test_invalid_date_range_parameters_return_standard_error(self, api_client, query):
@@ -348,23 +354,23 @@ class TestBenchBookingList:
         assert response.json()["error"]["code"] in {"invalid_query", "validation_failed"}
 
     def test_repeated_range_parameter_is_rejected(self, api_client):
-        response = api_client.get(f"{URL}?starts_at_after=2026-11-02&starts_at_after=2026-11-03")
+        response = api_client.get(f"{URL}?ends_at_gte=2026-11-02&ends_at_gte=2026-11-03")
         assert response.status_code == 400
         assert response.json()["error"]["code"] == "invalid_query"
-        assert response.json()["error"]["details"][0]["field"] == "starts_at_after"
+        assert response.json()["error"]["details"][0]["field"] == "ends_at_gte"
 
     @pytest.mark.parametrize(
         "value,field,detail_code,detail_message",
         [
-            ("", "starts_at_after", "blank", "This field may not be blank."),
-            ("2026-02-30", "starts_at_before", "invalid_format", "Enter a valid ISO date."),
+            ("", "ends_at_gte", "blank", "This field may not be blank."),
+            ("2026-02-30", "starts_at_lt", "invalid_format", "Enter a valid ISO date."),
             (
                 "2026-11-02T12:00:00",
-                "starts_at_after",
+                "ends_at_gte",
                 "invalid_format",
                 "Enter YYYY-MM-DD or an offset-aware RFC3339 datetime.",
             ),
-            ("2026-11-02T12:00:00+24:00", "starts_at_before", "invalid_format", "Enter a valid RFC3339 UTC offset."),
+            ("2026-11-02T12:00:00+24:00", "starts_at_lt", "invalid_format", "Enter a valid RFC3339 UTC offset."),
         ],
     )
     def test_range_errors_keep_public_field_codes_and_messages(
@@ -375,14 +381,14 @@ class TestBenchBookingList:
         self._assert_query_error(response, [{"field": field, "code": detail_code, "message": detail_message}])
 
     def test_blank_and_invalid_bounds_report_both_public_errors(self, api_client):
-        response = api_client.get(URL, {"starts_at_after": "", "starts_at_before": "2026-02-30"})
+        response = api_client.get(URL, {"ends_at_gte": "", "starts_at_lt": "2026-02-30"})
 
         assert response.status_code == 400
         self._assert_query_error(
             response,
             [
-                {"field": "starts_at_after", "code": "blank", "message": "This field may not be blank."},
-                {"field": "starts_at_before", "code": "invalid_format", "message": "Enter a valid ISO date."},
+                {"field": "ends_at_gte", "code": "blank", "message": "This field may not be blank."},
+                {"field": "starts_at_lt", "code": "invalid_format", "message": "Enter a valid ISO date."},
             ],
         )
 
@@ -406,27 +412,32 @@ class TestBenchBookingList:
     def test_temporal_blank_does_not_validate_unrelated_blank_query_filters(
         self, api_client, value, detail_code, detail_message
     ):
-        query = {"booking_code": "", "status": "", "starts_at_after": value}
+        query = {"booking_code": "", "status": "", "ends_at_gte": value}
         response = api_client.get(URL, query)
         assert response.status_code == 400
-        self._assert_query_error(
-            response, [{"field": "starts_at_after", "code": detail_code, "message": detail_message}]
-        )
+        self._assert_query_error(response, [{"field": "ends_at_gte", "code": detail_code, "message": detail_message}])
 
     def test_equal_offset_instants_fail_on_public_before_field(self, api_client):
         response = api_client.get(
             URL,
-            {"starts_at_after": "2026-11-02T07:00:00+07:00", "starts_at_before": "2026-11-02T00:00:00Z"},
+            {"ends_at_gte": "2026-11-02T07:00:00+07:00", "starts_at_lt": "2026-11-02T00:00:00Z"},
         )
         assert response.status_code == 400
         assert response.json()["error"]["code"] == "validation_failed"
         assert response.json()["error"]["details"] == [
             {
-                "field": "starts_at_before",
+                "field": "starts_at_lt",
                 "code": "invalid_range",
-                "message": "Must be later than starts_at_after.",
+                "message": "Must be later than ends_at_gte.",
             }
         ]
+
+    @pytest.mark.parametrize("old_name", ["starts_at_" + "after", "starts_at_" + "before"])
+    def test_removed_range_names_are_unknown_query_keys(self, api_client, old_name):
+        response = api_client.get(URL, {old_name: "2026-11-02"})
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "invalid_query"
+        assert response.json()["error"]["details"][0]["field"] == old_name
 
     def test_unknown_query_key_does_not_change_error_contract(self, api_client):
         response = api_client.get(URL, {"unexpected_window": "2026-11-02"})
@@ -541,7 +552,7 @@ class TestBenchBookingList:
         with django_assert_num_queries(3):
             response = _client(actor).get(
                 URL,
-                {"starts_at_after": (starts_at - timedelta(minutes=1)).isoformat()},
+                {"ends_at_gte": (starts_at - timedelta(minutes=1)).isoformat()},
             )
         assert response.status_code == 200
         assert len(response.json()["data"]) == 3

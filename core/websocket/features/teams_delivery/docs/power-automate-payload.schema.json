@@ -1,0 +1,138 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Lab Mango notification for Power Automate (shared flow)",
+  "description": "Body POSTed to NOTIFICATIONS_TEAMS_WORKFLOW_URL. audience 'user' = post 'card' in a private chat with recipient.object_id; audience 'channel' = post 'card' in the channel mapped from 'channel'. New event types and optional fields may be added without a version change: post 'card' for any event_type.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "message_id",
+    "event_id",
+    "event_type",
+    "occurred_at",
+    "audience",
+    "recipient",
+    "channel",
+    "time_zone",
+    "title",
+    "summary",
+    "tone",
+    "link",
+    "data",
+    "card"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "message_id": {
+      "type": "string",
+      "format": "uuid",
+      "description": "One per destination; the same on retries. Dedupe on this."
+    },
+    "event_id": {
+      "type": "string",
+      "description": "The event; shared by every recipient of it."
+    },
+    "event_type": {
+      "type": "string",
+      "description": "Dotted event name. Known values: monitoring.device_disconnected, telemetry.critical, telemetry.device_offline, license.expiring, license.expired, license_check.attention, license_check.missing, procurement.approval_requested, procurement.approved, procurement.rejected, procurement.invited, procurement.role_changed, procurement.goods_received, procurement.cancelled, procurement.returned_to_draft, procurement.remaining_closed, procurement.amended, procurement.line_replaced, procurement.updated, equipment_loan.overdue, storage_quota.exceeded, storage_quota.report."
+    },
+    "occurred_at": {
+      "type": "string",
+      "description": "When the event was queued, ISO 8601 UTC."
+    },
+    "audience": {
+      "type": "string",
+      "enum": [
+        "user",
+        "channel"
+      ]
+    },
+    "recipient": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "description": "Set when audience is 'user'.",
+      "required": [
+        "tenant_id",
+        "object_id"
+      ],
+      "properties": {
+        "tenant_id": {
+          "type": "string"
+        },
+        "object_id": {
+          "type": "string",
+          "description": "Microsoft Entra object id: the chat recipient."
+        }
+      }
+    },
+    "channel": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "enum": [
+        "lab_operations",
+        "lab_management",
+        null
+      ],
+      "description": "Set when audience is 'channel'."
+    },
+    "time_zone": {
+      "type": "string",
+      "description": "Time zone of the times shown in the card, e.g. Asia/Ho_Chi_Minh."
+    },
+    "title": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "tone": {
+      "type": "string",
+      "enum": [
+        "success",
+        "warning",
+        "danger",
+        "info",
+        "neutral"
+      ]
+    },
+    "link": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "The card's button target; null when NOTIFICATIONS_APP_URL is not set."
+    },
+    "data": {
+      "type": "object",
+      "description": "Structured facts behind the card; shape depends on event_type (see power-automate.md)."
+    },
+    "card": {
+      "type": "object",
+      "description": "Ready-made Adaptive Card 1.5. Post it as is.",
+      "required": [
+        "type",
+        "version",
+        "body"
+      ],
+      "properties": {
+        "type": {
+          "const": "AdaptiveCard"
+        },
+        "version": {
+          "type": "string"
+        },
+        "body": {
+          "type": "array"
+        },
+        "actions": {
+          "type": "array"
+        }
+      }
+    }
+  }
+}

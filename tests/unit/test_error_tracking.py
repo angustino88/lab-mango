@@ -67,7 +67,7 @@ def capturing_sdk(monkeypatch):
     transport = _CapturingTransport()
     real_init = sentry_sdk.init
     monkeypatch.setattr(sentry_sdk, "init", lambda **options: real_init(**options, transport=transport))
-    env = _env(monkeypatch, SENTRY_DSN=DSN, SENTRY_RELEASE="abc1234", BACKEND_ID="dept-a")
+    env = _env(monkeypatch, SENTRY_DSN=DSN, SENTRY_RELEASE="abc1234", BACKEND_ID="workspace-a")
     assert init_error_tracking(env) is True
     yield transport
     sentry_sdk.get_client().close()
@@ -146,7 +146,7 @@ async def test_unhandled_api_error_is_reported_without_personal_data(capturing_s
     event = events[0]
     serialized = json.dumps(event)
     assert "unexpected failure in view" in serialized
-    assert event["tags"]["backend_id"] == "dept-a"
+    assert event["tags"]["backend_id"] == "workspace-a"
     assert event["release"] == "abc1234"
     for secret in (SECRET_BODY, SECRET_COOKIE, SECRET_TOKEN, SECRET_QUERY, "person-local@example.com"):
         assert secret not in serialized

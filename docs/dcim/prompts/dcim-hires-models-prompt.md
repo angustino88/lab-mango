@@ -13,7 +13,7 @@ You improve existing code rather than build a parallel version, and you check ev
 - **Repositories:**
   - **Main work:** `angustino88/lab-mango`, in `core/labs/features/visual_models/`. Base it on `main`.
   - **Second phase:** `angustino88/beauty` loads the new files.
-- **The backend builds the models.** Keep generating them in code with `Builder` (`reference_models.py`) and Pillow (`textures.py`). Do not commit hand-made or downloaded 3D files, and do not build models in the browser.
+- **The backend builds the models.** Keep generating them in code with `Builder` (`reference_models/builder.py`) and Pillow (`textures.py`). Do not commit hand-made or downloaded 3D files, and do not build models in the browser.
 - **Deterministic output:** the same code must produce byte-identical GLBs on every machine. `seed_reference_models` relies on `reference_key` and `sha256` to find assets and to update changed ones in place. Every change to a model's bytes is a new version, so batch the changes and say which models changed.
 - **Keep every existing contract:**
   - each model faces +Z and stands on y = 0, at real-world size in meters;

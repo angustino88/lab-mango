@@ -37,7 +37,12 @@ conclusions, ignore them and verify.
    version still running during rollout.
 6. Check the change is complete: API code changed → `openapi/` regenerated in the diff; models changed →
    model doc updated at the path from `docs/ai-team/documentation-map.md`. A missing one is a Major finding.
-7. Check the tier: if the diff contains a migration, a new cross-feature import, a permission change, or an
+7. API changes: compare the brief's standards preflight with the diff. A concern from the registry in
+   `docs/api/mechanisms.md` implemented locally instead of through its mechanism is a Major finding (Blocker when
+   it duplicates a *missing* mechanism without owner approval). Any added entry or raised count in
+   `core/common/openapi/contract_baseline.json`, `core/common/openapi/runtime_baseline.json` or
+   `tests/architecture/api_mechanism_baseline.json` without a standard change and owner approval is a Blocker.
+8. Check the tier: if the diff contains a migration, a new cross-feature import, a permission change, or an
    API contract change and the brief says T0/T1, that is a Blocker (wrong process, not wrong code).
 
 ## Rules

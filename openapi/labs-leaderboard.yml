@@ -13,20 +13,22 @@ paths:
         route follows the leaderboard policy).'
       parameters:
       - in: query
-        name: end_date
+        name: date_gte
         schema:
           type: string
-          minLength: 1
+        description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
+          server time zone).'
+      - in: query
+        name: date_lt
+        schema:
+          type: string
+        description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
+          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: path
         name: id
         schema:
           type: integer
         required: true
-      - in: query
-        name: start_date
-        schema:
-          type: string
-          minLength: 1
       tags:
       - Leaderboard
       security:
@@ -39,24 +41,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/BenchAssessmentSerializersAssessmentDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Benches Assessment by ID
   /api/labs/benches/{id}/profile:
     get:
@@ -64,20 +79,22 @@ paths:
       description: Retrieve laboratory bench performance profile.
       parameters:
       - in: query
-        name: end_date
+        name: date_gte
         schema:
           type: string
-          minLength: 1
+        description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
+          server time zone).'
+      - in: query
+        name: date_lt
+        schema:
+          type: string
+        description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
+          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: path
         name: id
         schema:
           type: integer
         required: true
-      - in: query
-        name: start_date
-        schema:
-          type: string
-          minLength: 1
       tags:
       - Leaderboard
       security:
@@ -90,18 +107,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/LabProfileSerializersLabProfileDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Benches Profile by ID
   /api/labs/benches/{id}/weekly-usage:
     get:
@@ -125,18 +162,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/LabWeeklyUsageSerializersWeeklyUsageSlotListResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Benches Weekly Usage by ID
   /api/labs/lab-dashboard:
     get:
@@ -161,6 +218,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Lab Dashboard
   /api/labs/leaderboard/export:
     get:
@@ -168,15 +245,17 @@ paths:
       description: Export leaderboard performance data.
       parameters:
       - in: query
-        name: end_date
+        name: date_gte
         schema:
           type: string
-          minLength: 1
+        description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
+          server time zone).'
       - in: query
-        name: start_date
+        name: date_lt
         schema:
           type: string
-          minLength: 1
+        description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
+          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: query
         name: type
         schema:
@@ -207,6 +286,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Leaderboard Export
   /api/labs/leaderboard/lab:
     get:
@@ -214,15 +313,17 @@ paths:
       description: Laboratory and bench utilization rankings.
       parameters:
       - in: query
-        name: end_date
+        name: date_gte
         schema:
           type: string
-          minLength: 1
+        description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
+          server time zone).'
       - in: query
-        name: start_date
+        name: date_lt
         schema:
           type: string
-          minLength: 1
+        description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
+          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       tags:
       - Leaderboard
       security:
@@ -241,6 +342,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Leaderboard Lab
   /api/labs/leaderboard/persona:
     get:
@@ -248,15 +369,17 @@ paths:
       description: User performance rankings and operational metrics.
       parameters:
       - in: query
-        name: end_date
+        name: date_gte
         schema:
           type: string
-          minLength: 1
+        description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
+          server time zone).'
       - in: query
-        name: start_date
+        name: date_lt
         schema:
           type: string
-          minLength: 1
+        description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
+          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       tags:
       - Leaderboard
       security:
@@ -275,6 +398,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Leaderboard Persona
   /api/labs/leaderboard/users/{id}/assessment:
     get:
@@ -290,20 +433,22 @@ paths:
         per request.'
       parameters:
       - in: query
-        name: end_date
+        name: date_gte
         schema:
           type: string
-          minLength: 1
+        description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
+          server time zone).'
+      - in: query
+        name: date_lt
+        schema:
+          type: string
+        description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
+          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: path
         name: id
         schema:
           type: integer
         required: true
-      - in: query
-        name: start_date
-        schema:
-          type: string
-          minLength: 1
       tags:
       - Leaderboard
       security:
@@ -316,24 +461,37 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserAssessmentSerializersAssessmentDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Leaderboard Users Assessment by ID
   /api/labs/leaderboard/users/{id}/profile:
     get:
@@ -341,20 +499,22 @@ paths:
       description: User profile ranking and session summary.
       parameters:
       - in: query
-        name: end_date
+        name: date_gte
         schema:
           type: string
-          minLength: 1
+        description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
+          server time zone).'
+      - in: query
+        name: date_lt
+        schema:
+          type: string
+        description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
+          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: path
         name: id
         schema:
           type: integer
         required: true
-      - in: query
-        name: start_date
-        schema:
-          type: string
-          minLength: 1
       tags:
       - Leaderboard
       security:
@@ -367,18 +527,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserProfileSerializersUserProfileDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Leaderboard Users Profile by ID
   /api/labs/leaderboard/users/{id}/weekly-usage:
     get:
@@ -402,18 +582,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/UserWeeklyUsageSerializersWeeklyUsageSlotListResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Leaderboard Users Weekly Usage by ID
 components:
   schemas:
@@ -642,9 +842,11 @@ components:
         starts_at:
           type: string
           format: date-time
+          description: Start of the period (included).
         ends_at:
           type: string
           format: date-time
+          description: End of the period (excluded).
       required:
       - ends_at
       - starts_at
