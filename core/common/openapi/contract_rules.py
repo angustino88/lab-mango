@@ -40,8 +40,15 @@ RELATION_SHAPES = (
 SERVER_MANAGED_WRITE_NAMES = frozenset({"id", "uid", "created_at", "updated_at", "created_by", "updated_by"})
 """BDY-7 / WRT-1: keys a request body never writes."""
 
-_RANGE_NAME = re.compile(r"^(from|to|since|until)$|^(from|to|start|end|min|max)_|_(from|to|start|end|gte|lte|gt|lt)$")
-"""QRY-5: range filter names that are not `_after` / `_before` / `_min` / `_max`."""
+_RANGE_NAME = re.compile(
+    r"^(from|to|since|until)$|^(from|to|start|end|min|max|gte|lt)_|_(from|to|start|end|lte|gt|after|before|since|until)$"
+)
+"""QRY-5: range filter names other than `_gte` / `_lt` (dates, datetimes) and `_min` / `_max` (numbers)."""
+_DATE_RANGE_SUFFIX = re.compile(r"_(gte|lt)$")
+_NUMBER_RANGE_SUFFIX = re.compile(r"_(min|max)$")
+_QRY5_MESSAGE = (
+    "range filters are `<field>_gte` / `<field>_lt` (dates, datetimes) or `<field>_min` / `<field>_max` (numbers)"
+)
 _BOOLEAN_NAME = re.compile(r"^(is|has|can)_[a-z0-9_]+$")
 _MONEY_NAME = re.compile(r"(^|_)(amount|price|cost|total|budgeted|paid|pending|refunded|net)(_|$)")
 """FMT-2: names that carry money when their value is a decimal."""
@@ -207,6 +214,27 @@ def _check_money(schema: _Schema, location: str, node: dict[str, Any], found: se
             )
 
 
+def _misnamed_range(parameter: dict[str, Any]) -> bool:
+    """QRY-5 for one query parameter.
+
+    A deprecated parameter is an old name kept for one release while clients move to the new one, so it is not
+    reported. The suffix must also match the value: `_gte` / `_lt` on a number, or `_min` / `_max` on a declared
+    date or datetime, is misnamed. A value whose type the schema leaves open is judged by its name alone.
+    """
+    if parameter.get("deprecated"):
+        return False
+    name = str(parameter.get("name", ""))
+    if _RANGE_NAME.search(name):
+        return True
+    raw_schema = parameter.get("schema")
+    value: dict[str, Any] = raw_schema if isinstance(raw_schema, dict) else {}
+    if _DATE_RANGE_SUFFIX.search(name):
+        return value.get("type") in {"integer", "number"}
+    if _NUMBER_RANGE_SUFFIX.search(name):
+        return value.get("format") in {"date", "date-time"}
+    return False
+
+
 def _check_operations(document: dict[str, Any], found: set[Violation]) -> None:
     for path, path_item in document.get("paths", {}).items():
         for method, operation in path_item.items():
@@ -216,15 +244,8 @@ def _check_operations(document: dict[str, Any], found: set[Violation]) -> None:
             for parameter in operation.get("parameters", []):
                 if parameter.get("in") == "query" and parameter.get("name") == "search":
                     found.add(Violation("QRY-7", where, "free-text search is `q`; `search` is not a query parameter"))
-                if parameter.get("in") == "query" and _RANGE_NAME.search(str(parameter.get("name", ""))):
-                    found.add(
-                        Violation(
-                            "QRY-5",
-                            f"{where} ?{parameter['name']}",
-                            "range filters are `<field>_after` / `<field>_before` (dates, datetimes) or "
-                            "`<field>_min` / `<field>_max` (numbers)",
-                        )
-                    )
+                if parameter.get("in") == "query" and _misnamed_range(parameter):
+                    found.add(Violation("QRY-5", f"{where} ?{parameter['name']}", _QRY5_MESSAGE))
             responses = operation.get("responses", {})
             if (
                 method.lower() == "post"
@@ -284,7 +305,7 @@ def required_problem_statuses(path: str, method: str, operation: dict[str, Any],
         required["401"] = "SEC-1 missing or invalid credentials"
         required["403"] = "SEC-16 credential lacks the scope or role"
     if "{" in path:
-        required["404"] = "CHK-1 step 8, the path identifier matches no readable object"
+        required["404"] = "CHK-1 step 3, the path identifier matches no readable object"
     content = (operation.get("requestBody") or {}).get("content", {})
     if method in {"post", "put", "patch"} and set(content) & JSON_REQUEST_TYPES:
         required["415"] = "SAF-3 a body that is not JSON"

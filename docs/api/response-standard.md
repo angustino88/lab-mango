@@ -182,7 +182,7 @@
 - COL-2 Two pagination styles exist; each endpoint declares one, never both:
   - Page style: `page`, `page_size`. `meta.pagination` has `count`, `page`, `page_size`, `next`, `previous`.
   - Cursor style (large or fast-changing data): `cursor`, `page_size`. `meta.pagination` has `count` (`null` if not computed), `page_size`, `next_cursor`, `previous_cursor`. Cursors are opaque, and clients never build them.
-- COL-3 Filtering and search use only endpoint-declared, allowlisted query parameters. Conventions: equality `status=confirmed` (and `uid=` where defined), multiple values `status=a,b`, ranges `<field>_after` / `<field>_before` (datetimes and dates) and `<field>_min` / `<field>_max` (numbers), free text `q`. Sorting (`ordering=-created_at,name`) exists only where implemented and allowlisted. Do not imply universal `ordering` or `q`.
+- COL-3 Filtering and search use only endpoint-declared, allowlisted query parameters. Conventions: equality `status=confirmed` (and `uid=` where defined), multiple values `status=a,b`, ranges `<field>_gte` / `<field>_lt` (datetimes and dates; start included, end excluded) and `<field>_min` / `<field>_max` (numbers, both included), as request standard QRY-5 defines them, free text `q`. Sorting (`ordering=-created_at,name`) exists only where implemented and allowlisted. Do not imply universal `ordering` or `q`.
 - COL-4 Unknown filter, ordering or query keys return `400`, never silently ignored.
 - COL-5 Where sorting is supported it is deterministic (unique tiebreaker such as `id`).
 - COL-6 Each collection endpoint documents its accepted query parameters.

@@ -6,6 +6,8 @@ The gate itself runs every probe against the real URL configuration: tests/archi
 import json
 from types import SimpleNamespace
 
+import pytest
+
 from core.common.openapi.runtime_probes import UNKNOWN_QUERY_KEY, operations, run
 
 ENVELOPE = json.dumps({"error": {"code": "x", "message": "x", "details": [], "request_id": "0" * 32}}).encode()
@@ -75,14 +77,60 @@ def test_form_body_that_is_parsed_is_reported():
     assert ("SAF-3", "POST /api/things") in _rules(document, send)
 
 
-def test_lookup_before_content_negotiation_breaks_check_order():
+@pytest.mark.parametrize("status", [403, 404, 405, 409, 412, 413, 428, 429])
+def test_answer_from_a_step_before_validation_leaves_the_body_rule_undecided(status):
+    # req CHK-1: content negotiation and parsing may run before or after authorization, lookup, idempotency and
+    # preconditions, so their answer is allowed and the body rule behind it is not observed.
     def send(method, path, **kwargs):
         if kwargs.get("content_type") == "text/plain":
-            return _answer(404)
+            return _answer(status)
+        return _compliant(method, path, **kwargs)
+
+    responses = {**DOCUMENTED, str(status): {}}
+    document = _document(
+        path="/api/things/{id}", requestBody={"content": {"application/json": {}}}, responses=responses
+    )
+    assert _rules(document, send) == set()
+
+
+@pytest.mark.parametrize("status", [403, 404, 405, 409, 412, 413, 428, 429])
+def test_answer_from_a_step_before_validation_leaves_bdy6_undecided(status):
+    def send(method, path, **kwargs):
+        if (
+            kwargs.get("content_type") == "application/json"
+            and kwargs.get("body") == json.dumps({UNKNOWN_QUERY_KEY: 1}).encode()
+        ):
+            return _answer(status)
+        return _compliant(method, path, **kwargs)
+
+    responses = {**DOCUMENTED, str(status): {}}
+    document = _document(
+        path="/api/things/{id}", requestBody={"content": {"application/json": {}}}, responses=responses
+    )
+    assert _rules(document, send) == set()
+
+
+def test_unknown_field_accepted_is_reported_as_bdy6():
+    def send(method, path, **kwargs):
+        if (
+            kwargs.get("content_type") == "application/json"
+            and kwargs.get("body") == json.dumps({UNKNOWN_QUERY_KEY: 1}).encode()
+        ):
+            return _answer(200, b"{}")
+        return _compliant(method, path, **kwargs)
+
+    document = _document(requestBody={"content": {"application/json": {}}})
+    assert ("BDY-6", "POST /api/things") in _rules(document, send)
+
+
+def test_validation_before_content_negotiation_is_reported_as_the_body_rule():
+    def send(method, path, **kwargs):
+        if kwargs.get("content_type") == "text/plain":
+            return _answer(422)
         return _compliant(method, path, **kwargs)
 
     document = _document(path="/api/things/{id}", requestBody={"content": {"application/json": {}}})
-    assert ("CHK-1", "POST /api/things/{id} [text_body]") in _rules(document, send)
+    assert ("SAF-3", "POST /api/things/{id}") in _rules(document, send)
 
 
 def test_ignored_query_key_and_undocumented_status_are_reported():

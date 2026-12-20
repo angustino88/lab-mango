@@ -79,7 +79,7 @@ This standard covers everything a client sends: methods, headers, path and query
 - QRY-2 Names are `snake_case`. A singleton parameter sent twice returns `400`. Multi-value parameters use comma-separated values (`status=a,b`), not repeated keys.
 - QRY-3 Types follow the same strictness as bodies (TYP): booleans are `true` / `false`, numbers are plain decimal, datetimes carry `Z` or an offset, enums use `value`.
 - QRY-4 An empty value (`?status=`) is invalid and returns `400`. Absence means "no filter".
-- QRY-5 Filter naming: equality `<field>=`, ranges `<field>_after` / `<field>_before` (dates and datetimes, inclusive start, exclusive end) and `<field>_min` / `<field>_max` (numbers, inclusive). `uid=` is an equality filter where the type defines `uid`.
+- QRY-5 Filter naming: equality `<field>=`; date and datetime ranges `<field>_gte` (start, included) / `<field>_lt` (end, excluded); number ranges `<field>_min` / `<field>_max` (both included). Example: `created_at_gte=2026-01-01&created_at_lt=2026-02-01` is all of January. `uid=` is an equality filter where the type defines `uid`. This naming applies to new endpoints and to new parameters on existing ones. An existing `<field>_after` / `<field>_before` parameter is renamed only when that feature changes anyway, and the old name keeps working, marked deprecated, for one release (CMP-3).
 - QRY-6 `ordering` is a comma-separated list of allowlisted fields, each optionally prefixed with `-` for descending. Unknown fields → `400`.
 - QRY-7 `q` has a documented minimum and maximum length (default guidance: 1 to 200). It is a search term and is never interpreted as a query language, regex or field expression.
   Matching is shared by every collection (`core/common/queries/text_search.py`): the term is split on whitespace (a `"double-quoted"` phrase stays one word); a row matches when every word matches at least one searchable field, case-insensitively. Letters match as substrings. A number never starts matching mid-number (`2` does not find `Desk 12`); a bare number must also end there (`001` does not find `EQ-CMP-010` or `SN-0010`), while a code containing letters may continue (`EQ-FRN-01` lists `EQ-FRN-01` and `EQ-FRN-010` … `019`). Type-ahead option lookups let bare numbers continue too (`Room 1` still lists `Room 12`).
@@ -250,22 +250,18 @@ This standard covers everything a client sends: methods, headers, path and query
 
 | Step | Check | Status |
 |---|---|---|
-| 1 | Connection, header, URL and declared-size limits | `431`, `414`, `413`, `408`, `411` |
-| 2 | Route and method | `404`, `405` |
-| 3 | Path identifier syntax | `404` |
-| 4 | Authentication | `401` |
-| 5 | Rate limit | `429` |
-| 6 | Content negotiation (`Content-Type`, `Accept`, `Content-Encoding`) | `415`, `406` |
-| 7 | Body parse and structural limits | `400`, `413` |
-| 8 | Authorization: scope, then object | `403`, `404` |
-| 9 | Idempotency lookup | replay, `409`, `422` |
-| 10 | Preconditions (`If-Match`) | `428`, `412` |
-| 11 | Validation (VAL-3 order) | `422` |
-| 12 | Uniqueness and state conflicts | `409` |
-| 13 | Execute atomically | `2xx`, `5xx` |
+| 1 | Connection, header, URL and declared-size limits; route and method; path identifier syntax | `431`, `414`, `413`, `408`, `411`, `404`, `405` |
+| 2 | Authentication | `401` |
+| 3 | Authorization: scope, then object (an object the caller cannot see is `404`) | `403`, `404` |
+| 4 | Idempotency lookup | replay, `409`, `422` |
+| 5 | Preconditions (`If-Match`) | `428`, `412` |
+| 6 | Validation (VAL-3 order) | `422` |
+| 7 | Uniqueness and state conflicts, then execute atomically | `409`, `2xx`, `5xx` |
+
+  Rate limit (`429`), content negotiation (`415`, `406`) and body parse and structural limits (`400`, `413`) may answer at any point after authentication (step 2) and before validation (step 6), in the order the framework applies them. CHK-2 says when a rate limit may run before authentication.
 
 - CHK-2 A rate limit keyed by IP MAY run before authentication. A limit keyed by credential runs after it.
-- CHK-3 An idempotent replay returns the stored response without re-running steps 10 to 13.
+- CHK-3 An idempotent replay returns the stored response without re-running steps 5 to 7.
 - CHK-4 A response never discloses information from a later step to a caller who failed an earlier one.
 
 ## 16. Tracing and correlation (TRC)

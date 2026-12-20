@@ -55,9 +55,11 @@ mechanism from the registry in `docs/api/mechanisms.md`. Without it, do not star
   `x-embedded-resource` (REL-15). Enums are `{value, label}` (ENU-1); booleans `is_`/`has_`/`can_` (NAM-2);
   date-times `_at`, dates `_date` (NAM-3).
 - Status changes are actions `POST .../{id}/actions/<verb>`, never a writable `status` field (ACT-1, ACT-3).
-- Date and time range filters are `<field>_after` (inclusive) / `<field>_before` (exclusive), never `_from` /
-  `_to` (QRY-5). Parse them with `core/common/api/temporal_query.py` (`TemporalBoundField`,
-  `TemporalRangeQueryMixin`) so a blank value, an equal or reversed pair and a naive datetime are a `400`
+- Date and time range filters on a new endpoint or a new parameter are `<field>_gte` (start, included) /
+  `<field>_lt` (end, excluded); number ranges are `<field>_min` / `<field>_max`. Never `_after` / `_before` /
+  `_from` / `_to` on new ones; an existing `_after` / `_before` pair is renamed only with that feature, the old
+  name deprecated for one release (QRY-5, CMP-3). Parse them with `core/common/api/temporal_query.py`
+  (`TemporalBoundField`, `TemporalRangeQueryMixin`) so a blank value, an equal or reversed pair and a naive datetime are a `400`
   (QRY-4, ADR 003). Do not copy `from_date` / `to_date` from older endpoints.
 - `/options` endpoints return only `id`, `sku`, `name`; `sku` is a stable string or `null`; search is `q`;
   one shared base in `core/common/api`; enums get no `/options` (OPT-1 to OPT-13). Route naming, lookup classes

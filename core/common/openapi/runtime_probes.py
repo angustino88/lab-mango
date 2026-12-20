@@ -8,9 +8,10 @@ reports the answers that break a rule. A new endpoint is covered the moment it i
 remember to write the test.
 
 Probes. Every check cites a rule of the request standard (``req``) or the response standard (``resp``); a probe that
-cannot decide reports nothing. A ``403``/``404`` from the object lookup is not "undecided" for the body probes: req CHK-1
-puts content negotiation and parsing (steps 6, 7) before authorization and lookup (step 8), so it is reported as CHK-1,
-and the body rule behind it is then not observed for that operation:
+cannot decide reports nothing. req CHK-1 lets rate limiting, content negotiation and parsing answer anywhere after
+authentication and before validation, so an answer from method or size limits, authorization, object lookup,
+idempotency, preconditions or the rate limit (``BEFORE_VALIDATION``) leaves the body rule behind it undecided for that
+operation:
 
 * ``anonymous``: no credentials on a non-public operation answers ``401`` with ``WWW-Authenticate`` (resp SEC-1),
   never a ``2xx`` and never ``403``.
@@ -132,13 +133,10 @@ class ProbeReport:
     """How often each probe got each status: shows how much each probe could decide."""
 
 
-BEFORE_NEGOTIATION_ONLY = frozenset({405, 413, 429})
-"""Steps 1, 2 and 5 of req CHK-1 (method, size, rate limit) may answer before content negotiation and parsing."""
-LATER_STEPS = frozenset({403, 404, 409, 412, 428})
-"""Authorization, object lookup, idempotency and preconditions: req CHK-1 steps 8 to 10, after steps 6 and 7."""
-
-UNKNOWN_FIELD_UNDECIDED = BEFORE_NEGOTIATION_ONLY | LATER_STEPS
-"""Answers from steps before validation (req CHK-1 steps 1 to 10): BDY-6 cannot be observed behind them."""
+BEFORE_VALIDATION = frozenset({403, 404, 405, 409, 412, 413, 428, 429})
+"""Answers req CHK-1 allows before validation: method and size (step 1), authorization and object lookup (step 3),
+idempotency (step 4), preconditions (step 5) and the rate limit. Content negotiation and parsing may run before or
+after any of them, so a body rule, and BDY-6, cannot be observed behind them."""
 
 # (probe, content type, raw body, rule, the status the rule requires)
 BODY_PROBES: tuple[tuple[str, str, bytes, str, str], ...] = (
@@ -245,25 +243,16 @@ def probe_operation(
     if operation.method in WRITE_METHODS and operation.has_body:
         for probe, content_type, raw, rule, expected in BODY_PROBES:
             answer = ask(probe, authenticated=True, body=raw, content_type=content_type)
-            if str(answer.status) == expected or answer.status in BEFORE_NEGOTIATION_ONLY:
+            if str(answer.status) == expected or answer.status in BEFORE_VALIDATION:
                 continue
-            if answer.status in LATER_STEPS:
-                found.add(
-                    Violation(
-                        "CHK-1",
-                        f"{where} [{probe}]",
-                        f"answered {answer.status} before content negotiation and parsing ({expected})",
-                    )
-                )
-            else:
-                found.add(Violation(rule, where, f"{probe} answered {answer.status}; the rule requires {expected}"))
+            found.add(Violation(rule, where, f"{probe} answered {answer.status}; the rule requires {expected}"))
         answer = ask(
             "unknown_field",
             authenticated=True,
             body=json.dumps({UNKNOWN_QUERY_KEY: 1}).encode(),
             content_type="application/json",
         )
-        if answer.status not in UNKNOWN_FIELD_UNDECIDED and not (
+        if answer.status not in BEFORE_VALIDATION and not (
             answer.status == 422 and _names_unknown_field(answer.body())
         ):
             found.add(

@@ -240,7 +240,7 @@ def test_created_response_documents_location():
     assert _operation_rules("/api/things", "post", operation) == {("HTTP-4", "POST /api/things -> 201")}
 
 
-def test_range_filters_use_after_and_before():
+def test_range_filters_use_gte_lt_for_dates_and_min_max_for_numbers():
     operation = {
         "security": [],
         "parameters": [
@@ -248,7 +248,15 @@ def test_range_filters_use_after_and_before():
             {"in": "query", "name": "date_to"},
             {"in": "query", "name": "since"},
             {"in": "query", "name": "occurred_at_after"},
-            {"in": "query", "name": "cost_max"},
+            {"in": "query", "name": "occurred_at_before"},
+            {"in": "query", "name": "occurred_at_lte"},
+            {"in": "query", "name": "occurred_at_gte", "schema": {"type": "string", "format": "date-time"}},
+            {"in": "query", "name": "occurred_at_lt", "schema": {"type": "string"}},
+            {"in": "query", "name": "cost_max", "schema": {"type": "number"}},
+            {"in": "query", "name": "cost_min"},
+            {"in": "query", "name": "count_gte", "schema": {"type": "integer"}},
+            {"in": "query", "name": "due_date_max", "schema": {"type": "string", "format": "date"}},
+            {"in": "query", "name": "starts_at_after", "deprecated": True},
         ],
         "responses": {"200": PROBLEM, "400": PROBLEM, "429": PROBLEM},
     }
@@ -256,4 +264,9 @@ def test_range_filters_use_after_and_before():
         ("QRY-5", "GET /api/events ?from_date"),
         ("QRY-5", "GET /api/events ?date_to"),
         ("QRY-5", "GET /api/events ?since"),
+        ("QRY-5", "GET /api/events ?occurred_at_after"),
+        ("QRY-5", "GET /api/events ?occurred_at_before"),
+        ("QRY-5", "GET /api/events ?occurred_at_lte"),
+        ("QRY-5", "GET /api/events ?count_gte"),
+        ("QRY-5", "GET /api/events ?due_date_max"),
     }
