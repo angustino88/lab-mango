@@ -1392,7 +1392,7 @@ class Migration(migrations.Migration):
                 (
                     "channel",
                     models.CharField(
-                        choices=[("email", "Email"), ("in_app", "In_App")],
+                        choices=[("email", "Email"), ("in_app", "In_App"), ("teams", "Teams")],
                         max_length=20,
                     ),
                 ),
@@ -1421,9 +1421,26 @@ class Migration(migrations.Migration):
                 (
                     "recipient",
                     models.ForeignKey(
+                        blank=True,
+                        help_text=(
+                            "User to notify. Empty for a mailing-list row (``recipient_email``) or a Teams channel post."
+                        ),
+                        null=True,
                         on_delete=django.db.models.deletion.PROTECT,
                         related_name="+",
                         to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "recipient_email",
+                    models.EmailField(
+                        blank=True,
+                        default="",
+                        help_text=(
+                            "Mailing-list address (e.g. a lab management group) for e-mail rows that have no user "
+                            "recipient."
+                        ),
+                        max_length=254,
                     ),
                 ),
             ],
@@ -1441,7 +1458,29 @@ class Migration(migrations.Migration):
                     models.UniqueConstraint(
                         fields=("event_id", "recipient", "channel"),
                         name="unique_outbox_event_recipient_channel",
-                    )
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("recipient__isnull", True)),
+                        fields=("event_id", "recipient_email", "channel"),
+                        name="unique_outbox_event_address_channel",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(
+                                ("recipient__isnull", False),
+                                ("recipient_email", ""),
+                                models.Q(("channel", "teams"), _negated=True),
+                            ),
+                            models.Q(
+                                ("channel", "email"),
+                                ("recipient__isnull", True),
+                                models.Q(("recipient_email", ""), _negated=True),
+                            ),
+                            models.Q(("channel", "teams"), ("recipient__isnull", True), ("recipient_email", "")),
+                            _connector="OR",
+                        ),
+                        name="outbox_user_or_address_recipient",
+                    ),
                 ],
             },
         ),

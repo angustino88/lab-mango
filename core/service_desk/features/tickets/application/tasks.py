@@ -10,6 +10,7 @@ from django.template.loader import render_to_string
 from django.utils import timezone
 
 from config.celery_app import app as celery_app
+from core.infrastructure.teams.service import post_teams_json
 from core.service_desk.contracts import (
     NON_SLA_TICKET_TYPES,
     ActivityEventType,
@@ -61,9 +62,68 @@ def _email_bodies(payload: dict, *, subject: str, message: str, link: str) -> tu
         lines += ["", f"View ticket: {link}"]
     html_body = render_to_string(
         "emails/service_desk_notification.html",
-        {"heading": heading, "ticket_key": key, "message": message, "changes": changes, "link": link},
+        {
+            "heading": heading,
+            "ticket_key": key,
+            "message": message,
+            "changes": changes,
+            "link": link,
+            "footer_reason": payload.get("footer_reason") or "",
+        },
     )
     return "\n".join(lines), html_body
+
+
+class _DispatchError(Exception):
+    """A delivery that did not go through. ``permanent`` failures are not retried. The text is a safe code only."""
+
+    def __init__(self, code: str, *, permanent: bool) -> None:
+        super().__init__(code)
+        self.permanent = permanent
+
+
+def _teams_card(payload: dict, *, link: str) -> dict:
+    """Adaptive Card message for a Teams "post to a channel when a webhook request is received" workflow."""
+    body: list[dict] = [
+        {
+            "type": "TextBlock",
+            "text": str(payload.get("subject", "")),
+            "weight": "Bolder",
+            "size": "Medium",
+            "wrap": True,
+        },
+        {"type": "TextBlock", "text": str(payload.get("intro") or payload.get("message", "")), "wrap": True},
+    ]
+    facts = [
+        {"title": str(f.get("title", "")), "value": str(f.get("value", ""))}
+        for f in payload.get("facts") or []
+        if isinstance(f, dict)
+    ]
+    if facts:
+        body.append({"type": "FactSet", "facts": facts})
+    card: dict = {
+        "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+        "type": "AdaptiveCard",
+        "version": "1.4",
+        "body": body,
+    }
+    if link.startswith("https://"):
+        card["actions"] = [{"type": "Action.OpenUrl", "title": "View ticket", "url": link}]
+    return {
+        "type": "message",
+        "attachments": [
+            {"contentType": "application/vnd.microsoft.card.adaptive", "contentUrl": None, "content": card}
+        ],
+    }
+
+
+def _post_to_teams(payload: dict) -> None:
+    url = getattr(settings, "SERVICE_DESK_TEAMS_WORKFLOW_URL", "") or ""
+    if not url:
+        raise _DispatchError("teams_not_configured", permanent=True)
+    result = post_teams_json(url, _teams_card(payload, link=_absolute_link(payload.get("deep_link", ""))))
+    if not result.sent:
+        raise _DispatchError(f"teams_{result.code.value}", permanent=not result.retryable)
 
 
 def _claim_outbox_batch(batch_size: int) -> list[int]:
@@ -101,8 +161,12 @@ def process_notification_outbox(batch_size: int = 50) -> int:
 
         try:
             if channel == OutboxChannel.EMAIL.value:
-                recipient_email = getattr(recipient, "email", None)
-                if recipient_email and getattr(recipient, "is_active", True):
+                # A user row mails the user (while active); an address row mails a lab management list.
+                if recipient is not None:
+                    recipient_email = recipient.email if recipient.is_active else ""
+                else:
+                    recipient_email = record.recipient_email
+                if recipient_email:
                     subject = payload.get("subject", "Service desk notification")
                     message = payload.get("message", "")
                     deep_link = _absolute_link(payload.get("deep_link", ""))
@@ -117,6 +181,9 @@ def process_notification_outbox(batch_size: int = 50) -> int:
                     )
                     email.attach_alternative(html_body, "text/html")
                     email.send(fail_silently=False)
+
+            elif channel == OutboxChannel.TEAMS.value:
+                _post_to_teams(payload)
 
             elif channel == OutboxChannel.IN_APP.value and recipient is not None:
                 # Saved for the bell and pushed to this recipient only (never the broadcast channel).
@@ -147,7 +214,7 @@ def process_notification_outbox(batch_size: int = 50) -> int:
         except Exception as exc:
             logger.exception("Failed to dispatch notification outbox record %s: %s", record.pk, exc)
             record.attempts += 1
-            if record.attempts >= 5:
+            if record.attempts >= 5 or (isinstance(exc, _DispatchError) and exc.permanent):
                 record.status = OutboxStatus.FAILED.value
             else:
                 backoff_seconds = (2**record.attempts) * 30

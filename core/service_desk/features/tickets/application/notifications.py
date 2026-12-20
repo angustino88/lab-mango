@@ -5,6 +5,7 @@ from collections.abc import Iterable
 from datetime import datetime, timedelta
 from typing import Any
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
@@ -15,7 +16,7 @@ from core.service_desk.features.tickets.application.shared import actor_display_
 from core.service_desk.models.outbox import NotificationOutbox
 from core.service_desk.models.ticket import Ticket
 from core.service_desk.models.watcher import TicketWatcher
-from core.users.public import LabsPermission, users_with_permission
+from core.users.public import LabsPermission, lab_management_email_addresses, users_with_permission
 
 User = get_user_model()
 
@@ -215,6 +216,42 @@ def queue_notification(
     )
 
 
+def queue_address_email(*, event_id: str, address: str, payload: dict[str, Any]) -> None:
+    """Queue one e-mail to a mailing-list address (no user account) for this event, at most once."""
+    NotificationOutbox.objects.get_or_create(
+        event_id=event_id,
+        recipient=None,
+        recipient_email=address,
+        channel=OutboxChannel.EMAIL.value,
+        defaults={"payload": payload, "status": OutboxStatus.PENDING.value},
+    )
+
+
+def queue_teams_post(*, event_id: str, payload: dict[str, Any]) -> None:
+    """Queue one Microsoft Teams channel post for this event, at most once (no recipient: the channel is fixed)."""
+    NotificationOutbox.objects.get_or_create(
+        event_id=event_id,
+        recipient=None,
+        recipient_email="",
+        channel=OutboxChannel.TEAMS.value,
+        defaults={"payload": payload, "status": OutboxStatus.PENDING.value},
+    )
+
+
+def _new_ticket_broadcast(ticket: Ticket) -> dict[str, Any]:
+    """Who filed what, and where it went, for lab management lists and the Teams channel. Never the description."""
+    intro = f"A new service desk ticket [{ticket.key}] was opened by {actor_display_name(ticket.requester)}."
+    facts = [
+        {"title": "Type", "value": _display("ticket_type", ticket.ticket_type)},
+        {"title": "Category", "value": ticket.category.name},
+        {"title": "Priority", "value": ticket.priority.name},
+        {"title": "Team", "value": ticket.team.name if ticket.team is not None else "None"},
+        {"title": "Assignee", "value": actor_display_name(ticket.assignee) if ticket.assignee_id else "Unassigned"},
+    ]
+    message = "\n".join([intro, "", *(f"{fact['title']}: {fact['value']}" for fact in facts)])
+    return {"intro": intro, "facts": facts, "message": message}
+
+
 def _fan_out(
     event_id: str,
     recipients: Iterable[Any],
@@ -304,6 +341,20 @@ def queue_ticket_notifications(
                 IN_APP_ONLY,
                 payload(f"Watching: {ticket.subject}", f"You are watching [{ticket.key}]."),
             )
+            # Lab management mailing lists (admin-managed in core.users) get every new ticket by e-mail, and the
+            # configured Microsoft Teams channel gets a post.
+            broadcast = _new_ticket_broadcast(ticket)
+            group_payload = payload(
+                f"New service desk ticket: {ticket.subject}",
+                broadcast["message"],
+                intro=broadcast["intro"],
+                facts=broadcast["facts"],
+                footer_reason="You're receiving this because this address is on the lab management mailing list.",
+            )
+            for address in lab_management_email_addresses():
+                queue_address_email(event_id=event_id, address=address, payload=group_payload)
+            if getattr(settings, "SERVICE_DESK_TEAMS_WORKFLOW_URL", ""):
+                queue_teams_post(event_id=event_id, payload=group_payload)
 
         elif event_name == "ticket_assigned":
             if assignee:

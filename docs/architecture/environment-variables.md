@@ -180,6 +180,15 @@ Details: `core/labs/features/bench_bookings/docs/notifications.md`.
 | `BOOKING_SLOT_WATCH_LEAD_MINUTES` | `15` | Slot alert lead time (1-120 min) |
 | `BOOKING_SLOT_WATCH_APP_URL` | empty | Frontend address for "Book now" links |
 | `BENCH_SLOT_WATCH_COLLECT_INTERVAL_SECONDS` | `60` | How often freed benches are collected (15-300 s) |
+
+## Service desk notifications
+
+Details: `core/service_desk/features/tickets/docs/spec.md` section 3.4.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `SERVICE_DESK_TEAMS_WORKFLOW_URL` | empty | Teams workflow ("post to a channel when a webhook request is received") that receives a card for every new ticket. Empty turns it off. Secret |
+| `SERVICE_DESK_TEAMS_ALLOWED_HOSTS` | empty | Exact hosts the workflow URL may use; startup fails if the URL's host is not listed |
 | `BENCH_SLOT_WATCH_DELIVER_INTERVAL_SECONDS` | `15` | How often slot alerts are sent (5-60 s) |
 | `BENCH_BOOKING_RECONCILE_INTERVAL_SECONDS` | `60` | How often booking statuses are reconciled |
 

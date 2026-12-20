@@ -244,6 +244,7 @@ class OutboxChannel(StrEnum):
 
     EMAIL = "email"
     IN_APP = "in_app"
+    TEAMS = "teams"  # Microsoft Teams channel post (one row per event, no recipient)
 
 
 class OutboxStatus(StrEnum):

@@ -33,4 +33,4 @@
             </tr>
             {% endif %}
 {% endblock %}
-{% block footer_reason %}You're receiving this because of your role on this service desk ticket.{% endblock %}
+{% block footer_reason %}{{ footer_reason|default:"You're receiving this because of your role on this service desk ticket." }}{% endblock %}

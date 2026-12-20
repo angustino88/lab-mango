@@ -618,3 +618,7 @@ LAB_ANALYTICS_BASELINE = datetime(2025, 1, 1, tzinfo=_tz.utc)
 from .booking_notifications import notification_settings  # noqa: E402
 
 globals().update(notification_settings(env))
+
+from .service_desk import service_desk_settings  # noqa: E402
+
+globals().update(service_desk_settings(env))
