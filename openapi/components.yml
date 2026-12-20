@@ -4703,10 +4703,14 @@ components:
         holds:
           type: string
           nullable: true
+        clear_height_mm:
+          type: integer
+          nullable: true
         mount_visual_model_id:
           type: integer
           nullable: true
       required:
+      - clear_height_mm
       - compartment_id
       - depth_mm
       - height_mm
@@ -31869,10 +31873,14 @@ components:
         holds:
           type: string
           nullable: true
+        clear_height_mm:
+          type: integer
+          nullable: true
         mount_visual_model_id:
           type: integer
           nullable: true
       required:
+      - clear_height_mm
       - compartment_id
       - depth_mm
       - height_mm

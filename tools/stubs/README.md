@@ -14,6 +14,7 @@ uv run python -m tools.stubs <tool> --help
 | `entra` | stand-alone | Stub Entra issuer: signing key, loopback JWKS server, ID / access / app tokens, persona login |
 | `identities` | Django | Injects persona users with Entra bindings and Labs roles, through the user lifecycle commands (routing changes are published) |
 | `lab` | Django | Seeds benches, computers placed on them, and a project |
+| `room` | Django | Seeds a furnished DCIM room for the 3D view (walls, door, racks, benches, equipment on their tiers) |
 | `agent` | stand-alone | Signed device API, booking actions, signing faults, operator API, `provision` |
 | `router` | stand-alone | Routing sync consumer: info, snapshot, changes, digest, long-poll |
 | `scenario` | stand-alone + Django | End-to-end scenarios with PASS/FAIL per step |
@@ -152,6 +153,10 @@ uv run python -m tools.stubs lab seed
 uv run python -m tools.stubs lab list
 uv run python -m tools.stubs scenario book --as @alice --bench bench-1 --minutes 60   # prints booking_code
 
+# A furnished DCIM room for the 3D view (adds the built-in models to the library first when missing)
+uv run python -m tools.stubs room seed
+uv run python -m tools.stubs room list
+
 # Agents
 uv run python -m tools.stubs agent --profile pc-1 provision --equipment pc-1          # as carol
 uv run python -m tools.stubs agent --profile pc-1 heartbeat --every 60 --count 10
@@ -171,6 +176,31 @@ uv run python -m tools.stubs entra app-token --no-role                          
 # Everything
 uv run python -m tools.stubs scenario all
 ```
+
+## DCIM room (`room.json`)
+
+`room seed` builds a 9 x 7 m embedded systems lab, `STUB Embedded systems lab`, from the built-in reference models:
+walls with a door and a window, a 600 mm raised floor with perforated tiles in front of the racks, the mobile
+embedded test rack, two lab workbenches, an ESD assembly table, a two-tier instrument bench, storage, dry and
+tool-drawer cabinets, a pegboard, a server rack, a network rack, the HIL cabinet and a mobile HIL cart. 76
+devices (monitors, PCs, keyboards, mice, Vector interfaces, a TRACE32 debugger, J-Links, power supplies,
+oscilloscopes, DUTs and boards) are placed on bench tiers at a position, in storage compartments, or at rack units.
+On the test rack the monitors sit on the two monitor carriages, the keyboard and mouse on the keyboard tray and
+the DUTs on the ESD tray.
+
+Everything goes through the features' own commands, so the same validation applies as in the app: a device that
+does not fit its tier or compartment is refused, and no bench or storage layout is left with a warning. The rows
+are `STUB-ROOM-<KEY>`; a rerun changes nothing. The first run adds the whole reference library when any model it
+needs is missing, which takes a few minutes.
+
+Every slot of the room's 4 x 4 grid gets a position on the floor plan: 13 hold the stations and 3 are `spare_slots`
+(a free rack position on the rack row and two free workbench positions on the front wall). The frontend draws a
+room to scale, with its walls, door and window, only when every slot has a position.
+
+Screenshots of the seeded room in the frontend (`dev up`, then `room seed`, signed in as `adam`):
+`docs/screenshots/visual-models/dcim-room/`. The test rack's bench is drawn in the rack model's compartments only
+with the frontend change that lets a rack without a rack height use them (`angustino88/beauty`, branch
+`claude/unitless-rack-compartments-1797698982`); without it the frontend draws a plain table.
 
 ## Scenarios
 

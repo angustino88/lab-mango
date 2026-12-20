@@ -52,7 +52,7 @@ older than `ENTRA_BIND_DORMANT_WARNING_DAYS` is logged as a warning.
 - **Also:** contradicts the model docstring "No email-based linking" (`models/entra_identity.py:1`).
 - **Constraint (owner, 2026-11-10/11):** URS provides usernames only, and Graph access for linking before
   first login is not available. First-login binding by username is therefore **the** linking path
-  (reached through the Router's department chooser, H7), and the safeguards below are mandatory, not
+  (reached through the Router's workspace chooser, H7), and the safeguards below are mandatory, not
   optional. The owner must accept the residual risk in writing.
 - **Proposal:**
   - [ ] Accept the local-part match only when the UPN domain is on an explicit allow-list of corporate
@@ -119,20 +119,20 @@ older than `ENTRA_BIND_DORMANT_WARNING_DAYS` is logged as a warning.
 
 ### Multi-backend deployment (added 2026-11-11)
 
-Context from `docs/agent-platform/routing-sync.md` and ADR 004: one backend per department behind one
+Context from `docs/agent-platform/routing-sync.md` and ADR 004: one backend per workspace behind one
 shared frontend; the Router (separate repository) maps `entra:<tid>:<oid>` to a `backend_id` from claims the
 backends publish; requests reach a backend through a public prefix such as `/api/workspace_a/`, which the
 proxy strips (`routing-sync.md:74`). The current authentication code was written for a single backend.
 
-#### H6. Auth cookies collide and leak across department backends
+#### H6. Auth cookies collide and leak across workspace backends
 
 - **Evidence:** the backend sets cookies with path `/api` and fixed names: `refresh_token`
   (`cookies.py:7-13`, `base.py:361`), `entra_login_challenge` (`aad_login/api.py:36-44`, `base.py:108`),
   and Django's default `sessionid` and `csrftoken`. Because the public path is `/api/<backend_id>/...`,
-  the browser sends these cookies to **every** department backend on the shared host, and a login on one
+  the browser sends these cookies to **every** workspace backend on the shared host, and a login on one
   backend overwrites another backend's cookies of the same name.
 - **Failure cases:** a refresh token issued by `workspace_a` is sent to `workspace_b`, a separate trust domain; a
-  user or operator who uses two departments (testers, admins) is silently logged out of one; a challenge
+  user or operator who uses two workspaces (testers, admins) is silently logged out of one; a challenge
   cookie from one backend breaks a login on another.
 - **Proposal:**
   - [ ] Add a required setting for the backend's public prefix (for example `PUBLIC_PATH_PREFIX`), with a
@@ -160,7 +160,7 @@ proxy strips (`routing-sync.md:74`). The current authentication code was written
     `aad-login` returns `403` (`aad_login/api.py:60`).
   - **First login.** The Router has no claim for an unbound user, so it returns no prefix
     (`routing-sync.md` CNS-6).
-  - **Cookies.** Nginx strips the prefix, so cookies set for `/api` reach every department (H6).
+  - **Cookies.** Nginx strips the prefix, so cookies set for `/api` reach every workspace (H6).
 - **Current frontend (verified from frontend source, 2026-11-12; not from live traffic):** the Microsoft
   login button calls `POST /api/aad-login/challenge`, passes the returned nonce to
   `instance.loginRedirect({ ..., nonce })` (MSAL React 5.3.2 / msal-browser 5.9.0, auth code + PKCE), then
@@ -173,13 +173,13 @@ proxy strips (`routing-sync.md:74`). The current authentication code was written
   is only known after the Router resolves the ID token. Options: (a) frontend-held secret, below
   (recommended: no backend call before login, no Router coupling); (b) the Router issues and checks the
   nonce (backends would have to trust the Router, against routing-sync dependency rule 1); (c) challenge
-  from the last-used backend (fails on first login and when switching departments); (d) a challenge signed
-  with a key shared by all backends (conflicts with per-department secrets).
+  from the last-used backend (fails on first login and when switching workspaces); (d) a challenge signed
+  with a key shared by all backends (conflicts with per-workspace secrets).
 - **Target flow:**
   1. Frontend creates a random secret `S` and keeps it in memory (or `sessionStorage` for the redirect).
   2. Frontend signs in with Entra, passing `nonce = SHA-256(S)` (base64url) in the sign-in request.
   3. Frontend sends **only the ID token** to the Router service and gets back: one prefix, several prefixes
-     (user chooses), or none (first login: user chooses a department from the Router's list).
+     (user chooses), or none (first login: user chooses a workspace from the Router's list).
   4. Frontend calls `GET <prefix>/auth/csrf` (M4), then `POST <prefix>/auth/aad-login` with the ID token
      and `S`, plus the CSRF header.
   5. Backend validates the token itself (signature, audience, issuer, tenant, expiry, issued within the
@@ -200,20 +200,20 @@ proxy strips (`routing-sync.md:74`). The current authentication code was written
     authorization (`routing-sync.md` P1).
   - [ ] End-to-end test through a prefix: resolve → csrf → login → refresh → logout, and switching between
     two backends in one browser.
-- **Router-repository changes (not verified, outside this repository):** return a department list for
+- **Router-repository changes (not verified, outside this repository):** return a workspace list for
   zero or several claims (M14); accept the ID token for resolve without needing the backend's nonce.
 - **Trade-off:** `S` lives in page memory, so script injection on the page could steal it together with the
   token. The current HttpOnly challenge cookie resists that slightly better, but needs a backend call
   before sign-in, which this flow does not have. L8 (Content-Security-Policy) reduces the risk.
 
-#### M14. Multi-department users conflict with the Router's single-owner rule
+#### M14. Multi-workspace users conflict with the Router's single-owner rule
 
 - **Evidence:** the routing spec treats two claims for one key as a conflict that routes nowhere, and says
-  a user must not exist in two departments (`routing-sync.md` CNS-6). The owner confirmed on 2026-11-11
-  that users can belong to several departments and that **the user chooses** which one to use.
+  a user must not exist in two workspaces (`routing-sync.md` CNS-6). The owner confirmed on 2026-11-11
+  that users can belong to several workspaces and that **the user chooses** which one to use.
 - **Proposal:**
   - [ ] Revise CNS-6 in the routing spec (Router repository change): several claims return the list of
-    departments for the user to choose; zero claims return the department list for first login (H7);
+    workspaces for the user to choose; zero claims return the workspace list for first login (H7);
     fail closed only for invalid claims.
   - [ ] Each backend keeps its own binding and claim for the same Entra key; nothing changes in this
     backend's data model. H6 (per-backend cookies) is mandatory for switching to work.
@@ -235,7 +235,7 @@ proxy strips (`routing-sync.md:74`). The current authentication code was written
 #### M3. Refresh cookie is sent on every API request
 
 - **Evidence:** cookie path is `/api` (`cookies.py:13`), `SameSite=Lax`.
-- **Deployment:** one shared frontend host for all department backends (`routing-sync.md` C1), so the
+- **Deployment:** one shared frontend host for all workspace backends (`routing-sync.md` C1), so the
   app's own calls are same-site and `Strict` does not break them.
 - **Proposal:** [ ] move auth routes under `<prefix>/auth/`, scope the cookie to that path (see H6 for the
   prefix), use `SameSite=Strict` and a `__Secure-` name prefix. Contract change; regenerate OpenAPI.
@@ -314,7 +314,7 @@ proxy strips (`routing-sync.md:74`). The current authentication code was written
 #### M12. Token signing shares Django's secret key
 
 - **Evidence:** `SIMPLE_JWT` sets no `SIGNING_KEY`, `ISSUER` or `AUDIENCE` (`base.py:366-373`).
-- **Multi-backend impact:** the owner confirmed (2026-11-11) that each department backend runs in its own
+- **Multi-backend impact:** the owner confirmed (2026-11-11) that each workspace backend runs in its own
   container with its own environment, so secret keys are expected to differ; nothing enforces it. If two
   environments ever share a key (for example a copied `.env`), a token from `workspace_a` passes the signature
   check on `workspace_b`. In production `EntraJWTAuthentication` then requires
@@ -389,13 +389,13 @@ endpoint, and a frontend change. Decide before investing in H2's claim-based lim
 | Who uses API keys | API testing only | M11: disable the key path in production |
 | Location of this document | `docs/proposals/` confirmed | — |
 | Frontend and API addresses | Browser sees one shared host; backend URLs are not exposed | M3: `SameSite=Strict` is possible; L9: CORS can be off in production |
-| Deployment topology | Multiple department backends; the router service maps users by Entra ID using the routing sync (2026-11-11) | New H6, H7, M14; M12 extended |
+| Deployment topology | Multiple workspace backends; the router service maps users by Entra ID using the routing sync (2026-11-11) | New H6, H7, M14; M12 extended |
 | How the frontend reaches a backend | Frontend asks the Router service for the user's prefix, then sends every request to that prefix; Router Nginx strips it and forwards to the backend | H7 target flow; H6 prefix-aware cookies; H4 one trusted hop |
 | Graph permission for linking before first login | Not available | H1 first-login binding stays, safeguards mandatory; owner accepts residual risk |
 | Silent second Entra sign-in | Unknown | H7 target flow avoids it (frontend-held secret, one sign-in) |
-| Router returns a department list for zero or several matches | Yes (2026-11-11) | H7 and M14 Router side agreed; CNS-6 revision still to be written in the Router repository |
-| Multi-department users | They can switch; when several backends match, the user chooses | M14: Router returns a department list; CNS-6 must change |
-| Secrets per backend | Each department runs its own container and environment | M12: keys expected to differ; issuer/audience kept as defense in depth |
+| Router returns a workspace list for zero or several matches | Yes (2026-11-11) | H7 and M14 Router side agreed; CNS-6 revision still to be written in the Router repository |
+| Multi-workspace users | They can switch; when several backends match, the user chooses | M14: Router returns a workspace list; CNS-6 must change |
+| Secrets per backend | Each workspace runs its own container and environment | M12: keys expected to differ; issuer/audience kept as defense in depth |
 
 ## Open questions for the owner
 

@@ -61,6 +61,8 @@ def resolve_surfaces(
                 "origin_x_mm": 0,
                 "origin_y_mm": depth - level_depth,
                 "height_mm": 300 * level,
+                # A table or shelf has nothing above it that limits a device's height.
+                "clear_height_mm": None,
                 "source": source,
             }
         )
@@ -95,6 +97,8 @@ def compartment_surfaces(compartments: Iterable[Mapping], mount_models: Mapping[
             "origin_y_mm": 0,
             # Floor height inside the rack model, for display; tiers are placed on their compartment, not stacked.
             "height_mm": round(compartment["surface_origin_m"][1] * 1000),
+            # The compartment's inside height: a taller device would go through the tier or the roof above it.
+            "clear_height_mm": compartment.get("height_mm"),
             "source": "storage_compartment",
             "compartment_id": compartment["id"],
             "holds": compartment.get("holds"),
@@ -149,7 +153,14 @@ def equipment_footprint(dimensions: object, category: str | None = None, model: 
     return {"width": width, "depth": depth}
 
 
-def fits_surface(surface: dict, footprint: dict, position: dict) -> bool:
+def fits_surface(surface: Mapping, footprint: dict, position: dict) -> bool:
+    """The device's rotated footprint lies on the surface.
+
+    A tier that holds one category (a monitor carriage) hangs the device on its VESA plate with the stand taken off,
+    so only the device's width has to fit: its recorded depth is the stand's, not the panel's.
+    """
+    if surface.get("holds") is not None:
+        footprint = {"width": footprint["width"], "depth": min(footprint["depth"], surface["depth_mm"])}
     angle = radians(position["rotation_deg"])
     x_radius = (abs(cos(angle)) * footprint["width"] + abs(sin(angle)) * footprint["depth"]) / 2
     y_radius = (abs(sin(angle)) * footprint["width"] + abs(cos(angle)) * footprint["depth"]) / 2
@@ -227,6 +238,23 @@ def overlap_warnings(items: Iterable[dict]) -> list[dict]:
     ]
 
 
+def bench_layout_warnings(items: Iterable[dict], surfaces: Iterable[Mapping]) -> list[dict]:
+    """Non-blocking warnings for a bench layout: overlaps, and a device taller than its tier's clear height.
+
+    Heights are often a category's typical size, so a tall device is flagged, never refused, as in storage. A tier
+    that holds one category (a monitor carriage) is not checked: the recorded height includes the stand.
+    """
+    by_level = {surface["level"]: surface for surface in surfaces}
+    warnings = []
+    for item in items:
+        position = item["position"]
+        surface = by_level.get(position["level"]) if position is not None else None
+        clear, height = (surface or {}).get("clear_height_mm"), item.get("height_mm")
+        if surface and surface.get("holds") is None and clear is not None and height is not None and height > clear:
+            warnings.append({"code": "height_exceeded", "equipment_ids": [item["equipment_id"]]})
+    return [*overlap_warnings(items), *warnings]
+
+
 def storage_layout_warnings(items: Iterable[dict], compartments_by_id: Mapping[str, Mapping]) -> list[dict]:
     """Compute non-blocking warnings for a station storage layout: overlaps, height overflow, orphaned compartments."""
     warnings: list[dict] = []
@@ -240,7 +268,8 @@ def storage_layout_warnings(items: Iterable[dict], compartments_by_id: Mapping[s
             warnings.append({"code": "orphaned_compartment", "equipment_ids": [item["equipment_id"]]})
             continue
         height = item.get("height_mm")
-        if height is not None and height > comp["height_mm"]:
+        # A monitor on a carriage hangs without its stand, and the recorded height includes the stand.
+        if height is not None and height > comp["height_mm"] and comp.get("holds") is None:
             warnings.append({"code": "height_exceeded", "equipment_ids": [item["equipment_id"]]})
         position = item.get("position")
         if position is not None:
