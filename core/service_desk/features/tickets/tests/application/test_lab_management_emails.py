@@ -102,6 +102,22 @@ class TestRecipientConstraint:
             )
 
 
+def test_unassigned_template_uses_priority_colour_only_when_it_is_a_hex_colour():
+    from core.service_desk.features.tickets.application.tasks import _email_bodies
+
+    base = {
+        "ticket_key": "SUP-1",
+        "ticket_subject": "Broken",
+        "email_template": "unassigned_ticket",
+        "facts": [{"title": "Priority", "value": "High"}],
+    }
+    _, good = _email_bodies({**base, "priority_color": "#dc2626"}, subject="s", message="m", link="")
+    _, bad = _email_bodies({**base, "priority_color": "red;background:url(x)"}, subject="s", message="m", link="")
+
+    assert "color:#dc2626" in good
+    assert "url(x)" not in bad and "color:#4b5563" in bad
+
+
 @pytest.mark.django_db
 def test_dispatcher_mails_the_list_address(service_desk_setup, requester_user, settings):
     settings.SERVICE_DESK_BASE_URL = "https://mango.example.com"
@@ -117,4 +133,7 @@ def test_dispatcher_mails_the_list_address(service_desk_setup, requester_user, s
     html = message.alternatives[0][0]
     assert f'href="https://mango.example.com/service-desk/{ticket.key}"' in html
     assert "lab management mailing list" in html
+    assert "Needs an owner" in html and "Review and assign" in html
+    assert "General Hardware" in html and "Unassigned" in html
+    assert "secret serial" not in html
     assert _address_rows().get().status == "sent"

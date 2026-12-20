@@ -240,19 +240,27 @@ def queue_teams_post(*, event_id: str, payload: dict[str, Any]) -> None:
 
 def _new_ticket_broadcast(ticket: Ticket) -> dict[str, Any]:
     """Who filed what for an unassigned ticket, for lab management lists and the Teams channel. Never the description."""
-    intro = (
-        f"A new service desk ticket [{ticket.key}] was opened by {actor_display_name(ticket.requester)} "
-        "and has no assignee yet."
-    )
+    requester = actor_display_name(ticket.requester)
+    opened_at = f"{timezone.localtime(ticket.created_at):%a %d %b %Y, %H:%M}" if ticket.created_at else ""
+    intro = f"Opened by {requester}{f' on {opened_at}' if opened_at else ''}. No one has been assigned yet."
     facts = [
+        {"title": "Priority", "value": ticket.priority.name},
         {"title": "Type", "value": _display("ticket_type", ticket.ticket_type)},
         {"title": "Category", "value": ticket.category.name},
-        {"title": "Priority", "value": ticket.priority.name},
-        {"title": "Team", "value": ticket.team.name if ticket.team is not None else "None"},
+        {"title": "Team", "value": ticket.team.name if ticket.team is not None else "No team"},
+        {"title": "Requester", "value": requester},
+        {"title": "Opened", "value": opened_at},
         {"title": "Assignee", "value": "Unassigned"},
     ]
-    message = "\n".join([intro, "", *(f"{fact['title']}: {fact['value']}" for fact in facts)])
-    return {"intro": intro, "facts": facts, "message": message}
+    message = "\n".join([intro, "", *(f"{fact['title']}: {fact['value']}" for fact in facts if fact["value"])])
+    return {
+        "intro": intro,
+        "facts": facts,
+        "message": message,
+        "requester_name": requester,
+        "opened_at": opened_at,
+        "priority_color": ticket.priority.color_hex or "",
+    }
 
 
 def _queue_unassigned_broadcast(ticket: Ticket, event_id: str, payload: Callable[..., dict[str, Any]]) -> None:
@@ -263,6 +271,10 @@ def _queue_unassigned_broadcast(ticket: Ticket, event_id: str, payload: Callable
         broadcast["message"],
         intro=broadcast["intro"],
         facts=broadcast["facts"],
+        requester_name=broadcast["requester_name"],
+        opened_at=broadcast["opened_at"],
+        priority_color=broadcast["priority_color"],
+        email_template="unassigned_ticket",
         footer_reason="You're receiving this because this address is on the lab management mailing list.",
     )
     for address in lab_management_email_addresses():

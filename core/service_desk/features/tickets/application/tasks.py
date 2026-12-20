@@ -1,6 +1,7 @@
 """Celery tasks for Service Desk outbox processing, auto-closing, and security scans."""
 
 import logging
+import re
 from datetime import timedelta
 
 from django.conf import settings
@@ -45,6 +46,28 @@ def _absolute_link(deep_link: str) -> str:
     return deep_link
 
 
+_HEX_COLOUR = re.compile(r"^#[0-9A-Fa-f]{6}$")
+_NEUTRAL_PRIORITY_COLOUR = "#4b5563"
+# Fields the unassigned-ticket template shows in its details card (priority and assignee have their own rows).
+_UNASSIGNED_DETAIL_FIELDS = ("Type", "Category", "Team", "Requester", "Opened")
+
+
+def _unassigned_ticket_context(payload: dict, *, link: str) -> dict:
+    """Allowlisted context for ``emails/service_desk_unassigned_ticket.html``."""
+    facts = {str(f.get("title")): str(f.get("value") or "") for f in payload.get("facts") or [] if isinstance(f, dict)}
+    colour = str(payload.get("priority_color") or "")
+    return {
+        "ticket_key": str(payload.get("ticket_key", "")),
+        "ticket_subject": str(payload.get("ticket_subject", "")),
+        "requester": str(payload.get("requester_name") or facts.get("Requester") or ""),
+        "opened_at": str(payload.get("opened_at") or ""),
+        "priority": facts.get("Priority", ""),
+        "priority_color": colour if _HEX_COLOUR.match(colour) else _NEUTRAL_PRIORITY_COLOUR,
+        "details": [(label, facts[label]) for label in _UNASSIGNED_DETAIL_FIELDS if facts.get(label)],
+        "link": link,
+    }
+
+
 def _email_bodies(payload: dict, *, subject: str, message: str, link: str) -> tuple[str, str]:
     """Plain-text and HTML bodies. Only the changes the notification filter kept are listed (``payload['changes']``)."""
     key = str(payload.get("ticket_key", ""))
@@ -60,6 +83,11 @@ def _email_bodies(payload: dict, *, subject: str, message: str, link: str) -> tu
             )
     if link:
         lines += ["", f"View ticket: {link}"]
+    if payload.get("email_template") == "unassigned_ticket":
+        html = render_to_string(
+            "emails/service_desk_unassigned_ticket.html", _unassigned_ticket_context(payload, link=link)
+        )
+        return "\n".join(lines), html
     html_body = render_to_string(
         "emails/service_desk_notification.html",
         {
