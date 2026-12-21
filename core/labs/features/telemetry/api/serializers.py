@@ -7,6 +7,7 @@ Requests name polymorphic targets with flat `<role>_type` / `<role>_id` pairs.
 
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from rest_framework.fields import empty
 
 from core.common.api.summary_serializers import UserReferenceSerializer, embedded_resource
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
@@ -320,8 +321,25 @@ class ModbusSettingsInputSerializer(serializers.Serializer):
 
     def to_internal_value(self, data):
         values = super().to_internal_value(data)
-        values["serialize_requests"] = values.pop("has_shared_bus")
+        # A partial update (PATCH) carries only the fields sent, so the rename applies only when present.
+        if "has_shared_bus" in values:
+            values["serialize_requests"] = values.pop("has_shared_bus")
         return values
+
+
+class ModbusSettingsPatchSerializer(ModbusSettingsInputSerializer):
+    """Merge patch of Modbus settings: every field is optional and a field not sent keeps its current value."""
+
+    class Meta:
+        ref_name = "TelemetryModbusSettingsPatch"
+
+    def get_fields(self):
+        fields = super().get_fields()
+        for field in fields.values():
+            # No defaults: a default would overwrite a stored value the client did not send.
+            field.required = False
+            field.default = empty
+        return fields
 
 
 class ModbusSettingsSerializer(serializers.Serializer):
@@ -507,7 +525,9 @@ class SourceClaimSerializer(_SourceWriteSerializer):
 
 
 class SourceUpdateSerializer(serializers.Serializer):
-    modbus = ModbusSettingsInputSerializer(required=False)
+    # No help_text: on a nested serializer it wraps the $ref in allOf, which oasdiff reports as breaking. The
+    # TelemetryModbusSettingsPatch component's own description says that it is a merge patch.
+    modbus = ModbusSettingsPatchSerializer(required=False)
     manufacturer = serializers.CharField(max_length=120, required=False, allow_blank=True)
     model = serializers.CharField(max_length=120, required=False, allow_blank=True)
 

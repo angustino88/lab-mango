@@ -7,10 +7,12 @@ from rest_framework import serializers
 
 from core.common.api.options import OptionsQueryMixin
 from core.common.api.summary_serializers import (
+    ChoiceSerializer,
     RelationSerializer,
     UserReferenceSerializer,
     choice_field,
     embedded_resource,
+    to_choice,
 )
 from core.service_desk.contracts import (
     ASSIGNMENT_STRATEGY_CHOICES,
@@ -34,6 +36,11 @@ from core.service_desk.features.tickets.application.policies import (
     is_reopen_transition,
 )
 from core.service_desk.features.tickets.application.sla import sla_summary
+from core.service_desk.features.tickets.application.viewer_scope import (
+    activities_for_viewer,
+    redact_resource_snapshot,
+    visible_ticket_ids,
+)
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.attachment import TicketAttachment
 from core.service_desk.models.canned_response import CannedResponse
@@ -166,8 +173,6 @@ class StatusSerializer(serializers.ModelSerializer):
 class StatusTransitionSerializer(serializers.ModelSerializer):
     from_status = RelationSerializer(read_only=True)  # REL-3, REL-5
     to_status = RelationSerializer(read_only=True)
-    from_status_id = serializers.IntegerField(write_only=True)
-    to_status_id = serializers.IntegerField(write_only=True)
     is_reason_required = serializers.BooleanField(source="requires_reason", read_only=True)
     is_resolution_required = serializers.BooleanField(source="requires_resolution", read_only=True)
 
@@ -176,9 +181,7 @@ class StatusTransitionSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "from_status",
-            "from_status_id",
             "to_status",
-            "to_status_id",
             "allowed_roles",
             "is_reason_required",
             "is_resolution_required",
@@ -260,15 +263,8 @@ class TicketResourceLinkSerializer(serializers.ModelSerializer):
 
     def get_snapshot(self, obj: TicketResourceLink) -> dict[str, Any]:
         user = self.context.get("request").user if "request" in self.context else None
-        # Resource visibility rule: if requester cannot view resource, redact snapshot details
-        if user and not user.is_superuser:
-            try:
-                adapter = get_adapter(obj.resource_type)
-                if not adapter.can_view(obj.resource_id, user):
-                    return {"name": f"{obj.resource_type} #{obj.resource_id}", "restricted": True}
-            except Exception:
-                pass
-        return obj.snapshot or {}
+        # Resource visibility rule: if the viewer cannot view the resource, redact snapshot details.
+        return redact_resource_snapshot(user, obj.resource_type, obj.resource_id, obj.snapshot)
 
 
 @embedded_resource
@@ -355,10 +351,23 @@ class TicketLinkSerializer(serializers.ModelSerializer):
     direction = serializers.SerializerMethodField()
     label = serializers.SerializerMethodField()
     ticket = serializers.SerializerMethodField()
+    ticket_status = serializers.SerializerMethodField(help_text="Workflow status of the linked ticket.")
+    ticket_system_state = serializers.SerializerMethodField(
+        help_text="System state of the linked ticket's status (open, active, waiting, done)."
+    )
 
     class Meta:
         model = TicketLink
-        fields = ("id", "link_type", "direction", "label", "ticket", "created_at")
+        fields = (
+            "id",
+            "link_type",
+            "direction",
+            "label",
+            "ticket",
+            "ticket_status",
+            "ticket_system_state",
+            "created_at",
+        )
 
     def _outgoing(self, obj: TicketLink) -> bool:
         ticket_id = self.context.get("ticket_id")
@@ -391,10 +400,43 @@ class TicketLinkSerializer(serializers.ModelSerializer):
             return obj.link_type.replace("_", " ")
         return LINK_INVERSE_LABELS.get(obj.link_type, obj.link_type)
 
+    def _other(self, obj: TicketLink) -> Ticket:
+        return obj.target if self._outgoing(obj) else obj.source
+
     @extend_schema_field(TicketRefSerializer)
     def get_ticket(self, obj: TicketLink) -> dict[str, Any]:
-        other = obj.target if self._outgoing(obj) else obj.source
-        return TicketRefSerializer(other).data
+        return TicketRefSerializer(self._other(obj)).data
+
+    @extend_schema_field(RelationSerializer)
+    def get_ticket_status(self, obj: TicketLink) -> dict[str, Any]:
+        return RelationSerializer(self._other(obj).status).data
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_ticket_system_state(self, obj: TicketLink) -> dict[str, str] | None:
+        return to_choice(self._other(obj).status.system_state, SystemState.choices())
+
+
+def hide_unviewable_ticket_refs(data: dict[str, Any], user: Any) -> dict[str, Any]:
+    """Drop the ``parent``, ``children`` and ``ticket_links`` entries that point at tickets ``user`` cannot open.
+
+    A hidden parent reads as ``null``, as if the ticket had none (REL-11: unreadable relations are omitted).
+    """
+    parent = data.get("parent")
+    children = data.get("children") or []
+    links = data.get("ticket_links") or []
+    referenced = {child["id"] for child in children} | {link["ticket"]["id"] for link in links}
+    if parent:
+        referenced.add(parent["id"])
+    visible = visible_ticket_ids(user, referenced)
+    if visible == referenced:
+        return data
+    if parent and parent["id"] not in visible:
+        data["parent"] = None
+    if "children" in data:
+        data["children"] = [child for child in children if child["id"] in visible]
+    if "ticket_links" in data:
+        data["ticket_links"] = [link for link in links if link["ticket"]["id"] in visible]
+    return data
 
 
 class TicketListSerializer(serializers.ModelSerializer):
@@ -571,6 +613,7 @@ class TicketDetailSerializer(serializers.ModelSerializer):
     def get_can_submit_csat(self, obj: Ticket) -> bool:
         return is_csat_submission_open(self._user(), obj, app_settings=self._settings())
 
+    @extend_schema_field(TicketLinkSerializer(many=True))
     def get_ticket_links(self, obj: Ticket) -> list[dict[str, Any]]:
         links = [*obj.outgoing_links.all(), *obj.incoming_links.all()]
         links.sort(key=lambda link: (link.created_at, link.pk))
@@ -593,18 +636,12 @@ class TicketDetailSerializer(serializers.ModelSerializer):
         return TicketAttachmentSerializer(qs, many=True, context=self.context).data
 
     def get_activities(self, obj: Ticket) -> list[dict[str, Any]]:
-        user = self.context.get("request").user if "request" in self.context else None
-        show_internal = can_view_internal_notes(user) if user else False
-        acts = list(obj.activities.all())
-        # Filter internal comments from activity payloads for requesters
-        if not show_internal:
-            filtered = []
-            for act in acts:
-                if act.event_type == "comment_added" and act.payload.get("visibility") == "internal":
-                    continue
-                filtered.append(act)
-            acts = filtered
-        return TicketActivitySerializer(acts, many=True).data
+        return TicketActivitySerializer(activities_for_viewer(self._user(), obj, obj.activities.all()), many=True).data
+
+    def to_representation(self, instance: Ticket) -> dict[str, Any]:
+        """Leave out related tickets the viewer cannot open (parent, children, links)."""
+        data = super().to_representation(instance)
+        return hide_unviewable_ticket_refs(data, self._user())
 
 
 # Mutation input serializers

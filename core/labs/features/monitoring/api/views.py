@@ -6,7 +6,7 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.common.api.api_views import AppListAPIView
-from core.labs.features.base import CommandAPIView
+from core.labs.features.base import MONITORING_EVENT_ACCESS, CommandAPIView
 from core.labs.features.monitoring import public
 from core.labs.features.monitoring.api.serializers import (
     MonitoringEventCreateSerializer,
@@ -35,9 +35,15 @@ class MonitoringBaseAPIView(CommandAPIView):
 
 
 class MonitoringEventListCreateAPIView(AppListAPIView, CommandAPIView):
-    """List monitoring events with pagination or record a new event."""
+    """List monitoring events with pagination.
+
+    POST is closed to users: agents report events through the signed agent endpoints, and an event recorded
+    by a person could pose as an agent's. Only an API key in an environment with API-key writes enabled
+    (never production) can record one, and never an inventory snapshot.
+    """
 
     schema_tags = ("Monitoring",)
+    permission_classes = MONITORING_EVENT_ACCESS
 
     get_contract = OperationContract(
         query=MonitoringEventListQuerySerializer,
@@ -59,6 +65,9 @@ class MonitoringEventListCreateAPIView(AppListAPIView, CommandAPIView):
         return self._execute(lambda: public.list_monitoring_events(**_event_filters(query)))
 
     def handle_post(self, request: Request, *args, **kwargs) -> Response:
+        _, error = self.validate_query()  # unknown query keys are 400 before the body is read (QRY-1)
+        if error is not None:
+            return error
         serializer, error = self.validate_request(serializer_class=MonitoringEventCreateSerializer)
         if error is not None:
             return error
@@ -84,20 +93,28 @@ class MonitoringEventDetailAPIView(MonitoringBaseAPIView):
 
 
 class MonitoringEventExportAPIView(MonitoringBaseAPIView):
-    """Export non-paginated monitoring event list for reporting and spreadsheet download."""
+    """Export the matching events for a spreadsheet, unpaginated.
+
+    At most 10,000 events; a larger match is refused with 422 ``monitoring_export_too_large`` instead of being
+    cut short, so narrow the period, computer or bench.
+    """
 
     schema_tags = ("Monitoring",)
     get_contract = OperationContract(
         query=MonitoringEventQuerySerializer,
         success=ResponseContract.success("MonitoringEventExport", MonitoringEventSerializer, many=True),
         bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(422),
     )
 
     def handle_get(self, request: Request, *args, **kwargs) -> Response:
         query, error = self.validate_query()
         if error is not None:
             return error
-        return self.respond(public.list_monitoring_events(**_event_filters(query)), many=True)
+        return self._execute(
+            lambda: public.export_monitoring_events(**_event_filters(query)),
+            project=lambda events: self.respond(events, many=True),
+        )
 
 
 __all__ = [

@@ -1,20 +1,19 @@
 """HTTP transport views for the Service Desk feature."""
 
+from collections.abc import Mapping
 from typing import Any
+from urllib.parse import quote
 
 from django.http import FileResponse, HttpResponse
 from drf_api_contracts import ResponseContract
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework.parsers import MultiPartParser
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.common.api.options import OptionsAPIView, OptionsQueryMixin, SizeClass
-from core.common.api.permissions import HasAPIKeyAccess
 from core.service_desk.contracts import (
-    ActivityEventType,
     AttachmentScanStatus,
     CommentVisibility,
 )
@@ -155,6 +154,7 @@ from core.service_desk.features.tickets.application.policies import (
     can_view_restricted_attachments,
     can_view_ticket,
 )
+from core.service_desk.features.tickets.application.viewer_scope import activities_for_viewer, visible_ticket_ids
 from core.service_desk.features.tickets.queries import (
     get_category_options,
     get_label_options,
@@ -185,6 +185,10 @@ class TicketListCreateAPIView(ServiceDeskAPIView):
     post_contract = operation(
         "TicketCreate", TicketDetailSerializer, request=TicketCreateRequestSerializer, created=True
     )
+
+    def created_location_path(self, payload: Mapping[str, Any]) -> str:
+        # Ticket routes take the key, not the integer id, so Location must use it to resolve (HTTP-4, audit F11).
+        return f"{self.request.path.rstrip('/')}/{quote(str(payload['key']), safe='')}"
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         filters, error = self.validate_query()
@@ -326,6 +330,10 @@ class TicketResourceLinkAPIView(ServiceDeskAPIView):
         created=True,
     )
     delete_contract = operation(delete=True, request=UnlinkResourceRequestSerializer)
+
+    def created_location_path(self, payload: Mapping[str, Any]) -> str:
+        # There is no route for one linked resource; the ticket detail shows it, so Location points there (HTTP-4, audit F11).
+        return self.request.path.rstrip("/").rsplit("/", 1)[0]
 
     def handle_post(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -542,18 +550,7 @@ class TicketActivityListAPIView(ServiceDeskAPIView):
         ticket = get_ticket_by_key(key, viewer=request.user)
         if not ticket:
             return self.respond_problem("not_found")
-        show_internal = can_view_internal_notes(request.user)
-        acts = list(ticket.activities.all())
-        if not show_internal:
-            acts = [
-                a
-                for a in acts
-                if not (
-                    a.event_type == ActivityEventType.COMMENT_ADDED.value
-                    and (a.payload or {}).get("visibility") == CommentVisibility.INTERNAL.value
-                )
-            ]
-        return self.respond(acts)
+        return self.respond(activities_for_viewer(request.user, ticket, ticket.activities.all()))
 
 
 class ResourceTicketHistoryAPIView(ServiceDeskAPIView):
@@ -657,6 +654,11 @@ class TicketWatcherAPIView(ServiceDeskAPIView):
 
     post_contract = operation("TicketWatcherAdd", WatcherSerializer, request=WatcherRequestSerializer, created=True)
     delete_contract = operation(delete=True, request=WatcherRequestSerializer)
+    created_location_without_id = True
+
+    def created_location_path(self, payload: Mapping[str, Any]) -> str:
+        # A watcher has no id or route of its own; the ticket detail lists it (HTTP-4, audit F11).
+        return self.request.path.rstrip("/").rsplit("/", 1)[0]
 
     def handle_post(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -666,8 +668,15 @@ class TicketWatcherAPIView(ServiceDeskAPIView):
         return self._execute(lambda: add_watcher(cmd, actor=request.user))
 
     def handle_delete(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
-        raw = request.data.get("user_id") or request.query_params.get("user_id")
-        cmd = WatcherInput(ticket_key=key, user_id=int(raw) if raw else None)
+        raw = request.data.get("user_id")
+        if raw is None:
+            raw = request.query_params.get("user_id")
+            if raw is not None and raw.isascii() and raw.isdecimal():
+                raw = int(raw)  # a query string is always text; any other text fails validation below (audit F06)
+        serializer, error = self.validate_request(data={} if raw in (None, "") else {"user_id": raw})
+        if error is not None:
+            return error
+        cmd = WatcherInput(ticket_key=key, user_id=serializer.validated_data.get("user_id"))
         return self._execute(lambda: remove_watcher(cmd, actor=request.user), delete=True)
 
 
@@ -686,7 +695,10 @@ class TicketLinkListCreateAPIView(ServiceDeskAPIView):
         links = sorted(
             [*ticket.outgoing_links.all(), *ticket.incoming_links.all()], key=lambda x: (x.created_at, x.pk)
         )
-        return self.respond(links)
+        visible = visible_ticket_ids(
+            request.user, {link.source_id for link in links} | {link.target_id for link in links}
+        )
+        return self.respond([link for link in links if link.source_id in visible and link.target_id in visible])
 
     def handle_post(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -769,11 +781,6 @@ class AdminServiceDeskAPIView(ServiceDeskAPIView):
 
     permission_classes = [IsServiceDeskAdmin]
     schema_tags = ("Service Desk Administration",)
-
-    def get_permissions(self):
-        if self.request.method in ("GET", "HEAD", "OPTIONS"):
-            return [permission() for permission in (HasAPIKeyAccess | IsAuthenticated,)]
-        return [permission() for permission in self.permission_classes]
 
 
 class AdminCategoryListCreateAPIView(AdminServiceDeskAPIView):

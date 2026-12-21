@@ -6275,16 +6275,10 @@ components:
           allOf:
           - $ref: '#/components/schemas/Relation'
           readOnly: true
-        from_status_id:
-          type: integer
-          writeOnly: true
         to_status:
           allOf:
           - $ref: '#/components/schemas/Relation'
           readOnly: true
-        to_status_id:
-          type: integer
-          writeOnly: true
         allowed_roles:
           description: List of roles allowed to trigger this transition, e.g. ['agent',
             'admin'].
@@ -6301,12 +6295,10 @@ components:
       required:
       - created_at
       - from_status
-      - from_status_id
       - id
       - is_reason_required
       - is_resolution_required
       - to_status
-      - to_status_id
     SystemStateEnum:
       enum:
       - open
@@ -6761,8 +6753,7 @@ components:
         ticket_links:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/TicketLink'
           readOnly: true
         watchers:
           type: array
@@ -6933,6 +6924,17 @@ components:
           allOf:
           - $ref: '#/components/schemas/TicketRef'
           readOnly: true
+        ticket_status:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: Workflow status of the linked ticket.
+        ticket_system_state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+          description: System state of the linked ticket's status (open, active, waiting,
+            done).
         created_at:
           type: string
           format: date-time
@@ -6944,6 +6946,8 @@ components:
       - label
       - link_type
       - ticket
+      - ticket_status
+      - ticket_system_state
       x-embedded-resource: true
     TicketLinkCreateSerializersTicketLinkDetailResponse:
       type: object

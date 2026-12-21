@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 677,
+  "total_endpoints": 678,
   "generated_at": "2026-12-21",
   "endpoints": [
     {
@@ -172428,7 +172428,7 @@
       "method": "POST",
       "operation_id": "labs_licenses_actions_assign_create_by_license_id",
       "summary": "Assign Licenses by License ID",
-      "description": "Assign a license to an equipment via action endpoint (or DELETE to unassign).",
+      "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
       "tags": [
         "Licenses"
       ],
@@ -172966,7 +172966,7 @@
       "method": "DELETE",
       "operation_id": "labs_licenses_actions_assign_destroy_by_license_id",
       "summary": "Assign Licenses by License ID",
-      "description": "Assign a license to an equipment via action endpoint (or DELETE to unassign).",
+      "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
       "tags": [
         "Licenses"
       ],
@@ -173780,6 +173780,544 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "415": {
+          "description": "The request body uses a media type this operation does not accept (SAF-3).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/licenses/{license_id}/actions/unassign",
+      "method": "POST",
+      "operation_id": "labs_licenses_actions_unassign_create_by_license_id",
+      "summary": "Unassign Licenses by License ID",
+      "description": "Release a license from equipment.\n\nReplaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send. Answers the released\nassignment (ACT-2); releasing equipment the license is not assigned to is 409 ``invalid_state_transition``.",
+      "tags": [
+        "Licenses"
+      ],
+      "parameters": [
+        {
+          "name": "license_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "description": "Reject unsupported keys and return a stable error when SKU is supplied on update.",
+          "properties": {
+            "equipment_id": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          "required": [
+            "equipment_id"
+          ]
+        },
+        "example_payload": {
+          "equipment_id": 1
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "equipment": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "license": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "assigned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "unassigned_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  }
+                },
+                "required": [
+                  "assigned_at",
+                  "equipment",
+                  "id",
+                  "license",
+                  "unassigned_at"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "equipment": {},
+              "license": {},
+              "assigned_at": "2026-10-20T12:00:00Z",
+              "unassigned_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "The caller is authenticated but not allowed to perform this operation (SEC-16).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -179984,7 +180522,7 @@
       "method": "GET",
       "operation_id": "labs_monitoring_events_retrieve",
       "summary": "Get Monitoring Events",
-      "description": "List monitoring events with pagination or record a new event.",
+      "description": "List monitoring events with pagination.\n\nPOST is closed to users: agents report events through the signed agent endpoints, and an event recorded\nby a person could pose as an agent's. Only an API key in an environment with API-key writes enabled\n(never production) can record one, and never an inventory snapshot.",
       "tags": [
         "Monitoring"
       ],
@@ -180526,7 +181064,7 @@
       "method": "POST",
       "operation_id": "labs_monitoring_events_create",
       "summary": "Create Monitoring Events",
-      "description": "List monitoring events with pagination or record a new event.",
+      "description": "List monitoring events with pagination.\n\nPOST is closed to users: agents report events through the signed agent endpoints, and an event recorded\nby a person could pose as an agent's. Only an API key in an environment with API-key writes enabled\n(never production) can record one, and never an inventory snapshot.",
       "tags": [
         "Monitoring"
       ],
@@ -181195,7 +181733,7 @@
       "method": "GET",
       "operation_id": "labs_monitoring_events_export_retrieve",
       "summary": "Get Monitoring Events Export",
-      "description": "Export non-paginated monitoring event list for reporting and spreadsheet download.",
+      "description": "Export the matching events for a spreadsheet, unpaginated.\n\nAt most 10,000 events; a larger match is refused with 422 ``monitoring_export_too_large`` instead of being\ncut short, so narrow the period, computer or bench.",
       "tags": [
         "Monitoring"
       ],
@@ -181526,6 +182064,59 @@
         },
         "403": {
           "description": "The caller is authenticated but not allowed to perform this operation (SEC-16).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
           "content_type": "application/json",
           "schema": {
             "type": "object",
@@ -186691,6 +187282,24 @@
       ],
       "parameters": [
         {
+          "name": "needed_by_date_gte",
+          "in": "query",
+          "required": false,
+          "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions needed on or after this day.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "needed_by_date_lt",
+          "in": "query",
+          "required": false,
+          "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions needed before this day. Requisitions without a needed-by date are left out when either bound is set.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
           "name": "q",
           "in": "query",
           "required": false,
@@ -186698,6 +187307,24 @@
           "schema": {
             "type": "string",
             "maxLength": 100
+          }
+        },
+        {
+          "name": "request_date_gte",
+          "in": "query",
+          "required": false,
+          "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "request_date_lt",
+          "in": "query",
+          "required": false,
+          "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_gte=2026-12-02 and request_date_lt=2026-12-09.",
+          "schema": {
+            "type": "string"
           }
         },
         {
@@ -198461,7 +199088,7 @@
       "method": "GET",
       "operation_id": "labs_requisitions_collaborator_candidates_retrieve_by_requisition_id",
       "summary": "Get Requisitions Collaborator Candidates by Requisition ID",
-      "description": "Coordinators and administrators who can be invited (at most 20 matches).",
+      "description": "Coordinators and administrators who can be invited (at most 20 matches). Only the people who manage the\nrequisition's sharing (its owner; auditors when it has no owner; superusers) may list them, others get 403.",
       "tags": [
         "Procurement"
       ],
@@ -265539,6 +266166,7 @@
           "properties": {
             "modbus": {
               "type": "object",
+              "description": "Merge patch of Modbus settings: every field is optional and a field not sent keeps its current value.",
               "properties": {
                 "network_host": {
                   "type": "string",
@@ -265548,20 +266176,17 @@
                 "port": {
                   "type": "integer",
                   "maximum": 65535,
-                  "minimum": 1,
-                  "default": 502
+                  "minimum": 1
                 },
                 "framing": {
-                  "allOf": [
-                    {
-                      "type": "object",
-                      "description": "(max nesting depth reached)"
-                    }
-                  ],
-                  "default": "mbap"
+                  "enum": {
+                    "type": "object",
+                    "description": "(max nesting depth reached)"
+                  },
+                  "type": "string",
+                  "description": "* `mbap` - Modbus TCP (MBAP header)\n* `rtu_over_tcp` - Modbus RTU frames over a TCP socket"
                 },
                 "serial_interface": {
-                  "default": "",
                   "oneOf": [
                     {
                       "type": "object",
@@ -265578,7 +266203,6 @@
                   "nullable": true
                 },
                 "parity": {
-                  "default": "",
                   "oneOf": [
                     {
                       "type": "object",
@@ -265599,18 +266223,13 @@
                   "nullable": true
                 },
                 "request_timeout_ms": {
-                  "type": "integer",
-                  "default": 800
+                  "type": "integer"
                 },
                 "has_shared_bus": {
                   "type": "boolean",
-                  "default": true,
                   "description": "A half-duplex bus is behind the device: one request at a time."
                 }
-              },
-              "required": [
-                "network_host"
-              ]
+              }
             },
             "manufacturer": {
               "type": "string",
@@ -265644,14 +266263,14 @@
         "example_payload": {
           "modbus": {
             "network_host": "string",
-            "port": 502,
-            "framing": {},
+            "port": 1,
+            "framing": "string",
             "serial_interface": {},
             "baud_rate": 1,
             "parity": {},
             "data_bits": 1,
             "stop_bits": 1,
-            "request_timeout_ms": 800,
+            "request_timeout_ms": 1,
             "has_shared_bus": true
           },
           "manufacturer": "string",
@@ -285239,10 +285858,6 @@
                       ],
                       "readOnly": true
                     },
-                    "from_status_id": {
-                      "type": "integer",
-                      "writeOnly": true
-                    },
                     "to_status": {
                       "allOf": [
                         {
@@ -285251,10 +285866,6 @@
                         }
                       ],
                       "readOnly": true
-                    },
-                    "to_status_id": {
-                      "type": "integer",
-                      "writeOnly": true
                     },
                     "allowed_roles": {
                       "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
@@ -285276,12 +285887,10 @@
                   "required": [
                     "created_at",
                     "from_status",
-                    "from_status_id",
                     "id",
                     "is_reason_required",
                     "is_resolution_required",
-                    "to_status",
-                    "to_status_id"
+                    "to_status"
                   ]
                 }
               }
@@ -285295,9 +285904,7 @@
               {
                 "id": 1,
                 "from_status": {},
-                "from_status_id": 1,
                 "to_status": {},
-                "to_status_id": 1,
                 "allowed_roles": null,
                 "is_reason_required": true,
                 "is_resolution_required": true,
@@ -285653,10 +286260,6 @@
                     ],
                     "readOnly": true
                   },
-                  "from_status_id": {
-                    "type": "integer",
-                    "writeOnly": true
-                  },
                   "to_status": {
                     "allOf": [
                       {
@@ -285665,10 +286268,6 @@
                       }
                     ],
                     "readOnly": true
-                  },
-                  "to_status_id": {
-                    "type": "integer",
-                    "writeOnly": true
                   },
                   "allowed_roles": {
                     "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
@@ -285690,12 +286289,10 @@
                 "required": [
                   "created_at",
                   "from_status",
-                  "from_status_id",
                   "id",
                   "is_reason_required",
                   "is_resolution_required",
-                  "to_status",
-                  "to_status_id"
+                  "to_status"
                 ]
               }
             },
@@ -285707,9 +286304,7 @@
             "data": {
               "id": 1,
               "from_status": {},
-              "from_status_id": 1,
               "to_status": {},
-              "to_status_id": 1,
               "allowed_roles": null,
               "is_reason_required": true,
               "is_resolution_required": true,
@@ -286219,10 +286814,6 @@
                     ],
                     "readOnly": true
                   },
-                  "from_status_id": {
-                    "type": "integer",
-                    "writeOnly": true
-                  },
                   "to_status": {
                     "allOf": [
                       {
@@ -286231,10 +286822,6 @@
                       }
                     ],
                     "readOnly": true
-                  },
-                  "to_status_id": {
-                    "type": "integer",
-                    "writeOnly": true
                   },
                   "allowed_roles": {
                     "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
@@ -286256,12 +286843,10 @@
                 "required": [
                   "created_at",
                   "from_status",
-                  "from_status_id",
                   "id",
                   "is_reason_required",
                   "is_resolution_required",
-                  "to_status",
-                  "to_status_id"
+                  "to_status"
                 ]
               }
             },
@@ -286273,9 +286858,7 @@
             "data": {
               "id": 1,
               "from_status": {},
-              "from_status_id": 1,
               "to_status": {},
-              "to_status_id": 1,
               "allowed_roles": null,
               "is_reason_required": true,
               "is_resolution_required": true,
@@ -300238,10 +300821,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -301675,10 +302255,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -302560,10 +303137,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -303511,10 +304085,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -304463,10 +305034,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -305458,10 +306026,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -309236,6 +309801,26 @@
                       ],
                       "readOnly": true
                     },
+                    "ticket_status": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "Workflow status of the linked ticket."
+                    },
+                    "ticket_system_state": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "System state of the linked ticket's status (open, active, waiting, done)."
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time",
@@ -309248,7 +309833,9 @@
                     "id",
                     "label",
                     "link_type",
-                    "ticket"
+                    "ticket",
+                    "ticket_status",
+                    "ticket_system_state"
                   ],
                   "x-embedded-resource": true
                 }
@@ -309266,6 +309853,8 @@
                 "direction": "string",
                 "label": "string",
                 "ticket": {},
+                "ticket_status": {},
+                "ticket_system_state": {},
                 "created_at": "2026-10-20T12:00:00Z"
               }
             ]
@@ -309635,6 +310224,26 @@
                     ],
                     "readOnly": true
                   },
+                  "ticket_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "Workflow status of the linked ticket."
+                  },
+                  "ticket_system_state": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "System state of the linked ticket's status (open, active, waiting, done)."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -309647,7 +310256,9 @@
                   "id",
                   "label",
                   "link_type",
-                  "ticket"
+                  "ticket",
+                  "ticket_status",
+                  "ticket_system_state"
                 ],
                 "x-embedded-resource": true
               }
@@ -309663,6 +310274,8 @@
               "direction": "string",
               "label": "string",
               "ticket": {},
+              "ticket_status": {},
+              "ticket_system_state": {},
               "created_at": "2026-10-20T12:00:00Z"
             }
           }

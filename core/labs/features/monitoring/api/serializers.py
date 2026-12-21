@@ -49,7 +49,11 @@ class MonitoringEventSerializer(serializers.Serializer):
 
     @extend_schema_field(NamedReferenceSerializer(allow_null=True))
     def get_bench(self, obj) -> dict | None:
-        return relation_object(obj.bench)
+        # The selectors prefetch the computer's current assignments; ``obj.bench`` would query per event.
+        current = getattr(obj.computer, "current_bench_assignments", None) if obj.computer_id else None
+        if current is None:
+            return relation_object(obj.bench)
+        return relation_object(current[0].bench) if current else None
 
 
 class MonitoringEventCreateSerializer(serializers.Serializer):
@@ -69,6 +73,16 @@ class MonitoringEventCreateSerializer(serializers.Serializer):
     agent_id = serializers.CharField(required=False, default="agent")
     agent_version = serializers.CharField(required=False, allow_blank=True, default="")
     event_id = serializers.UUIDField(required=False, default=uuid.uuid4)
+
+    def validate_action(self, value: str) -> str:
+        # Inventory snapshots come only from the signed device-observation intake, which device connection
+        # history trusts; an operator-recorded event cannot claim to be one (audit F-24).
+        if value == MonitoringEventAction.INVENTORY_SNAPSHOT:
+            raise serializers.ValidationError(
+                "Inventory snapshots are reported by the agent's device observations, not recorded here.",
+                code="invalid_choice",
+            )
+        return value
 
     def validate(self, attrs: dict) -> dict:
         if not attrs.get("computer_sku") and not attrs.get("computer_id"):
