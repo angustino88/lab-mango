@@ -34,7 +34,7 @@ durable replay receipts and current connection projections to this feature.
 - **Commands:**
   - `create_monitoring_event(command: CreateMonitoringEventInput, *, actor=None) -> MonitoringEvent`
 - **Query Selectors:**
-  - `list_monitoring_events(*, computer_id=None, computer_sku=None, action=None, subject_type=None, bench_id=None, occurred_after=None, occurred_before=None) -> QuerySet[MonitoringEvent]`
+  - `list_monitoring_events(*, computer_id=None, computer_sku=None, action=None, subject_type=None, bench_id=None, occurred_at_gte=None, occurred_at_lt=None) -> QuerySet[MonitoringEvent]` (`occurred_at >= occurred_at_gte`, `occurred_at < occurred_at_lt`)
   - `get_monitoring_event(*, event_id: int) -> MonitoringEvent`
 - **Exceptions:**
   - `ComputerNotFound` (inherits `ObjectDoesNotExist`, `ValueError`)

@@ -64,8 +64,12 @@ def _next_month(value: date) -> date:
     return date(value.year + value.month // 12, value.month % 12 + 1, 1)
 
 
-def _report(*, currency: str, start_month: date, end_month: date, timezone: str = "UTC") -> dict:
-    """Inclusive calendar months, capped at 24 even for non-HTTP callers.
+def _previous_month(value: date) -> date:
+    return date(value.year - (value.month == 1), (value.month - 2) % 12 + 1, 1)
+
+
+def _report(*, currency: str, month_gte: date, month_lt: date, timezone: str = "UTC") -> dict:
+    """Calendar months ``month_gte <= month < month_lt``, capped at 24 even for non-HTTP callers.
 
     Expense date-only values are already calendar dates, never shifted. Timestamp
     boundaries and procurement buckets are local midnights in the selected zone.
@@ -74,22 +78,19 @@ def _report(*, currency: str, start_month: date, end_month: date, timezone: str 
     """
     if not re.fullmatch(r"[A-Z]{3}", currency):
         raise AnalyticsValidationError("An explicit uppercase three-letter currency is required.")
-    months_count = (end_month.year - start_month.year) * 12 + end_month.month - start_month.month + 1
-    if start_month.day != 1 or end_month.day != 1 or not 1 <= months_count <= 24:
+    months_count = (month_lt.year - month_gte.year) * 12 + month_lt.month - month_gte.month
+    if month_gte.day != 1 or month_lt.day != 1 or not 1 <= months_count <= 24:
         raise AnalyticsValidationError("Expected first-of-month dates spanning 1 to 24 calendar months.")
-    if end_month >= date(9999, 12, 1):
-        raise AnalyticsValidationError("End month must have a representable exclusive boundary.")
     try:
         zone = ZoneInfo(timezone)
     except (ZoneInfoNotFoundError, ValueError) as error:
         raise AnalyticsValidationError("Expected a valid IANA timezone.") from error
-    exclusive_end = _next_month(end_month)
     try:
-        start_at = datetime.combine(start_month, time.min, zone).astimezone(datetime_timezone.utc)
-        end_at = datetime.combine(exclusive_end, time.min, zone).astimezone(datetime_timezone.utc)
+        start_at = datetime.combine(month_gte, time.min, zone).astimezone(datetime_timezone.utc)
+        end_at = datetime.combine(month_lt, time.min, zone).astimezone(datetime_timezone.utc)
     except OverflowError as error:
         raise AnalyticsValidationError("UTC calendar boundaries must be representable.") from error
-    expense_rows = aggregate_expense_cash_flow(currency=currency, start_date=start_month, end_date=exclusive_end)
+    expense_rows = aggregate_expense_cash_flow(currency=currency, start_date=month_gte, end_date=month_lt)
     procurement_rows = aggregate_procurement_cash_flow(
         currency=currency,
         start_at=start_at,
@@ -99,8 +100,8 @@ def _report(*, currency: str, start_month: date, end_month: date, timezone: str 
     combined = _Totals()
     sources: dict[Source, _Totals] = {"expense": _Totals(), "procurement": _Totals()}
     monthly: dict[date, dict[str, _Totals]] = {}
-    month = start_month
-    while month < exclusive_end:
+    month = month_gte
+    while month < month_lt:
         monthly[month] = {"combined": _Totals(), "expense": _Totals(), "procurement": _Totals()}
         month = _next_month(month)
     breakdown: dict[tuple[str, str], _Totals] = {}
@@ -123,8 +124,8 @@ def _report(*, currency: str, start_month: date, end_month: date, timezone: str 
                 target.add(amount=row.amount, transaction_type=row.transaction_type, count=row.transaction_count)
     return {
         "currency": currency,
-        "start_month": start_month.strftime("%Y-%m"),
-        "end_month": end_month.strftime("%Y-%m"),
+        "start_month": month_gte.strftime("%Y-%m"),
+        "end_month": _previous_month(month_lt).strftime("%Y-%m"),
         "timezone": timezone,
         "period_start": start_at,
         "period_end": end_at,
@@ -145,18 +146,18 @@ def _report(*, currency: str, start_month: date, end_month: date, timezone: str 
     }
 
 
-def get_finance_summary(*, currency: str, start_month: date, end_month: date, timezone: str = "UTC") -> dict:
-    report = _report(currency=currency, start_month=start_month, end_month=end_month, timezone=timezone)
+def get_finance_summary(*, currency: str, month_gte: date, month_lt: date, timezone: str = "UTC") -> dict:
+    report = _report(currency=currency, month_gte=month_gte, month_lt=month_lt, timezone=timezone)
     return {key: value for key, value in report.items() if key not in {"months", "items"}}
 
 
-def get_finance_monthly_trends(*, currency: str, start_month: date, end_month: date, timezone: str = "UTC") -> dict:
-    report = _report(currency=currency, start_month=start_month, end_month=end_month, timezone=timezone)
+def get_finance_monthly_trends(*, currency: str, month_gte: date, month_lt: date, timezone: str = "UTC") -> dict:
+    report = _report(currency=currency, month_gte=month_gte, month_lt=month_lt, timezone=timezone)
     return {key: value for key, value in report.items() if key != "items"}
 
 
-def get_finance_breakdown(*, currency: str, start_month: date, end_month: date, timezone: str = "UTC") -> dict:
-    report = _report(currency=currency, start_month=start_month, end_month=end_month, timezone=timezone)
+def get_finance_breakdown(*, currency: str, month_gte: date, month_lt: date, timezone: str = "UTC") -> dict:
+    report = _report(currency=currency, month_gte=month_gte, month_lt=month_lt, timezone=timezone)
     return {key: value for key, value in report.items() if key != "months"}
 
 

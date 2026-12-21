@@ -15,12 +15,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SendOTP'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/SendOTP'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/SendOTP'
         required: true
       security:
       - jwtAuth: []
@@ -38,18 +32,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
         '503':
           content:
             application/json:

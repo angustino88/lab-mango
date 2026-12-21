@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import itertools
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -285,3 +285,43 @@ class TestFinancialReportAPI:
         assert lic_data["summary"]["budgeted"] == {"amount": "500.00", "currency": "EUR"}
         assert [i["name"] for i in lic_data["items"]] == ["CANalyzer Annual Fee"]
         assert lic_data["by_room"] == []
+
+    def test_start_date_range_includes_the_start_day_and_excludes_the_end_day(self, admin_client, room):
+        for name, day in (
+            ("Before", "2026-02-28"),
+            ("First", "2026-03-01"),
+            ("Last", "2026-03-31"),
+            ("End", "2026-04-01"),
+        ):
+            Expense.objects.create(
+                name=name,
+                expense_type=ExpenseType.OTHER,
+                amount=Decimal("10.00"),
+                currency="EUR",
+                valid_from=date.fromisoformat(day),
+                resource=room,
+            )
+        march = {"start_date_gte": "2026-03-01", "start_date_lt": "2026-04-01"}
+
+        for url in ("/api/labs/expenses/report", f"/api/labs/rooms/{room.id}/expenses/report"):
+            response = admin_client.get(url, march)
+            assert response.status_code == 200, response.content
+            assert sorted(item["name"] for item in response.json()["data"]["items"]) == ["First", "Last"]
+
+    def test_equal_start_date_bounds_are_an_empty_range_and_rejected(self, admin_client):
+        response = admin_client.get(
+            "/api/labs/expenses/report", {"start_date_gte": "2026-03-01", "start_date_lt": "2026-03-01"}
+        )
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "validation_failed"
+        assert response.json()["error"]["details"] == [
+            {"field": "start_date_lt", "code": "invalid_range", "message": "Must be later than start_date_gte."}
+        ]
+
+    @pytest.mark.parametrize("old_name", ["from" + "_date", "to" + "_date"])
+    def test_removed_range_names_are_unknown_query_keys(self, admin_client, room, old_name):
+        for url in ("/api/labs/expenses/report", f"/api/labs/rooms/{room.id}/expenses/report"):
+            response = admin_client.get(url, {old_name: "2026-03-01"})
+            assert response.status_code == 400
+            assert response.json()["error"]["code"] == "invalid_query"
+            assert response.json()["error"]["details"][0]["field"] == old_name

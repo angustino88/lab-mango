@@ -117,8 +117,8 @@ def test_room_energy_counts_the_feed_meter_once_and_lists_every_meter(setup):
     query = urlencode(
         {
             "interval": "hour",
-            "observed_at_after": base.isoformat(),
-            "observed_at_before": (base + timedelta(hours=2)).isoformat(),
+            "starts_at_gte": base.isoformat(),
+            "starts_at_lt": (base + timedelta(hours=2)).isoformat(),
         }
     )
 

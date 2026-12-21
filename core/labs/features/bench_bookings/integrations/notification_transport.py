@@ -10,11 +10,13 @@ from django.utils import timezone
 
 from core.common.notifications import DeliveryOutcome, NotificationChannel
 from core.infrastructure.email.service import send_email
+from core.infrastructure.teams.cards import adaptive_card
 from core.infrastructure.teams.service import TeamsPostCode, TeamsProxyPolicy, post_teams_json
 from core.users.public import VerifiedTeamsRecipient
 
 from ..contracts import BookingNotificationSnapshot
 from .calendar import booking_invite
+from .teams_flow import BOOKING_EVENT_TYPES, BookingLabels, app_link, envelope, utc_iso
 
 __all__ = [
     "DeliveryOutcome",
@@ -23,7 +25,7 @@ __all__ = [
     "notification_email_context",
     "notification_message",
     "notification_text",
-    "teams_notification_payload",
+    "booking_flow_body",
 ]
 
 
@@ -165,19 +167,55 @@ def email_subject(*, kind: str, snapshot: BookingNotificationSnapshot) -> str:
     return " ".join(f"{title} · {snapshot.booking_code} · Lab Mango".split())
 
 
-def teams_notification_payload(
+def booking_flow_body(
     *,
+    kind: str,
+    snapshot: BookingNotificationSnapshot,
     event_id: UUID,
-    text: str,
     teams_recipient: VerifiedTeamsRecipient,
-) -> dict[str, str]:
-    """Return the private-recipient JSON body expected by the Teams workflow."""
-    return {
-        "event_id": str(event_id),
-        "recipient_tenant_id": str(teams_recipient.tenant_id),
-        "recipient_object_id": str(teams_recipient.object_id),
-        "text": text,
+    labels: BookingLabels | None = None,
+) -> dict:
+    """Structured body for the Power Automate flow (``teams_flow`` module docstring has the contract)."""
+    message = notification_message(kind=kind, snapshot=snapshot)
+    labels = labels or BookingLabels()
+    body = envelope(
+        event_id=event_id,
+        event_type=BOOKING_EVENT_TYPES[kind],
+        teams_recipient=teams_recipient,
+        title=message["title"],
+        summary=message["summary"],
+        tone=message["tone"],
+        text=notification_text(kind=kind, snapshot=snapshot),
+    )
+    body["note"] = message["note"]
+    body["booking"] = {
+        "code": snapshot.booking_code,
+        "url": app_link("/my-bookings"),
+        "status": {"value": snapshot.status, "label": _label(snapshot.status, STATUS_LABELS)},
+        "approval_status": {
+            "value": snapshot.approval_status,
+            "label": _label(snapshot.approval_status, APPROVAL_LABELS),
+        },
+        "starts_at": utc_iso(snapshot.starts_at),
+        "ends_at": utc_iso(snapshot.ends_at),
+        "bench": snapshot.bench_name or None,
+        "equipment": snapshot.equipment_name or None,
+        "lab": labels.lab or None,
+        "project": labels.project or None,
     }
+    body["details"] = {"last_activity_at": utc_iso(snapshot.inactive_at)} if kind == "inactive" else {}
+    facts = list(message["details"])
+    place = max((i + 1 for i, (name, _) in enumerate(facts) if name in {"Bench", "Equipment"}), default=1)
+    facts[place:place] = [("Lab", labels.lab), ("Project", labels.project)]
+    body["card"] = adaptive_card(
+        title=message["title"],
+        summary=message["summary"],
+        tone=message["tone"],
+        facts=facts,
+        note=message["note"],
+        actions=[("View booking", body["booking"]["url"])],
+    )
+    return body
 
 
 def notification_email_context(*, kind: str, snapshot: BookingNotificationSnapshot, event_id: UUID) -> dict:
@@ -211,8 +249,8 @@ def deliver(
     kind: str,
     snapshot: BookingNotificationSnapshot,
     teams_recipient: VerifiedTeamsRecipient | None = None,
+    labels: BookingLabels | None = None,
 ) -> DeliveryOutcome:
-    text = notification_text(kind=kind, snapshot=snapshot)
     if channel == NotificationChannel.TEAMS.value:
         if teams_recipient is None:
             return DeliveryOutcome("skipped", "teams_identity_unavailable")
@@ -220,10 +258,12 @@ def deliver(
         # URL validation, recipient verification, and retries remain booking-owned.
         result = post_teams_json(
             settings.BOOKING_NOTIFICATIONS_TEAMS_WORKFLOW_URL,
-            teams_notification_payload(
+            booking_flow_body(
+                kind=kind,
+                snapshot=snapshot,
                 event_id=event_id,
-                text=text,
                 teams_recipient=teams_recipient,
+                labels=labels,
             ),
             timeout=(3.0, 5.0),
             proxy_policy=TeamsProxyPolicy.DISABLED,

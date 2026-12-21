@@ -7,6 +7,7 @@ Requests name polymorphic targets with flat `<role>_type` / `<role>_id` pairs.
 
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from rest_framework.fields import empty
 
 from core.common.api.summary_serializers import UserReferenceSerializer, embedded_resource
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
@@ -375,6 +376,21 @@ class ModbusSettingsInputSerializer(serializers.Serializer):
         return values
 
 
+class ModbusSettingsPatchSerializer(ModbusSettingsInputSerializer):
+    """Merge patch of Modbus settings: every field is optional and a field not sent keeps its current value."""
+
+    class Meta:
+        ref_name = "TelemetryModbusSettingsPatch"
+
+    def get_fields(self):
+        fields = super().get_fields()
+        for field in fields.values():
+            # No defaults: a default would overwrite a stored value the client did not send.
+            field.required = False
+            field.default = empty
+        return fields
+
+
 class ModbusSettingsSerializer(serializers.Serializer):
     network_host = serializers.CharField()
     port = serializers.IntegerField()
@@ -570,10 +586,9 @@ class SourceUpdateSerializer(serializers.Serializer):
     # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
     server_managed_fields = _DEVICE_SERVER_MANAGED
 
-    modbus = ModbusSettingsInputSerializer(
-        required=False,
-        help_text="Merge patch: only the fields sent change; the others keep their current values.",
-    )
+    # No help_text: on a nested serializer it wraps the $ref in allOf, which oasdiff reports as breaking. The
+    # TelemetryModbusSettingsPatch component's own description says that it is a merge patch.
+    modbus = ModbusSettingsPatchSerializer(required=False)
     manufacturer = serializers.CharField(max_length=120, required=False, allow_blank=True)
     model = serializers.CharField(max_length=120, required=False, allow_blank=True)
 
@@ -628,18 +643,27 @@ class LatestQuerySerializer(_MeasurementQuerySerializer):
 
 
 class HistoryQuerySerializer(TemporalRangeQueryMixin, _MeasurementQuerySerializer):
-    temporal_range_fields = ("observed_at_after", "observed_at_before")
+    temporal_range_fields = ("observed_at_gte", "observed_at_lt")
 
-    observed_at_after = TemporalBoundField(
-        mode="datetime", required=False, help_text="Start (inclusive); default 24 h ago. RFC 3339 with offset."
-    )
-    observed_at_before = TemporalBoundField(
-        mode="datetime", required=False, help_text="End (exclusive); default now. RFC 3339 with offset."
-    )
     resolution = serializers.ChoiceField(
         choices=[("raw", "Raw readings"), *TelemetryRollupResolution.choices],
         required=False,
         help_text="raw (≤ 24 h), 1m (≤ 30 d) or 1h (≤ 2 y); default 1m up to 2 days, else 1h.",
+    )
+
+    observed_at_gte = TemporalBoundField(
+        required=False,
+        help_text=(
+            "Inclusive lower bound: points observed (or buckets starting) at or after this instant; default 24 h "
+            "before observed_at_lt. YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
+        ),
+    )
+    observed_at_lt = TemporalBoundField(
+        required=False,
+        help_text=(
+            "Exclusive upper bound: points observed (or buckets starting) before this instant; default now. "
+            "YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
+        ),
     )
 
 
@@ -733,20 +757,29 @@ ENERGY_INTERVALS = [("hour", "Per hour"), ("day", "Per day")]
 
 
 class EnergyQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
-    temporal_range_fields = ("observed_at_after", "observed_at_before")
+    temporal_range_fields = ("starts_at_gte", "starts_at_lt")
 
-    observed_at_after = TemporalBoundField(
-        mode="datetime", required=False, help_text="Start; default 7 local days ago. RFC 3339 with offset."
-    )
-    observed_at_before = TemporalBoundField(
-        mode="datetime", required=False, help_text="End (exclusive); default now. RFC 3339 with offset."
-    )
     interval = serializers.ChoiceField(
         choices=ENERGY_INTERVALS, required=False, default="day", help_text="hour (≤ 31 d) or day (≤ 731 d)."
     )
     metric = serializers.SlugField(required=False, default="energy_wh", help_text="A counter metric key.")
     include_descendants = serializers.BooleanField(
         required=False, default=True, help_text="Include what is placed inside (default yes)."
+    )
+
+    starts_at_gte = TemporalBoundField(
+        required=False,
+        help_text=(
+            "Inclusive lower bound: hourly buckets starting at or after this instant; default local midnight 6 days "
+            "before starts_at_lt. YYYY-MM-DD (midnight in the server time zone) or an offset-aware RFC 3339 datetime."
+        ),
+    )
+    starts_at_lt = TemporalBoundField(
+        required=False,
+        help_text=(
+            "Exclusive upper bound: hourly buckets starting before this instant; default now. YYYY-MM-DD (midnight "
+            "in the server time zone) or an offset-aware RFC 3339 datetime."
+        ),
     )
 
 

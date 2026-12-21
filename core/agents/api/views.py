@@ -145,6 +145,8 @@ class AgentListCreateAPIView(APIView):
 
     # Reads: any authenticated user. Writes (grants, revoke, decommission): lab coordinators and admins.
     permission_classes = [AGENT_ACCESS]
+    # An invalid payload is answered with 400 invalid_request, never 422.
+    openapi_unreachable_problems = frozenset({"422"})
 
     @extend_schema(
         operation_id="list_agents",
@@ -291,6 +293,8 @@ class AgentGrantCreateAPIView(APIView):
 
     # Reads: any authenticated user. Writes (grants, revoke, decommission): lab coordinators and admins.
     permission_classes = [AGENT_ACCESS]
+    # An invalid payload is answered with 400 invalid_request, never 422.
+    openapi_unreachable_problems = frozenset({"422"})
 
     @extend_schema(
         operation_id="list_agent_grants",
@@ -412,6 +416,7 @@ class AgentRevokeActionAPIView(APIView):
 
     @extend_schema(
         operation_id="revoke_agent",
+        request=None,  # the action takes no body
         summary="Revoke an agent identity",
         responses={
             200: OpenApiResponse(response=AgentDetailResponseSerializer, description="Agent revoked"),
@@ -440,6 +445,7 @@ class AgentDecommissionActionAPIView(APIView):
 
     @extend_schema(
         operation_id="decommission_agent",
+        request=None,  # the action takes no body
         summary="Decommission an agent identity",
         responses={
             200: OpenApiResponse(response=AgentDetailResponseSerializer, description="Agent decommissioned"),
@@ -464,6 +470,8 @@ class AgentEnrollmentAPIView(APIView):
     """Redeem an enrollment grant with agent proof (POST /agent/enrollments)."""
 
     permission_classes = [AllowAny]
+    # An invalid payload is answered with 400 invalid_request, never 422.
+    openapi_unreachable_problems = frozenset({"422"})
 
     @extend_schema(
         operation_id="enroll_agent",
@@ -515,6 +523,8 @@ class AgentHeartbeatAPIView(APIView):
 
     authentication_classes = [AgentSignatureAuthentication]
     permission_classes = [IsAuthenticatedAgent]
+    # An invalid payload is answered with 400 invalid_request, never 422.
+    openapi_unreachable_problems = frozenset({"422"})
 
     @extend_schema(
         operation_id="agent_heartbeat",
@@ -1324,7 +1334,7 @@ class AgentInfoAPIView(APIView):
         tags=["Agents"],
     )
     def get(self, request: Request) -> Response:
-        backend_id = getattr(settings, "BACKEND_ID", "dept_a")
+        backend_id = getattr(settings, "BACKEND_ID", "workspace_a")
         return Response(
             {
                 "data": {

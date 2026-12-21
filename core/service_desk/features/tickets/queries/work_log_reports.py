@@ -30,10 +30,10 @@ def work_logs_for_report(actor: Any, filters: Mapping[str, Any]) -> QuerySet[Tic
         logs = logs.filter(author_id=author_id)
     if team_id := filters.get("team_id"):
         logs = logs.filter(ticket__team_id=team_id)
-    if started_after := filters.get("started_after"):
-        logs = logs.filter(started_at__gte=started_after)
-    if started_before := filters.get("started_before"):
-        logs = logs.filter(started_at__lt=started_before)
+    if started_at_gte := filters.get("started_at_gte"):
+        logs = logs.filter(started_at__gte=started_at_gte)
+    if started_at_lt := filters.get("started_at_lt"):
+        logs = logs.filter(started_at__lt=started_at_lt)
     return logs
 
 

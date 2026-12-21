@@ -180,6 +180,7 @@ def close_remaining_quantity(command: CloseRemainingInput, *, actor) -> Requisit
         actor=actor,
         message="remaining quantity closed",
         details=f"{actor_name(actor)}: {reason}",
+        event_type="procurement.remaining_closed",
     )
     return requisition
 
@@ -630,6 +631,7 @@ def amend_requisition_order(command: AmendOrderInput, *, actor) -> Requisition:
         message=f"order amended (amendment {requisition.amendment_number})",
         details=f"{actor_name(actor)}: {reason}",
         message_type="warning",
+        event_type="procurement.amended",
     )
     return requisition
 
@@ -728,6 +730,7 @@ def replace_requisition_line(command: ReplaceLineInput, *, actor) -> Requisition
         message=f"line replaced: {original.description} -> {replacement.description}",
         details=f"{actor_name(actor)}: {reason}",
         message_type="warning",
+        event_type="procurement.line_replaced",
     )
     return replacement
 

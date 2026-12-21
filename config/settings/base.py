@@ -144,7 +144,7 @@ ENTRA_STUB_ISSUER_ENABLED = env.bool("ENTRA_STUB_ISSUER_ENABLED", default=False)
 ENTRA_STUB_TENANT_ID = "00000000-0000-0000-0000-0000000057ab"
 
 AUTH_USER_MODEL = "users.User"
-BACKEND_ID = env("BACKEND_ID", default="dept_a")
+BACKEND_ID = env("BACKEND_ID", default="workspace_a")
 # Signed agent requests: accepted clock skew; nonces are remembered for twice this window.
 AGENT_REQUEST_MAX_SKEW_S = env.int("AGENT_REQUEST_MAX_SKEW_S", default=300)
 # Operator health of an active agent, derived from last_seen_at: online within ONLINE_S, stale until
@@ -190,6 +190,8 @@ MIDDLEWARE = [
     # Inside GZip: default Cache-Control, strong ETag and 304 on API responses (CCH-1, CCH-2).
     "core.common.api.middleware.ApiCacheHeadersMiddleware",
     "django.middleware.security.SecurityMiddleware",
+    # Right after SecurityMiddleware: CSP and Referrer-Policy on API responses (SEC-9).
+    "core.common.api.middleware.ApiSecurityHeadersMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -472,6 +474,12 @@ CELERY_BEAT_SCHEDULE = {
         "task": "labs.telemetry.sweep",
         "schedule": 60.0,
     },
+    # Shared Teams outbox (monitoring, telemetry, licenses, procurement, loans, storage quota): post queued
+    # messages to NOTIFICATIONS_TEAMS_WORKFLOW_URL. Idempotent, bounded, lease-fenced; does nothing when unset.
+    "teams-notifications-delivery": {
+        "task": "websocket.deliver_teams_messages",
+        "schedule": env.float("NOTIFICATIONS_TEAMS_DELIVER_INTERVAL_SECONDS", default=30.0),
+    },
 }
 
 # DEVICE MONITORING
@@ -518,6 +526,9 @@ REST_FRAMEWORK = {
     ),
     "DEFAULT_PERMISSION_CLASSES": ("rest_framework.permissions.IsAuthenticated",),
     "EXCEPTION_HANDLER": "core.common.api.exceptions.api_exception_handler",
+    # req SAF-3, SAF-4, BDY-2..BDY-5: JSON objects only; upload views opt into MultiPartParser explicitly.
+    "DEFAULT_PARSER_CLASSES": ("core.common.api.strict_json.StandardJSONParser",),
+    "TEST_REQUEST_DEFAULT_FORMAT": "json",
     "DEFAULT_SCHEMA_CLASS": "config.schema.ProjectAutoSchema",
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 25,
@@ -618,3 +629,11 @@ LAB_ANALYTICS_BASELINE = datetime(2025, 1, 1, tzinfo=_tz.utc)
 from .booking_notifications import notification_settings  # noqa: E402
 
 globals().update(notification_settings(env))
+
+from .service_desk import service_desk_settings  # noqa: E402
+
+globals().update(service_desk_settings(env))
+
+from .notifications_teams import notifications_teams_settings  # noqa: E402
+
+globals().update(notifications_teams_settings(env))

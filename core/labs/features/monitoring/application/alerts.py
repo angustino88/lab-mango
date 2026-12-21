@@ -15,6 +15,7 @@ from django.utils import timezone
 
 from core.labs.models.monitoring import ExpectedDevice
 from core.websocket.models import Notification
+from core.websocket.public import queue_teams_message
 from core.websocket.publish_service import publish_user_notification
 
 ALERT_LIFETIME = timedelta(days=7)
@@ -57,6 +58,25 @@ def notify_expected_disconnects(*, computing_id: int, equipment_ids: Iterable[in
             action_path="/lab-monitoring",
         )
         transaction.on_commit(partial(_push, notification))
+        queue_teams_message(
+            event_type="monitoring.device_disconnected",
+            title=f"{equipment_name} disconnected",
+            summary=f"An expected device is no longer connected to {computing_name}.",
+            tone="warning",
+            facts=[
+                ("Device", equipment_name),
+                ("Computer", computing_name),
+                ("Observed", f"{timezone.localtime(observed_at):%a %d %b %Y, %H:%M}"),
+            ],
+            action=("Open lab monitoring", "/lab-monitoring"),
+            data={
+                "device": equipment_name,
+                "computer": computing_name,
+                "observed_at": observed_at.isoformat(),
+            },
+            recipient_ids=[expected.creator_id],
+            event_key=f"{expected.pk}:{observed_at.isoformat()}",
+        )
         written += 1
     return written
 

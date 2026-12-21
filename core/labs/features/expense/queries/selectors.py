@@ -100,8 +100,8 @@ def get_financial_report(
     expense_type: str | None = None,
     billing_period: str | None = None,
     status: str | None = None,
-    from_date: Date | str | None = None,
-    to_date: Date | str | None = None,
+    start_date_gte: Date | str | None = None,
+    start_date_lt: Date | str | None = None,
     currency: str | None = None,
 ) -> dict:
     """Generate a comprehensive financial report with derived payment statuses and metrics.
@@ -137,10 +137,10 @@ def get_financial_report(
         expenses_qs = expenses_qs.filter(expense_type=expense_type)
     if billing_period:
         expenses_qs = expenses_qs.filter(billing_period=billing_period)
-    if from_date:
-        expenses_qs = expenses_qs.filter(valid_from__gte=from_date)
-    if to_date:
-        expenses_qs = expenses_qs.filter(valid_from__lte=to_date)
+    if start_date_gte:
+        expenses_qs = expenses_qs.filter(valid_from__gte=start_date_gte)
+    if start_date_lt:
+        expenses_qs = expenses_qs.filter(valid_from__lt=start_date_lt)
 
     expenses = list(expenses_qs.order_by("-valid_from", "pk"))
     resource_names = _resolve_resource_names(expenses)

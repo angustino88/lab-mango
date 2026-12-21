@@ -1,4 +1,8 @@
-"""Group F audit fixes on the monitoring event API: strict query (F-01), bounded export (F-02), closed writes (F-24)."""
+"""Group F audit fixes on the monitoring event API: bounded export (F-02), closed writes (F-24).
+
+The strict query (F-01) is on main: see test_monitoring_event_api.py.
+"""
+
 from __future__ import annotations
 
 import uuid
@@ -51,34 +55,6 @@ def two_computers(db):
 
 
 @pytest.mark.django_db
-@pytest.mark.parametrize("path", [URL, f"{URL}/export"])
-class TestStrictQuery:
-    """F-01: the list and the export validate their query like every other list."""
-
-    def test_malformed_ids_are_refused_not_dropped(self, coordinator, two_computers, path):
-        for query in ("bench_id=abc", "computing_id=-3", "bench_id=0"):
-            response = coordinator.get(f"{path}?{query}")
-            assert response.status_code == 400, query
-            assert response.json()["error"]["code"] == "validation_failed"
-
-    def test_unknown_parameter_is_refused(self, coordinator, two_computers, path):
-        response = coordinator.get(f"{path}?computer=1")
-        assert response.status_code == 400
-        assert response.json()["error"]["code"] == "invalid_query"
-
-    def test_malformed_date_is_refused(self, coordinator, two_computers, path):
-        response = coordinator.get(f"{path}?occurred_at_after=yesterday")
-        assert response.status_code == 400
-
-    def test_valid_filters_still_filter(self, coordinator, two_computers, path):
-        first, _ = two_computers
-        since = (timezone.now() - timedelta(hours=1)).isoformat()
-        response = coordinator.get(path, {"computing_id": first.pk, "occurred_at_after": since})
-        assert response.status_code == 200
-        assert [row["computer"]["id"] for row in response.json()["data"]] == [first.pk]
-
-
-@pytest.mark.django_db
 class TestBoundedExport:
     """F-02: the export refuses a match larger than its limit instead of returning the whole table."""
 
@@ -126,6 +102,18 @@ class TestClosedWrites:
     def test_lab_operators_still_read(self, coordinator, two_computers):
         assert coordinator.get(URL).status_code == 200
 
+    def test_an_unknown_query_key_is_refused(self, settings):
+        settings.API_KEY_ACCESS_ENABLED = True
+        settings.API_KEY_WRITE_ACCESS_ENABLED = True
+        _, key = APIKey.objects.create_key(name="monitoring query test")
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Api-Key {key}")
+        computer = ComputingEquipmentFactory(sku="F-WRITE-3")
+        response = client.post(f"{URL}?zz=1", {"computer_sku": computer.sku, "action": "heartbeat"}, format="json")
+        assert response.status_code == 400, response.content
+        assert response.json()["error"]["code"] == "invalid_query"
+        assert not MonitoringEvent.objects.exists()
+
     def test_inventory_snapshots_are_never_recorded_here(self, settings):
         settings.API_KEY_ACCESS_ENABLED = True
         settings.API_KEY_WRITE_ACCESS_ENABLED = True
@@ -138,5 +126,7 @@ class TestClosedWrites:
             {"computer_sku": computer.sku, "action": "inventory_snapshot", "payload": {"devices": []}},
             format="json",
         )
-        assert response.status_code in (400, 422)
+        assert response.status_code == 422, response.content
+        fields = {detail["field"] for detail in response.json()["error"]["details"]}
+        assert "action" in fields
         assert not MonitoringEvent.objects.exists()

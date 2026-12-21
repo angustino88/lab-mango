@@ -293,14 +293,14 @@ Request and response bodies of the new routes are unchanged.
 
 ### Time-window query parameters
 
-Monitoring events and telemetry reads use `[<field>_after, <field>_before)` (start inclusive, end exclusive,
-RFC 3339 with offset, QRY-5). The old parameter names are **removed**: sending them returns `400`
-(`invalid_query`).
+Monitoring events and telemetry reads use `<field>_gte` (start, included) and `<field>_lt` (end, excluded),
+as QRY-5 now names them. The old parameter names are **removed**: sending them returns `400` (`invalid_query`).
 
 | Endpoints | Removed | Replacement |
 | --- | --- | --- |
-| `GET /api/labs/monitoring-events`, `/export` | `from_date`, `to_date` (inclusive end) | `occurred_at_after`, `occurred_at_before` (exclusive end) |
-| `GET /api/labs/telemetry/targets/{type}/{id}/history`, `/energy` | `from`, `to` | `observed_at_after`, `observed_at_before` |
+| `GET /api/labs/monitoring-events`, `/export` | `from_date`, `to_date` (inclusive end) | `occurred_at_gte`, `occurred_at_lt` (exclusive end) |
+| `GET /api/labs/telemetry/targets/{type}/{id}/history` | `from`, `to` | `observed_at_gte`, `observed_at_lt` |
+| `GET /api/labs/telemetry/targets/{type}/{id}/energy` | `from`, `to` | `starts_at_gte`, `starts_at_lt` |
 
 ### Licenses, license checks, and telemetry breaking fixes
 

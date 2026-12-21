@@ -74,7 +74,7 @@ def test_assigned_equipment_follows_assign_and_unassign(client, catalog, kind):
     released = client.post(
         f"/api/labs/licenses/{license_record.pk}/actions/unassign", {"equipment_id": first.pk}, format="json"
     )
-    assert released.status_code == 204
+    assert released.status_code == 200, released.content
     after = client.get(f"/api/labs/licenses/{license_record.pk}").data["data"]
     assert [item["id"] for item in after["assigned_equipment"]] == [second.pk]
 

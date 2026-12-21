@@ -107,7 +107,7 @@ class RoutingSyncAuthentication(authentication.BaseAuthentication):
         expected_audience = getattr(
             settings,
             "ROUTING_SYNC_AUDIENCE",
-            f"api://labmango-{getattr(settings, 'BACKEND_ID', 'dept_a')}",
+            f"api://labmango-{getattr(settings, 'BACKEND_ID', 'workspace_a')}",
         )
         try:
             payload = jwt.decode(

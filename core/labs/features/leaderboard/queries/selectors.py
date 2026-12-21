@@ -29,10 +29,11 @@ from ..helpers import (
 
 # Bookings a person was expected to attend: approved, not cancelled, already started (the KPI window
 # never counts future bookings). Expired bookings stay in: they are the no-shows.
-def _attendable_bookings(start_date: datetime, end_date: datetime):
+def _attendable_bookings(window_start: datetime, window_end: datetime):
     return BenchBooking.objects.filter(
-        starts_at__gte=start_date,
-        starts_at__lte=min(end_date, timezone.now()),
+        starts_at__gte=window_start,
+        starts_at__lt=window_end,
+        starts_at__lte=timezone.now(),
         approval_status=BookingApprovalStatus.APPROVED,
     ).exclude(status=BookingStatus.CANCELLED)
 
@@ -151,8 +152,8 @@ def _top_projects(bookings: list[dict[str, Any]]) -> list[str]:
 
 
 def compute_leaderboard_persona(
-    start_date: datetime,
-    end_date: datetime,
+    window_start: datetime,
+    window_end: datetime,
     *,
     user_id: int | None = None,
 ) -> list[dict[str, Any]]:
@@ -164,12 +165,12 @@ def compute_leaderboard_persona(
     full ranking.
     """
     session_qs = LabSessionLog.objects.filter(
-        login_time__gte=start_date,
-        login_time__lte=end_date,
+        login_time__gte=window_start,
+        login_time__lt=window_end,
         login_time__isnull=False,
         logout_time__isnull=False,
     )
-    booking_qs = _attendable_bookings(start_date, end_date)
+    booking_qs = _attendable_bookings(window_start, window_end)
     User = get_user_model()
     if user_id is not None:
         username = User.objects.filter(pk=user_id).values_list("username", flat=True).first() or ""
@@ -225,7 +226,7 @@ def compute_leaderboard_persona(
             bookings_by_user[owner].append(b)
     usage = _booking_usage(bookings)
 
-    num_weekdays = max(1, count_weekdays(start_date, end_date))
+    num_weekdays = max(1, count_weekdays(window_start, window_end))
     result: list[dict[str, Any]] = []
 
     for pk, user in users.items():
@@ -292,8 +293,8 @@ def compute_leaderboard_persona(
 
 
 def compute_leaderboard_lab(
-    start_date: datetime,
-    end_date: datetime,
+    window_start: datetime,
+    window_end: datetime,
     *,
     bench_id: int | None = None,
 ) -> list[dict[str, Any]]:
@@ -308,8 +309,8 @@ def compute_leaderboard_lab(
     sessions_by_bench: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for row in LabSessionLog.objects.filter(
         bench_id__isnull=False,
-        login_time__gte=start_date,
-        login_time__lte=end_date,
+        login_time__gte=window_start,
+        login_time__lt=window_end,
         login_time__isnull=False,
         logout_time__isnull=False,
         **scope,
@@ -317,16 +318,16 @@ def compute_leaderboard_lab(
         sessions_by_bench[row["bench_id"]].append(row)
 
     bookings = list(
-        _attendable_bookings(start_date, end_date).filter(**scope).values(
-            "id", "bench_id", "starts_at", "ends_at", "completed_at", "project__project_name"
-        )
+        _attendable_bookings(window_start, window_end)
+        .filter(**scope)
+        .values("id", "bench_id", "starts_at", "ends_at", "completed_at", "project__project_name")
     )
     bookings_by_bench: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for b in bookings:
         bookings_by_bench[b["bench_id"]].append(b)
     usage = _booking_usage(bookings)
 
-    capacity_min = max(1, count_weekdays(start_date, end_date)) * 480
+    capacity_min = max(1, count_weekdays(window_start, window_end)) * 480
     result = []
     for bench in benches:
         rows = sessions_by_bench.get(bench["id"], [])
@@ -367,7 +368,7 @@ def compute_leaderboard_lab(
     return result
 
 
-def get_lab_profile(pk: int, start_date: datetime, end_date: datetime) -> dict[str, Any]:
+def get_lab_profile(pk: int, window_start: datetime, window_end: datetime) -> dict[str, Any]:
     """Retrieve profile and usage statistics for a specific bench."""
     bench = Bench.objects.filter(pk=pk, deleted_at__isnull=True).first()
     if not bench:
@@ -376,8 +377,8 @@ def get_lab_profile(pk: int, start_date: datetime, end_date: datetime) -> dict[s
     sessions = LabSessionLog.objects.filter(
         computing_equipment__bench_assignments__bench=bench,
         computing_equipment__bench_assignments__unassigned_at__isnull=True,
-        login_time__gte=start_date,
-        login_time__lte=end_date,
+        login_time__gte=window_start,
+        login_time__lt=window_end,
     )
     total_sessions = sessions.count()
     active_users = sessions.values("remote_user").distinct().count()
@@ -406,7 +407,7 @@ def get_lab_weekly_usage(pk: int) -> list[dict[str, Any]]:
     return heatmap
 
 
-def get_user_profile(pk: int, start_date: datetime, end_date: datetime) -> dict[str, Any]:
+def get_user_profile(pk: int, window_start: datetime, window_end: datetime) -> dict[str, Any]:
     """Retrieve personal leaderboard profile for a specific user."""
     User = get_user_model()
     user = User.objects.filter(pk=pk, is_active=True).first()
@@ -415,8 +416,8 @@ def get_user_profile(pk: int, start_date: datetime, end_date: datetime) -> dict[
 
     sessions = LabSessionLog.objects.filter(
         remote_user=user.username,
-        login_time__gte=start_date,
-        login_time__lte=end_date,
+        login_time__gte=window_start,
+        login_time__lt=window_end,
     )
     total_sessions = sessions.count()
 

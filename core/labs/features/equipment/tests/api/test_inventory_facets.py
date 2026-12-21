@@ -418,7 +418,7 @@ def test_inherited_filters_exact_bucket_parity(inventory, path, filter_name):
         "status": {"status": "in_use"},
         "assigned": {"assigned": "true"},
         "owner": {"owner_id": actor.pk},
-        "date": {"created_at_after": (now - timedelta(days=2)).isoformat(), "created_at_before": now.isoformat()},
+        "date": {"created_at_gte": (now - timedelta(days=2)).isoformat(), "created_at_lt": now.isoformat()},
     }
     query = (
         {**queries["status"], **queries["assigned"], **queries["owner"], **queries["date"]}

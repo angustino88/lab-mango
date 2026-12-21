@@ -18,13 +18,13 @@ def spec():
             Filter("type_id", PositiveIDField(), "type_id", "reference", multiple=True),
             Filter("status", serializers.ChoiceField(choices=["active", "retired"]), "status", "enum", multiple=True),
             Filter("favorite", StrictBooleanField(required=False), "favorite", "boolean"),
-            Filter("created_after", QueryDateTimeField(required=False), "created__gte", "datetime"),
-            Filter("created_before", QueryDateTimeField(required=False), "created__lt", "datetime"),
+            Filter("created_at_gte", QueryDateTimeField(required=False), "created__gte", "datetime"),
+            Filter("created_at_lt", QueryDateTimeField(required=False), "created__lt", "datetime"),
         ],
         search_fields=("sku", "name"),
         ordering={"sku": "sku", "created_at": "created"},
         default_ordering=("sku",),
-        ranges=(("created_after", "created_before"),),
+        ranges=(("created_at_gte", "created_at_lt"),),
     )
 
 
@@ -57,8 +57,8 @@ def test_csv_and_combined_fields_are_typed(spec):
         ("search=a", "search"),
         ("ordering=unknown", "ordering"),
         ("ordering=sku,-sku", "ordering"),
-        ("created_after=2026-01-01T00:00:00", "created_after"),
-        ("created_after=2026-02-01T00:00:00Z&created_before=2026-01-01T00:00:00Z", "created_before"),
+        ("created_at_gte=2026-01-01T00:00:00", "created_at_gte"),
+        ("created_at_gte=2026-02-01T00:00:00Z&created_at_lt=2026-01-01T00:00:00Z", "created_at_lt"),
         ("type_id=" + ",".join(str(i) for i in range(1, 52)), "type_id"),
     ],
 )

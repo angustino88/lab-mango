@@ -126,11 +126,21 @@ def test_unassign_action_releases_license(equipment, license_record, test_user):
     url = f"/api/labs/licenses/{license_record.pk}/actions/unassign"
 
     resp = client.post(url, {"equipment_id": equipment.pk}, format="json")
-    assert resp.status_code == 204
+    assert resp.status_code == 200, resp.content
+    assert resp.json()["data"]["unassigned_at"] is not None
     assert not LicenseAssignment.objects.filter(license=license_record, unassigned_at__isnull=True).exists()
 
+    # Releasing again is a state conflict (ACT-3), not a missing resource.
     again = client.post(url, {"equipment_id": equipment.pk}, format="json")
-    assert again.status_code == 404
+    assert again.status_code == 409, again.content
+    assert again.json()["error"]["code"] == "invalid_state_transition"
+
+    missing = client.post("/api/labs/licenses/999999/actions/unassign", {"equipment_id": equipment.pk}, format="json")
+    assert missing.status_code == 404
+
+    unknown_key = client.post(f"{url}?zz=1", {"equipment_id": equipment.pk}, format="json")
+    assert unknown_key.status_code == 400
+    assert unknown_key.json()["error"]["code"] == "invalid_query"
 
 
 @pytest.mark.django_db

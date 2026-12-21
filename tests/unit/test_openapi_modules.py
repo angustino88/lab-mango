@@ -186,10 +186,10 @@ def test_dashboard_query_contract_documents_filters_and_optional_booleans():
         ("/api/user-groups", {"page", "page_size"}),
         ("/api/user-groups/{group_id}/users", {"page", "page_size"}),
         ("/api/users", {"username"}),
-        ("/api/labs/analytics/lab-efficiency", {"from_date_time", "to_date_time", "order", "top"}),
+        ("/api/labs/analytics/lab-efficiency", {"ends_at_gte", "starts_at_lt", "order", "top"}),
         ("/api/labs/analytics/booking", {"unit"}),
-        ("/api/labs/analytics/finance/summary", {"currency", "start_month", "end_month", "timezone"}),
-        ("/api/labs/leaderboard/users/{id}/profile", {"start_date", "end_date"}),
+        ("/api/labs/analytics/finance/summary", {"currency", "month_gte", "month_lt", "timezone"}),
+        ("/api/labs/leaderboard/users/{id}/profile", {"date_gte", "date_lt"}),
     ],
 )
 def test_representative_query_routes_keep_their_named_fields(path, expected):
@@ -204,8 +204,8 @@ def test_query_generation_preserves_explicit_override_and_other_operation_metada
     paths = schema["paths"]
     finance = paths["/api/labs/analytics/finance/summary"]["get"]
     finance_query = {parameter["name"]: parameter for parameter in _query_parameters(finance)}
-    assert set(finance_query) == {"currency", "start_month", "end_month", "timezone"}
-    assert all(finance_query[name]["required"] for name in ("currency", "start_month", "end_month"))
+    assert set(finance_query) == {"currency", "month_gte", "month_lt", "timezone"}
+    assert all(finance_query[name]["required"] for name in ("currency", "month_gte", "month_lt"))
     assert "financeApiKey" in {key for alternative in finance["security"] for key in alternative}
     assert finance["tags"] == ["Analytics"]
     assert {"200", "400", "401", "403", "429"} <= finance["responses"].keys()

@@ -118,6 +118,7 @@ def test_delivery_partial_channel_failure_and_no_lock_across_io():
         patch.object(delivery, "claim_one", side_effect=[*rows, None]),
         patch.object(delivery, "reap_expired", return_value=0),
         patch.object(delivery, "owns_lease", return_value=True),
+        patch.object(delivery, "booking_labels", return_value=None),
         patch.object(delivery, "resolve_teams_recipient", return_value=TEAMS_RECIPIENT),
         patch.object(delivery.BookingNotification.objects, "select_related") as reads,
         patch.object(

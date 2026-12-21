@@ -84,7 +84,8 @@ class StubRouter:
             raise RuntimeError(f"No cursor for {entity}. Run snapshot first.")
 
         params = {
-            "since": cursor["version"],
+            # QRY-5: the first version to fetch, included; the cursor holds the last applied version.
+            "version_min": cursor["version"] + 1,
             "epoch": cursor["epoch"],
             "limit": limit,
             "wait": wait,
@@ -109,7 +110,7 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument(
         "--token", default=None, help="Bearer token for sync API (default: a stub Entra Routing.Sync.Read token)"
     )
-    parser.add_argument("--audience", default="api://labmango-dept_a", help="audience of the minted stub token")
+    parser.add_argument("--audience", default="api://labmango-workspace_a", help="audience of the minted stub token")
     parser.add_argument("--entity", choices=["users", "agents"], default="users", help="Entity to sync")
     parser.add_argument("--action", choices=["info", "snapshot", "changes", "digest", "poll"], default="info")
     args = parser.parse_args(argv)
