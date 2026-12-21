@@ -1,0 +1,117 @@
+# Agent commands (remote restart)
+
+**Status:** implemented: backend (this feature) and agent (`agent/src/core/commands/`); web app not started.
+Design, owner decisions D1–D10 and the threat model: `docs/proposals/agent-remote-restart.md` (pending final
+approval). **Owner of the wire contract with the agent:** this feature; schemas in `openapi/agents.yml`.
+
+A lab operator queues a **restart** of one lab computer in the web app. A separate signing worker signs the
+command; the computer's agent claims it, checks the signature against a key it pinned, acknowledges it,
+restarts with a Windows warning dialog and reports the result after the reboot. `restart` is the only action.
+Arbitrary shell, PTY sessions or wipes are out of scope and need their own design.
+
+## Model (`core/agents/models/agent_command.py`)
+
+| Field | Meaning |
+|---|---|
+| `id` | UUID; also the envelope's `command_id` |
+| `agent` | `AgentIdentity` (PROTECT) |
+| `action`, `params` | `restart`; `{delay_seconds, notify_message?}` |
+| `status` | Command status (below). Separate from booking, activity and agent lifecycle status |
+| `override_active_session`, `reason` | Restart during an in-progress booking; the reason is then required. API name `is_booking_override` |
+| `envelope` | The signed envelope, set once by the signing worker; immutable afterwards |
+| `created_by`, `cancelled_by` | Operator who queued it; operator who cancelled it (only on `cancelled`) |
+| `created_at`, `expires_at` | `expires_at` = creation (whole seconds) + TTL |
+| `dispatched_at`, `lease_expires_at` | First claim; the 120 s claim lease |
+| `acked_at`, `reboot_pending_at`, `completed_at` | Progress times; `completed_at` set exactly on terminal statuses |
+| `pre_boot_at`, `post_boot_at` | Boot time the agent reported before and after the restart |
+| `result_code`, `result_detail` | Agent or system reason (`expired`, `no_report`, `cancelled_by_operator`, `bad_signature`, …); detail ≤ 1 KiB, plain text |
+
+## Status
+
+| From | To | By |
+|---|---|---|
+| `queued` | `dispatched` | agent claim (after signing) |
+| `queued`, `dispatched` | `cancelled` | operator |
+| `queued`, `dispatched` | `expired` | reconcile, past `expires_at` |
+| `dispatched` | `queued` | reconcile, claim lease ran out |
+| `dispatched` | `acked` | agent report |
+| `dispatched` | `rejected_by_agent` | agent report (bad signature, expired, unsupported, …) |
+| `dispatched`, `acked` | `reboot_pending` | agent report |
+| `dispatched`, `acked`, `reboot_pending` | `succeeded`, `failed` | agent report |
+| `acked`, `reboot_pending` | `timed_out` | reconcile, start + delay + 15 min passed |
+
+Terminal: `succeeded`, `failed`, `timed_out`, `expired`, `cancelled`, `rejected_by_agent`. Repeating the
+current status is a no-op; any other report that is not an arrow above is `409 invalid_transition`.
+
+## Rules
+
+| Rule | Where |
+|---|---|
+| Only an `active` agent can be restarted (`409 agent_not_active`) | `application.queue_restart` |
+| One open command per agent (`409 command_already_open`) | partial unique index `agent_command_one_open_per_agent` |
+| An in-progress booking on the computer's bench refuses the restart (`409 booking_in_progress`, details `booking_code`, `holder`, `ends_at`) unless `is_booking_override` with a `reason` | `bench_bookings.public.in_progress_booking_on_computer`; reason also `agent_command_override_needs_reason` |
+| 20 restarts per operator per 10 minutes (`429 rate_limited`; soft limit) | `application.queue_restart` |
+| `delay_seconds` 10–600 (default 30), `ttl_seconds` 60–1800 (default 300), `notify_message` ≤ 200 | `contracts.py`, serializers |
+| Cancel only `queued` or `dispatched` (`409 not_cancellable`) | `application.cancel_command` |
+| An unacknowledged command past `expires_at` refuses `acked`, `reboot_pending` and `succeeded`; `rejected_by_agent` is still accepted | `application.report_command` |
+| `succeeded` needs a boot time after the reported `pre_boot_at` | `application.report_command` |
+| `reboot_pending` and `succeeded` need `boot_time` (422) | `application.report_command` |
+| The agent does no booking or activity check of its own (D5) | agent |
+
+## Operator API (`agent.manage`, session or JWT)
+
+| Endpoint | Meaning |
+|---|---|
+| `POST /api/agents/{agent_id}/commands` | Body `{action: "restart", params?: {delay_seconds?, notify_message?}, ttl_seconds?, is_booking_override?, reason?}`. **`Idempotency-Key` required.** `201` + `Location`; a replay returns the first response with `Idempotency-Replayed: true`. `503 feature_unavailable` while keys are not configured |
+| `GET /api/agents/{agent_id}/commands` | History, newest first, page-number paginated |
+| `GET /api/agents/{agent_id}/commands/{command_id}` | One command. The web app polls it (no live updates yet) |
+| `POST /api/agents/{agent_id}/commands/{command_id}/actions/cancel` | Cancel; repeating it on a cancelled command is a no-op |
+
+The representation never includes the envelope, the signature or the key ID.
+
+## Agent API (signed `X-Agent-*`; an agent sees only its own commands, another agent's is `404`)
+
+| Route | Meaning |
+|---|---|
+| `POST /agent/heartbeat` | Response adds `pending_commands` (signed, unexpired, queued or dispatched) |
+| `POST /agent/commands/actions/claim` | `{"data": [envelope]}`; queued → dispatched with a 120 s lease; the same envelope again within the lease |
+| `POST /agent/commands/{command_id}/actions/report` | `{status, boot_time?, result_code?, detail?}`; `Idempotency-Key` optional. The agent restarts only after `acked` is accepted, so a cancel that wins stops it |
+| `GET /agent/command-keys` | `[{key_id, public_key}]`; the agent pins it only over verified TLS and never replaces a pin |
+| `POST /agent/enrollments` | Response adds `command_verify_keys` |
+| `GET /agent/info` | Capability `commands_v1` and endpoints `commands_claim`, `command_report` (`{command_id}` template), `command_keys`, only while the feature is on |
+
+## Envelope and signature (`signing.py`)
+
+```json
+{"v": 1, "backend_key": "...", "agent_uid": "...", "command_id": "...", "action": "restart",
+ "params": {"delay_seconds": 30, "notify_message": "..."}, "issued_at": "2026-12-21T10:00:00Z",
+ "expires_at": "2026-12-21T10:05:00Z", "key_id": "...", "sig": "<base64url Ed25519>"}
+```
+
+Signed bytes, NUL-joined: `labmango-agent-command-v1`, `backend_key`, `agent_uid`, `command_id`, `action`,
+`sha256_hex(canonical_json(params))` (sorted keys, no spaces, UTF-8), `issued_at`, `expires_at` (UTC, whole
+seconds, `Z`). Golden vector: `tests/command_signature_vector.json`, copied byte for byte to
+`agent/tests/commands/`; both repositories test it. Change both together.
+
+## Configuration (`config/settings/base.py`)
+
+| Setting | Meaning |
+|---|---|
+| `AGENT_COMMAND_VERIFY_KEYS` | `key_id=base64url_spki;…` public keys served to agents (two during rotation) |
+| `AGENT_COMMAND_KEY_ID` | Key that signs; the feature is on only when it is listed in `AGENT_COMMAND_VERIFY_KEYS` |
+| `AGENT_COMMAND_SIGNING_KEY_PATH` | Ed25519 PEM private key; **set only on workers consuming the signer queue**, never on the web process |
+| `AGENT_COMMAND_SIGNER_QUEUE` | Celery queue of `agents.commands.sign` (default `agent_command_signer`) |
+
+## Scheduled jobs and tasks (`tasks.py`)
+
+| Task | When | What |
+|---|---|---|
+| `agents.commands.sign` | after commit of a create; retried 3 times | Signs a queued, unsigned command; safe to run twice |
+| `agents.commands.reconcile` | every 60 s (`agent-command-reconciliation`) | Expires queued/dispatched past `expires_at`; re-queues dispatched whose lease ran out; re-enqueues signing for commands unsigned after 30 s; times out `acked`/`reboot_pending` after start + delay + 15 min (`no_report`). Batches of 500, conditional updates, safe to run twice |
+
+## Rollout
+
+The table is created by `agents/0001_initial` (owner decision: no new migration). A database that already
+applied `agents.0001_initial` must be reset (`migrate agents zero`, which drops agent identities and grants)
+or get the table by hand. Then: TLS verification on for the lab network; keys provisioned; the signer worker
+started; the feature turned on for one lab. Rollback: unset `AGENT_COMMAND_KEY_ID`; queued commands expire.

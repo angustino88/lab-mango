@@ -291,7 +291,8 @@ Constraints:
 
 ## Implementation status (backend, 2026-12-21)
 
-Implemented in `core/agents/features/commands/` with the table in `agents/0001_initial` (no new migration, owner decision). Differences from the
+Implemented in `core/agents/features/commands/` with the table in `agents/0001_initial` (no new migration, owner decision). The
+built behavior is documented in the feature folder: `core/agents/features/commands/docs/spec.md` and `docs/architecture.md`. Differences from the
 text above, decided during implementation:
 
 - Create returns `201` with `Location` (HTTP-4), not `202`: the command row exists when the response is sent.
