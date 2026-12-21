@@ -31,7 +31,7 @@ def list_stations(*, room_id=None, type_id=None, search=None, with_slots=False):
         station_id=OuterRef("pk"), status=StationSlotStatus.IN_SERVICE, bench__isnull=True,
     ).order_by().values("station_id")
     queryset = Station.objects.select_related(
-        "type", "room__country", "room__city", "room__building", "slot",
+        "type", "room__country", "room__city", "room__building", "slot", "department", "group", "owner",
     ).annotate(
         active_bench_count=Coalesce(Subquery(benches.annotate(total=Count("pk")).values("total")), Value(0)),
         allocated_power_w=Coalesce(
