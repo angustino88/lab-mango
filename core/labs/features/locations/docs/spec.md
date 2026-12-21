@@ -37,8 +37,12 @@ The Locations feature represents geographic and facility real-estate topology: c
 ---
 
 ## 3. Options Standard Compliance (ADR 002)
-- `GET /api/labs/rooms/options`: Flat `{id, sku, name}` room dropdown selector.
-- `GET /api/labs/stations/options`: Flat `{id, sku, name}` station dropdown selector.
+- `GET /api/labs/rooms/options`: Flat `{id, sku, name}` room dropdown selector. Large catalog (OPT-11): needs `q`,
+  `building_id` or `city_id`, else 400 `invalid_query`; `include_ids` alone does not count.
+- `GET /api/labs/stations/options`: Flat `{id, sku, name}` station dropdown selector. Large catalog: needs `q`,
+  `room_id` or `station_type_id`.
+- `GET /api/labs/cities/options` and `GET /api/labs/buildings/options`: large catalogs; cities need `q` or
+  `country_id`, buildings `q` or `city_id`.
 - `GET /api/labs/station-slots/options`: Flat `{id, sku, name}` slot dropdown selector.
 
 ---
@@ -52,7 +56,7 @@ The Locations feature represents geographic and facility real-estate topology: c
 | `POST /api/labs/rooms/{id}/actions/change-lifecycle` | `RoomLifecycleAPIView` | Set `lifecycle_status` and/or `access_policy`; retiring needs every station retired and ends or cancels downtime. |
 | `GET /api/labs/rooms/{id}` | `RoomDetailAPIView` | Room specs and contained stations. |
 | `PATCH /api/labs/rooms/{id}` | `RoomDetailAPIView` | Update room attributes. |
-| `GET /api/labs/rooms/options` | `RoomSelectAPIView` | Selector `{id, sku, name}`. |
+| `GET /api/labs/rooms/options` | `RoomSelectAPIView` | Selector `{id, sku, name}`; needs `q`, `building_id` or `city_id`. |
 | `GET /api/labs/rooms/status-summary` | `RoomStatusSummaryAPIView` | Counts by stored `lifecycle_status`. |
 | `GET /api/labs/rooms/{room_id}/slots` | `RoomSlotListCreateAPIView` | Grid slots in room. |
 | `GET /api/labs/rooms/{room_id}/history` | `RoomHistoryAPIView` | Lifecycle records (`status` holds the lifecycle; access changes in `metadata.access_policy`), newest first; each row has `actor` (`{id, username, display_name}`, null when unknown). Downtime history: `GET /api/labs/downtimes?resource_type=room&resource_id=`. |
@@ -62,7 +66,7 @@ The Locations feature represents geographic and facility real-estate topology: c
 | `POST /api/labs/stations/{id}/actions/change-lifecycle` | `StationLifecycleAPIView` | As for rooms; retiring needs every bench at the station retired. |
 | `GET /api/labs/stations/{id}` | `StationDetailAPIView` | Station technical specifications and slots. |
 | `PATCH /api/labs/stations/{id}` | `StationDetailAPIView` | Update station capacity ratings. |
-| `GET /api/labs/stations/options` | `StationSelectAPIView` | Selector `{id, sku, name}`. |
+| `GET /api/labs/stations/options` | `StationSelectAPIView` | Selector `{id, sku, name}`; needs `q`, `room_id` or `station_type_id`. |
 | `GET /api/labs/stations/status-summary` | `StationStatusSummaryAPIView` | Counts by stored `lifecycle_status`. |
 | `GET /api/labs/stations/{station_id}/slots` | `StationSlotListCreateAPIView` | Slots on station. |
 | `GET /api/labs/stations/{station_id}/history` | `StationHistoryAPIView` | Lifecycle records as for rooms; each row has `actor` (`{id, username, display_name}`, null when unknown). |

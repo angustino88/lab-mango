@@ -34,9 +34,12 @@ class CannedResponse(models.Model):
         verbose_name_plural = "Canned Responses"
         ordering = ["title", "id"]
         constraints = [
+            # One active title per team, and one per "every agent" (team NULL): nulls_distinct=False
+            # makes NULL teams collide too (audit F07 follow-up).
             models.UniqueConstraint(
                 fields=["title", "team"],
                 condition=Q(is_active=True),
+                nulls_distinct=False,
                 name="unique_active_canned_response_title_team",
             ),
         ]

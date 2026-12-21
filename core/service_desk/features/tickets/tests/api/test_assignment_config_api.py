@@ -124,6 +124,7 @@ class TestCategoryDelegate:
             return len(ctx.captured_queries)
 
         add_categories(0, 2)
+        list_queries()  # the admin-only read check caches the caller's permissions on the first request
         few = list_queries()
         add_categories(2, 4)
         assert list_queries() == few

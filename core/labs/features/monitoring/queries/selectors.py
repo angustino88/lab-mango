@@ -3,10 +3,27 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from django.db.models import QuerySet
+from django.db.models import Prefetch, QuerySet
 
-from core.labs.features.monitoring.exceptions import MonitoringEventNotFound
+from core.labs.features.monitoring.exceptions import MonitoringEventNotFound, MonitoringExportTooLarge
 from core.labs.models import MonitoringEvent
+from core.labs.models.resource.equipment.assignment import EquipmentAssignment
+
+# Most events one export returns; a larger match is refused (PRF-3), never cut short.
+MAX_EXPORT_EVENTS = 10_000
+# The computer and what ``technical_user`` reads from its computing profile.
+EVENT_RELATIONS = "computer__computing_profile__technical_user"
+
+
+def _events() -> QuerySet[MonitoringEvent]:
+    """Load what the event representation reads, so a page or an export is a fixed number of queries."""
+    return MonitoringEvent.objects.select_related(EVENT_RELATIONS).prefetch_related(
+        Prefetch(
+            "computer__bench_assignments",
+            queryset=EquipmentAssignment.objects.filter(unassigned_at__isnull=True).select_related("bench"),
+            to_attr="current_bench_assignments",
+        )
+    )
 
 
 def list_monitoring_events(
@@ -20,7 +37,7 @@ def list_monitoring_events(
     occurred_at_lt: datetime | str | None = None,
 ) -> QuerySet[MonitoringEvent]:
     """Query list of MonitoringEvent records with optional filters."""
-    qs = MonitoringEvent.objects.select_related("computer")
+    qs = _events()
 
     if computer_id is not None:
         qs = qs.filter(computer_id=computer_id)
@@ -43,12 +60,25 @@ def list_monitoring_events(
     return qs.order_by("-occurred_at", "-id")
 
 
+def export_monitoring_events(**filters) -> list[MonitoringEvent]:
+    """The events ``list_monitoring_events`` matches, at most ``MAX_EXPORT_EVENTS`` of them.
+
+    Raises ``MonitoringExportTooLarge`` (422) when more match, so a spreadsheet never misses rows silently.
+    """
+    events = list(list_monitoring_events(**filters)[: MAX_EXPORT_EVENTS + 1])
+    if len(events) > MAX_EXPORT_EVENTS:
+        raise MonitoringExportTooLarge(
+            f"This export holds more than {MAX_EXPORT_EVENTS} events. Narrow the period, computer or bench."
+        )
+    return events
+
+
 def get_monitoring_event(*, event_id: int) -> MonitoringEvent:
     """Retrieve a single MonitoringEvent by ID."""
-    event = MonitoringEvent.objects.filter(pk=event_id).select_related("computer").first()
+    event = _events().filter(pk=event_id).first()
     if not event:
         raise MonitoringEventNotFound(f"Monitoring event with ID {event_id} not found.")
     return event
 
 
-__all__ = ["get_monitoring_event", "list_monitoring_events"]
+__all__ = ["MAX_EXPORT_EVENTS", "export_monitoring_events", "get_monitoring_event", "list_monitoring_events"]

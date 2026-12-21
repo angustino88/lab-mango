@@ -788,6 +788,8 @@ paths:
     $ref: ./labs-licenses.yml#/paths/~1api~1labs~1licenses~1{license_id}~1actions~1assign
   /api/labs/licenses/{license_id}/actions/change-status:
     $ref: ./labs-licenses.yml#/paths/~1api~1labs~1licenses~1{license_id}~1actions~1change-status
+  /api/labs/licenses/{license_id}/actions/unassign:
+    $ref: ./labs-licenses.yml#/paths/~1api~1labs~1licenses~1{license_id}~1actions~1unassign
   /api/labs/licenses/{license_id}/history:
     $ref: ./labs-licenses.yml#/paths/~1api~1labs~1licenses~1{license_id}~1history
   /api/labs/licenses/{license_id}/image:
@@ -994,8 +996,12 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1links~1{link_id}
   /api/service-desk/tickets/{key}/resources:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1resources
+  /api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1resources~1{resource_type}~1{resource_id}
   /api/service-desk/tickets/{key}/watchers:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1watchers
+  /api/service-desk/tickets/{key}/watchers/{user_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1watchers~1{user_id}
   /api/service-desk/tickets/{key}/work-logs:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1work-logs
   /api/service-desk/tickets/{key}/work-logs/{work_log_id}:

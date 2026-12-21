@@ -4,7 +4,15 @@ Every class is a ``core.common.domain.errors`` category, so the global API excep
 to the standard error envelope. Views never catch these errors.
 """
 
-from core.common.domain.errors import Conflict, DomainError, Forbidden, NotFound, VersionConflict
+from core.common.domain.errors import (
+    Conflict,
+    DetailMessage,
+    DomainError,
+    Forbidden,
+    NotFound,
+    ValidationFailed,
+    VersionConflict,
+)
 
 
 class ServiceDeskError(DomainError):
@@ -29,8 +37,10 @@ class RecordNotFoundError(NotFound, ServiceDeskError):
     code = "not_found"
 
 
-class InvalidStatusTransitionError(ServiceDeskError):
-    """Raised when a status transition is not permitted by the configured workflow."""
+class InvalidStatusTransitionError(Conflict, ServiceDeskError):
+    """Raised when a status transition is not permitted by the configured workflow (ACT-3: 409)."""
+
+    code = "invalid_state_transition"
 
 
 class MissingTransitionReasonError(ServiceDeskError):
@@ -133,3 +143,18 @@ class CsatNotAllowedError(ServiceDeskError):
 
 class InvalidFieldValueError(ServiceDeskError):
     """Raised when a supplied field value is not one of the allowed choices."""
+
+
+class CannedResponseTitleConflictError(Conflict, ServiceDeskError):
+    """Raised when an active canned response title is already used in the same team scope (409)."""
+
+    code = "conflict"
+
+
+class InvalidConfigurationError(ValidationFailed, ServiceDeskError):
+    """Raised when admin configuration input breaks a cross-field rule (VAL-5)."""
+
+    code = "validation_failed"
+
+    def __init__(self, field: str, message: str, *, detail_code: str = "invalid") -> None:
+        super().__init__(message, details={field: DetailMessage(message, detail_code)})

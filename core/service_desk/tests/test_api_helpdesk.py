@@ -1,6 +1,10 @@
 """API tests for the helpdesk additions (visibility scoping, watchers, links, CSAT, teams, stats)."""
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
+
+from core.service_desk.models.ticket import Ticket
 
 
 def _create(client, setup, **extra):
@@ -61,7 +65,7 @@ class TestHelpdeskEndpoints:
         assert res.status_code == 201
         data = res.json()["data"]
         assert data["ticket_type"]["value"] == "incident" and data["external_reference"] == "VENDOR-9"
-        assert data["sla"]["state"] in {"none", "ok"}
+        assert data["sla"]["state"]["value"] in {"none", "ok"}
 
     def test_watch_link_and_csat_flow(self, service_desk_setup, requester_client, agent_client, agent_user):
         a = _create(requester_client, service_desk_setup)
@@ -143,3 +147,59 @@ class TestHelpdeskEndpoints:
             format="json",
         )
         assert ok.status_code == 201
+
+
+@pytest.mark.django_db
+class TestTicketLinkStatus:
+    """A ticket link carries the linked ticket's status, so a client can show it without another request."""
+
+    def test_link_shows_the_other_tickets_status_in_both_directions(self, service_desk_setup, agent_client):
+        a = _create(agent_client, service_desk_setup)
+        b = _create(agent_client, service_desk_setup)
+        Ticket.objects.filter(key=b["key"]).update(status=service_desk_setup["status_active"])
+
+        created = agent_client.post(
+            f"/api/service-desk/tickets/{a['key']}/links",
+            {"target_key": b["key"], "link_type": "blocks"},
+            format="json",
+        )
+        assert created.status_code == 201, created.content
+        active = service_desk_setup["status_active"]
+        expected_b = {"id": active.id, "name": "In Progress"}
+        assert created.json()["data"]["ticket_status"] == expected_b
+        assert created.json()["data"]["ticket_system_state"] == {"value": "active", "label": "Active"}
+
+        from_a = agent_client.get(f"/api/service-desk/tickets/{a['key']}").json()["data"]["ticket_links"]
+        assert [(link["direction"], link["ticket_status"]) for link in from_a] == [("outgoing", expected_b)]
+
+        opened = service_desk_setup["status_open"]
+        for path in (f"/api/service-desk/tickets/{b['key']}", f"/api/service-desk/tickets/{b['key']}/links"):
+            body = agent_client.get(path).json()["data"]
+            links = body["ticket_links"] if "ticket_links" in body else body
+            assert [
+                (link["direction"], link["ticket_status"], link["ticket_system_state"]["value"]) for link in links
+            ] == [("incoming", {"id": opened.id, "name": "Open"}, "open")]
+
+    def test_detail_query_count_does_not_grow_with_links(self, service_desk_setup, agent_client):
+        a = _create(agent_client, service_desk_setup)
+
+        def link_and_count(target_key, link_type, source_key=None):
+            source = source_key or a["key"]
+            res = agent_client.post(
+                f"/api/service-desk/tickets/{source}/links",
+                {"target_key": target_key, "link_type": link_type},
+                format="json",
+            )
+            assert res.status_code == 201, res.content
+            # Measured right after a write, so every read is a cold one.
+            with CaptureQueriesContext(connection) as queries:
+                detail = agent_client.get(f"/api/service-desk/tickets/{a['key']}")
+            assert detail.status_code == 200
+            return len(queries.captured_queries), len(detail.json()["data"]["ticket_links"])
+
+        one = link_and_count(_create(agent_client, service_desk_setup)["key"], "blocks")
+        link_and_count(_create(agent_client, service_desk_setup)["key"], "relates_to")
+        other = _create(agent_client, service_desk_setup)
+        many = link_and_count(a["key"], "caused_by", source_key=other["key"])
+        assert one[1] == 1 and many[1] == 3
+        assert many[0] == one[0], f"{one[0]} queries with one link, {many[0]} with three"

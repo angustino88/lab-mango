@@ -26,6 +26,8 @@ from core.service_desk.features.tickets.application.sla import compute_deadlines
 from core.service_desk.features.tickets.application.triage import (
     get_or_create_labels,
     label_names,
+    label_names_for_ids,
+    lock_labels_for_ids,
     normalize_label_names,
     validate_impact_urgency,
     validate_parent,
@@ -58,6 +60,7 @@ class UpdateTicketInput:
     # Agent-only triage fields
     team_id: int | None = UNSET
     labels: tuple[str, ...] | None = None
+    label_ids: tuple[int, ...] | None = None
     parent_key: str | None = UNSET
 
 
@@ -138,7 +141,12 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
         updates["due_date"] = command.due_date
 
     # --- agent-only triage -------------------------------------------------
-    wants_triage = command.team_id is not UNSET or command.labels is not None or command.parent_key is not UNSET
+    wants_triage = (
+        command.team_id is not UNSET
+        or command.labels is not None
+        or command.label_ids is not None
+        or command.parent_key is not UNSET
+    )
     if wants_triage and not is_agent:
         raise PermissionDeniedError("Only service desk agents and administrators can change team, labels or parent.")
 
@@ -154,8 +162,11 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
         updates["team"] = new_team
         team_changed = True
 
-    if command.labels is not None:
-        wanted = normalize_label_names(command.labels)
+    requested_labels = command.labels
+    if command.label_ids is not None:
+        requested_labels = tuple(label_names_for_ids(command.label_ids))
+    if requested_labels is not None:
+        wanted = normalize_label_names(requested_labels)
         current = label_names(ticket)
         if sorted(wanted) != current:
             changes["labels"] = {"old": current, "new": sorted(wanted)}
@@ -247,7 +258,10 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
             )
 
         if new_labels is not None:
-            ticket.labels.set(get_or_create_labels(new_labels))
+            if command.label_ids is not None:
+                ticket.labels.set(lock_labels_for_ids(command.label_ids))
+            else:
+                ticket.labels.set(get_or_create_labels(new_labels))
 
         ticket.refresh_from_db()
 

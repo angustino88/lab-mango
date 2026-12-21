@@ -13,7 +13,9 @@ from core.labs.models.resource.location.station import Station
 
 def list_rooms(*, search=None):
     queryset = with_last_audit(
-        with_location_state(Room.objects.select_related("country", "city", "building"), "room")
+        with_location_state(
+            Room.objects.select_related("country", "city", "building", "department", "group", "owner"), "room"
+        )
     ).order_by("sku", "pk")
     if search:
         queryset = queryset.filter(text_search_q(search, ("sku", "name", "label")))

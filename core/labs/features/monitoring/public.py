@@ -15,7 +15,7 @@ from .exceptions import (
     MonitoringEventNotFound,
     ObservationSnapshotRequired,
 )
-from .queries import get_monitoring_event, list_monitoring_events
+from .queries import export_monitoring_events, get_monitoring_event, list_monitoring_events
 from .queries.connections import FRESHNESS_WINDOW, connected_equipment_ids, list_device_connections
 from .queries.expected import expected_device_watch_list
 
@@ -39,6 +39,7 @@ __all__ = [
     "MonitoringEventConflict",
     "MonitoringEventNotFound",
     "create_monitoring_event",
+    "export_monitoring_events",
     "get_monitoring_event",
     "list_monitoring_events",
 ]

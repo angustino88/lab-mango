@@ -18,6 +18,7 @@ from core.service_desk.exceptions import (
     MissingResolutionSummaryError,
     MissingTransitionReasonError,
     PermissionDeniedError,
+    RecordNotFoundError,
     ReopenWindowExpiredError,
     TicketCreationDisabledError,
 )
@@ -517,7 +518,7 @@ class TestTicketComments:
         )
         assert c2.visibility == CommentVisibility.INTERNAL.value
 
-    def test_edit_comment_window_and_ownership(self, service_desk_setup, requester_user):
+    def test_edit_comment_window_and_ownership(self, service_desk_setup, requester_user, agent_user):
         ticket = create_ticket(
             CreateTicketInput(
                 subject="Comment edit test",
@@ -540,12 +541,17 @@ class TestTicketComments:
         assert c_edited.body == "Edited message"
         assert c_edited.edited_at is not None
 
-        # Another user cannot edit
+        # A user who cannot see the ticket gets "not found" (audit F22); one who can still may not edit.
         other_user = UserFactory()
-        with pytest.raises(CommentAuthorMismatchError):
+        with pytest.raises(RecordNotFoundError):
             update_comment(
                 UpdateCommentInput(comment_id=c.id, body="Intruder edit"),
                 actor=other_user,
+            )
+        with pytest.raises(CommentAuthorMismatchError):
+            update_comment(
+                UpdateCommentInput(comment_id=c.id, body="Intruder edit"),
+                actor=agent_user,
             )
 
         # Edit outside 15 min window fails
