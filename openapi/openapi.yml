@@ -668,10 +668,16 @@ paths:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1overview
   /api/labs/five-s/photos/{photo_id}:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1photos~1{photo_id}
+  /api/labs/five-s/schedules:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1schedules
+  /api/labs/five-s/schedules/{schedule_id}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1schedules~1{schedule_id}
   /api/labs/five-s/templates:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1templates
   /api/labs/five-s/templates/{template_id}/versions/{version}:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1templates~1{template_id}~1versions~1{version}
+  /api/labs/five-s/trends:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1trends
   /api/labs/goods-receipts:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1goods-receipts
   /api/labs/goods-receipts/actions/record-delivery:

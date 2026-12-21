@@ -15,10 +15,24 @@ from .audits import (
 )
 from .fixes import fix_queryset, get_fix, list_fixes, visible_fix_filter, with_detail
 from .overview import MAX_OVERVIEW_ROWS, OverviewRow, list_overview
+from .schedules import (
+    MAX_TREND_POINTS,
+    can_manage,
+    get_schedule,
+    list_schedules,
+    schedule_queryset,
+    target_trend,
+)
 from .targets import TARGET_MODELS, get_target, get_target_by_uid, target_location
 from .templates import get_template_version, list_templates
 
 __all__ = [
+    "MAX_TREND_POINTS",
+    "can_manage",
+    "get_schedule",
+    "list_schedules",
+    "schedule_queryset",
+    "target_trend",
     "fix_queryset",
     "get_fix",
     "list_fixes",

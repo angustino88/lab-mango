@@ -34,9 +34,27 @@ from .lifecycle import (
 )
 from .photos import AddedPhoto, AddPhotoInput, UpdatePhotoInput, add_photo, delete_photo, update_photo
 from .reminders import FixReminderResult, remind_fixes
+from .schedules import (
+    CreateScheduleInput,
+    TickResult,
+    UpdateScheduleInput,
+    create_schedule,
+    deactivate_schedule,
+    remind_entries,
+    tick_schedules,
+    update_schedule,
+)
 from .scoring import AuditScore, ScoredAnswer, score_audit
 
 __all__ = [
+    "CreateScheduleInput",
+    "TickResult",
+    "UpdateScheduleInput",
+    "create_schedule",
+    "deactivate_schedule",
+    "remind_entries",
+    "tick_schedules",
+    "update_schedule",
     "CompleteFixInput",
     "FixCommentInput",
     "FixReminderResult",

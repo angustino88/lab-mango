@@ -35,7 +35,7 @@ from core.labs.features.equipment.tasks import (
 )
 
 # 5S fix reminders
-from core.labs.features.five_s_audit.tasks import remind_fixes_task
+from core.labs.features.five_s_audit.tasks import remind_entries_task, remind_fixes_task, tick_schedules_task
 
 # Key locker devices
 from core.labs.features.keys.tasks import poll_key_devices_task, process_key_device_observations_task
@@ -71,7 +71,9 @@ __all__ = [
     "mark_stale_computing_activities_offline_task",
     "purge_device_observation_history_task",
     "purge_license_check_runs_task",
+    "remind_entries_task",
     "remind_fixes_task",
+    "tick_schedules_task",
     "send_license_alerts_task",
     "reconcile_bench_booking_statuses_task",
     "roll_up_hours_task",

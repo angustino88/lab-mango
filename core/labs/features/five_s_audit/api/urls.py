@@ -58,6 +58,13 @@ urlpatterns = [
         name="five-s-audit-fixes",
     ),
     path("five-s/fixes", views.FiveSFixListAPIView.as_view(), name="five-s-fix-list"),
+    path("five-s/schedules", views.FiveSScheduleListCreateAPIView.as_view(), name="five-s-schedule-list"),
+    path(
+        "five-s/schedules/<int:schedule_id>",
+        views.FiveSScheduleDetailAPIView.as_view(),
+        name="five-s-schedule-detail",
+    ),
+    path("five-s/trends", views.FiveSTrendAPIView.as_view(), name="five-s-trends"),
     path("five-s/fixes/<int:fix_id>", views.FiveSFixDetailAPIView.as_view(), name="five-s-fix-detail"),
     path(
         "five-s/fixes/<int:fix_id>/actions/complete",
