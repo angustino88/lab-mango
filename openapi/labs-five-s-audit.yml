@@ -612,6 +612,11 @@ paths:
         required: true
       tags:
       - 5s Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BeginFiveSAuditRequest'
       security:
       - entraAccessToken: []
       - jwtAuth: []
@@ -654,6 +659,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
@@ -1737,6 +1749,12 @@ paths:
 
           * `poor` - Poor'
       - in: query
+        name: is_overdue
+        schema:
+          type: boolean
+          nullable: true
+        description: Only targets whose open audit is past due.
+      - in: query
         name: owner_id
         schema:
           type: integer
@@ -2014,6 +2032,359 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Delete Five S Photos by Photo ID
+  /api/labs/five-s/schedules:
+    get:
+      operationId: labs_five_s_schedules_retrieve
+      description: 5S managers list and add schedules (one active per target and checklist).
+      parameters:
+      - in: query
+        name: is_active
+        schema:
+          type: boolean
+          nullable: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 200
+          minLength: 1
+        description: Free-text search term.
+      - in: query
+        name: target_type
+        schema:
+          enum:
+          - room
+          - station
+          - bench
+          type: string
+          minLength: 1
+        description: '* `room` - Room
+
+          * `station` - Station
+
+          * `bench` - Bench'
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSScheduleListSerializersFiveSSchedulePaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Five S Schedules
+    post:
+      operationId: labs_five_s_schedules_create
+      description: 5S managers list and add schedules (one active per target and checklist).
+      tags:
+      - 5s Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFiveSScheduleRequest'
+        required: true
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSScheduleCreateSerializersFiveSScheduleDetailResponse'
+          description: ''
+          headers:
+            Location:
+              description: URL of the created resource.
+              schema:
+                type: string
+                format: uri
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Create Five S Schedules
+  /api/labs/five-s/schedules/{schedule_id}:
+    get:
+      operationId: labs_five_s_schedules_retrieve_by_schedule_id
+      description: Read or change a schedule; DELETE switches it off (open scheduled
+        audits stay).
+      parameters:
+      - in: path
+        name: schedule_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSScheduleDetailSerializersFiveSScheduleDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Five S Schedules by Schedule ID
+    patch:
+      operationId: labs_five_s_schedules_partial_update_by_schedule_id
+      description: Read or change a schedule; DELETE switches it off (open scheduled
+        audits stay).
+      parameters:
+      - in: path
+        name: schedule_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateFiveSScheduleRequest'
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSScheduleDetailSerializersFiveSScheduleDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Update Five S Schedules by Schedule ID
+    delete:
+      operationId: labs_five_s_schedules_destroy_by_schedule_id
+      description: Read or change a schedule; DELETE switches it off (open scheduled
+        audits stay).
+      parameters:
+      - in: path
+        name: schedule_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Delete Five S Schedules by Schedule ID
   /api/labs/five-s/templates:
     get:
       operationId: labs_five_s_templates_retrieve
@@ -2138,8 +2509,99 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Get Five S Templates Versions by Template ID Version
+  /api/labs/five-s/trends:
+    get:
+      operationId: labs_five_s_trends_retrieve
+      description: Scores of one target over time, oldest first (operators and the
+        target's owner).
+      parameters:
+      - in: query
+        name: limit
+        schema:
+          type: integer
+          maximum: 24
+          minimum: 1
+          default: 12
+      - in: query
+        name: target_id
+        schema:
+          type: integer
+          minimum: 1
+        required: true
+      - in: query
+        name: target_type
+        schema:
+          enum:
+          - room
+          - station
+          - bench
+          type: string
+          minLength: 1
+        description: '* `room` - Room
+
+          * `station` - Station
+
+          * `bench` - Bench'
+        required: true
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSTrendSerializersFiveSTrendPointListResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Five S Trends
 components:
   schemas:
+    BeginFiveSAuditRequest:
+      type: object
+      properties:
+        entry_mode:
+          allOf:
+          - $ref: '#/components/schemas/FiveSEntryModeEnum'
+          description: 'Direct entry or paper; paper when left out.
+
+
+            * `live` - Direct entry
+
+            * `paper` - Print and enter later'
     CancelFiveSAuditRequest:
       type: object
       properties:
@@ -2180,6 +2642,40 @@ components:
             * `keep` - Keep
 
             * `return_to_owner` - Return to owner'
+    CreateFiveSScheduleRequest:
+      type: object
+      properties:
+        target_type:
+          $ref: '#/components/schemas/FiveSTargetTypeEnum'
+        target_id:
+          type: integer
+          minimum: 1
+        template_id:
+          type: integer
+          minimum: 1
+        cadence:
+          $ref: '#/components/schemas/FiveSCadenceEnum'
+        start_date:
+          type: string
+          format: date
+          description: The first due date.
+        lead_days:
+          type: integer
+          maximum: 30
+          minimum: 0
+          default: 2
+        rotation_user_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 20
+      required:
+      - cadence
+      - start_date
+      - target_id
+      - target_type
+      - template_id
     FiveSAnswer:
       type: object
       properties:
@@ -2714,6 +3210,20 @@ components:
       - after_photo_ids
       - before_photo_ids
       - fix
+    FiveSCadenceEnum:
+      enum:
+      - weekly
+      - every_2_weeks
+      - monthly
+      - every_2_months
+      type: string
+      description: '* `weekly` - Weekly
+
+        * `every_2_weeks` - Every 2 weeks
+
+        * `monthly` - Monthly
+
+        * `every_2_months` - Every 2 months'
     FiveSCheck:
       type: object
       properties:
@@ -3516,6 +4026,22 @@ components:
           - $ref: '#/components/schemas/Choice'
           nullable: true
           readOnly: true
+        open_audit_due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: When the open audit is due.
+        is_audit_overdue:
+          type: boolean
+          readOnly: true
+          description: The open audit is past its due date.
+        next_due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: The active schedule's next due date.
         open_fix_count:
           type: integer
           readOnly: true
@@ -3528,10 +4054,13 @@ components:
           description: Submitted or reviewed audits of the target.
       required:
       - audit_count
+      - is_audit_overdue
       - latest_audit_id
       - latest_band
       - latest_conducted_date
       - latest_total_pct
+      - next_due_date
+      - open_audit_due_date
       - open_audit_entry_mode
       - open_audit_id
       - open_audit_status
@@ -3874,6 +4403,136 @@ components:
       description: '* `approve` - Approve
 
         * `return` - Send back'
+    FiveSSchedule:
+      type: object
+      description: Audit one target with one checklist on a cadence; the rotation
+        names the auditors in turn.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        target:
+          allOf:
+          - $ref: '#/components/schemas/FiveSTarget'
+          readOnly: true
+        target_location:
+          type: string
+          readOnly: true
+        template:
+          allOf:
+          - $ref: '#/components/schemas/FiveSNamedRelation'
+          readOnly: true
+        cadence:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        next_due_date:
+          type: string
+          format: date
+          readOnly: true
+        lead_days:
+          type: integer
+          readOnly: true
+          description: Days before the due date the audit appears.
+        rotation:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          description: Auditors in turn; empty means the owner.
+        is_active:
+          type: boolean
+          readOnly: true
+        missed_count:
+          type: integer
+          readOnly: true
+          description: Scheduled audits that expired unwalked.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - cadence
+      - created_at
+      - id
+      - is_active
+      - lead_days
+      - missed_count
+      - next_due_date
+      - rotation
+      - start_date
+      - target
+      - target_location
+      - template
+      - updated_at
+    FiveSScheduleCreateSerializersFiveSScheduleDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSSchedule'
+      required:
+      - data
+    FiveSScheduleDetailSerializersFiveSScheduleDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSSchedule'
+      required:
+      - data
+    FiveSScheduleListSerializersFiveSSchedulePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/FiveSScheduleListSerializersFiveSSchedulePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSSchedule'
+      required:
+      - data
+      - meta
+    FiveSScheduleListSerializersFiveSSchedulePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    FiveSScheduleListSerializersFiveSSchedulePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/FiveSScheduleListSerializersFiveSSchedulePagination'
+      required:
+      - pagination
     FiveSSheet:
       type: object
       description: 'Print projection (AC12): the audit, the previous audit''s open
@@ -4073,6 +4732,53 @@ components:
           $ref: '#/components/schemas/FiveSTemplateVersion'
       required:
       - data
+    FiveSTrendPoint:
+      type: object
+      properties:
+        audit_id:
+          type: integer
+          readOnly: true
+        conducted_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        total_pct:
+          type: integer
+          readOnly: true
+          nullable: true
+        band:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        pillar_pct:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPillarPercent'
+          nullable: true
+          readOnly: true
+      required:
+      - audit_id
+      - band
+      - conducted_date
+      - pillar_pct
+      - submitted_at
+      - total_pct
+    FiveSTrendSerializersFiveSTrendPointListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSTrendPoint'
+      required:
+      - data
     PatchedUpdateFiveSAuditRequest:
       type: object
       properties:
@@ -4116,6 +4822,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FiveSMarkupShape'
+    PatchedUpdateFiveSScheduleRequest:
+      type: object
+      properties:
+        cadence:
+          $ref: '#/components/schemas/FiveSCadenceEnum'
+        lead_days:
+          type: integer
+          maximum: 30
+          minimum: 0
+        rotation_user_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 20
+        next_due_date:
+          type: string
+          format: date
+        is_active:
+          type: boolean
     ProblemDetail:
       type: object
       properties:

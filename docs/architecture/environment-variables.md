@@ -267,6 +267,8 @@ Off unless `SENTRY_DSN` is set (`config/settings/error_tracking.py`). Deploy ste
 | `FIVE_S_AUDIT_ENABLED` | `False` | Turns on the 5S workplace audit API (`/api/labs/five-s/...`); off answers 404 |
 | `FIVE_S_PHOTO_MAX_BYTES` | `15728640` (15 MB) | Largest 5S audit photo accepted before re-encoding; bigger files get `413` |
 | `FIVE_S_SHEET_PHOTO_NOTICE` | empty | The lab's photo rule (which camera, how photos reach the company computer), printed on the 5S audit sheet |
+| `FIVE_S_SCHEDULED_EXPIRY_DAYS` | `14` | A scheduled 5S audit this many days past due is cancelled as expired and the schedule counts a miss |
+| `FIVE_S_ENTRY_REMINDER_DAYS` | `2` | A printed 5S paper audit not entered after this many days reminds its auditor once a day |
 | `FIVE_S_ACCEPT_HEIF` | `True` | Accept iPhone HEIC/HEIF photos (decoded with `pillow-heif`); `False` answers `415` with a hint to shoot JPEG |
 
 ## Deployment (compose and start scripts)

@@ -29,6 +29,7 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
         "b7d056b64c1fe0f4": "EquipmentDisplayStatusEnum",
         "df98579bcd6ad520": "EquipmentHardwareIdKindEnum",  # pnp_id, vector_device
         "21abcf9aa8c290a6": "EquipmentLifecycleStateEnum",
+        "454afdc07b03a222": "FiveSCadenceEnum",  # 5S schedule: weekly .. every_2_months
         "69eb22e759eae9bc": "FiveSEntryModeEnum",  # 5S audit: live, paper
         "9f5bf18fb61e3045": "FiveSFixKindEnum",  # 5S fix: fix, red_tag
         "64fd7c37a7bd26d0": "FiveSFixStatusEnum",  # 5S fix: open, done, verified, cancelled

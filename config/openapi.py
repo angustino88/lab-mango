@@ -32,6 +32,7 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     "FiveSPhotoUploadKindEnum": "core.labs.features.five_s_audit.api.serializers.FiveSPhotoUploadKind",
     "FiveSTargetTypeEnum": "core.labs.models.auditing.five_s.FiveSTargetKind",
     "FiveSReviewDecisionEnum": "core.labs.features.five_s_audit.api.serializers.FiveSReviewDecision",
+    "FiveSCadenceEnum": "core.labs.models.auditing.five_s.FiveSCadence",
     "FiveSFixKindEnum": "core.labs.models.auditing.five_s.FiveSFixKind",
     "FiveSFixStatusEnum": "core.labs.models.auditing.five_s.FiveSFixStatus",
     "FiveSRedTagDecisionEnum": "core.labs.models.auditing.five_s.FiveSRedTagDecision",

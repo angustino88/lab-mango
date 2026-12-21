@@ -49,7 +49,7 @@ from core.labs.models.auditing.five_s import (
     is_allowed_five_s_audit_transition,
 )
 
-_OPEN_CONSTRAINTS = frozenset(
+OPEN_CONSTRAINTS = frozenset(
     {"five_s_audit_one_open_per_room", "five_s_audit_one_open_per_station", "five_s_audit_one_open_per_bench"}
 )
 _TARGET_FKS = ("target_room", "target_station", "target_bench")
@@ -129,7 +129,7 @@ def validate_conducted_date(value: date, *, started_on: date) -> None:
         raise ConductedOnInvalidError()
 
 
-def _published_version(template_id: int, target_kind: str) -> FiveSTemplateVersion:
+def published_version(template_id: int, target_kind: str) -> FiveSTemplateVersion:
     template = FiveSTemplate.objects.filter(pk=template_id).first()
     if template is None:
         raise FiveSTemplateNotFoundError()
@@ -143,7 +143,7 @@ def _published_version(template_id: int, target_kind: str) -> FiveSTemplateVersi
     return version
 
 
-def _previous_audit_id(kind: str, target_id: int) -> int | None:
+def previous_audit_id(kind: str, target_id: int) -> int | None:
     return (
         FiveSAudit.objects.filter(**{f"target_{kind}_id": target_id}, status__in=SCORED_AUDIT_STATUSES)
         .order_by(F("conducted_date").desc(nulls_last=True), F("submitted_at").desc(nulls_last=True), "-id")
@@ -157,6 +157,27 @@ def _open_audit_id(kind: str, target_id: int) -> int | None:
         FiveSAudit.objects.filter(**{f"target_{kind}_id": target_id}, status__in=OPEN_AUDIT_STATUSES)
         .values_list("id", flat=True)
         .first()
+    )
+
+
+def snapshot_answers(audit: FiveSAudit, version: FiveSTemplateVersion) -> None:
+    """Copy the version's checks into the audit's answers (AC7: later template changes never touch this audit)."""
+    checks = FiveSCheck.objects.filter(version=version).order_by("pillar", "position")
+    FiveSAnswer.objects.bulk_create(
+        [
+            FiveSAnswer(
+                audit=audit,
+                template_check=check,
+                pillar=check.pillar,
+                position=check.position,
+                prompt=check.prompt,
+                guidance=check.guidance,
+                weight=check.weight,
+                photo_rule=check.photo_rule,
+                is_critical=check.is_critical,
+            )
+            for check in checks
+        ]
     )
 
 
@@ -175,7 +196,7 @@ def start_audit(command: StartAuditInput, *, actor: Any) -> FiveSAudit:
         kind = str(command.target_kind or "")
         target = get_target(kind, int(command.target_id or 0))
     ensure_can_start(facts, target_owner_id=getattr(target, "owner_id", None))
-    version = _published_version(command.template_id, kind)
+    version = published_version(command.template_id, kind)
     now = timezone.now()
     with transaction.atomic():
         audit = FiveSAudit(
@@ -187,7 +208,7 @@ def start_audit(command: StartAuditInput, *, actor: Any) -> FiveSAudit:
             auditor=actor,
             started_at=now,
             notes=command.notes.strip(),
-            previous_audit_id=_previous_audit_id(kind, target.pk),
+            previous_audit_id=previous_audit_id(kind, target.pk),
         )
         setattr(audit, f"target_{kind}", target)
         try:
@@ -195,27 +216,11 @@ def start_audit(command: StartAuditInput, *, actor: Any) -> FiveSAudit:
                 audit.save(actor=actor)
         except IntegrityError as exc:
             constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
-            if constraint not in _OPEN_CONSTRAINTS:
+            if constraint not in OPEN_CONSTRAINTS:
                 raise
             open_id = _open_audit_id(kind, target.pk)
             raise FiveSAuditOpenError(details={"open_audit_id": str(open_id or "")}) from exc
-        checks = FiveSCheck.objects.filter(version=version).order_by("pillar", "position")
-        FiveSAnswer.objects.bulk_create(
-            [
-                FiveSAnswer(
-                    audit=audit,
-                    template_check=check,
-                    pillar=check.pillar,
-                    position=check.position,
-                    prompt=check.prompt,
-                    guidance=check.guidance,
-                    weight=check.weight,
-                    photo_rule=check.photo_rule,
-                    is_critical=check.is_critical,
-                )
-                for check in checks
-            ]
-        )
+        snapshot_answers(audit, version)
     return reload_audit(audit)
 
 
@@ -286,9 +291,14 @@ def mark_sheet_printed(audit_id: int, *, actor: Any) -> FiveSAudit:
     return reload_audit(audit)
 
 
-def begin_audit(audit_id: int, *, actor: Any) -> FiveSAudit:
-    """``scheduled -> in_progress``; already in progress is a no-op (natural target state)."""
+def begin_audit(audit_id: int, *, actor: Any, entry_mode: str | None = None) -> FiveSAudit:
+    """``scheduled -> in_progress`` (a scheduled audit is started by its auditor); in progress is a no-op.
+
+    ``entry_mode`` picks direct entry (walk date today) or paper; a scheduled audit starts as paper by default.
+    """
     facts = five_s_actor(actor)
+    if entry_mode is not None and entry_mode not in FiveSEntryMode.values:
+        raise InvalidAnswerError("Select live or paper entry.", details={"entry_mode": "Select live or paper."})
     with transaction.atomic():
         audit = lock_audit(audit_id, actor=facts)
         ensure_can_enter(facts, auditor_id=audit.auditor_id)
@@ -297,12 +307,23 @@ def begin_audit(audit_id: int, *, actor: Any) -> FiveSAudit:
                 raise InvalidFiveSAuditTransitionError()
             audit.status = FiveSAuditStatus.IN_PROGRESS
             audit.started_at = timezone.now()
-            audit.save(actor=actor, update_fields=["status", "started_at", "modified"])
+            fields = ["status", "started_at", "modified"]
+            if entry_mode is not None:
+                audit.entry_mode = entry_mode
+                fields.append("entry_mode")
+            if audit.entry_mode == FiveSEntryMode.LIVE and audit.conducted_date is None:
+                audit.conducted_date = timezone.localdate()
+                fields.append("conducted_date")
+            audit.save(actor=actor, update_fields=fields)
     return reload_audit(audit)
 
 
 __all__ = [
     "MISMATCH_TOLERANCE_DAYS",
+    "OPEN_CONSTRAINTS",
+    "previous_audit_id",
+    "published_version",
+    "snapshot_answers",
     "SaveAnswerInput",
     "StartAuditInput",
     "UpdateAuditInput",

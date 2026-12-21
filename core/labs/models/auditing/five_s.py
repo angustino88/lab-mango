@@ -503,7 +503,9 @@ class FiveSAudit(FiveSTargetMixin, TimeStampedModel, UserStampedModel):
                 name="five_s_audit_cancelled_at",
             ),
             models.CheckConstraint(
-                condition=Q(status=FiveSAuditStatus.SCHEDULED) | Q(started_at__isnull=False),
+                # A scheduled audit that expires unwalked (I7) is cancelled without ever starting.
+                condition=Q(status__in=(FiveSAuditStatus.SCHEDULED, FiveSAuditStatus.CANCELLED))
+                | Q(started_at__isnull=False),
                 name="five_s_audit_started_at",
             ),
         ]

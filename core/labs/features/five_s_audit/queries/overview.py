@@ -1,7 +1,7 @@
 """The 5S overview: one row per audited target with its latest score, the score before it and its open audit.
 
-One query per target kind (subqueries on the ``(target_*, -conducted_date)`` indexes). Schedule columns (next due)
-come in phase 3.
+One query per target kind (subqueries on the ``(target_*, -conducted_date)`` indexes). Targets with an active
+schedule are listed before their first audit, with the schedule's next due date.
 """
 
 from __future__ import annotations
@@ -23,6 +23,7 @@ from core.labs.models.auditing.five_s import (
     FiveSAudit,
     FiveSFix,
     FiveSFixStatus,
+    FiveSSchedule,
     FiveSTargetKind,
 )
 
@@ -46,6 +47,9 @@ class OverviewRow:
     open_audit_id: int | None
     open_audit_status: str
     open_audit_entry_mode: str
+    open_audit_due_date: date | None
+    next_due_date: date | None
+    is_audit_overdue: bool
     open_fix_count: int
     overdue_fix_count: int
     audit_count: int
@@ -62,7 +66,7 @@ def _count(queryset: QuerySet[Any]) -> Coalesce:
 
 
 def _rows_for_kind(
-    kind: str, *, actor: Any, conduct: bool, band: str | None, owner_id: int | None
+    kind: str, *, actor: Any, conduct: bool, band: str | None, owner_id: int | None, overdue: bool | None = None
 ) -> list[OverviewRow]:
     field = _target_field(kind)
     model = TARGET_MODELS[kind]
@@ -73,7 +77,9 @@ def _rows_for_kind(
     open_audit = FiveSAudit.objects.filter(**same_target, status__in=OPEN_AUDIT_STATUSES).order_by("-id")
     fixes = FiveSFix.objects.filter(**{f"audit__{field}": OuterRef("pk")}, status=FiveSFixStatus.OPEN)
     audited_ids = FiveSAudit.objects.filter(**{f"{field}__isnull": False}).exclude(status="cancelled")
-    targets = model.objects.filter(pk__in=audited_ids.values(field))
+    schedules = FiveSSchedule.objects.filter(**{f"{field}__isnull": False}, is_active=True)
+    active_schedule = FiveSSchedule.objects.filter(**same_target, is_active=True).order_by("next_due_date")
+    targets = model.objects.filter(Q(pk__in=audited_ids.values(field)) | Q(pk__in=schedules.values(field)))
     if not conduct:
         mine = FiveSAudit.objects.filter(**{f"{field}__isnull": False}, auditor_id=actor.pk).values(field)
         targets = targets.filter(Q(owner_id=actor.pk) | Q(pk__in=mine))
@@ -94,6 +100,8 @@ def _rows_for_kind(
         open_id=Subquery(open_audit.values("id")[:1]),
         open_status=Coalesce(Subquery(open_audit.values("status")[:1]), Value("")),
         open_entry_mode=Coalesce(Subquery(open_audit.values("entry_mode")[:1]), Value("")),
+        open_due_date=Subquery(open_audit.values("due_date")[:1]),
+        next_due=Subquery(active_schedule.values("next_due_date")[:1]),
         open_fixes=_count(fixes),
         overdue_fixes=_count(fixes.filter(due_date__lt=today)),
         scored_count=_count(FiveSAudit.objects.filter(**same_target, status__in=SCORED_AUDIT_STATUSES)),
@@ -102,6 +110,9 @@ def _rows_for_kind(
         targets = targets.filter(latest_band=band)
     rows = []
     for target in targets.order_by("name", "pk")[:MAX_OVERVIEW_ROWS]:
+        late = target.open_due_date is not None and target.open_due_date < today
+        if overdue is not None and late != overdue:
+            continue
         rows.append(
             OverviewRow(
                 target_kind=kind,
@@ -119,6 +130,9 @@ def _rows_for_kind(
                 open_audit_id=target.open_id,
                 open_audit_status=target.open_status,
                 open_audit_entry_mode=target.open_entry_mode,
+                open_audit_due_date=target.open_due_date,
+                next_due_date=target.next_due,
+                is_audit_overdue=late,
                 open_fix_count=target.open_fixes,
                 overdue_fix_count=target.overdue_fixes,
                 audit_count=target.scored_count,
@@ -133,19 +147,30 @@ def list_overview(
     target_kind: str | None = None,
     band: str | None = None,
     owner_id: int | None = None,
+    overdue: bool | None = None,
     q: str | None = None,
 ) -> list[OverviewRow]:
-    """Rows for every target with a non-cancelled audit, visible to the actor, worst latest band first."""
+    """Rows for every target with a non-cancelled audit or an active schedule, visible to the actor.
+
+    Overdue audits first, then worst latest band.
+    """
     conduct = can_conduct(actor)
     kinds = [target_kind] if target_kind else list(TARGET_MODELS)
     rows: list[OverviewRow] = []
     for kind in kinds:
-        rows.extend(_rows_for_kind(kind, actor=actor, conduct=conduct, band=band, owner_id=owner_id))
+        rows.extend(_rows_for_kind(kind, actor=actor, conduct=conduct, band=band, owner_id=owner_id, overdue=overdue))
     if q:
         term = q.strip().lower()
         rows = [row for row in rows if term in row.target_name.lower() or term in row.target_sku.lower()]
     band_rank = {"poor": 0, "needs_work": 1, "good": 2, "": 3}
-    rows.sort(key=lambda row: (band_rank.get(row.latest_band, 3), row.target_name.lower(), row.target_id))
+    rows.sort(
+        key=lambda row: (
+            not row.is_audit_overdue,
+            band_rank.get(row.latest_band, 3),
+            row.target_name.lower(),
+            row.target_id,
+        )
+    )
     return rows
 
 

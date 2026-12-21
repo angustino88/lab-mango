@@ -3044,6 +3044,18 @@ components:
       - status
       - system_state
       x-embedded-resource: true
+    BeginFiveSAuditRequest:
+      type: object
+      properties:
+        entry_mode:
+          allOf:
+          - $ref: '#/components/schemas/FiveSEntryModeEnum'
+          description: 'Direct entry or paper; paper when left out.
+
+
+            * `live` - Direct entry
+
+            * `paper` - Print and enter later'
     Bench:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -8076,6 +8088,40 @@ components:
       required:
       - computing_id
       - equipment_id
+    CreateFiveSScheduleRequest:
+      type: object
+      properties:
+        target_type:
+          $ref: '#/components/schemas/FiveSTargetTypeEnum'
+        target_id:
+          type: integer
+          minimum: 1
+        template_id:
+          type: integer
+          minimum: 1
+        cadence:
+          $ref: '#/components/schemas/FiveSCadenceEnum'
+        start_date:
+          type: string
+          format: date
+          description: The first due date.
+        lead_days:
+          type: integer
+          maximum: 30
+          minimum: 0
+          default: 2
+        rotation_user_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 20
+      required:
+      - cadence
+      - start_date
+      - target_id
+      - target_type
+      - template_id
     CreateGrantForAgentRequest:
       type: object
       properties:
@@ -16861,6 +16907,20 @@ components:
       - after_photo_ids
       - before_photo_ids
       - fix
+    FiveSCadenceEnum:
+      enum:
+      - weekly
+      - every_2_weeks
+      - monthly
+      - every_2_months
+      type: string
+      description: '* `weekly` - Weekly
+
+        * `every_2_weeks` - Every 2 weeks
+
+        * `monthly` - Monthly
+
+        * `every_2_months` - Every 2 months'
     FiveSCheck:
       type: object
       properties:
@@ -17663,6 +17723,22 @@ components:
           - $ref: '#/components/schemas/Choice'
           nullable: true
           readOnly: true
+        open_audit_due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: When the open audit is due.
+        is_audit_overdue:
+          type: boolean
+          readOnly: true
+          description: The open audit is past its due date.
+        next_due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: The active schedule's next due date.
         open_fix_count:
           type: integer
           readOnly: true
@@ -17675,10 +17751,13 @@ components:
           description: Submitted or reviewed audits of the target.
       required:
       - audit_count
+      - is_audit_overdue
       - latest_audit_id
       - latest_band
       - latest_conducted_date
       - latest_total_pct
+      - next_due_date
+      - open_audit_due_date
       - open_audit_entry_mode
       - open_audit_id
       - open_audit_status
@@ -18021,6 +18100,136 @@ components:
       description: '* `approve` - Approve
 
         * `return` - Send back'
+    FiveSSchedule:
+      type: object
+      description: Audit one target with one checklist on a cadence; the rotation
+        names the auditors in turn.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        target:
+          allOf:
+          - $ref: '#/components/schemas/FiveSTarget'
+          readOnly: true
+        target_location:
+          type: string
+          readOnly: true
+        template:
+          allOf:
+          - $ref: '#/components/schemas/FiveSNamedRelation'
+          readOnly: true
+        cadence:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        start_date:
+          type: string
+          format: date
+          readOnly: true
+        next_due_date:
+          type: string
+          format: date
+          readOnly: true
+        lead_days:
+          type: integer
+          readOnly: true
+          description: Days before the due date the audit appears.
+        rotation:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          description: Auditors in turn; empty means the owner.
+        is_active:
+          type: boolean
+          readOnly: true
+        missed_count:
+          type: integer
+          readOnly: true
+          description: Scheduled audits that expired unwalked.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - cadence
+      - created_at
+      - id
+      - is_active
+      - lead_days
+      - missed_count
+      - next_due_date
+      - rotation
+      - start_date
+      - target
+      - target_location
+      - template
+      - updated_at
+    FiveSScheduleCreateSerializersFiveSScheduleDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSSchedule'
+      required:
+      - data
+    FiveSScheduleDetailSerializersFiveSScheduleDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSSchedule'
+      required:
+      - data
+    FiveSScheduleListSerializersFiveSSchedulePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/FiveSScheduleListSerializersFiveSSchedulePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSSchedule'
+      required:
+      - data
+      - meta
+    FiveSScheduleListSerializersFiveSSchedulePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    FiveSScheduleListSerializersFiveSSchedulePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/FiveSScheduleListSerializersFiveSSchedulePagination'
+      required:
+      - pagination
     FiveSSheet:
       type: object
       description: 'Print projection (AC12): the audit, the previous audit''s open
@@ -18218,6 +18427,53 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/FiveSTemplateVersion'
+      required:
+      - data
+    FiveSTrendPoint:
+      type: object
+      properties:
+        audit_id:
+          type: integer
+          readOnly: true
+        conducted_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        total_pct:
+          type: integer
+          readOnly: true
+          nullable: true
+        band:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        pillar_pct:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPillarPercent'
+          nullable: true
+          readOnly: true
+      required:
+      - audit_id
+      - band
+      - conducted_date
+      - pillar_pct
+      - submitted_at
+      - total_pct
+    FiveSTrendSerializersFiveSTrendPointListResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSTrendPoint'
       required:
       - data
     FloorplanData:
@@ -27281,6 +27537,26 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FiveSMarkupShape'
+    PatchedUpdateFiveSScheduleRequest:
+      type: object
+      properties:
+        cadence:
+          $ref: '#/components/schemas/FiveSCadenceEnum'
+        lead_days:
+          type: integer
+          maximum: 30
+          minimum: 0
+        rotation_user_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 20
+        next_due_date:
+          type: string
+          format: date
+        is_active:
+          type: boolean
     PatchedUpdateResourceAuditRequest:
       type: object
       description: Payload to update an existing audit record.

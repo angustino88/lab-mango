@@ -20,8 +20,10 @@ from core.labs.features.base import CommandAPIView
 from core.labs.features.base.access import FIVE_S_AUDIT_ACCESS
 from core.labs.features.five_s_audit import application, queries
 from core.labs.features.five_s_audit.api.serializers import (
+    BeginFiveSAuditRequestSerializer,
     CancelFiveSAuditRequestSerializer,
     CompleteFiveSFixRequestSerializer,
+    CreateFiveSScheduleRequestSerializer,
     EmptyFiveSActionRequestSerializer,
     FiveSAnswerSerializer,
     FiveSAuditDetailSerializer,
@@ -35,9 +37,13 @@ from core.labs.features.five_s_audit.api.serializers import (
     FiveSOverviewRowSerializer,
     FiveSPhotoSerializer,
     FiveSReportSerializer,
+    FiveSScheduleListQuerySerializer,
+    FiveSScheduleSerializer,
     FiveSSheetSerializer,
     FiveSTemplateSerializer,
     FiveSTemplateVersionSerializer,
+    FiveSTrendPointSerializer,
+    FiveSTrendQuerySerializer,
     RaiseFiveSFixRequestSerializer,
     ReviewFiveSAuditRequestSerializer,
     SaveFiveSAnswerRequestSerializer,
@@ -46,6 +52,7 @@ from core.labs.features.five_s_audit.api.serializers import (
     UpdateFiveSAuditRequestSerializer,
     UpdateFiveSFixRequestSerializer,
     UpdateFiveSPhotoRequestSerializer,
+    UpdateFiveSScheduleRequestSerializer,
     UploadFiveSPhotoRequestSerializer,
 )
 from core.users.public import with_entra_access_token
@@ -130,6 +137,7 @@ class FiveSOverviewAPIView(FiveSAuditAPIView):
                 target_kind=data.get("target_type"),
                 band=data.get("band"),
                 owner_id=data.get("owner_id"),
+                overdue=data.get("is_overdue"),
                 q=data.get("q"),
             )
         )
@@ -424,16 +432,18 @@ def _action_contract(name: str, request_serializer: Any) -> OperationContract:
 class FiveSAuditStartActionAPIView(FiveSAuditAPIView):
     """``scheduled -> in_progress`` (an audit created by a schedule). Already in progress changes nothing."""
 
-    post_contract = _action_contract("FiveSAuditStartAction", EmptyFiveSActionRequestSerializer)
+    post_contract = _action_contract("FiveSAuditStartAction", BeginFiveSAuditRequestSerializer)
 
     def handle_post(self, request: Request, audit_id: int, *args: Any, **kwargs: Any) -> Response:
         _, error = self.validate_query()
         if error is not None:
             return error
-        _, error = self.validate_request(serializer_class=EmptyFiveSActionRequestSerializer)
+        serializer, error = self.validate_request(serializer_class=BeginFiveSAuditRequestSerializer)
         if error is not None:
             return error
-        return self._execute(lambda: application.begin_audit(audit_id, actor=self.acting_user))
+        assert serializer is not None
+        entry_mode = serializer.validated_data.get("entry_mode")
+        return self._execute(lambda: application.begin_audit(audit_id, actor=self.acting_user, entry_mode=entry_mode))
 
 
 class FiveSAuditMarkPrintedActionAPIView(FiveSAuditAPIView):
@@ -697,3 +707,144 @@ class FiveSFixCancelActionAPIView(FiveSAuditAPIView):
         assert serializer is not None
         command = application.FixCommentInput(fix_id=fix_id, comment=serializer.validated_data["comment"])
         return self._execute(lambda: application.cancel_fix(command, actor=self.acting_user))
+
+
+# --- Schedules and trends ------------------------------------------------------------------------------------
+
+
+class FiveSScheduleListCreateAPIView(FiveSAuditAPIView):
+    """5S managers list and add schedules (one active per target and checklist)."""
+
+    get_contract = OperationContract(
+        query=FiveSScheduleListQuerySerializer,
+        success=ResponseContract.paginated("FiveSScheduleList", FiveSScheduleSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+    )
+    post_contract = OperationContract(
+        request=CreateFiveSScheduleRequestSerializer,
+        success=ResponseContract.created("FiveSScheduleCreate", FiveSScheduleSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.problem(409),
+        validation_error=ResponseContract.problem(422),
+    )
+
+    def created_location_path(self, payload: Mapping[str, Any]) -> str:
+        return f"/api/labs/five-s/schedules/{payload['id']}"
+
+    def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        filters, error = self.validate_query()
+        if error is not None:
+            return error
+        data = self._clean_filters(filters)
+        return self._execute(
+            lambda: queries.list_schedules(
+                actor=self.acting_user,
+                is_active=data.get("is_active"),
+                target_kind=data.get("target_type"),
+                q=data.get("q"),
+            )
+        )
+
+    def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        serializer, error = self.validate_request(serializer_class=CreateFiveSScheduleRequestSerializer)
+        if error is not None:
+            return error
+        assert serializer is not None
+        data = serializer.validated_data
+        command = application.CreateScheduleInput(
+            target_kind=data["target_type"],
+            target_id=data["target_id"],
+            template_id=data["template_id"],
+            cadence=data["cadence"],
+            start_date=data["start_date"],
+            lead_days=data.get("lead_days", 2),
+            rotation=tuple(data.get("rotation_user_ids") or ()),
+        )
+        return self._execute(lambda: application.create_schedule(command, actor=self.acting_user))
+
+
+class FiveSScheduleDetailAPIView(FiveSAuditAPIView):
+    """Read or change a schedule; DELETE switches it off (open scheduled audits stay)."""
+
+    get_contract = OperationContract(
+        success=ResponseContract.success("FiveSScheduleDetail", FiveSScheduleSerializer),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+    )
+    patch_contract = OperationContract(
+        request=UpdateFiveSScheduleRequestSerializer,
+        success=ResponseContract.success("FiveSScheduleDetail", FiveSScheduleSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.problem(409),
+        validation_error=ResponseContract.problem(422),
+    )
+    delete_contract = OperationContract(
+        success=ResponseContract.no_content(),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+    )
+
+    def handle_get(self, request: Request, schedule_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: queries.get_schedule(schedule_id, actor=self.acting_user))
+
+    def handle_patch(self, request: Request, schedule_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        serializer, error = self.validate_request(serializer_class=UpdateFiveSScheduleRequestSerializer, partial=True)
+        if error is not None:
+            return error
+        assert serializer is not None
+        data = serializer.validated_data
+        values: dict[str, Any] = {"schedule_id": schedule_id}
+        for key in ("cadence", "lead_days", "next_due_date", "is_active"):
+            if key in data:
+                values[key] = data[key]
+        if "rotation_user_ids" in data:
+            values["rotation"] = tuple(data["rotation_user_ids"])
+        command = application.UpdateScheduleInput(**values)
+        return self._execute(lambda: application.update_schedule(command, actor=self.acting_user))
+
+    def handle_delete(self, request: Request, schedule_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: application.deactivate_schedule(schedule_id, actor=self.acting_user), delete=True)
+
+
+class FiveSTrendAPIView(FiveSAuditAPIView):
+    """Scores of one target over time, oldest first (operators and the target's owner)."""
+
+    get_contract = OperationContract(
+        query=FiveSTrendQuerySerializer,
+        success=ResponseContract.success("FiveSTrend", FiveSTrendPointSerializer, many=True),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+    )
+
+    def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        data, error = self.validate_query()
+        if error is not None:
+            return error
+        assert data is not None
+        return self._execute(
+            lambda: queries.target_trend(
+                actor=self.acting_user,
+                target_kind=data["target_type"],
+                target_id=data["target_id"],
+                limit=data.get("limit", 12),
+            )
+        )

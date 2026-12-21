@@ -62,3 +62,20 @@ The routes answer `404` while `FIVE_S_AUDIT_ENABLED` is off (default).
 Deviations: the Teams card to the lab operations channel for a `poor` audit is left out (no 5S channel is configured);
 the target owner gets the in-app row. Fix raising has no `Idempotency-Key` (see above); a double tap raises two fixes,
 which the auditor can cancel.
+
+## Schedules and trends (phase 3)
+
+- `application/schedules.py`: create, change and switch off schedules (5S managers only), the hourly tick and the daily
+  entry reminder. Lock order: schedule, then audit.
+- The tick expires scheduled audits more than `FIVE_S_SCHEDULED_EXPIRY_DAYS` past due first (I7: cancelled with reason
+  `expired`, the schedule's `missed_count` goes up), then creates the audit for each schedule whose window opened
+  (`next_due_date - lead_days <= today`). The auditor is the next active user in the rotation, or the target's owner.
+  Unique `(schedule, due_date)` and the one-open-audit uniques make a repeated or parallel tick create nothing more;
+  `select_for_update(skip_locked=True)` keeps two workers apart. Missed periods are skipped, never piled up.
+- A scheduled audit starts as paper; its auditor starts it with `actions/start` and may pick direct entry.
+- Migration `0004` lets an expired scheduled audit be cancelled without a start time.
+- The overview lists targets with an active schedule before their first audit, with `next_due_date`,
+  `open_audit_due_date` and `is_audit_overdue`; overdue audits sort first.
+- `queries/schedules.py`: `target_trend` returns up to 24 scored audits of one target, oldest first, for operators and
+  the target's owner.
+- The `schedule` auto hint (on time or late at submit) comes with the other hints in phase 4.

@@ -188,7 +188,27 @@ class FixCommentRequiredError(ValidationFailed, FiveSAuditError):
     default_message = "Say why, so the owner knows what to do."
 
 
+class FiveSScheduleNotFoundError(NotFound, FiveSAuditError):
+    code = "not_found"
+    default_message = "The 5S schedule was not found."
+
+
+class FiveSScheduleExistsError(Conflict, FiveSAuditError):
+    """One active schedule per target and template."""
+
+    code = "five_s_schedule_exists"
+    default_message = "This target already has an active schedule with this checklist."
+
+
+class InvalidScheduleError(ValidationFailed, FiveSAuditError):
+    code = "validation_failed"
+    default_message = "The schedule is not valid."
+
+
 __all__ = [
+    "FiveSScheduleExistsError",
+    "FiveSScheduleNotFoundError",
+    "InvalidScheduleError",
     "AfterPhotoRequiredError",
     "FiveSFixClosedError",
     "FiveSFixNotFoundError",

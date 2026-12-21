@@ -43,6 +43,7 @@ from core.labs.models.auditing.five_s import (
     FiveSAuditStatus,
     FiveSAutoSource,
     FiveSBand,
+    FiveSCadence,
     FiveSEntryMode,
     FiveSFix,
     FiveSFixEventKind,
@@ -507,6 +508,13 @@ class FiveSOverviewRowSerializer(serializers.Serializer):
     open_audit_id = serializers.IntegerField(read_only=True, allow_null=True)
     open_audit_status = choice_field(FiveSAuditStatus.choices, allow_null=True)
     open_audit_entry_mode = choice_field(FiveSEntryMode.choices, allow_null=True)
+    open_audit_due_date = serializers.DateField(
+        read_only=True, allow_null=True, help_text="When the open audit is due."
+    )
+    is_audit_overdue = serializers.BooleanField(read_only=True, help_text="The open audit is past its due date.")
+    next_due_date = serializers.DateField(
+        read_only=True, allow_null=True, help_text="The active schedule's next due date."
+    )
     open_fix_count = serializers.IntegerField(read_only=True)
     overdue_fix_count = serializers.IntegerField(read_only=True)
     audit_count = serializers.IntegerField(read_only=True, help_text="Submitted or reviewed audits of the target.")
@@ -671,6 +679,9 @@ class FiveSOverviewQuerySerializer(SearchQueryMixin, PageNumberQuerySerializer):
     target_type = serializers.ChoiceField(choices=FiveSTargetKind.choices, required=False)
     band = serializers.ChoiceField(choices=FiveSBand.choices, required=False)
     owner_id = serializers.IntegerField(min_value=1, required=False)
+    is_overdue = serializers.BooleanField(
+        required=False, allow_null=True, default=None, help_text="Only targets whose open audit is past due."
+    )
 
     class Meta:
         ref_name = "FiveSOverviewQuery"
@@ -850,7 +861,122 @@ class FiveSFixListQuerySerializer(SearchQueryMixin, PageNumberQuerySerializer):
         ref_name = "FiveSFixListQuery"
 
 
+# --- Schedules and trends ------------------------------------------------------------------------------------
+
+
+class FiveSScheduleSerializer(serializers.Serializer):
+    """Audit one target with one checklist on a cadence; the rotation names the auditors in turn."""
+
+    id = serializers.IntegerField(read_only=True)
+    target = serializers.SerializerMethodField()
+    target_location = serializers.SerializerMethodField()
+    template = serializers.SerializerMethodField()
+    cadence = choice_field(FiveSCadence.choices)
+    start_date = serializers.DateField(read_only=True)
+    next_due_date = serializers.DateField(read_only=True)
+    lead_days = serializers.IntegerField(read_only=True, help_text="Days before the due date the audit appears.")
+    rotation = UserReferenceSerializer(
+        source="rotation_users", many=True, read_only=True, help_text="Auditors in turn; empty means the owner."
+    )
+    is_active = serializers.BooleanField(read_only=True)
+    missed_count = serializers.IntegerField(read_only=True, help_text="Scheduled audits that expired unwalked.")
+    created_at = serializers.DateTimeField(source="created", read_only=True)
+    updated_at = serializers.DateTimeField(source="modified", read_only=True)
+
+    class Meta:
+        ref_name = "FiveSSchedule"
+
+    @extend_schema_field(FiveSTargetSerializer)
+    def get_target(self, obj: Any) -> dict[str, Any] | None:
+        return target_relation(obj.target_kind, obj.target)
+
+    @extend_schema_field(serializers.CharField())
+    def get_target_location(self, obj: Any) -> str:
+        return target_location(obj.target_kind, obj.target) if obj.target is not None else ""
+
+    @extend_schema_field(FiveSNamedRelationSerializer)
+    def get_template(self, obj: Any) -> dict[str, Any]:
+        return {"id": obj.template_id, "name": obj.template.name}
+
+
+class CreateFiveSScheduleRequestSerializer(serializers.Serializer):
+    target_type = serializers.ChoiceField(choices=FiveSTargetKind.choices)
+    target_id = serializers.IntegerField(min_value=1)
+    template_id = serializers.IntegerField(min_value=1)
+    cadence = serializers.ChoiceField(choices=FiveSCadence.choices)
+    start_date = serializers.DateField(help_text="The first due date.")
+    lead_days = serializers.IntegerField(min_value=0, max_value=30, required=False, default=2)
+    rotation_user_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), required=False, default=list, max_length=20
+    )
+
+    class Meta:
+        ref_name = "CreateFiveSScheduleRequest"
+
+
+class UpdateFiveSScheduleRequestSerializer(serializers.Serializer):
+    cadence = serializers.ChoiceField(choices=FiveSCadence.choices, required=False)
+    lead_days = serializers.IntegerField(min_value=0, max_value=30, required=False)
+    rotation_user_ids = serializers.ListField(
+        child=serializers.IntegerField(min_value=1), required=False, max_length=20
+    )
+    next_due_date = serializers.DateField(required=False)
+    is_active = serializers.BooleanField(required=False)
+
+    class Meta:
+        ref_name = "UpdateFiveSScheduleRequest"
+
+
+class FiveSScheduleListQuerySerializer(SearchQueryMixin, PageNumberQuerySerializer):
+    is_active = serializers.BooleanField(required=False, allow_null=True, default=None)
+    target_type = serializers.ChoiceField(choices=FiveSTargetKind.choices, required=False)
+
+    class Meta:
+        ref_name = "FiveSScheduleListQuery"
+
+
+class FiveSTrendPointSerializer(serializers.Serializer):
+    audit_id = serializers.IntegerField(source="id", read_only=True)
+    conducted_date = serializers.DateField(read_only=True, allow_null=True)
+    submitted_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    total_pct = serializers.IntegerField(read_only=True, allow_null=True)
+    band = choice_field(FiveSBand.choices, allow_null=True)
+    pillar_pct = serializers.SerializerMethodField()
+
+    class Meta:
+        ref_name = "FiveSTrendPoint"
+
+    @extend_schema_field(FiveSPillarPercentSerializer(allow_null=True))
+    def get_pillar_pct(self, obj: Any) -> dict[str, int | None] | None:
+        return pillar_percent(obj.pillar_pct)
+
+
+class FiveSTrendQuerySerializer(serializers.Serializer):
+    target_type = serializers.ChoiceField(choices=FiveSTargetKind.choices)
+    target_id = serializers.IntegerField(min_value=1)
+    limit = serializers.IntegerField(min_value=1, max_value=24, required=False, default=12)
+
+    class Meta:
+        ref_name = "FiveSTrendQuery"
+
+
+class BeginFiveSAuditRequestSerializer(serializers.Serializer):
+    entry_mode = serializers.ChoiceField(
+        choices=FiveSEntryMode.choices, required=False, help_text="Direct entry or paper; paper when left out."
+    )
+
+    class Meta:
+        ref_name = "BeginFiveSAuditRequest"
+
+
 __all__ = [
+    "BeginFiveSAuditRequestSerializer",
+    "CreateFiveSScheduleRequestSerializer",
+    "FiveSScheduleListQuerySerializer",
+    "FiveSScheduleSerializer",
+    "FiveSTrendPointSerializer",
+    "FiveSTrendQuerySerializer",
+    "UpdateFiveSScheduleRequestSerializer",
     "CompleteFiveSFixRequestSerializer",
     "FiveSFixCapabilitiesSerializer",
     "FiveSFixCommentRequestSerializer",

@@ -118,8 +118,15 @@ def ensure_can_add_after_photo(actor: FiveSActor, *, fix_owner_id: int) -> None:
     ensure_can_complete_fix(actor, fix_owner_id=fix_owner_id)
 
 
+def ensure_can_manage(actor: FiveSActor) -> None:
+    """Templates and schedules belong to 5S managers."""
+    if not actor.can_manage:
+        raise FiveSPermissionDeniedError("Only a 5S manager can change schedules and checklists.")
+
+
 __all__ = [
     "FiveSActor",
+    "ensure_can_manage",
     "can_read_fix",
     "ensure_can_add_after_photo",
     "ensure_can_cancel_fix",
