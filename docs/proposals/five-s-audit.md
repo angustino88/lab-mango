@@ -18,10 +18,10 @@ Labs run this as a 5S audit (Sort, Set in order, Shine, Standardize, Sustain), t
 with photos in someone's phone and fixes nobody follows up.
 
 **Field constraint (owner, 2026-12-21):** personal phones cannot reach the internal network where Lab Mango
-runs, and auditors do not carry a computer through the lab. They walk the room, check and take photos, and
-**enter the results later** on a company computer. The design therefore makes "print, walk, enter later"
-(`entry_mode = paper`) the default way to run an audit. Live entry on a company device that is on the
-internal network (`entry_mode = live`) uses the same API and stays available.
+runs. Auditors who bring a company computer (or tablet) on the internal network **enter results directly**
+while walking the room (`entry_mode = live`). Auditors without one **print, walk, and enter later** on a
+company computer (`entry_mode = paper`). Neither is mandatory: the auditor picks the mode when starting
+the audit, can switch while the audit is in progress, and both use the same API, rules and report.
 
 The feature is done when:
 
@@ -96,10 +96,13 @@ Nothing in the code models a checklist, a score or a corrective action today.
 | Photo | An image on an audit, optionally tied to an answer or a fix |
 | Fix | A corrective action raised from an answer. Kind `fix` or `red_tag` |
 | Schedule | "Audit this target with this template every N weeks, auditors in this rotation" |
-| Entry mode | `paper` (default): print the sheet, walk, enter later on a company computer. `live`: answer in the runner on a company device on the internal network |
+| Entry mode | `live`: answer directly in the runner on a company computer or tablet on the internal network. `paper`: print the sheet, walk, enter later on a company computer. Chosen at start, switchable while `in_progress` |
 | Walk date | `conducted_on`: the day the auditor was in the room. Trends, "on schedule" and the report use it |
 
-### Field capture: print, walk, enter later (default)
+### Field capture: print, walk, enter later (optional)
+
+For auditors without a company device in the room. Live entry needs none of this section except
+`conducted_on` and photo capture times, which both modes share.
 
 ```mermaid
 sequenceDiagram
@@ -238,7 +241,10 @@ Invariants:
   the past is cancelled by the schedule tick with reason `expired`; the schedule records a miss. An audit
   that is `in_progress` (printed, waiting for entry) never expires.
 - **I12.** `conducted_on` is required at submit for both entry modes (live mode sets it to the start date
-  and lets the auditor correct it). Trends, the overview's "latest", "previous audit" and the `schedule`
+  and lets the auditor correct it).
+- **I13.** Switching `entry_mode` while `in_progress` keeps every answer, photo and fix; it only changes
+  which screen opens the audit and whether entry reminders apply. A paper audit can be finished in the live
+  runner and the other way round. Trends, the overview's "latest", "previous audit" and the `schedule`
   hint order and compare by `conducted_on`, then `submitted_at`.
 
 ### Fix lifecycle
@@ -340,7 +346,7 @@ writes (start, photo, fix) accept an optional `Idempotency-Key` header with the 
 | Method and path | Permission | Contract |
 |---|---|---|
 | `GET /five-s/audits` | conduct, or read-own | Paged list; filters `target_kind`, `room_id`, `station_id`, `bench_id`, `status`, `band`, `auditor_id`, `started_at_gte`, `started_at_lt`, `q` |
-| `POST /five-s/audits` | conduct (+ owner rule D2) | Start `{target: {kind, id} \| {qr_uid}, template_id, entry_mode: paper \| live}` (default `paper`); snapshots checks into answers; computes hints. `409 five_s_audit_open` per I1. Idempotency-Key |
+| `POST /five-s/audits` | conduct (+ owner rule D2) | Start `{target: {kind, id} \| {qr_uid}, template_id, entry_mode: live \| paper}` (required); snapshots checks into answers; computes hints. `409 five_s_audit_open` per I1. Idempotency-Key |
 | `GET /five-s/audits/{audit_uid}` | conduct, or read-own | Audit with answers (pillar order), photos (URLs), fixes, scores if submitted |
 | `PATCH /five-s/audits/{audit_uid}` | auditor or conduct | `notes`, `conducted_on`, `entry_mode` while `in_progress` |
 | `GET /five-s/audits/{audit_uid}/sheet` | auditor or conduct | Print projection: target, audit code (short form of uid), QR payload, checks by pillar with guidance, hints refreshed now, previous audit's open fixes. Sets `sheet_printed_at` (first print) via `POST .../actions/mark-printed`, which the print view calls; GET stays safe |
@@ -495,7 +501,7 @@ Note: the proposal page split template and version into one model for brevity; t
 | `schedule` | FK `FiveSSchedule`, `SET_NULL`, null | |
 | `due_on` | date, null | Unique `(schedule, due_on)` where schedule is not null (`five_s_audit_schedule_due_uniq`) |
 | `status` | `scheduled`, `in_progress`, `submitted`, `reviewed`, `cancelled` | Transition helper `ensure_five_s_audit_transition` |
-| `entry_mode` | `paper`, `live` | Default `paper` |
+| `entry_mode` | `live`, `paper` | Required at start (the UI asks); switchable while `in_progress` (I13) |
 | `conducted_on` | date, null | Walk date; required (check constraint) when `status in (submitted, reviewed)` |
 | `sheet_printed_at` | datetime, null | First print |
 | `auditor` | FK user, `PROTECT` | Assigned or starter |
@@ -652,7 +658,7 @@ Threats:
   as HTML.
 - Teams cards carry target name, score, band and counts only, never remarks or photo links.
 - Entra delegated tokens are accepted on the audit, answer and photo routes, as on audit scan routes, so a
-  company tablet signed in with the company account can use the live runner.
+  company laptop or tablet signed in with the company account can use the live runner.
 
 ## Async and integration behavior
 
@@ -687,24 +693,29 @@ Feature folder `src/features/five-s-audit/`, Tailwind kit components only (no ne
 |---|---|---|
 | `/five-s` | Overview: targets table with score, band badge, 6-audit heat strip, next due, open/overdue fixes; "Start audit" | DataGrid, filters, `AuditBadges` pattern |
 | `/five-s/audits/:uid/sheet` | Audit sheet (print view, A4 portrait, black and white safe): header with target, audit code, QR, auditor, "Walked on ____"; one block per pillar with rows `# · check · guidance (short) · 0 1 2 3 4 5 N/A boxes · Photo no. · Remark`; previous open fixes; "New fixes" lines (what, who, by when); photo rule notice | print stylesheet |
-| `/five-s/audits/:uid/enter` | Paper entry (desktop, default for `paper` audits): left, the checks table in sheet order with keyboard scoring and a "Photos" P-number field per row; right, the photo tray (drop zone, thumbnails with P-number, time, `time_mismatch` badge, drag to a row, markup); top, "Walked on" date; bottom bar shows what blocks submit (missing scores, photo rule, walk date) | `SessionChecklistPanel`, `CompleteSessionModal` patterns; DataGrid keyboard navigation |
-| `/five-s/audits/:uid` | Live runner (company tablet or laptop on the internal network): pillar tabs with progress, check cards with 0–5 + N/A buttons, hint chip, remark, photo strip, "Add fix"; sticky submit bar | `SessionChecklistPanel`, `ChecklistShowMore`, `CompleteSessionModal` patterns |
+| `/five-s/audits/:uid/enter` | Paper entry (desktop, opens for `paper` audits): left, the checks table in sheet order with keyboard scoring and a "Photos" P-number field per row; right, the photo tray (drop zone, thumbnails with P-number, time, `time_mismatch` badge, drag to a row, markup); top, "Walked on" date; bottom bar shows what blocks submit (missing scores, photo rule, walk date) | `SessionChecklistPanel`, `CompleteSessionModal` patterns; DataGrid keyboard navigation |
+| `/five-s/audits/:uid` | Live runner (company laptop or tablet on the internal network, opens for `live` audits): pillar tabs with progress, check cards with 0–5 + N/A buttons, hint chip, remark, photo strip, "Add fix"; sticky submit bar | `SessionChecklistPanel`, `ChecklistShowMore`, `CompleteSessionModal` patterns |
 | `/five-s/audits/:uid/report` | Report: score, radar, pillar bars vs previous audit, answers with photos, before/after pairs, fixes; print stylesheet | — |
 | `/five-s/fixes` | Fixes: list by owner and due, overdue first; drawer with photos, events, complete (camera), verify, reopen | DataGrid, drawer |
 | `/five-s/templates`, `/five-s/schedules` | Admin: template version editor (drag order within pillar), publish; schedules list and form | Form kit (RHF + Zod) |
 | Room, station, bench detail | "5S" tab: trend chart, last audits, open fixes, reference photo (phase 4) | — |
 
-- Start: `StartFiveSAuditModal` with target picker, template pre-selected from the target kind, entry mode
-  (paper by default) and "Start and print". QR scan (`ScanOmnibar`, `CameraQrModal`) is offered on devices
+- Start: `StartFiveSAuditModal` with target picker, template pre-selected from the target kind, and two
+  equal buttons: "Enter now" (live runner) and "Print sheet, enter later" (paper). The modal remembers the
+  user's last choice per device. The audit page offers "Switch to paper" and "Switch to direct entry"
+  while `in_progress`. QR scan (`ScanOmnibar`, `CameraQrModal`) is offered on devices
   with a camera.
 - Photo upload in paper entry: multi-file input and drag and drop; up to 4 uploads in flight; files sent as
   is (the browser can't decode HEIC, and the server reads EXIF before re-encoding); per-file progress and
   retry with the same Idempotency-Key. Thumbnails come from the server's re-encoded JPEG.
 - Markup editor (circle, arrow, rectangle) on a canvas overlay; markup stored as JSON, never burned into the
   image.
-- Live runner photo capture on company devices: `<input type="file" accept="image/*" capture="environment">`.
-- No offline outbox: auditors don't carry a device that reaches Lab Mango, and paper entry happens online.
-  The idempotent writes keep a dropped connection during entry harmless.
+- Live runner photo capture: on a tablet or a laptop with a camera, `<input type="file" accept="image/*"
+  capture="environment">` opens the camera; on a laptop without one, the same multi-file upload as paper
+  entry. The live runner is responsive: one column on a tablet, pillar tabs plus the photo strip side by side
+  on a laptop.
+- No offline outbox: both modes enter results while connected to the internal network. The idempotent
+  writes keep a dropped Wi-Fi connection during entry harmless (the runner retries with the same keys).
 - Navigation: entry "5S audit" in the inventory group beside "Inventory audit"
   (`src/components/layout/navigation.ts`), requiring `five_s_audit.conduct`; owners reach their targets'
   audits from the resource pages.
@@ -718,9 +729,9 @@ Each phase is one backend PR and one frontend PR; each is usable on its own.
 
 | Phase | Backend | Frontend |
 |---|---|---|
-| 1. Audit and report | Models (all nine phase 1 to 3 tables, so no later schema churn), seed template migration, permissions, templates read, audits, answers, photos (EXIF time, sequence, re-encode), sheet, submit, review, cancel, report, list | Overview (without schedule columns), audit sheet print view, paper entry screen, report. Live runner may follow in phase 3 |
+| 1. Audit and report | Models (all nine phase 1 to 3 tables, so no later schema churn), seed template migration, permissions, templates read, audits, answers, photos (EXIF time, sequence, re-encode), sheet, submit, review, cancel, report, list | Overview (without schedule columns), live runner, audit sheet print view, paper entry screen, report |
 | 2. Fix and verify | Fix endpoints, fix events, notifications, reminder task | Fixes page and drawer, add fix from runner, after photo |
-| 3. Plan and trend | Schedules, tick task, entry reminders, overview due columns, trends | Schedules admin, 5S tab on resources, live runner for company devices |
+| 3. Plan and trend | Schedules, tick task, entry reminders, overview due columns, trends | Schedules admin, 5S tab on resources |
 | 4. Smarter checks | Template editor endpoints, reference photos, auto hints, raise-ticket | Template editor, reference photo compare, hint chips |
 
 Rollout: feature flag `FIVE_S_AUDIT_ENABLED` (settings, default false) hides routes and the nav entry
@@ -772,9 +783,8 @@ scores. Decision open (Q2).
 3. **Pass/fail per check instead of 0–5.** Simpler, but hides progress: a bench going from four problems to
    one still "fails". Kept as **D3**.
 4. **Offline mobile app (PWA) for live entry in the room.** Rejected for now: personal phones cannot
-   reach the internal network to download the checklist or sync, and company devices are not carried
-   through the lab. Paper plus later entry matches how audits happen today. The live runner remains for labs
-   that have a company tablet on the internal Wi-Fi.
+   reach the internal network to download the checklist or sync. Auditors with a company computer use the
+   live runner online; the others use paper and enter later.
 5. **Scan the filled sheet and read the ticks automatically.** Rejected for now: handwriting and tick
    recognition on lab printouts is unreliable and still needs a human check; keyboard entry of 25 digits
    takes about a minute.
