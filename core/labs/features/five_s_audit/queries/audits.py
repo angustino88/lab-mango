@@ -138,11 +138,16 @@ def get_audit(audit_id: int, *, actor: Any) -> FiveSAudit:
 
 
 def get_photo(photo_id: int, *, actor: Any) -> FiveSPhoto:
-    """A live photo of an audit the actor may read."""
+    """A live photo of an audit the actor may read, or of a fix they own (its answer's photos and its own)."""
+    owned_fixes = FiveSFix.objects.filter(owner_id=actor.pk)
     photo = (
         _photos()
         .filter(pk=photo_id)
-        .filter(audit__in=FiveSAudit.objects.filter(visible_audit_filter(actor)).values("pk"))
+        .filter(
+            Q(audit__in=FiveSAudit.objects.filter(visible_audit_filter(actor)).values("pk"))
+            | Q(fix__in=owned_fixes.values("pk"))
+            | Q(answer__in=owned_fixes.values("answer_id"))
+        )
         .first()
     )
     if photo is None:

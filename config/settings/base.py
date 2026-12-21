@@ -473,6 +473,12 @@ CELERY_BEAT_SCHEDULE = {
         "task": "labs.licenses.send_alerts",
         "schedule": crontab(minute=5, hour=7),
     },
+    # 5S fixes due tomorrow or overdue: one in-app reminder per owner per day, Monday Teams digest for owners
+    # of the places (spec docs/proposals/five-s-audit.md, "Async and integration behavior").
+    "five-s-fix-reminders": {
+        "task": "labs.five_s_audit.remind_fixes",
+        "schedule": crontab(minute=0, hour=8),
+    },
     # Purge license-check runs older than LICENSE_CHECK_RUN_RETENTION_DAYS (current ones are kept).
     "license-checks-purge-run-history": {
         "task": "labs.license_checks.purge_run_history",

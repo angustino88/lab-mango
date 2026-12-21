@@ -644,12 +644,26 @@ paths:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1actions~1submit
   /api/labs/five-s/audits/{audit_id}/answers/{answer_id}:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1answers~1{answer_id}
+  /api/labs/five-s/audits/{audit_id}/fixes:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1fixes
   /api/labs/five-s/audits/{audit_id}/photos:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1photos
   /api/labs/five-s/audits/{audit_id}/report:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1report
   /api/labs/five-s/audits/{audit_id}/sheet:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1sheet
+  /api/labs/five-s/fixes:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes
+  /api/labs/five-s/fixes/{fix_id}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}
+  /api/labs/five-s/fixes/{fix_id}/actions/cancel:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1cancel
+  /api/labs/five-s/fixes/{fix_id}/actions/complete:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1complete
+  /api/labs/five-s/fixes/{fix_id}/actions/reopen:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1reopen
+  /api/labs/five-s/fixes/{fix_id}/actions/verify:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1verify
   /api/labs/five-s/overview:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1overview
   /api/labs/five-s/photos/{photo_id}:

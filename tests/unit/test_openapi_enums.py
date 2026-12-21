@@ -30,7 +30,10 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
         "df98579bcd6ad520": "EquipmentHardwareIdKindEnum",  # pnp_id, vector_device
         "21abcf9aa8c290a6": "EquipmentLifecycleStateEnum",
         "69eb22e759eae9bc": "FiveSEntryModeEnum",  # 5S audit: live, paper
-        "f9b1d8a31e3a2610": "FiveSPhotoUploadKindEnum",  # 5S photo upload: overview, before, general
+        "9f5bf18fb61e3045": "FiveSFixKindEnum",  # 5S fix: fix, red_tag
+        "64fd7c37a7bd26d0": "FiveSFixStatusEnum",  # 5S fix: open, done, verified, cancelled
+        "cd2282c816c83b0f": "FiveSPhotoUploadKindEnum",  # 5S photo upload: overview, before, general, after
+        "a039ff5888f69486": "FiveSRedTagDecisionEnum",  # 5S red tag: dispose, move, keep, return_to_owner
         "474f0057adf5d99c": "FiveSReviewDecisionEnum",  # 5S review: approve, return
         "9fb82cba609b0f89": "FiveSTargetTypeEnum",  # 5S target: room, station, bench
         "e730152b58b8fe8b": "InstallLocationTypeEnum",  # telemetry target: room, station, bench, equipment

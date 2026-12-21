@@ -22,10 +22,18 @@ from core.common.api.summary_serializers import (
 from core.common.api.wire_names import relation_name
 from core.infrastructure.storage.urls import get_media_url
 from core.labs.features.five_s_audit.application.access import five_s_actor, target_owner_id
+from core.labs.features.five_s_audit.application.fixes import FIX_AUDIT_STATUSES
 from core.labs.features.five_s_audit.application.policies import (
+    ensure_can_add_after_photo,
     ensure_can_cancel,
+    ensure_can_cancel_fix,
+    ensure_can_complete_fix,
+    ensure_can_edit_fix,
     ensure_can_enter,
+    ensure_can_raise_fix,
+    ensure_can_reopen_fix,
     ensure_can_review,
+    ensure_can_verify_fix,
 )
 from core.labs.features.five_s_audit.exceptions import FiveSAuditError
 from core.labs.features.five_s_audit.queries import target_location
@@ -36,12 +44,15 @@ from core.labs.models.auditing.five_s import (
     FiveSAutoSource,
     FiveSBand,
     FiveSEntryMode,
+    FiveSFix,
+    FiveSFixEventKind,
     FiveSFixKind,
     FiveSFixStatus,
     FiveSPhotoFormat,
     FiveSPhotoKind,
     FiveSPhotoRule,
     FiveSPillar,
+    FiveSRedTagDecision,
     FiveSTakenAtSource,
     FiveSTargetKind,
     FiveSTemplateVersionStatus,
@@ -49,11 +60,12 @@ from core.labs.models.auditing.five_s import (
 
 
 class FiveSPhotoUploadKind(models.TextChoices):
-    """Kinds a client uploads; ``after`` photos belong to fixes (phase 2)."""
+    """Kinds a client uploads; ``after`` photos belong to a fix (send ``fix_id``)."""
 
     OVERVIEW = "overview", "Overview"
     BEFORE = "before", "Before"
     GENERAL = "general", "General"
+    AFTER = "after", "After"
 
 
 class FiveSReviewDecision(models.TextChoices):
@@ -293,6 +305,7 @@ class FiveSAuditCapabilitiesSerializer(serializers.Serializer):
     can_enter = serializers.BooleanField(read_only=True)
     can_review = serializers.BooleanField(read_only=True)
     can_cancel = serializers.BooleanField(read_only=True)
+    can_raise_fix = serializers.BooleanField(read_only=True)
 
     class Meta:
         ref_name = "FiveSAuditCapabilities"
@@ -309,7 +322,7 @@ def _allowed(check: Any) -> bool:
 def audit_capabilities(audit: FiveSAudit, request: Any) -> dict[str, bool]:
     user = getattr(request, "user", None)
     if user is None or not getattr(user, "is_authenticated", False):
-        return {"can_enter": False, "can_review": False, "can_cancel": False}
+        return {"can_enter": False, "can_review": False, "can_cancel": False, "can_raise_fix": False}
     actor = five_s_actor(user)
     owner_id = target_owner_id(audit)
     open_states = (FiveSAuditStatus.SCHEDULED, FiveSAuditStatus.IN_PROGRESS)
@@ -320,6 +333,8 @@ def audit_capabilities(audit: FiveSAudit, request: Any) -> dict[str, bool]:
         and _allowed(lambda: ensure_can_review(actor, auditor_id=audit.auditor_id, target_owner_id=owner_id)),
         "can_cancel": audit.status in open_states
         and _allowed(lambda: ensure_can_cancel(actor, auditor_id=audit.auditor_id)),
+        "can_raise_fix": audit.status in FIX_AUDIT_STATUSES
+        and _allowed(lambda: ensure_can_raise_fix(actor, auditor_id=audit.auditor_id)),
     }
 
 
@@ -612,6 +627,9 @@ class UploadFiveSPhotoRequestSerializer(serializers.Serializer):
     answer_id = serializers.RegexField(
         r"^[1-9][0-9]{0,17}$", required=False, help_text="Id of the answer this photo is evidence for."
     )
+    fix_id = serializers.RegexField(
+        r"^[1-9][0-9]{0,17}$", required=False, help_text="Id of the fix an after photo shows done (kind after)."
+    )
     client_modified_at = serializers.DateTimeField(
         required=False,
         allow_null=True,
@@ -658,7 +676,190 @@ class FiveSOverviewQuerySerializer(SearchQueryMixin, PageNumberQuerySerializer):
         ref_name = "FiveSOverviewQuery"
 
 
+# --- Fixes ---------------------------------------------------------------------------------------------------
+
+
+class FiveSFixCapabilitiesSerializer(serializers.Serializer):
+    """What the caller may do on this fix now; the server still decides on every request."""
+
+    can_edit = serializers.BooleanField(read_only=True)
+    can_complete = serializers.BooleanField(read_only=True)
+    can_add_photo = serializers.BooleanField(read_only=True)
+    can_verify = serializers.BooleanField(read_only=True)
+    can_reopen = serializers.BooleanField(read_only=True)
+    can_cancel = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        ref_name = "FiveSFixCapabilities"
+
+
+def fix_capabilities(fix: FiveSFix, request: Any) -> dict[str, bool]:
+    user = getattr(request, "user", None)
+    keys = ("can_edit", "can_complete", "can_add_photo", "can_verify", "can_reopen", "can_cancel")
+    if user is None or not getattr(user, "is_authenticated", False):
+        return dict.fromkeys(keys, False)
+    actor = five_s_actor(user)
+    audit = fix.audit
+    owner_id = target_owner_id(audit)
+    is_open = fix.status == FiveSFixStatus.OPEN
+    return {
+        "can_edit": is_open
+        and _allowed(lambda: ensure_can_edit_fix(actor, auditor_id=audit.auditor_id, raised_by_id=fix.creator_id)),
+        "can_complete": is_open and _allowed(lambda: ensure_can_complete_fix(actor, fix_owner_id=fix.owner_id)),
+        "can_add_photo": is_open and _allowed(lambda: ensure_can_add_after_photo(actor, fix_owner_id=fix.owner_id)),
+        "can_verify": fix.status == FiveSFixStatus.DONE
+        and _allowed(
+            lambda: ensure_can_verify_fix(
+                actor, auditor_id=audit.auditor_id, target_owner_id=owner_id, completed_by_id=fix.completed_by_id
+            )
+        ),
+        "can_reopen": fix.status in (FiveSFixStatus.DONE, FiveSFixStatus.VERIFIED)
+        and _allowed(lambda: ensure_can_reopen_fix(actor, auditor_id=audit.auditor_id, target_owner_id=owner_id)),
+        "can_cancel": is_open
+        and _allowed(lambda: ensure_can_cancel_fix(actor, auditor_id=audit.auditor_id, raised_by_id=fix.creator_id)),
+    }
+
+
+class FiveSFixSerializer(serializers.Serializer):
+    """A fix in lists: what, where, who, by when, and its state (overdue is derived, I11)."""
+
+    id = serializers.IntegerField(read_only=True)
+    uid = serializers.UUIDField(read_only=True)
+    audit_id = serializers.IntegerField(read_only=True)
+    answer_id = serializers.IntegerField(read_only=True)
+    kind = choice_field(FiveSFixKind.choices)
+    title = serializers.CharField(read_only=True)
+    status = choice_field(FiveSFixStatus.choices)
+    is_overdue = serializers.SerializerMethodField()
+    owner = UserReferenceSerializer(read_only=True)
+    due_date = serializers.DateField(read_only=True)
+    target = serializers.SerializerMethodField()
+    target_location = serializers.SerializerMethodField()
+    check_prompt = serializers.CharField(source="answer.prompt", read_only=True, help_text="The check it came from.")
+    red_tag_decision = choice_field(FiveSRedTagDecision.choices, allow_null=True)
+    reopened_count = serializers.IntegerField(read_only=True)
+    completed_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    verified_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    created_at = serializers.DateTimeField(source="created", read_only=True)
+    updated_at = serializers.DateTimeField(source="modified", read_only=True)
+    capabilities = serializers.SerializerMethodField()
+
+    class Meta:
+        ref_name = "FiveSFix"
+
+    @extend_schema_field(serializers.BooleanField())
+    def get_is_overdue(self, obj: FiveSFix) -> bool:
+        from django.utils import timezone
+
+        return obj.status == FiveSFixStatus.OPEN and obj.due_date < timezone.localdate()
+
+    @extend_schema_field(FiveSTargetSerializer)
+    def get_target(self, obj: FiveSFix) -> dict[str, Any] | None:
+        return target_relation(obj.audit.target_kind, obj.audit.target)
+
+    @extend_schema_field(serializers.CharField())
+    def get_target_location(self, obj: FiveSFix) -> str:
+        return target_location(obj.audit.target_kind, obj.audit.target)
+
+    @extend_schema_field(FiveSFixCapabilitiesSerializer)
+    def get_capabilities(self, obj: FiveSFix) -> dict[str, bool]:
+        return fix_capabilities(obj, self.context.get("request"))
+
+
+@embedded_resource
+class FiveSFixEventSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    event = choice_field(FiveSFixEventKind.choices)
+    actor = UserReferenceSerializer(read_only=True, allow_null=True)
+    comment = serializers.CharField(read_only=True)
+    occurred_at = serializers.DateTimeField(source="at", read_only=True)
+
+    class Meta:
+        ref_name = "FiveSFixEvent"
+
+
+class FiveSFixDetailSerializer(FiveSFixSerializer):
+    """One fix with its description, the photos of its check (before), its own after photos and its history."""
+
+    description = serializers.CharField(read_only=True)
+    last_comment = serializers.CharField(read_only=True, help_text="The latest reopen or cancel reason.")
+    raised_by = UserReferenceSerializer(source="creator", read_only=True, allow_null=True)
+    completed_by = UserReferenceSerializer(read_only=True, allow_null=True)
+    verified_by = UserReferenceSerializer(read_only=True, allow_null=True)
+    resource_uid = serializers.UUIDField(read_only=True, allow_null=True)
+    before_photos = FiveSPhotoSerializer(many=True, read_only=True)
+    after_photos = FiveSPhotoSerializer(many=True, read_only=True)
+    events = FiveSFixEventSerializer(source="event_list", many=True, read_only=True)
+
+    class Meta:
+        ref_name = "FiveSFixDetail"
+
+
+class RaiseFiveSFixRequestSerializer(serializers.Serializer):
+    answer_id = serializers.IntegerField(min_value=1)
+    kind = serializers.ChoiceField(choices=FiveSFixKind.choices, required=False, default=FiveSFixKind.FIX)
+    title = serializers.CharField(max_length=160)
+    description = serializers.CharField(required=False, allow_blank=True, max_length=4000, default="")
+    owner_id = serializers.IntegerField(min_value=1)
+    due_date = serializers.DateField()
+    resource_uid = serializers.UUIDField(
+        required=False, allow_null=True, help_text="Inventory item a red tag is about (never changed by the fix)."
+    )
+
+    class Meta:
+        ref_name = "RaiseFiveSFixRequest"
+
+
+class UpdateFiveSFixRequestSerializer(serializers.Serializer):
+    title = serializers.CharField(required=False, max_length=160)
+    description = serializers.CharField(required=False, allow_blank=True, max_length=4000)
+    owner_id = serializers.IntegerField(min_value=1, required=False)
+    due_date = serializers.DateField(required=False)
+
+    class Meta:
+        ref_name = "UpdateFiveSFixRequest"
+
+
+class CompleteFiveSFixRequestSerializer(serializers.Serializer):
+    note = serializers.CharField(required=False, allow_blank=True, max_length=2000, default="")
+    red_tag_decision = serializers.ChoiceField(
+        choices=FiveSRedTagDecision.choices, required=False, help_text="Required for a red tag (I10)."
+    )
+
+    class Meta:
+        ref_name = "CompleteFiveSFixRequest"
+
+
+class FiveSFixCommentRequestSerializer(serializers.Serializer):
+    comment = serializers.CharField(max_length=2000)
+
+    class Meta:
+        ref_name = "FiveSFixCommentRequest"
+
+
+class FiveSFixListQuerySerializer(SearchQueryMixin, PageNumberQuerySerializer):
+    status = serializers.ChoiceField(choices=FiveSFixStatus.choices, required=False)
+    is_overdue = serializers.BooleanField(required=False, allow_null=True, default=None)
+    owner_id = serializers.IntegerField(min_value=1, required=False)
+    is_mine = serializers.BooleanField(required=False, default=False, help_text="Only fixes the caller owns.")
+    room_id = serializers.IntegerField(min_value=1, required=False)
+    audit_id = serializers.IntegerField(min_value=1, required=False)
+    kind = serializers.ChoiceField(choices=FiveSFixKind.choices, required=False)
+
+    class Meta:
+        ref_name = "FiveSFixListQuery"
+
+
 __all__ = [
+    "CompleteFiveSFixRequestSerializer",
+    "FiveSFixCapabilitiesSerializer",
+    "FiveSFixCommentRequestSerializer",
+    "FiveSFixDetailSerializer",
+    "FiveSFixEventSerializer",
+    "FiveSFixListQuerySerializer",
+    "FiveSFixSerializer",
+    "RaiseFiveSFixRequestSerializer",
+    "UpdateFiveSFixRequestSerializer",
     "CancelFiveSAuditRequestSerializer",
     "EmptyFiveSActionRequestSerializer",
     "FiveSAnswerSerializer",

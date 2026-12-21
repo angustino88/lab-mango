@@ -35057,6 +35057,148 @@
         "summary": "Update Five S Audits Answers by Audit ID Answer ID"
       }
     },
+    "/api/labs/five-s/audits/{audit_id}/fixes": {
+      "post": {
+        "operationId": "labs_five_s_audits_fixes_create_by_audit_id",
+        "description": "Raise a fix or red tag from one answer; its owner is told in the app and on Teams.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "audit_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "5s Audit"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaiseFiveSFixRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiveSFixCreateSerializersFiveSFixDetailDetailResponse"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Location": {
+                "description": "URL of the created resource.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Create Five S Audits Fixes by Audit ID"
+      }
+    },
     "/api/labs/five-s/audits/{audit_id}/photos": {
       "post": {
         "operationId": "labs_five_s_audits_photos_create_by_audit_id",
@@ -35398,6 +35540,921 @@
           }
         },
         "summary": "Get Five S Audits Sheet by Audit ID"
+      }
+    },
+    "/api/labs/five-s/fixes": {
+      "get": {
+        "operationId": "labs_five_s_fixes_retrieve",
+        "description": "Fixes the caller may see (operators: all; others: their own and those of audits they read), overdue first.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "audit_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "is_mine",
+            "schema": {
+              "type": "boolean",
+              "default": false
+            },
+            "description": "Only fixes the caller owns."
+          },
+          {
+            "in": "query",
+            "name": "is_overdue",
+            "schema": {
+              "type": "boolean",
+              "nullable": true
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "schema": {
+              "enum": [
+                "fix",
+                "red_tag"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `fix` - Fix\n* `red_tag` - Red tag"
+          },
+          {
+            "in": "query",
+            "name": "owner_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Free-text search term."
+          },
+          {
+            "in": "query",
+            "name": "room_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "open",
+                "done",
+                "verified",
+                "cancelled"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `open` - Open\n* `done` - Done\n* `verified` - Verified\n* `cancelled` - Cancelled"
+          }
+        ],
+        "tags": [
+          "5s Audit"
+        ],
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiveSFixListSerializersFiveSFixPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The requested page does not exist (page beyond the last page)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Five S Fixes"
+      }
+    },
+    "/api/labs/five-s/fixes/{fix_id}": {
+      "get": {
+        "operationId": "labs_five_s_fixes_retrieve_by_fix_id",
+        "description": "Read a fix with its photos and history, or change its title, description, owner or due date while open.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fix_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "5s Audit"
+        ],
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiveSFixDetailSerializersFiveSFixDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Five S Fixes by Fix ID"
+      },
+      "patch": {
+        "operationId": "labs_five_s_fixes_partial_update_by_fix_id",
+        "description": "Read a fix with its photos and history, or change its title, description, owner or due date while open.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fix_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "5s Audit"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PatchedUpdateFiveSFixRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiveSFixDetailSerializersFiveSFixDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Update Five S Fixes by Fix ID"
+      }
+    },
+    "/api/labs/five-s/fixes/{fix_id}/actions/cancel": {
+      "post": {
+        "operationId": "labs_five_s_fixes_actions_cancel_create_by_fix_id",
+        "description": "``open -> cancelled`` with a reason.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fix_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "5s Audit"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FiveSFixCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiveSFixCancelActionSerializersFiveSFixDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Cancel Five S Fixes by Fix ID"
+      }
+    },
+    "/api/labs/five-s/fixes/{fix_id}/actions/complete": {
+      "post": {
+        "operationId": "labs_five_s_fixes_actions_complete_create_by_fix_id",
+        "description": "``open -> done``: needs an after photo (I8) and, for a red tag, a decision (I10).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fix_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "5s Audit"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CompleteFiveSFixRequest"
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiveSFixCompleteActionSerializersFiveSFixDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Complete Five S Fixes by Fix ID"
+      }
+    },
+    "/api/labs/five-s/fixes/{fix_id}/actions/reopen": {
+      "post": {
+        "operationId": "labs_five_s_fixes_actions_reopen_create_by_fix_id",
+        "description": "``done | verified -> open`` with a reason; the owner is told.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fix_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "5s Audit"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FiveSFixCommentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiveSFixReopenActionSerializersFiveSFixDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Reopen Five S Fixes by Fix ID"
+      }
+    },
+    "/api/labs/five-s/fixes/{fix_id}/actions/verify": {
+      "post": {
+        "operationId": "labs_five_s_fixes_actions_verify_create_by_fix_id",
+        "description": "``done -> verified`` by someone other than whoever did the fix (I9).",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fix_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "5s Audit"
+        ],
+        "security": [
+          {
+            "entraAccessToken": []
+          },
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FiveSFixVerifyActionSerializersFiveSFixDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Verify Five S Fixes by Fix ID"
       }
     },
     "/api/labs/five-s/overview": {
@@ -91594,6 +92651,24 @@
           "body"
         ]
       },
+      "CompleteFiveSFixRequest": {
+        "type": "object",
+        "properties": {
+          "note": {
+            "type": "string",
+            "default": "",
+            "maxLength": 2000
+          },
+          "red_tag_decision": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FiveSRedTagDecisionEnum"
+              }
+            ],
+            "description": "Required for a red tag (I10).\n\n* `dispose` - Dispose\n* `move` - Move\n* `keep` - Keep\n* `return_to_owner` - Return to owner"
+          }
+        }
+      },
       "ComputingActivity": {
         "type": "object",
         "description": "Read projection of the live activity state.",
@@ -103543,11 +104618,16 @@
           "can_cancel": {
             "type": "boolean",
             "readOnly": true
+          },
+          "can_raise_fix": {
+            "type": "boolean",
+            "readOnly": true
           }
         },
         "required": [
           "can_cancel",
           "can_enter",
+          "can_raise_fix",
           "can_review"
         ]
       },
@@ -104339,6 +105419,585 @@
         "type": "string",
         "description": "* `live` - Direct entry\n* `paper` - Print and enter later"
       },
+      "FiveSFix": {
+        "type": "object",
+        "description": "A fix in lists: what, where, who, by when, and its state (overdue is derived, I11).",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "audit_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "answer_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FiveSTarget"
+              }
+            ],
+            "readOnly": true
+          },
+          "target_location": {
+            "type": "string",
+            "readOnly": true
+          },
+          "check_prompt": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The check it came from."
+          },
+          "red_tag_decision": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "reopened_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "capabilities": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FiveSFixCapabilities"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "answer_id",
+          "audit_id",
+          "capabilities",
+          "check_prompt",
+          "completed_at",
+          "created_at",
+          "due_date",
+          "id",
+          "is_overdue",
+          "kind",
+          "owner",
+          "red_tag_decision",
+          "reopened_count",
+          "status",
+          "target",
+          "target_location",
+          "title",
+          "uid",
+          "updated_at",
+          "verified_at"
+        ]
+      },
+      "FiveSFixCancelActionSerializersFiveSFixDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FiveSFixDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "FiveSFixCapabilities": {
+        "type": "object",
+        "description": "What the caller may do on this fix now; the server still decides on every request.",
+        "properties": {
+          "can_edit": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "can_complete": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "can_add_photo": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "can_verify": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "can_reopen": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "can_add_photo",
+          "can_cancel",
+          "can_complete",
+          "can_edit",
+          "can_reopen",
+          "can_verify"
+        ]
+      },
+      "FiveSFixCommentRequest": {
+        "type": "object",
+        "properties": {
+          "comment": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "comment"
+        ]
+      },
+      "FiveSFixCompleteActionSerializersFiveSFixDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FiveSFixDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "FiveSFixCreateSerializersFiveSFixDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FiveSFixDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "FiveSFixDetail": {
+        "type": "object",
+        "description": "One fix with its description, the photos of its check (before), its own after photos and its history.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "audit_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "answer_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "is_overdue": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "owner": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date",
+            "readOnly": true
+          },
+          "target": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FiveSTarget"
+              }
+            ],
+            "readOnly": true
+          },
+          "target_location": {
+            "type": "string",
+            "readOnly": true
+          },
+          "check_prompt": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The check it came from."
+          },
+          "red_tag_decision": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "reopened_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "verified_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "capabilities": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FiveSFixCapabilities"
+              }
+            ],
+            "readOnly": true
+          },
+          "description": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_comment": {
+            "type": "string",
+            "readOnly": true,
+            "description": "The latest reopen or cancel reason."
+          },
+          "raised_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "completed_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "verified_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "resource_uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true,
+            "nullable": true
+          },
+          "before_photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FiveSPhoto"
+            },
+            "readOnly": true
+          },
+          "after_photos": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FiveSPhoto"
+            },
+            "readOnly": true
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FiveSFixEvent"
+            },
+            "readOnly": true
+          }
+        },
+        "required": [
+          "after_photos",
+          "answer_id",
+          "audit_id",
+          "before_photos",
+          "capabilities",
+          "check_prompt",
+          "completed_at",
+          "completed_by",
+          "created_at",
+          "description",
+          "due_date",
+          "events",
+          "id",
+          "is_overdue",
+          "kind",
+          "last_comment",
+          "owner",
+          "raised_by",
+          "red_tag_decision",
+          "reopened_count",
+          "resource_uid",
+          "status",
+          "target",
+          "target_location",
+          "title",
+          "uid",
+          "updated_at",
+          "verified_at",
+          "verified_by"
+        ]
+      },
+      "FiveSFixDetailSerializersFiveSFixDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FiveSFixDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "FiveSFixEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "event": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "actor": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "comment": {
+            "type": "string",
+            "readOnly": true
+          },
+          "occurred_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "actor",
+          "comment",
+          "event",
+          "id",
+          "occurred_at"
+        ],
+        "x-embedded-resource": true
+      },
+      "FiveSFixKindEnum": {
+        "enum": [
+          "fix",
+          "red_tag"
+        ],
+        "type": "string",
+        "description": "* `fix` - Fix\n* `red_tag` - Red tag"
+      },
+      "FiveSFixListSerializersFiveSFixPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/FiveSFixListSerializersFiveSFixPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FiveSFix"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "FiveSFixListSerializersFiveSFixPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "FiveSFixListSerializersFiveSFixPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/FiveSFixListSerializersFiveSFixPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "FiveSFixReopenActionSerializersFiveSFixDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FiveSFixDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "FiveSFixSummary": {
         "type": "object",
         "properties": {
@@ -104400,6 +106059,18 @@
           "uid"
         ],
         "x-embedded-resource": true
+      },
+      "FiveSFixVerifyActionSerializersFiveSFixDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/FiveSFixDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
       },
       "FiveSMarkupShape": {
         "type": "object",
@@ -104789,10 +106460,11 @@
         "enum": [
           "overview",
           "before",
-          "general"
+          "general",
+          "after"
         ],
         "type": "string",
-        "description": "* `overview` - Overview\n* `before` - Before\n* `general` - General"
+        "description": "* `overview` - Overview\n* `before` - Before\n* `general` - General\n* `after` - After"
       },
       "FiveSPillarPercent": {
         "type": "object",
@@ -104942,6 +106614,16 @@
           "version"
         ],
         "x-embedded-resource": true
+      },
+      "FiveSRedTagDecisionEnum": {
+        "enum": [
+          "dispose",
+          "move",
+          "keep",
+          "return_to_owner"
+        ],
+        "type": "string",
+        "description": "* `dispose` - Dispose\n* `move` - Move\n* `keep` - Keep\n* `return_to_owner` - Return to owner"
       },
       "FiveSReport": {
         "type": "object",
@@ -117465,6 +119147,27 @@
           }
         }
       },
+      "PatchedUpdateFiveSFixRequest": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 4000
+          },
+          "owner_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
       "PatchedUpdateFiveSPhotoRequest": {
         "type": "object",
         "properties": {
@@ -118291,6 +119994,52 @@
         ],
         "type": "string",
         "description": "* `front` - front\n* `rear` - rear"
+      },
+      "RaiseFiveSFixRequest": {
+        "type": "object",
+        "properties": {
+          "answer_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "kind": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FiveSFixKindEnum"
+              }
+            ],
+            "default": "fix"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "description": {
+            "type": "string",
+            "default": "",
+            "maxLength": 4000
+          },
+          "owner_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "due_date": {
+            "type": "string",
+            "format": "date"
+          },
+          "resource_uid": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Inventory item a red tag is about (never changed by the fix)."
+          }
+        },
+        "required": [
+          "answer_id",
+          "due_date",
+          "owner_id",
+          "title"
+        ]
       },
       "ReasonEnum": {
         "enum": [
@@ -133320,6 +135069,11 @@
           "answer_id": {
             "type": "string",
             "description": "Id of the answer this photo is evidence for.",
+            "pattern": "^[1-9][0-9]{0,17}$"
+          },
+          "fix_id": {
+            "type": "string",
+            "description": "Id of the fix an after photo shows done (kind after).",
             "pattern": "^[1-9][0-9]{0,17}$"
           },
           "client_modified_at": {

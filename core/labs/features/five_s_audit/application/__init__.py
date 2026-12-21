@@ -10,6 +10,18 @@ from .audits import (
     start_audit,
     update_audit,
 )
+from .fixes import (
+    CompleteFixInput,
+    FixCommentInput,
+    RaiseFixInput,
+    UpdateFixInput,
+    cancel_fix,
+    complete_fix,
+    raise_fix,
+    reopen_fix,
+    update_fix,
+    verify_fix,
+)
 from .lifecycle import (
     REVIEW_APPROVE,
     REVIEW_RETURN,
@@ -21,9 +33,22 @@ from .lifecycle import (
     submit_audit,
 )
 from .photos import AddedPhoto, AddPhotoInput, UpdatePhotoInput, add_photo, delete_photo, update_photo
+from .reminders import FixReminderResult, remind_fixes
 from .scoring import AuditScore, ScoredAnswer, score_audit
 
 __all__ = [
+    "CompleteFixInput",
+    "FixCommentInput",
+    "FixReminderResult",
+    "RaiseFixInput",
+    "UpdateFixInput",
+    "cancel_fix",
+    "complete_fix",
+    "raise_fix",
+    "remind_fixes",
+    "reopen_fix",
+    "update_fix",
+    "verify_fix",
     "REVIEW_APPROVE",
     "REVIEW_RETURN",
     "AddPhotoInput",
