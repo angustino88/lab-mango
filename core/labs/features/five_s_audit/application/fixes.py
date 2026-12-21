@@ -21,6 +21,8 @@ from core.labs.features.five_s_audit.application.notifications import (
     notify_fix_assigned,
     notify_fix_done,
     notify_fix_reopened,
+    target_name,
+    user_name,
 )
 from core.labs.features.five_s_audit.application.policies import (
     FiveSActor,
@@ -38,6 +40,8 @@ from core.labs.features.five_s_audit.exceptions import (
     FiveSAuditClosedError,
     FiveSFixClosedError,
     FiveSFixNotFoundError,
+    FiveSPermissionDeniedError,
+    FiveSTicketError,
     FiveSUserNotFoundError,
     FixCommentRequiredError,
     FixDueDateInvalidError,
@@ -327,7 +331,54 @@ __all__ = [
     "complete_fix",
     "lock_fix",
     "raise_fix",
+    "raise_ticket",
     "reopen_fix",
     "update_fix",
     "verify_fix",
 ]
+
+
+def raise_ticket(fix_id: int, *, actor: Any) -> FiveSFix:
+    """Open a Support Desk ticket for a fix that needs facilities or IT (5S managers), linked to the place.
+
+    A fix holds one ticket: asking again returns the fix with its ticket. The ticket carries the fix title, the
+    check and the due date, never remarks or photos.
+    """
+    from core.service_desk.features.tickets.public import CreateTicketInput, ServiceDeskError, create_ticket
+
+    facts = five_s_actor(actor)
+    if not facts.can_manage:
+        raise FiveSPermissionDeniedError("Only a 5S manager can open a Support Desk ticket for a fix.")
+    with transaction.atomic():
+        audit, fix = lock_fix(fix_id, actor=facts)
+        if fix.ticket_key:
+            return reload_fix(fix)
+        if fix.status in (FiveSFixStatus.VERIFIED, FiveSFixStatus.CANCELLED):
+            raise FiveSFixClosedError()
+        place = target_name(audit)
+        answer = fix.answer
+        description = (
+            f"Raised from a 5S audit of {place}.\n\n"
+            f"Fix: {fix.title}\nCheck: {answer.prompt}\nDue: {fix.due_date:%d %b %Y}\n"
+            f"Owner in Lab Mango: {user_name(fix.owner)}\n\n"
+            f"{fix.description}".rstrip()
+        )
+        try:
+            ticket = create_ticket(
+                CreateTicketInput(
+                    subject=f"5S fix at {place}: {fix.title}"[:200],
+                    description=description,
+                    linked_resources=((audit.target_kind, str(audit.target_id)),),
+                    idempotency_key=f"five-s-fix:{fix.uid}",
+                    page_path=f"/five-s/fixes?open={fix.pk}",
+                    due_date=fix.due_date,
+                ),
+                actor=actor,
+            )
+        except ServiceDeskError as exc:
+            raise FiveSTicketError(str(exc) or FiveSTicketError.default_message) from exc
+        fix.ticket_key = ticket.key
+        fix.save(actor=actor, update_fields=["ticket_key", "modified"])
+        _event(fix, FiveSFixEventKind.UPDATED, actor=actor, comment=f"Support Desk ticket {ticket.key}")
+    logger.info("five_s.fix.ticket_raised", extra={"fix_uid": str(fix.uid), "ticket_key": fix.ticket_key})
+    return reload_fix(fix)

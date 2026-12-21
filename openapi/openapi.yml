@@ -660,6 +660,8 @@ paths:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1cancel
   /api/labs/five-s/fixes/{fix_id}/actions/complete:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1complete
+  /api/labs/five-s/fixes/{fix_id}/actions/raise-ticket:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1raise-ticket
   /api/labs/five-s/fixes/{fix_id}/actions/reopen:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1reopen
   /api/labs/five-s/fixes/{fix_id}/actions/verify:
@@ -672,8 +674,20 @@ paths:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1schedules
   /api/labs/five-s/schedules/{schedule_id}:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1schedules~1{schedule_id}
+  /api/labs/five-s/targets/{target_type}/{target_id}/reference-photo:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1targets~1{target_type}~1{target_id}~1reference-photo
+  /api/labs/five-s/template-versions/{version_id}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1template-versions~1{version_id}
+  /api/labs/five-s/template-versions/{version_id}/actions/publish:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1template-versions~1{version_id}~1actions~1publish
+  /api/labs/five-s/template-versions/{version_id}/actions/retire:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1template-versions~1{version_id}~1actions~1retire
   /api/labs/five-s/templates:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1templates
+  /api/labs/five-s/templates/{template_id}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1templates~1{template_id}
+  /api/labs/five-s/templates/{template_id}/versions:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1templates~1{template_id}~1versions
   /api/labs/five-s/templates/{template_id}/versions/{version}:
     $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1templates~1{template_id}~1versions~1{version}
   /api/labs/five-s/trends:

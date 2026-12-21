@@ -32,9 +32,12 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     "FiveSPhotoUploadKindEnum": "core.labs.features.five_s_audit.api.serializers.FiveSPhotoUploadKind",
     "FiveSTargetTypeEnum": "core.labs.models.auditing.five_s.FiveSTargetKind",
     "FiveSReviewDecisionEnum": "core.labs.features.five_s_audit.api.serializers.FiveSReviewDecision",
+    "FiveSAutoSourceEnum": "core.labs.models.auditing.five_s.FiveSAutoSource",
     "FiveSCadenceEnum": "core.labs.models.auditing.five_s.FiveSCadence",
     "FiveSFixKindEnum": "core.labs.models.auditing.five_s.FiveSFixKind",
     "FiveSFixStatusEnum": "core.labs.models.auditing.five_s.FiveSFixStatus",
+    "FiveSPhotoRuleEnum": "core.labs.models.auditing.five_s.FiveSPhotoRule",
+    "FiveSPillarEnum": "core.labs.models.auditing.five_s.FiveSPillar",
     "FiveSRedTagDecisionEnum": "core.labs.models.auditing.five_s.FiveSRedTagDecision",
     "EquipmentDisplayStatusEnum": "core.labs.models.EquipmentDisplayStatus",
     # Hardware ID kinds (equipment and agent observations): pinned so ``kind`` does not rename KindEnum.

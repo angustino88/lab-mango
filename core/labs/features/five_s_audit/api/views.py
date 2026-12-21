@@ -14,7 +14,6 @@ from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.common.api.api_views import AppListAPIView
-from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.strict_json import StandardJSONParser
 from core.labs.features.base import CommandAPIView
 from core.labs.features.base.access import FIVE_S_AUDIT_ACCESS
@@ -24,6 +23,7 @@ from core.labs.features.five_s_audit.api.serializers import (
     CancelFiveSAuditRequestSerializer,
     CompleteFiveSFixRequestSerializer,
     CreateFiveSScheduleRequestSerializer,
+    CreateFiveSTemplateRequestSerializer,
     EmptyFiveSActionRequestSerializer,
     FiveSAnswerSerializer,
     FiveSAuditDetailSerializer,
@@ -36,10 +36,13 @@ from core.labs.features.five_s_audit.api.serializers import (
     FiveSOverviewQuerySerializer,
     FiveSOverviewRowSerializer,
     FiveSPhotoSerializer,
+    FiveSReferencePhotoStateSerializer,
     FiveSReportSerializer,
     FiveSScheduleListQuerySerializer,
     FiveSScheduleSerializer,
     FiveSSheetSerializer,
+    FiveSTemplateDetailSerializer,
+    FiveSTemplateListQuerySerializer,
     FiveSTemplateSerializer,
     FiveSTemplateVersionSerializer,
     FiveSTrendPointSerializer,
@@ -47,12 +50,15 @@ from core.labs.features.five_s_audit.api.serializers import (
     RaiseFiveSFixRequestSerializer,
     ReviewFiveSAuditRequestSerializer,
     SaveFiveSAnswerRequestSerializer,
+    SetFiveSReferencePhotoRequestSerializer,
     StartFiveSAuditRequestSerializer,
     SubmitFiveSAuditRequestSerializer,
     UpdateFiveSAuditRequestSerializer,
     UpdateFiveSFixRequestSerializer,
     UpdateFiveSPhotoRequestSerializer,
     UpdateFiveSScheduleRequestSerializer,
+    UpdateFiveSTemplateRequestSerializer,
+    UpdateFiveSTemplateVersionRequestSerializer,
     UploadFiveSPhotoRequestSerializer,
 )
 from core.users.public import with_entra_access_token
@@ -83,19 +89,206 @@ class FiveSAuditAPIView(AppListAPIView, CommandAPIView):
 
 
 class FiveSTemplateListAPIView(FiveSAuditAPIView):
-    """Active 5S templates with their published version (the start dialog picks one)."""
+    """Checklists with their published version (the start dialog picks one); 5S managers add new ones."""
 
     get_contract = OperationContract(
-        query=PageNumberQuerySerializer,
+        query=FiveSTemplateListQuerySerializer,
         success=ResponseContract.paginated("FiveSTemplateList", FiveSTemplateSerializer),
         bad_request=ResponseContract.bad_request(),
     )
+    post_contract = OperationContract(
+        request=CreateFiveSTemplateRequestSerializer,
+        success=ResponseContract.created("FiveSTemplateCreate", FiveSTemplateDetailSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        conflict=ResponseContract.problem(409),
+        validation_error=ResponseContract.problem(422),
+    )
+
+    def created_location_path(self, payload: Mapping[str, Any]) -> str:
+        return f"/api/labs/five-s/templates/{payload['id']}"
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        filters, error = self.validate_query()
+        if error is not None:
+            return error
+        include_inactive = bool((filters or {}).get("include_inactive")) and queries.can_manage(self.acting_user)
+        return self._execute(lambda: queries.list_templates(include_inactive=include_inactive))
+
+    def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         _, error = self.validate_query()
         if error is not None:
             return error
-        return self._execute(queries.list_templates)
+        serializer, error = self.validate_request(serializer_class=CreateFiveSTemplateRequestSerializer)
+        if error is not None:
+            return error
+        assert serializer is not None
+        data = serializer.validated_data
+        command = application.CreateTemplateInput(
+            code=data["code"],
+            name=data["name"],
+            description=data.get("description", ""),
+            target_kinds=tuple(data["target_types"]),
+        )
+        return self._execute(lambda: application.create_template(command, actor=self.acting_user))
+
+
+class FiveSTemplateDetailAPIView(FiveSAuditAPIView):
+    """One checklist with every version; 5S managers rename it, change its target types or switch it off."""
+
+    get_contract = OperationContract(
+        success=ResponseContract.success("FiveSTemplateDetail", FiveSTemplateDetailSerializer),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+    )
+    patch_contract = OperationContract(
+        request=UpdateFiveSTemplateRequestSerializer,
+        success=ResponseContract.success("FiveSTemplateDetail", FiveSTemplateDetailSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+        validation_error=ResponseContract.problem(422),
+    )
+
+    def handle_get(self, request: Request, template_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: queries.get_template(template_id))
+
+    def handle_patch(self, request: Request, template_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        serializer, error = self.validate_request(serializer_class=UpdateFiveSTemplateRequestSerializer, partial=True)
+        if error is not None:
+            return error
+        assert serializer is not None
+        data = serializer.validated_data
+        command = application.UpdateTemplateInput(
+            template_id=template_id,
+            name=data.get("name"),
+            description=data.get("description"),
+            target_kinds=tuple(data["target_types"]) if "target_types" in data else None,
+            is_active=data.get("is_active"),
+        )
+        return self._execute(lambda: application.update_template(command, actor=self.acting_user))
+
+
+class FiveSTemplateDraftCreateAPIView(FiveSAuditAPIView):
+    """A new draft copied from the published version (one draft at a time)."""
+
+    post_contract = OperationContract(
+        request=EmptyFiveSActionRequestSerializer,
+        success=ResponseContract.created("FiveSTemplateDraftCreate", FiveSTemplateVersionSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.problem(409),
+    )
+
+    def created_location_path(self, payload: Mapping[str, Any]) -> str:
+        return f"/api/labs/five-s/template-versions/{payload['id']}"
+
+    def handle_post(self, request: Request, template_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        _, error = self.validate_request(serializer_class=EmptyFiveSActionRequestSerializer)
+        if error is not None:
+            return error
+        return self._execute(lambda: application.create_draft(template_id, actor=self.acting_user))
+
+
+class FiveSTemplateVersionDetailAPIView(FiveSAuditAPIView):
+    """A version by id; a draft's bands, photo rule and checks can change (the check list is replaced whole)."""
+
+    get_contract = OperationContract(
+        success=ResponseContract.success("FiveSTemplateVersionById", FiveSTemplateVersionSerializer),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+    )
+    patch_contract = OperationContract(
+        request=UpdateFiveSTemplateVersionRequestSerializer,
+        success=ResponseContract.success("FiveSTemplateVersionById", FiveSTemplateVersionSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.problem(409),
+        validation_error=ResponseContract.problem(422),
+    )
+
+    def handle_get(self, request: Request, version_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: queries.get_version_by_id(version_id))
+
+    def handle_patch(self, request: Request, version_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        serializer, error = self.validate_request(
+            serializer_class=UpdateFiveSTemplateVersionRequestSerializer, partial=True
+        )
+        if error is not None:
+            return error
+        assert serializer is not None
+        data = serializer.validated_data
+        checks = None
+        if "checks" in data:
+            checks = tuple(application.CheckInput(**check) for check in data["checks"])
+        command = application.UpdateDraftInput(
+            version_id=version_id,
+            good_from=data.get("good_from"),
+            poor_below=data.get("poor_below"),
+            photo_threshold=data.get("photo_threshold"),
+            require_overview_photo=data.get("is_overview_photo_required"),
+            checks=checks,
+        )
+        return self._execute(lambda: application.update_draft(command, actor=self.acting_user))
+
+
+def _version_action_contract(name: str) -> OperationContract:
+    return OperationContract(
+        request=EmptyFiveSActionRequestSerializer,
+        success=ResponseContract.success(name, FiveSTemplateVersionSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.problem(409),
+        validation_error=ResponseContract.problem(422),
+    )
+
+
+class FiveSTemplateVersionPublishActionAPIView(FiveSAuditAPIView):
+    """``draft -> published``; the previous published version is retired, new audits use this one."""
+
+    post_contract = _version_action_contract("FiveSTemplateVersionPublishAction")
+
+    def handle_post(self, request: Request, version_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        _, error = self.validate_request(serializer_class=EmptyFiveSActionRequestSerializer)
+        if error is not None:
+            return error
+        return self._execute(lambda: application.publish_version(version_id, actor=self.acting_user))
+
+
+class FiveSTemplateVersionRetireActionAPIView(FiveSAuditAPIView):
+    """Retire a version; ``409 template_in_use`` while an active schedule needs the published one."""
+
+    post_contract = _version_action_contract("FiveSTemplateVersionRetireAction")
+
+    def handle_post(self, request: Request, version_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        _, error = self.validate_request(serializer_class=EmptyFiveSActionRequestSerializer)
+        if error is not None:
+            return error
+        return self._execute(lambda: application.retire_version(version_id, actor=self.acting_user))
 
 
 class FiveSTemplateVersionAPIView(FiveSAuditAPIView):
@@ -847,4 +1040,80 @@ class FiveSTrendAPIView(FiveSAuditAPIView):
                 target_id=data["target_id"],
                 limit=data.get("limit", 12),
             )
+        )
+
+
+class FiveSFixRaiseTicketActionAPIView(FiveSAuditAPIView):
+    """Open a Support Desk ticket for a fix that needs facilities or IT (5S managers); asking again returns it."""
+
+    post_contract = _fix_action_contract("FiveSFixRaiseTicketAction", EmptyFiveSActionRequestSerializer)
+
+    def handle_post(self, request: Request, fix_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        _, error = self.validate_request(serializer_class=EmptyFiveSActionRequestSerializer)
+        if error is not None:
+            return error
+        return self._execute(lambda: application.raise_ticket(fix_id, actor=self.acting_user))
+
+
+class FiveSReferencePhotoAPIView(FiveSAuditAPIView):
+    """The place's reference photo: read it, or replace it (the owner or a 5S manager; multipart, one file)."""
+
+    parser_classes = [MultiPartParser, StandardJSONParser]
+    get_contract = OperationContract(
+        success=ResponseContract.success("FiveSReferencePhoto", FiveSReferencePhotoStateSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+    )
+    put_contract = OperationContract(
+        request=SetFiveSReferencePhotoRequestSerializer,
+        success=ResponseContract.success("FiveSReferencePhoto", FiveSReferencePhotoStateSerializer),
+        bad_request=ResponseContract.bad_request(),
+        forbidden=ResponseContract.forbidden(),
+        not_found=ResponseContract.not_found(),
+        payload_too_large=ResponseContract.problem(status.HTTP_413_REQUEST_ENTITY_TOO_LARGE),
+        unsupported_media_type=ResponseContract.problem(status.HTTP_415_UNSUPPORTED_MEDIA_TYPE),
+        validation_error=ResponseContract.problem(422),
+    )
+
+    def _kind(self, target_type: str) -> str:
+        if target_type not in ("room", "station", "bench"):
+            raise NotFound()
+        return target_type
+
+    def handle_get(self, request: Request, target_type: str, target_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        kind = self._kind(target_type)
+        return self._execute(
+            lambda: {
+                "reference_photo": queries.get_reference_photo(
+                    actor=self.acting_user, target_kind=kind, target_id=target_id
+                )
+            }
+        )
+
+    def handle_put(self, request: Request, target_type: str, target_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        kind = self._kind(target_type)
+        if len(request.FILES.getlist("file")) > 1:
+            return self.respond_problem(
+                "validation_error", code="validation_failed", errors={"file": ["Send exactly one file part."]}
+            )
+        serializer, error = self.validate_request(serializer_class=SetFiveSReferencePhotoRequestSerializer)
+        if error is not None:
+            return error
+        assert serializer is not None
+        data = serializer.validated_data
+        command = application.SetReferencePhotoInput(
+            target_kind=kind, target_id=target_id, file=data["file"], caption=data.get("caption", "")
+        )
+        return self._execute(
+            lambda: {"reference_photo": application.set_reference_photo(command, actor=self.acting_user)}
         )

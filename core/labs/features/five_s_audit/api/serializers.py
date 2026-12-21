@@ -36,7 +36,7 @@ from core.labs.features.five_s_audit.application.policies import (
     ensure_can_verify_fix,
 )
 from core.labs.features.five_s_audit.exceptions import FiveSAuditError
-from core.labs.features.five_s_audit.queries import target_location
+from core.labs.features.five_s_audit.queries import current_reference_photo, target_location
 from core.labs.models.auditing.five_s import (
     PILLAR_ORDER,
     FiveSAudit,
@@ -185,6 +185,28 @@ class FiveSTemplateSerializer(serializers.Serializer):
         return FiveSPublishedVersionSerializer(versions[0]).data if versions else None
 
 
+@embedded_resource
+class FiveSTemplateVersionSummarySerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    version = serializers.IntegerField(read_only=True)
+    status = choice_field(FiveSTemplateVersionStatus.choices)
+    check_count = serializers.IntegerField(read_only=True)
+    published_at = serializers.DateTimeField(read_only=True, allow_null=True)
+    updated_at = serializers.DateTimeField(source="modified", read_only=True)
+
+    class Meta:
+        ref_name = "FiveSTemplateVersionSummary"
+
+
+class FiveSTemplateDetailSerializer(FiveSTemplateSerializer):
+    """A checklist with every version, newest first, for the editor."""
+
+    versions = FiveSTemplateVersionSummarySerializer(source="all_versions", many=True, read_only=True)
+
+    class Meta:
+        ref_name = "FiveSTemplateDetail"
+
+
 class FiveSTemplateVersionSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     template = serializers.SerializerMethodField()
@@ -244,6 +266,23 @@ class FiveSPhotoURLField(serializers.Field):
 
     def to_representation(self, value: Any) -> str | None:
         return get_media_url(value, request=self.context.get("request"))
+
+
+@embedded_resource
+class FiveSReferencePhotoSerializer(serializers.Serializer):
+    """How the place should look; the auditor compares it with the "matches its reference photo" check."""
+
+    id = serializers.IntegerField(read_only=True)
+    uid = serializers.UUIDField(read_only=True)
+    file_url = FiveSPhotoURLField(allow_null=True)
+    width = serializers.IntegerField(read_only=True)
+    height = serializers.IntegerField(read_only=True)
+    caption = serializers.CharField(read_only=True)
+    uploaded_by = UserReferenceSerializer(read_only=True)
+    created_at = serializers.DateTimeField(source="created", read_only=True)
+
+    class Meta:
+        ref_name = "FiveSReferencePhoto"
 
 
 class FiveSMarkupShapeSerializer(serializers.Serializer):
@@ -403,6 +442,7 @@ class FiveSAuditDetailSerializer(FiveSAuditSerializer):
     answers = FiveSAnswerSerializer(many=True, read_only=True)
     photos = FiveSPhotoSerializer(many=True, read_only=True)
     fixes = FiveSFixSummarySerializer(many=True, read_only=True)
+    reference_photo = serializers.SerializerMethodField()
 
     class Meta:
         ref_name = "FiveSAuditDetail"
@@ -424,6 +464,11 @@ class FiveSAuditDetailSerializer(FiveSAuditSerializer):
     @extend_schema_field(FiveSPillarPercentSerializer(allow_null=True))
     def get_pillar_pct(self, obj: FiveSAudit) -> dict[str, int | None] | None:
         return pillar_percent(obj.pillar_pct)
+
+    @extend_schema_field(FiveSReferencePhotoSerializer(allow_null=True))
+    def get_reference_photo(self, obj: FiveSAudit) -> dict[str, Any] | None:
+        photo = current_reference_photo(obj.target_kind, obj.target_id)
+        return FiveSReferencePhotoSerializer(photo, context=self.context).data if photo is not None else None
 
     @extend_schema_field(FiveSAuditCapabilitiesSerializer)
     def get_capabilities(self, obj: FiveSAudit) -> dict[str, bool]:
@@ -699,6 +744,7 @@ class FiveSFixCapabilitiesSerializer(serializers.Serializer):
     can_verify = serializers.BooleanField(read_only=True)
     can_reopen = serializers.BooleanField(read_only=True)
     can_cancel = serializers.BooleanField(read_only=True)
+    can_raise_ticket = serializers.BooleanField(read_only=True)
 
     class Meta:
         ref_name = "FiveSFixCapabilities"
@@ -706,7 +752,7 @@ class FiveSFixCapabilitiesSerializer(serializers.Serializer):
 
 def fix_capabilities(fix: FiveSFix, request: Any) -> dict[str, bool]:
     user = getattr(request, "user", None)
-    keys = ("can_edit", "can_complete", "can_add_photo", "can_verify", "can_reopen", "can_cancel")
+    keys = ("can_edit", "can_complete", "can_add_photo", "can_verify", "can_reopen", "can_cancel", "can_raise_ticket")
     if user is None or not getattr(user, "is_authenticated", False):
         return dict.fromkeys(keys, False)
     actor = five_s_actor(user)
@@ -728,6 +774,9 @@ def fix_capabilities(fix: FiveSFix, request: Any) -> dict[str, bool]:
         and _allowed(lambda: ensure_can_reopen_fix(actor, auditor_id=audit.auditor_id, target_owner_id=owner_id)),
         "can_cancel": is_open
         and _allowed(lambda: ensure_can_cancel_fix(actor, auditor_id=audit.auditor_id, raised_by_id=fix.creator_id)),
+        "can_raise_ticket": actor.can_manage
+        and not fix.ticket_key
+        and fix.status in (FiveSFixStatus.OPEN, FiveSFixStatus.DONE),
     }
 
 
@@ -749,6 +798,7 @@ class FiveSFixSerializer(serializers.Serializer):
     check_prompt = serializers.CharField(source="answer.prompt", read_only=True, help_text="The check it came from.")
     red_tag_decision = choice_field(FiveSRedTagDecision.choices, allow_null=True)
     reopened_count = serializers.IntegerField(read_only=True)
+    ticket_key = serializers.CharField(read_only=True, help_text="The Support Desk ticket, when one was opened.")
     completed_at = serializers.DateTimeField(read_only=True, allow_null=True)
     verified_at = serializers.DateTimeField(read_only=True, allow_null=True)
     created_at = serializers.DateTimeField(source="created", read_only=True)
@@ -969,7 +1019,100 @@ class BeginFiveSAuditRequestSerializer(serializers.Serializer):
         ref_name = "BeginFiveSAuditRequest"
 
 
+# --- Checklist editor, reference photos ----------------------------------------------------------------------
+
+
+class CreateFiveSTemplateRequestSerializer(serializers.Serializer):
+    code = serializers.RegexField(r"^[a-z0-9][a-z0-9-]{1,63}$", help_text="Stable key, lowercase with hyphens.")
+    name = serializers.CharField(max_length=120)
+    description = serializers.CharField(required=False, allow_blank=True, max_length=4000, default="")
+    target_types = serializers.ListField(
+        child=serializers.ChoiceField(choices=FiveSTargetKind.choices), min_length=1, max_length=3
+    )
+
+    class Meta:
+        ref_name = "CreateFiveSTemplateRequest"
+
+
+class UpdateFiveSTemplateRequestSerializer(serializers.Serializer):
+    name = serializers.CharField(required=False, max_length=120)
+    description = serializers.CharField(required=False, allow_blank=True, max_length=4000)
+    target_types = serializers.ListField(
+        child=serializers.ChoiceField(choices=FiveSTargetKind.choices), required=False, min_length=1, max_length=3
+    )
+    is_active = serializers.BooleanField(required=False)
+
+    class Meta:
+        ref_name = "UpdateFiveSTemplateRequest"
+
+
+class FiveSCheckInputSerializer(serializers.Serializer):
+    pillar = serializers.ChoiceField(choices=FiveSPillar.choices)
+    prompt = serializers.CharField(max_length=255)
+    guidance = serializers.CharField(required=False, allow_blank=True, max_length=2000, default="")
+    weight = serializers.IntegerField(min_value=1, max_value=3, required=False, default=1)
+    photo_rule = serializers.ChoiceField(choices=FiveSPhotoRule.choices, required=False, default=FiveSPhotoRule.ON_LOW)
+    is_critical = serializers.BooleanField(required=False, default=False)
+    auto_source = serializers.ChoiceField(
+        choices=FiveSAutoSource.choices, required=False, default=FiveSAutoSource.NONE
+    )
+
+    class Meta:
+        ref_name = "FiveSCheckInput"
+
+
+class UpdateFiveSTemplateVersionRequestSerializer(serializers.Serializer):
+    good_from = serializers.IntegerField(min_value=1, max_value=100, required=False)
+    poor_below = serializers.IntegerField(min_value=0, max_value=99, required=False)
+    photo_threshold = serializers.IntegerField(min_value=0, max_value=5, required=False)
+    is_overview_photo_required = serializers.BooleanField(required=False)
+    checks = FiveSCheckInputSerializer(
+        many=True, required=False, help_text="The whole list, in order within each pillar (replaces the draft's)."
+    )
+
+    class Meta:
+        ref_name = "UpdateFiveSTemplateVersionRequest"
+
+
+class FiveSTemplateListQuerySerializer(PageNumberQuerySerializer):
+    include_inactive = serializers.BooleanField(
+        required=False,
+        default=False,
+        help_text="5S managers: also list switched-off checklists and ones without a published version.",
+    )
+
+    class Meta:
+        ref_name = "FiveSTemplateListQuery"
+
+
+class SetFiveSReferencePhotoRequestSerializer(serializers.Serializer):
+    file = _PhotoUploadField(help_text="JPEG, PNG, WebP or HEIC photo of how the place should look, at most 15 MB.")
+    caption = serializers.CharField(required=False, allow_blank=True, max_length=255, default="")
+
+    class Meta:
+        ref_name = "SetFiveSReferencePhotoRequest"
+
+
+class FiveSReferencePhotoStateSerializer(serializers.Serializer):
+    """The place's current reference photo, or ``null`` when none was set."""
+
+    reference_photo = FiveSReferencePhotoSerializer(read_only=True, allow_null=True)
+
+    class Meta:
+        ref_name = "FiveSReferencePhotoState"
+
+
 __all__ = [
+    "CreateFiveSTemplateRequestSerializer",
+    "FiveSCheckInputSerializer",
+    "FiveSReferencePhotoSerializer",
+    "FiveSReferencePhotoStateSerializer",
+    "FiveSTemplateDetailSerializer",
+    "FiveSTemplateListQuerySerializer",
+    "FiveSTemplateVersionSummarySerializer",
+    "SetFiveSReferencePhotoRequestSerializer",
+    "UpdateFiveSTemplateRequestSerializer",
+    "UpdateFiveSTemplateVersionRequestSerializer",
     "BeginFiveSAuditRequestSerializer",
     "CreateFiveSScheduleRequestSerializer",
     "FiveSScheduleListQuerySerializer",

@@ -7,6 +7,34 @@ from . import views
 urlpatterns = [
     path("five-s/templates", views.FiveSTemplateListAPIView.as_view(), name="five-s-template-list"),
     path(
+        "five-s/templates/<int:template_id>", views.FiveSTemplateDetailAPIView.as_view(), name="five-s-template-detail"
+    ),
+    path(
+        "five-s/templates/<int:template_id>/versions",
+        views.FiveSTemplateDraftCreateAPIView.as_view(),
+        name="five-s-template-versions",
+    ),
+    path(
+        "five-s/template-versions/<int:version_id>",
+        views.FiveSTemplateVersionDetailAPIView.as_view(),
+        name="five-s-template-version-detail",
+    ),
+    path(
+        "five-s/template-versions/<int:version_id>/actions/publish",
+        views.FiveSTemplateVersionPublishActionAPIView.as_view(),
+        name="five-s-template-version-publish",
+    ),
+    path(
+        "five-s/template-versions/<int:version_id>/actions/retire",
+        views.FiveSTemplateVersionRetireActionAPIView.as_view(),
+        name="five-s-template-version-retire",
+    ),
+    path(
+        "five-s/targets/<str:target_type>/<int:target_id>/reference-photo",
+        views.FiveSReferencePhotoAPIView.as_view(),
+        name="five-s-reference-photo",
+    ),
+    path(
         "five-s/templates/<int:template_id>/versions/<int:version>",
         views.FiveSTemplateVersionAPIView.as_view(),
         name="five-s-template-version",
@@ -80,6 +108,11 @@ urlpatterns = [
         "five-s/fixes/<int:fix_id>/actions/reopen",
         views.FiveSFixReopenActionAPIView.as_view(),
         name="five-s-fix-reopen",
+    ),
+    path(
+        "five-s/fixes/<int:fix_id>/actions/raise-ticket",
+        views.FiveSFixRaiseTicketActionAPIView.as_view(),
+        name="five-s-fix-raise-ticket",
     ),
     path(
         "five-s/fixes/<int:fix_id>/actions/cancel",

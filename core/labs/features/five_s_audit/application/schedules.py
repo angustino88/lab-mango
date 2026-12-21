@@ -26,6 +26,7 @@ from core.labs.features.five_s_audit.application.audits import (
     published_version,
     snapshot_answers,
 )
+from core.labs.features.five_s_audit.application.hints import compute_start_hints
 from core.labs.features.five_s_audit.application.notifications import audit_path, notify, target_name
 from core.labs.features.five_s_audit.application.policies import ensure_can_manage
 from core.labs.features.five_s_audit.exceptions import (
@@ -272,6 +273,7 @@ def _create_due_audit(schedule: FiveSSchedule, today: date) -> bool:
             with transaction.atomic():
                 audit.save()
                 snapshot_answers(audit, version)
+                compute_start_hints(audit)
             created = True
         except IntegrityError as exc:
             constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)

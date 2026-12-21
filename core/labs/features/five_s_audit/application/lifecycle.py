@@ -19,6 +19,7 @@ from core.labs.features.five_s_audit.application.audits import (
     reload_audit,
     validate_conducted_date,
 )
+from core.labs.features.five_s_audit.application.hints import compute_submit_hints
 from core.labs.features.five_s_audit.application.notifications import notify_audit_returned, notify_audit_submitted
 from core.labs.features.five_s_audit.application.policies import (
     ensure_can_cancel,
@@ -145,6 +146,7 @@ def submit_audit(command: SubmitAuditInput, *, actor: Any) -> FiveSAudit:
             good_from=version.good_from,
             poor_below=version.poor_below,
         )
+        compute_submit_hints(audit)
         audit.status = FiveSAuditStatus.SUBMITTED
         audit.submitted_at = timezone.now()
         audit.submitted_by = actor

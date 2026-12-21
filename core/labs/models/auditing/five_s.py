@@ -234,11 +234,12 @@ class FiveSTargetMixin(models.Model):
 
     @property
     def target_id(self) -> int | None:
-        return {
+        ids: dict[str, int | None] = {
             FiveSTargetKind.ROOM: self.target_room_id,
             FiveSTargetKind.STATION: self.target_station_id,
             FiveSTargetKind.BENCH: self.target_bench_id,
-        }.get(self.target_kind)
+        }
+        return ids.get(self.target_kind)
 
 
 class FiveSTemplate(TimeStampedModel, UserStampedModel):
@@ -720,3 +721,55 @@ class FiveSPhoto(TimeStampedModel):
 
     def __str__(self) -> str:
         return f"{self.audit_id} · {self.p_number or self.uid}"
+
+
+def five_s_reference_upload_path(instance: FiveSReferencePhoto, filename: str) -> str:
+    """The storage key chosen by the upload command; the client filename is never used."""
+    return instance.storage_key
+
+
+class FiveSReferencePhoto(FiveSTargetMixin, TimeStampedModel):
+    """How a room, station or bench should look, for the "layout matches its reference photo" check (phase 4).
+
+    One current photo per target; replacing it keeps the old row (``replaced_at``) so past reports still show what
+    the auditor compared against.
+    """
+
+    uid = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    storage_key = models.CharField(max_length=255, unique=True)
+    file = models.ImageField(upload_to=five_s_reference_upload_path, max_length=255)
+    content_type = models.CharField(max_length=64, default="image/jpeg")
+    size = models.PositiveIntegerField()
+    sha256 = models.CharField(max_length=64)
+    width = models.PositiveIntegerField()
+    height = models.PositiveIntegerField()
+    caption = models.CharField(max_length=255, blank=True, default="")
+    uploaded_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="five_s_reference_photos"
+    )
+    replaced_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        app_label = "labs"
+        ordering = ("-created", "-id")
+        constraints = [
+            _exactly_one_target("five_s_reference"),
+            models.UniqueConstraint(
+                fields=("target_room",),
+                condition=Q(replaced_at__isnull=True, target_room__isnull=False),
+                name="five_s_reference_one_current_per_room",
+            ),
+            models.UniqueConstraint(
+                fields=("target_station",),
+                condition=Q(replaced_at__isnull=True, target_station__isnull=False),
+                name="five_s_reference_one_current_per_station",
+            ),
+            models.UniqueConstraint(
+                fields=("target_bench",),
+                condition=Q(replaced_at__isnull=True, target_bench__isnull=False),
+                name="five_s_reference_one_current_per_bench",
+            ),
+        ]
+
+    def __str__(self) -> str:
+        return f"Reference {self.target_kind} {self.target_id}"
