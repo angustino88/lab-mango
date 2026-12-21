@@ -321,8 +321,9 @@ text above, decided during implementation:
   installer, the enrollment response or one `GET /agent/command-keys`, network sources only with TLS
   verification on. The installer does not ship a key yet: until it does, existing agents need TLS on to pin.
 - Web app: built in `angustino88/beauty` (`src/features/lab-equipment/agents/AgentCommands.tsx`,
-  `CommandDialog.tsx`), in the computer's agent dialog, for `agent.manage` only: a Commands menu with every
-  typed action and a viewer for `collect_logs` / `list_processes` results.
+  `CommandDialog.tsx`), in the computer's agent dialog, for `agent.manage` only: a Remote actions panel with
+  every action, a step tracker for the running command, and viewers for `collect_logs`, `list_processes` and
+  `run_command` results.
 - Not yet built: live updates (AC10; the web app polls the command list every 3 s while one runs). A
   threaded concurrent-create test is not written; the database constraint is tested directly.
 - The backend tests in "Test plan" live in `core/agents/features/commands/tests/` under descriptive names.
