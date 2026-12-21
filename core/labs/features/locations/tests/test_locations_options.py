@@ -84,7 +84,7 @@ def test_building_options(client):
 def test_room_options(client):
     room = Room.objects.create(name="Lab Room 1", sku="ROOM-01")
 
-    # Empty filter returns 200
+    # OPT-11: a large catalog needs q or a parent filter
     _assert_needs_a_filter(client.get("/api/labs/rooms/options"), {"q", "building_id", "city_id"})
 
     resp = client.get("/api/labs/rooms/options?q=Room")
@@ -102,9 +102,34 @@ def test_station_and_station_type_options(client):
     assert resp_type.status_code == status.HTTP_200_OK
     assert any(item["name"] == "Soldering Station" and item["sku"] is None for item in resp_type.data["data"])
 
-    # Station returns 200 without filter
+    # OPT-11: a large catalog needs q or a parent filter
     _assert_needs_a_filter(client.get("/api/labs/stations/options"), {"q", "room_id", "station_type_id"})
 
     resp_st = client.get("/api/labs/stations/options?q=Station")
     assert resp_st.status_code == status.HTTP_200_OK
     assert resp_st.data["data"] == [{"id": st.pk, "sku": "ST-01", "name": "Bench Station 1"}]
+
+
+@pytest.mark.django_db
+def test_room_and_station_options_accept_a_parent_filter_with_include_ids(client):
+    de = Country.objects.create(name="Germany", code="DE")
+    city = City.objects.create(name="Munich", country=de)
+    building = Building.objects.create(name="Building 7", city=city)
+    inside = Room.objects.create(name="Inside Room", sku="ROOM-IN", building=building)
+    outside = Room.objects.create(name="Outside Room", sku="ROOM-OUT")
+    station = Station.objects.create(name="Inside Station", sku="ST-IN", room=inside)
+    other = Station.objects.create(name="Other Station", sku="ST-OUT", room=outside)
+
+    rooms = client.get(f"/api/labs/rooms/options?building_id={building.pk}")
+    assert rooms.status_code == status.HTTP_200_OK, rooms.content
+    assert [item["id"] for item in rooms.data["data"]] == [inside.pk]
+
+    # include_ids adds a selected value that the filter would leave out.
+    with_selected = client.get(f"/api/labs/rooms/options?building_id={building.pk}&include_ids={outside.pk}")
+    assert with_selected.status_code == status.HTTP_200_OK, with_selected.content
+    assert {item["id"] for item in with_selected.data["data"]} == {inside.pk, outside.pk}
+
+    stations = client.get(f"/api/labs/stations/options?room_id={inside.pk}")
+    assert stations.status_code == status.HTTP_200_OK, stations.content
+    assert [item["id"] for item in stations.data["data"]] == [station.pk]
+    assert other.pk not in {item["id"] for item in stations.data["data"]}

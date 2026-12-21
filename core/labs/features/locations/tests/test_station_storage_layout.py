@@ -114,6 +114,9 @@ def test_storage_layout_read_save_idempotency_audit_and_etag(cabinet_station, op
     assert base["spec_source"] == {"value": "visual_model", "label": "Visual model"}
     assert len(base["compartments"]) == 7
     assert len(base["actuators"]) == 7
+    # ENU-1: every kind is a {value, label} pair, never a bare string.
+    for item in base["compartments"] + base["actuators"]:
+        assert set(item["kind"]) == {"value", "label"} and item["kind"]["label"], item["kind"]
     assert base["updated_by"] is None
 
     saved = save_layout(

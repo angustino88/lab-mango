@@ -14,8 +14,9 @@ from django.db.models.deletion import ProtectedError
 from rest_framework.exceptions import ErrorDetail
 from rest_framework.exceptions import ValidationError as DRFValidationError
 
+from core.common.domain.errors import DetailMessage
 from core.labs.features.base.immutable import drop_unchanged_immutable_fields
-from core.labs.features.benches.exceptions import BenchConflict
+from core.labs.features.benches.exceptions import BenchConflict, InvalidBenchTransition
 from core.labs.features.equipment.public import close_placements_for_location, rack_mounted_rows
 from core.labs.models import (
     Bench,
@@ -36,7 +37,7 @@ from core.labs.models.resource.base.availability import (
     bench_bookings_blocked_by_parents,
     booking_conflict_details,
 )
-from core.labs.models.resource.base.status import ensure_lifecycle_transition
+from core.labs.models.resource.base.status import DisallowedLifecycleTransition, ensure_lifecycle_transition
 from core.labs.models.resource.equipment.assignment import EquipmentAssignment
 from core.users.public import LabsPermission, users_with_permission
 
@@ -256,7 +257,14 @@ def change_bench_lifecycle(*, bench_id, actor, lifecycle_status):
     """
     bench, _ = _lock_bench(bench_id, {})
     previous = bench.lifecycle_status
-    ensure_lifecycle_transition(current=previous, target=lifecycle_status)
+    try:
+        ensure_lifecycle_transition(current=previous, target=lifecycle_status)
+    except DisallowedLifecycleTransition as error:
+        # ACT-3: a known status the table does not allow from here is a state conflict (409), as for rooms and
+        # stations. An unknown status stays a 422.
+        raise InvalidBenchTransition(
+            error.detail, details={"lifecycle_status": DetailMessage(error.detail, "invalid_state_transition")}
+        ) from error
     if lifecycle_status == previous:
         return bench
     bench.lifecycle_status = lifecycle_status

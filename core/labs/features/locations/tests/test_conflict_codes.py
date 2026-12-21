@@ -1,4 +1,5 @@
-"""ACT-3: a lifecycle move the transition table forbids is 409 ``invalid_state_transition``."""
+"""ACT-3: a lifecycle move the transition table forbids is 409 ``invalid_state_transition`` on rooms, stations and
+benches; an unknown status stays 422."""
 
 from __future__ import annotations
 
@@ -7,7 +8,7 @@ from typing import Any
 import pytest
 from rest_framework.test import APIClient
 
-from core.labs.models import Room, Station
+from core.labs.models import Bench, Room, RoomStatusRecord, Station, StationStatusRecord
 from tests.factories import UserFactory, grant_labs_role
 
 pytestmark = pytest.mark.django_db
@@ -30,18 +31,26 @@ def _assert_conflict(response, code: str, field: str) -> None:
     ]
 
 
-@pytest.mark.parametrize("path", ["rooms", "stations"])
-def test_a_retired_resource_cannot_go_back_into_service(path):
-    model = Room if path == "rooms" else Station
-    resource = model.objects.create(sku=f"ACT-{path}", name="Resource", lifecycle_status="retired")
+MODELS = {"rooms": Room, "stations": Station, "benches": Bench}
+HISTORY = {"rooms": RoomStatusRecord, "stations": StationStatusRecord}
+
+
+@pytest.mark.parametrize("path", ["rooms", "stations", "benches"])
+@pytest.mark.parametrize(("current", "target"), [("retired", "in_service"), ("in_service", "planned")])
+def test_a_forbidden_lifecycle_move_is_a_state_conflict(path, current, target):
+    resource = MODELS[path].objects.create(sku=f"ACT-{path}-{current}", name="Resource", lifecycle_status=current)
+    history = HISTORY.get(path)
+    records_before = history.objects.count() if history else None
 
     response = _client().post(
-        f"/api/labs/{path}/{resource.pk}/actions/change-lifecycle", {"lifecycle_status": "in_service"}, format="json"
+        f"/api/labs/{path}/{resource.pk}/actions/change-lifecycle", {"lifecycle_status": target}, format="json"
     )
 
     _assert_conflict(response, "invalid_state_transition", "lifecycle_status")
     resource.refresh_from_db()
-    assert resource.lifecycle_status == "retired"
+    assert resource.lifecycle_status == current
+    if history:
+        assert history.objects.count() == records_before  # a refused move writes no status record
 
 
 def test_an_unknown_lifecycle_status_is_still_422():
