@@ -70,7 +70,7 @@ from core.labs.features.procurement.api.serializers import (
     RequisitionPriorityOptionSerializer,
     RequisitionPriorityQuerySerializer,
     RequisitionReferencesInputSerializer,
-    RequisitionRegisterScopeQuerySerializer,
+    RequisitionRegisterSummaryQuerySerializer,
     RequisitionRegisterSummarySerializer,
     RequisitionSerializer,
     RequisitionStatusTransitionInputSerializer,
@@ -737,11 +737,14 @@ class RequisitionDocumentDownloadAPIView(ProcurementAPIView):
         document, handle = public.open_verified_requisition_document(
             requisition_id=requisition_id, document_id=document_id
         )
+        # Always served as an opaque attachment (the documented media type), never rendered inline; evidence
+        # files are private to the requisition, so no shared cache may keep them (E-04).
         response = FileResponse(
-            handle, as_attachment=True, filename=document.original_filename, content_type=document.content_type
+            handle, as_attachment=True, filename=document.original_filename, content_type="application/octet-stream"
         )
         response["X-Content-SHA256"] = document.sha256
         response["X-Content-Type-Options"] = "nosniff"
+        response["Cache-Control"] = "private, no-store"
         return response
 
 
@@ -1168,7 +1171,8 @@ class RequisitionCollaboratorDetailAPIView(_RequisitionCollaborationAPIView):
 
 
 class RequisitionCollaboratorCandidateListAPIView(_RequisitionCollaborationAPIView):
-    """Coordinators and administrators who can be invited (at most 20 matches)."""
+    """Coordinators and administrators who can be invited (at most 20 matches). Only the people who manage the
+    requisition's sharing (its owner; auditors when it has no owner; superusers) may list them, others get 403."""
 
     pagination_class = None
     schema_tags = ("Procurement",)
@@ -1182,14 +1186,20 @@ class RequisitionCollaboratorCandidateListAPIView(_RequisitionCollaborationAPIVi
     )
 
     def handle_get(self, request, requisition_id: int, *args, **kwargs):
+        # Only those who manage sharing see the candidates' names and emails (audit E-01).
+        self._require_user()
         query, error = self.validate_query()
         if error is not None:
             return error
         search = (query or {}).get("q", "")
-        return self._execute(
-            lambda: public.list_collaborator_candidates(requisition_id=requisition_id, search=search),
+        response = self._execute(
+            lambda: public.list_collaborator_candidates(
+                requisition_id=requisition_id, actor=self.acting_user, search=search
+            ),
             project=self._project,
         )
+        response["Cache-Control"] = "private, no-store"
+        return response
 
     def _project(self, users):
         return [{**_candidate(user), "email": user.email} for user in users]
@@ -1339,7 +1349,7 @@ class RequisitionRegisterSummaryAPIView(ProcurementAPIView):
 
     schema_tags = ("Procurement",)
     get_contract = OperationContract(
-        query=RequisitionRegisterScopeQuerySerializer,
+        query=RequisitionRegisterSummaryQuerySerializer,
         success=ResponseContract.success("RequisitionRegisterSummary", RequisitionRegisterSummarySerializer),
         bad_request=ResponseContract.bad_request(),
     )
@@ -1362,6 +1372,10 @@ class RequisitionRegisterSummaryAPIView(ProcurementAPIView):
                 source_department=filters.get("source_department"),
                 source_group=filters.get("source_group"),
                 source_user=filters.get("source_user"),
+                request_date_gte=filters.get("request_date_gte"),
+                request_date_lt=filters.get("request_date_lt"),
+                needed_by_date_gte=filters.get("needed_by_date_gte"),
+                needed_by_date_lt=filters.get("needed_by_date_lt"),
             ),
             project=lambda summary: self.respond(register_summary_payload(summary)),
         )

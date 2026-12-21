@@ -119,7 +119,7 @@ Base `/api/service-desk/`. All responses use the [standard envelope](../../../..
 | `POST tickets/{key}/actions/transition` | per `TicketStatusTransition.allowed_roles` | Change status; accepts `reason`, `resolution_code` as the transition requires |
 | `POST/DELETE tickets/{key}/resources` | link: agent, or a requester who can view the resource; unlink: agent | Link / unlink lab resources |
 | `POST/DELETE tickets/{key}/watchers` | visible (self) / agent (others) | Follow / unfollow (`user_id` optional) |
-| `GET/POST tickets/{key}/links`, `DELETE …/links/{id}` | read: visible; write: agent | Ticket links |
+| `GET/POST tickets/{key}/links`, `DELETE …/links/{id}` | read: visible; write: agent | Ticket links; each link carries the other ticket (`ticket`) and its `ticket_status` and `ticket_system_state` |
 | `POST tickets/{key}/csat` | requester | Rate 1-5 within `csat_window_days` of resolution |
 | `GET/POST tickets/{key}/comments`, `PATCH/DELETE …/comments/{id}` | visible; edit/delete by author within the edit window | Public replies and agent-only internal notes |
 | `GET people/options` | agent | Search active people for watchers, or service desk staff with `is_assignee=true` |

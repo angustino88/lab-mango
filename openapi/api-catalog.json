@@ -187094,6 +187094,24 @@
       ],
       "parameters": [
         {
+          "name": "needed_by_date_gte",
+          "in": "query",
+          "required": false,
+          "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions needed on or after this day.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "needed_by_date_lt",
+          "in": "query",
+          "required": false,
+          "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions needed before this day. Requisitions without a needed-by date are left out when either bound is set.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
           "name": "q",
           "in": "query",
           "required": false,
@@ -187101,6 +187119,24 @@
           "schema": {
             "type": "string",
             "maxLength": 100
+          }
+        },
+        {
+          "name": "request_date_gte",
+          "in": "query",
+          "required": false,
+          "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "request_date_lt",
+          "in": "query",
+          "required": false,
+          "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_gte=2026-12-02 and request_date_lt=2026-12-09.",
+          "schema": {
+            "type": "string"
           }
         },
         {
@@ -198864,7 +198900,7 @@
       "method": "GET",
       "operation_id": "labs_requisitions_collaborator_candidates_retrieve_by_requisition_id",
       "summary": "Get Requisitions Collaborator Candidates by Requisition ID",
-      "description": "Coordinators and administrators who can be invited (at most 20 matches).",
+      "description": "Coordinators and administrators who can be invited (at most 20 matches). Only the people who manage the\nrequisition's sharing (its owner; auditors when it has no owner; superusers) may list them, others get 403.",
       "tags": [
         "Procurement"
       ],
@@ -300623,10 +300659,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -302060,10 +302093,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -302945,10 +302975,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -303896,10 +303923,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -304848,10 +304872,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -305843,10 +305864,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -309621,6 +309639,26 @@
                       ],
                       "readOnly": true
                     },
+                    "ticket_status": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "Workflow status of the linked ticket."
+                    },
+                    "ticket_system_state": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "System state of the linked ticket's status (open, active, waiting, done)."
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time",
@@ -309633,7 +309671,9 @@
                     "id",
                     "label",
                     "link_type",
-                    "ticket"
+                    "ticket",
+                    "ticket_status",
+                    "ticket_system_state"
                   ],
                   "x-embedded-resource": true
                 }
@@ -309651,6 +309691,8 @@
                 "direction": "string",
                 "label": "string",
                 "ticket": {},
+                "ticket_status": {},
+                "ticket_system_state": {},
                 "created_at": "2026-10-20T12:00:00Z"
               }
             ]
@@ -310020,6 +310062,26 @@
                     ],
                     "readOnly": true
                   },
+                  "ticket_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "Workflow status of the linked ticket."
+                  },
+                  "ticket_system_state": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "System state of the linked ticket's status (open, active, waiting, done)."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -310032,7 +310094,9 @@
                   "id",
                   "label",
                   "link_type",
-                  "ticket"
+                  "ticket",
+                  "ticket_status",
+                  "ticket_system_state"
                 ],
                 "x-embedded-resource": true
               }
@@ -310048,6 +310112,8 @@
               "direction": "string",
               "label": "string",
               "ticket": {},
+              "ticket_status": {},
+              "ticket_system_state": {},
               "created_at": "2026-10-20T12:00:00Z"
             }
           }
