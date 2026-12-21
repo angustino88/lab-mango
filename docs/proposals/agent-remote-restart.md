@@ -272,8 +272,10 @@ Constraints:
 
 ## Migration, rollout, rollback
 
-- **Migration.** `agents/0002_agentcommand.py` only creates a table and its constraints, with no data
-  migration. Rollback is a reverse migration, safe while the table is empty or disposable.
+- **Migration.** Owner decision (2026-12-21): no new migration. The `AgentCommand` table and its constraints
+  are added to `agents/0001_initial.py`, with no data migration. A database that has already applied
+  `agents.0001_initial` does not get the table: reset it (`migrate agents zero`, then `migrate agents`, which
+  drops the agent identities and grants) or create the table by hand before turning the feature on.
 - **Settings.** `AGENT_COMMAND_SIGNING_KEY_PATH` and `AGENT_COMMAND_KEY_ID`. Both are absent by default, and
   then the feature is off: `/agent/info` doesn't advertise `commands_v1`, and the create endpoint returns
   `503 feature_unavailable`.
@@ -289,7 +291,7 @@ Constraints:
 
 ## Implementation status (backend, 2026-12-21)
 
-Implemented in `core/agents/features/commands/` with migration `agents/0002_agentcommand`. Differences from the
+Implemented in `core/agents/features/commands/` with the table in `agents/0001_initial` (no new migration, owner decision). Differences from the
 text above, decided during implementation:
 
 - Create returns `201` with `Location` (HTTP-4), not `202`: the command row exists when the response is sent.
