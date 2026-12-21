@@ -97,7 +97,12 @@ class CityDetailAPIView(FeatureAPIView):
 
 class CityOptionsAPIView(OptionsAPIView):
     query_serializer = CityOptionsQuerySerializer
+    schema_description = (
+        "Large city selector: send q or at least one parent filter (country_id). "
+        "include_ids alone does not satisfy this requirement."
+    )
     size_class = SizeClass.LARGE
+    required_any = ("q", "country_id")
     owner = "locations"
     schema_tags = ("Locations",)
 
@@ -134,7 +139,12 @@ class BuildingDetailAPIView(FeatureAPIView):
 
 class BuildingOptionsAPIView(OptionsAPIView):
     query_serializer = BuildingOptionsQuerySerializer
+    schema_description = (
+        "Large building selector: send q or at least one parent filter (city_id). "
+        "include_ids alone does not satisfy this requirement."
+    )
     size_class = SizeClass.LARGE
+    required_any = ("q", "city_id")
     owner = "locations"
     schema_tags = ("Locations",)
 

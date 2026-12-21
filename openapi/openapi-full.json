@@ -16233,7 +16233,7 @@
     "/api/labs/buildings/options": {
       "get": {
         "operationId": "labs_buildings_options_retrieve",
-        "description": "Shared base view for dropdown selector endpoints (ADR 002).\n\nValidates query parameters, enforces the size class and result cap,\ncalls the feature's query selector, handles ETag generation / 304 Not Modified,\nand returns {\"data\": [{\"id\": ..., \"sku\": ..., \"name\": ...}]}.",
+        "description": "Large building selector: send q or at least one parent filter (city_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -16556,7 +16556,7 @@
     "/api/labs/cities/options": {
       "get": {
         "operationId": "labs_cities_options_retrieve",
-        "description": "Shared base view for dropdown selector endpoints (ADR 002).\n\nValidates query parameters, enforces the size class and result cap,\ncalls the feature's query selector, handles ETag generation / 304 Not Modified,\nand returns {\"data\": [{\"id\": ..., \"sku\": ..., \"name\": ...}]}.",
+        "description": "Large city selector: send q or at least one parent filter (country_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -54780,7 +54780,7 @@
     "/api/labs/rooms/options": {
       "get": {
         "operationId": "labs_rooms_options_retrieve",
-        "description": "Selector options for rooms (ADR 002).",
+        "description": "Large room selector: send q or at least one parent filter (building_id, city_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -59538,7 +59538,7 @@
     "/api/labs/stations/options": {
       "get": {
         "operationId": "labs_stations_options_retrieve",
-        "description": "Selector options for stations (ADR 002).",
+        "description": "Large station selector: send q or at least one parent filter (room_id, station_type_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -103544,8 +103544,12 @@
             "type": "integer"
           },
           "rack_face": {
-            "type": "string",
-            "description": "front or rear."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           }
         },
         "required": [
@@ -103841,16 +103845,29 @@
             "type": "integer"
           },
           "rack_face": {
-            "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "mount_type": {
-            "type": "string",
-            "description": "rails, shelf, ears or zero_u."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "zero_u_side": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
             "nullable": true,
-            "description": "left or right for a 0U unit, else null."
+            "readOnly": true
           },
           "depth_mm": {
             "type": "integer",
@@ -103997,12 +104014,20 @@
             "type": "integer"
           },
           "slot_type": {
-            "type": "string",
-            "description": "station, storage, aisle, safety, utility or reserved."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "status": {
-            "type": "string",
-            "description": "usable, blocked or retired."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "reserved_for": {
             "type": "string",
@@ -104023,6 +104048,8 @@
           "room_id",
           "row_index",
           "slot_code",
+          "slot_type",
+          "status",
           "width_mm",
           "x_mm",
           "y_mm"
@@ -104224,8 +104251,12 @@
             "type": "string"
           },
           "kind": {
-            "type": "string",
-            "description": "rack, table, cabinet, shelf or generic. Only rack stations have rack units."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "default_rack_units": {
             "type": "integer",
@@ -104234,6 +104265,7 @@
         },
         "required": [
           "id",
+          "kind",
           "name"
         ],
         "x-embedded-resource": true
@@ -112942,7 +112974,7 @@
             "type": "integer",
             "readOnly": true
           },
-          "room": {
+          "room_id": {
             "type": "integer",
             "readOnly": true
           },
@@ -112986,7 +113018,7 @@
           "id",
           "observed_at",
           "power_usage_w",
-          "room",
+          "room_id",
           "source",
           "temperature_c"
         ]
@@ -113549,7 +113581,7 @@
             "type": "integer",
             "readOnly": true
           },
-          "room": {
+          "room_id": {
             "type": "integer",
             "readOnly": true
           },
@@ -113584,7 +113616,7 @@
           "created_at",
           "id",
           "metadata",
-          "room",
+          "room_id",
           "status"
         ]
       },
@@ -116573,7 +116605,7 @@
             "type": "integer",
             "readOnly": true
           },
-          "station": {
+          "station_id": {
             "type": "integer",
             "readOnly": true
           },
@@ -116608,7 +116640,7 @@
           "created_at",
           "id",
           "metadata",
-          "station",
+          "station_id",
           "status"
         ]
       },
@@ -116668,8 +116700,12 @@
             "nullable": true
           },
           "spec_source": {
-            "type": "string",
-            "description": "Origin of the compartment spec: visual_model or fallback."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "compartments": {
             "type": "array",
@@ -117329,8 +117365,12 @@
             "type": "string"
           },
           "kind": {
-            "type": "string",
-            "description": "Actuator motion kind: slide or hinge."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "axis": {
             "type": "string",
@@ -117368,8 +117408,12 @@
             "type": "string"
           },
           "kind": {
-            "type": "string",
-            "description": "Compartment kind: drawer, shelf, locker, or tray."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "width_mm": {
             "type": "integer"

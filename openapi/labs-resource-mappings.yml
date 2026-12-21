@@ -694,6 +694,19 @@ components:
       - fully_mapped
       - needs_equipment
       - needs_placement
+    Choice:
+      type: object
+      description: ENU-1 ``{value, label}``.
+      properties:
+        value:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+      required:
+      - label
+      - value
     EquipmentFootprint:
       type: object
       properties:
@@ -836,8 +849,9 @@ components:
         rack_unit_height:
           type: integer
         rack_face:
-          type: string
-          description: front or rear.
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
       required:
       - rack_face
       - rack_unit
@@ -1046,14 +1060,18 @@ components:
         rack_unit_height:
           type: integer
         rack_face:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         mount_type:
-          type: string
-          description: rails, shelf, ears or zero_u.
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         zero_u_side:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
           nullable: true
-          description: left or right for a 0U unit, else null.
+          readOnly: true
         depth_mm:
           type: integer
           nullable: true
@@ -1167,11 +1185,13 @@ components:
         orientation_degrees:
           type: integer
         slot_type:
-          type: string
-          description: station, storage, aisle, safety, utility or reserved.
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         status:
-          type: string
-          description: usable, blocked or retired.
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         reserved_for:
           type: string
           description: Who holds the slot (team or project); empty if free.
@@ -1188,6 +1208,8 @@ components:
       - room_id
       - row_index
       - slot_code
+      - slot_type
+      - status
       - width_mm
       - x_mm
       - y_mm
@@ -1335,14 +1357,15 @@ components:
         name:
           type: string
         kind:
-          type: string
-          description: rack, table, cabinet, shelf or generic. Only rack stations
-            have rack units.
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         default_rack_units:
           type: integer
           nullable: true
       required:
       - id
+      - kind
       - name
       x-embedded-resource: true
     MappingVisualModel:
