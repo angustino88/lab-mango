@@ -17,14 +17,21 @@ way to audit **the state of the room itself**: is it tidy, clean, labelled, safe
 Labs run this as a 5S audit (Sort, Set in order, Shine, Standardize, Sustain), today on paper or in Excel,
 with photos in someone's phone and fixes nobody follows up.
 
+**Field constraint (owner, 2026-12-21):** personal phones cannot reach the internal network where Lab Mango
+runs, and auditors do not carry a computer through the lab. They walk the room, check and take photos, and
+**enter the results later** on a company computer. The design therefore makes "print, walk, enter later"
+(`entry_mode = paper`) the default way to run an audit. Live entry on a company device that is on the
+internal network (`entry_mode = live`) uses the same API and stays available.
+
 The feature is done when:
 
 1. **AC1.** A lab operator (and, per **D2**, the owner of the room, station or bench) can start a 5S audit
-   of one room, station or bench from a picker or by scanning its QR label.
+   of one room, station or bench from a picker (or a QR scan on a company device).
 2. **AC2.** The audit shows the checks of a published template grouped by the five pillars. Each check is
    scored 0 to 5 or marked not applicable, with an optional remark.
 3. **AC3.** A check scored at or below its template's photo threshold cannot be submitted without at least
-   one photo attached to that answer. Photos are JPEG, PNG or WebP, at most 5 MB after client resize.
+   one photo attached to that answer. Photos are JPEG, PNG, WebP or HEIC/HEIF (iPhone default), at most
+   15 MB as uploaded; the server stores a re-encoded JPEG.
 4. **AC4.** Submitting freezes the audit: per-pillar percentages, total percentage and band are computed
    once and stored; answers, photos and scores can no longer change.
 5. **AC5.** A reviewer (room owner or lab operator, not the auditor) can sign the audit off or send it back
@@ -38,13 +45,23 @@ The feature is done when:
    assigned fixes notify the right people in-app and in Teams.
 9. **AC9.** Trends: per target, the total and per-pillar score of the last 24 submitted audits; an overview
    lists every audited target with its latest score, band, next due date and open fixes.
-10. **AC10.** Every write the runner sends from a phone is safe to retry (Idempotency-Key or natural
-    target state), so the frontend can queue answers and photos offline and replay them.
+10. **AC10.** Every write is safe to retry (Idempotency-Key or natural target state), so a dropped
+    connection during entry or a double click never doubles an answer, a photo or a fix.
 11. **AC11.** A submitted audit renders as a printable report: header, score and radar, every answer with
     remarks and photos, before and after pairs, and open fixes.
+12. **AC12.** An in-progress audit prints as an A4 audit sheet: target, audit code and QR, the checks by
+    pillar with boxes 0 to 5 and N/A, a photo number column, remark lines, the previous audit's open fixes
+    to recheck, and Lab Mango hints computed at print time.
+13. **AC13.** On a company computer the auditor (or a holder of `five_s_audit.conduct`) enters a paper audit
+    in one screen: scores by keyboard, all photos dropped in at once, photos ordered by the time they were
+    taken (read from the photo's EXIF on the server) and numbered P1, P2 in that order, each photo assigned
+    to a check by typing its number or dragging it. The audit records the date of the walk
+    (`conducted_on`) separately from the entry and submit times.
 
-Out of scope for this design: AI photo scoring, face blurring, PDF generation on the server (the report is
-a print stylesheet), and linking 5S into the leaderboard (see **D5**).
+Out of scope for this design: AI photo scoring, face blurring, PDF generation on the server (the report and
+the audit sheet are print stylesheets), reading handwriting from a scanned sheet, an offline mobile app, and
+linking 5S into the leaderboard (see **D5**). How photos travel from the camera to the company computer is
+company policy, not app behavior (Q5).
 
 ## Current state (from repository evidence, `main` 6986ad2)
 
@@ -79,6 +96,66 @@ Nothing in the code models a checklist, a score or a corrective action today.
 | Photo | An image on an audit, optionally tied to an answer or a fix |
 | Fix | A corrective action raised from an answer. Kind `fix` or `red_tag` |
 | Schedule | "Audit this target with this template every N weeks, auditors in this rotation" |
+| Entry mode | `paper` (default): print the sheet, walk, enter later on a company computer. `live`: answer in the runner on a company device on the internal network |
+| Walk date | `conducted_on`: the day the auditor was in the room. Trends, "on schedule" and the report use it |
+
+### Field capture: print, walk, enter later (default)
+
+```mermaid
+sequenceDiagram
+    actor A as Auditor
+    participant PC as Company computer
+    participant LM as Lab Mango
+    A->>PC: Start audit (or open a scheduled one)
+    PC->>LM: POST /five-s/audits {entry_mode: paper}
+    PC->>LM: GET /five-s/audits/{uid}/sheet
+    PC-->>A: Print A4 audit sheet
+    Note over A: Walk the room with the sheet and an allowed camera.<br/>Tick 0-5 or N/A, write photo numbers P1, P2... and remarks.
+    A->>PC: Back at a company computer, open "Enter results"
+    PC->>LM: PATCH audit {conducted_on}
+    loop each photo (dropped all at once)
+        PC->>LM: POST photos (Idempotency-Key)
+        LM-->>PC: taken_at from EXIF, sequence P-number
+    end
+    PC->>LM: PUT answers (keyboard entry), PATCH photo {answer_id}
+    PC->>LM: POST fixes
+    PC->>LM: POST actions/submit
+```
+
+1. **Start and print.** The auditor starts the audit on a company computer (or opens the scheduled one the
+   notification links to) and prints the sheet. Printing records `sheet_printed_at`; reprinting is allowed
+   and prints the same audit code. Hints are computed at start and refreshed at print.
+2. **Walk.** On paper: a score box per check, a photo number column and a remark line. Photo numbers are
+   written in the order the photos are taken (P1 is the first photo of the walk). The sheet asks for an
+   overview photo first, so P1 is normally the overview. Open fixes from the previous audit are printed at
+   the end so Sustain check 1 can be judged on the spot.
+3. **Enter.** The entry screen shows the checks as a table (the same order as the sheet) and a photo tray.
+   - Scores by keyboard: `0` to `5`, `N` for N/A, `Enter` to the next row, `Tab` to the remark; the screen
+     saves each row as it is left (`PUT answers`).
+   - Photos: the auditor drops all files at once. Each uploads on its own request with its own
+     Idempotency-Key. The server reads `DateTimeOriginal` from EXIF **before** stripping metadata and returns
+     `taken_at` (`taken_at_source = exif`); without EXIF it uses the file's last-modified time sent by the
+     browser (`client`), else the upload time (`upload`). The tray sorts by `taken_at`, then by filename, and
+     the server numbers the audit's photos `sequence` 1, 2, 3 in that order. These are the P-numbers.
+   - Assigning: the row's "Photos" field takes P-numbers ("3, 4") or photos are dragged onto a row. The
+     first photo defaults to `overview`; unassigned photos stay `general`. Markup can be added here.
+   - A photo whose `taken_at` is not on `conducted_on` (± 1 day) is flagged `time_mismatch` on the entry
+     screen and in the report. It is not rejected: phone clocks and time zones are not reliable.
+   - Fixes are raised from a row, as in live mode.
+4. **Submit.** Same rules as live mode (I3), plus `conducted_on` is required, not in the future and not
+   before the audit's `started_at` date minus 1 day (sheets are printed before the walk, but a scheduled
+   audit can be walked on the day it appears).
+
+Who may enter: the auditor, or a holder of `five_s_audit.conduct` on the auditor's behalf (e.g. a
+coordinator types up a colleague's sheet). Every answer and photo records `answered_by` / `uploaded_by`;
+the report shows "Walked by X on <date>, entered by Y on <date>".
+
+Entry reminder: a paper audit still `in_progress` `FIVE_S_ENTRY_REMINDER_DAYS` (default 2) after
+`sheet_printed_at` reminds the auditor once a day (in-app).
+
+A sequence is renumbered only while the audit is `in_progress`, when photos are added or deleted; P-numbers
+are frozen at submit so the report matches the paper.
+
 
 ### Scoring (**D3**)
 
@@ -124,7 +201,7 @@ set the score; the auditor still answers.
 | `placement` | Count of active equipment whose latest inventory audit in this target is `FAIL`/`MISSING`, or whose placement differs from the last completed inventory session of the target. Link to start an inventory audit session scoped to this target |
 | `calibration` | Count of active equipment placed under the target with `calibration_status = overdue` |
 | `previous_fixes` | Fixes from the previous submitted audit of the same target: open, done, verified, reopened |
-| `schedule` | Whether this audit started within its schedule window (`on_time`, `late by N days`, `unscheduled`) |
+| `schedule` | Whether this audit was walked within its schedule window (`conducted_on` vs `due_on`: `on_time`, `late by N days`, `unscheduled`); computed at submit |
 | `trend` | Totals of the last three submitted audits of the target |
 
 ### Audit lifecycle
@@ -158,7 +235,11 @@ Invariants:
 - **I6.** A cancelled audit keeps its answers and photos for history but is excluded from trends and from
   "previous audit" lookups.
 - **I7.** A `scheduled` audit whose `due_on` is more than `FIVE_S_SCHEDULED_EXPIRY_DAYS` (default 14) in
-  the past is cancelled by the schedule tick with reason `expired`; the schedule records a miss.
+  the past is cancelled by the schedule tick with reason `expired`; the schedule records a miss. An audit
+  that is `in_progress` (printed, waiting for entry) never expires.
+- **I12.** `conducted_on` is required at submit for both entry modes (live mode sets it to the start date
+  and lets the auditor correct it). Trends, the overview's "latest", "previous audit" and the `schedule`
+  hint order and compare by `conducted_on`, then `submitted_at`.
 
 ### Fix lifecycle
 
@@ -237,8 +318,8 @@ features use `five_s_audit.public`.
 ## API contract
 
 All routes under `/api/labs/`, slashless, schema tag `5S Audit`, response envelopes and problem responses
-per [response standard](../api/response-standard.md). New endpoints only; no breaking change. Writes from
-the runner accept an optional `Idempotency-Key` header with the same semantics as resource audit scans
+per [response standard](../api/response-standard.md). New endpoints only; no breaking change. Create
+writes (start, photo, fix) accept an optional `Idempotency-Key` header with the same semantics as resource audit scans
 (same key and body replays with `Idempotency-Replayed: true`; same key, other body is
 `422 idempotency_key_reuse`).
 
@@ -259,10 +340,12 @@ the runner accept an optional `Idempotency-Key` header with the same semantics a
 | Method and path | Permission | Contract |
 |---|---|---|
 | `GET /five-s/audits` | conduct, or read-own | Paged list; filters `target_kind`, `room_id`, `station_id`, `bench_id`, `status`, `band`, `auditor_id`, `started_at_gte`, `started_at_lt`, `q` |
-| `POST /five-s/audits` | conduct (+ owner rule D2) | Start `{target: {kind, id} \| {qr_uid}, template_id}`; snapshots checks into answers; computes hints. `409 five_s_audit_open` per I1. Idempotency-Key |
+| `POST /five-s/audits` | conduct (+ owner rule D2) | Start `{target: {kind, id} \| {qr_uid}, template_id, entry_mode: paper \| live}` (default `paper`); snapshots checks into answers; computes hints. `409 five_s_audit_open` per I1. Idempotency-Key |
 | `GET /five-s/audits/{audit_uid}` | conduct, or read-own | Audit with answers (pillar order), photos (URLs), fixes, scores if submitted |
-| `PATCH /five-s/audits/{audit_uid}` | auditor | `notes` while `in_progress` |
-| `PUT /five-s/audits/{audit_uid}/answers/{answer_id}` | auditor | `{score: 0..5 \| null, not_applicable: bool, remark}`; natural target state (repeat = same state). `409 five_s_audit_closed` if not `in_progress` |
+| `PATCH /five-s/audits/{audit_uid}` | auditor or conduct | `notes`, `conducted_on`, `entry_mode` while `in_progress` |
+| `GET /five-s/audits/{audit_uid}/sheet` | auditor or conduct | Print projection: target, audit code (short form of uid), QR payload, checks by pillar with guidance, hints refreshed now, previous audit's open fixes. Sets `sheet_printed_at` (first print) via `POST .../actions/mark-printed`, which the print view calls; GET stays safe |
+| `POST /five-s/audits/{audit_uid}/actions/mark-printed` | auditor or conduct | Records `sheet_printed_at` if empty; natural target state |
+| `PUT /five-s/audits/{audit_uid}/answers/{answer_id}` | auditor or conduct | `{score: 0..5 \| null, not_applicable: bool, remark}`; natural target state (repeat = same state). `409 five_s_audit_closed` if not `in_progress` |
 | `POST /five-s/audits/{audit_uid}/actions/start` | auditor | `scheduled -> in_progress` |
 | `POST /five-s/audits/{audit_uid}/actions/submit` | auditor | Validates I3, stores scores. Already submitted with no changes: `200` replay. Errors `422 answers_missing`, `422 photo_required` |
 | `POST /five-s/audits/{audit_uid}/actions/review` | reviewer | `{decision: approve \| return, comment}`; I4, I5 |
@@ -273,8 +356,8 @@ the runner accept an optional `Idempotency-Key` header with the same semantics a
 
 | Method and path | Permission | Contract |
 |---|---|---|
-| `POST /five-s/audits/{audit_uid}/photos` | auditor (audit photos); fix owner (after photos) | `multipart/form-data`: one `file` part plus `kind` (`overview`, `before`, `after`, `general`), optional `answer_id`, `fix_id`, `taken_at`, `markup` (JSON). `413`, `415`, `422` as resource images. Idempotency-Key |
-| `PATCH /five-s/photos/{photo_uid}` | uploader | `markup`, `caption` while the owning audit is `in_progress` (or for `after` photos, while the fix is `open`) |
+| `POST /five-s/audits/{audit_uid}/photos` | auditor or conduct (audit photos); fix owner (after photos) | `multipart/form-data`: one `file` part plus `kind` (`overview`, `before`, `after`, `general`), optional `answer_id`, `fix_id`, `client_modified_at`, `original_filename` (display only, never a path), `markup` (JSON). Returns `taken_at`, `taken_at_source`, `sequence`, `time_mismatch`. `413` over 15 MB, `415` for other types, `422` as resource images. Idempotency-Key |
+| `PATCH /five-s/photos/{photo_uid}` | uploader or conduct | `answer_id`, `kind`, `markup`, `caption` while the owning audit is `in_progress` (or for `after` photos, while the fix is `open`). Assigning a photo to an answer is how paper entry links P-numbers to checks |
 | `DELETE /five-s/photos/{photo_uid}` | uploader | Same window as PATCH; soft delete (`deleted_at`) |
 | `PUT /five-s/targets/{kind}/{id}/reference-photo` | manage or target owner | Phase 4: reference photo for the "layout matches reference" check |
 
@@ -306,7 +389,8 @@ the runner accept an optional `Idempotency-Key` header with the same semantics a
 `answers_missing` (422, lists answer ids), `photo_required` (422, lists answer ids or `overview`),
 `after_photo_required` (422), `red_tag_decision_required` (422), `reviewer_is_auditor` (422),
 `template_not_published` (422), `template_in_use` (409), `target_kind_not_allowed` (422, template's
-`target_kinds` excludes it), plus the existing `idempotency_key_reuse`, `payload_too_large`,
+`target_kinds` excludes it), `conducted_on_required` (422), `conducted_on_invalid` (422, in the future or
+before the start date minus 1 day), plus the existing `idempotency_key_reuse`, `payload_too_large`,
 `unsupported_media_type`, `validation_failed`, `not_found`, `permission_denied`.
 
 ## Data model, constraints, concurrency
@@ -411,6 +495,9 @@ Note: the proposal page split template and version into one model for brevity; t
 | `schedule` | FK `FiveSSchedule`, `SET_NULL`, null | |
 | `due_on` | date, null | Unique `(schedule, due_on)` where schedule is not null (`five_s_audit_schedule_due_uniq`) |
 | `status` | `scheduled`, `in_progress`, `submitted`, `reviewed`, `cancelled` | Transition helper `ensure_five_s_audit_transition` |
+| `entry_mode` | `paper`, `live` | Default `paper` |
+| `conducted_on` | date, null | Walk date; required (check constraint) when `status in (submitted, reviewed)` |
+| `sheet_printed_at` | datetime, null | First print |
 | `auditor` | FK user, `PROTECT` | Assigned or starter |
 | `reviewer` | FK user, null | |
 | `started_at`, `submitted_at`, `reviewed_at`, `cancelled_at` | datetime, null | Check constraints tie each to its status |
@@ -424,8 +511,8 @@ Note: the proposal page split template and version into one model for brevity; t
 | `previous_audit` | FK self, `SET_NULL`, null | Latest submitted or reviewed audit of the same target at start |
 | `idempotency_key`, `request_hash` | as `AuditSession` | Unique `(auditor, idempotency_key)` where key not null |
 
-Indexes: `(target_room, -submitted_at)`, `(target_station, -submitted_at)`, `(target_bench,
--submitted_at)` for trends; `(status, due_on)` for the tick; `(auditor, status)`.
+Indexes: `(target_room, -conducted_on)`, `(target_station, -conducted_on)`, `(target_bench,
+-conducted_on)` for trends and "latest"; `(status, entry_mode, sheet_printed_at)` for entry reminders; `(status, due_on)` for the tick; `(auditor, status)`.
 
 ### `FiveSAnswer`
 
@@ -449,10 +536,15 @@ Indexes: `(target_room, -submitted_at)`, `(target_station, -submitted_at)`, `(ta
 | `answer` | FK `FiveSAnswer`, `SET_NULL`, null | |
 | `fix` | FK `FiveSFix`, `SET_NULL`, null | |
 | `kind` | `overview`, `before`, `after`, `general` | Check: `after` requires `fix` |
-| `storage_key` | `CharField(255)`, unique | `five_s/photos/<yyyy>/<mm>/<uuid>.<ext>`; never the client filename |
+| `storage_key` | `CharField(255)`, unique | `five_s/photos/<yyyy>/<mm>/<uuid>.jpg`; never the client filename |
+| `original_filename` | `CharField(255)`, blank | Display only (helps match camera files), sanitized |
+| `original_format` | `jpeg`, `png`, `webp`, `heif` | Format as uploaded |
+| `sequence` | `PositiveSmallIntegerField`, null | P-number within the audit, by `taken_at` then filename; unique `(audit, sequence)` for non-deleted audit photos (`kind != after`); frozen at submit |
 | `file` | `ImageField` | Same storage as resource images (MinIO when enabled) |
 | `content_type`, `size`, `sha256`, `width`, `height` | | Sniffed and computed on upload |
-| `taken_at` | datetime | Client value, clamped to `[audit.started_at - 1 day, now]` |
+| `taken_at` | datetime | From EXIF `DateTimeOriginal` (+ `OffsetTimeOriginal`, else the lab's `TIME_ZONE`), else `client_modified_at`, else upload time |
+| `taken_at_source` | `exif`, `client`, `upload` | |
+| `time_mismatch` | bool | `taken_at` not within `conducted_on` ± 1 day; recomputed when `conducted_on` changes |
 | `caption` | `CharField(255)` | |
 | `markup` | `JSONField`, default list | Shapes in normalized 0–1 coordinates: `{type: circle\|arrow\|rect, x, y, w, h, color}`, ≤ 20 shapes, validated |
 | `uploaded_by` | FK user | |
@@ -460,8 +552,13 @@ Indexes: `(target_room, -submitted_at)`, `(target_station, -submitted_at)`, `(ta
 | `deleted_at` | datetime, null | Soft delete |
 | `idempotency_key`, `request_hash` | | Unique `(uploaded_by, idempotency_key)` |
 
-On upload the server re-encodes the image with Pillow (strips EXIF, including GPS) and caps the long edge
-at 2560 px. The client resizes to 2048 px JPEG first so uploads stay well under 5 MB.
+On upload the server reads the EXIF capture time and orientation, then re-encodes the image with Pillow to
+JPEG (quality 85, long edge at most 2560 px, orientation applied), which drops all metadata including GPS.
+Only the re-encoded file is stored. Uploads come from a company computer with camera originals (typically
+2 to 8 MB, HEIC from iPhones), so the cap is 15 MB per file (`FIVE_S_PHOTO_MAX_BYTES`), separate from the
+5 MB resource image cap. HEIC/HEIF needs `pillow-heif` (new dependency, Q4); until it is approved the
+endpoint returns `415` with a hint to set the iPhone camera to "Most Compatible" (JPEG). Decoding runs with
+Pillow's decompression-bomb limit (`Image.MAX_IMAGE_PIXELS`, 64 MP) and a per-request timeout.
 
 ### `FiveSFix`
 
@@ -494,7 +591,9 @@ Lock order everywhere: `FiveSSchedule` → `FiveSAudit` → `FiveSAnswer` (by pk
 |---|---|---|---|---|
 | Start audit | Two auditors start the same room | Partial uniques `five_s_audit_one_open_per_*`; `IntegrityError` → `409 five_s_audit_open` | Key: advisory lock `five-s-audit:{actor}:{key}` + `(auditor, idempotency_key)` | Two threads start same target: one 201, one 409 |
 | Save answer | Two devices of one auditor | `select_for_update` on audit (status check), then answer | Natural target state (PUT) | Interleaved PUTs end in the last write; closed audit → 409 |
-| Add photo | Retry after timeout | Audit locked for status; unique `(uploaded_by, idempotency_key)` | Key | Same key twice → one row, second response replayed |
+| Add photo | Retry after timeout; many photos uploaded in parallel during paper entry | Audit locked for status; `sequence` renumbered for the whole audit inside that lock (rows locked by pk); unique `(uploaded_by, idempotency_key)` and `(audit, sequence)` | Key | Same key twice → one row; 20 parallel uploads → sequences 1..20 with no gaps or duplicates, ordered by `taken_at` |
+| Assign photo to answer | Two editors drag the same photo | Audit lock, then photo | Natural target state (PATCH) | Last write wins; closed audit → 409 |
+| Set `conducted_on` | Entry while photos upload | Audit lock; `time_mismatch` recomputed for its photos in the same transaction | Natural target state | Flags consistent after both commit |
 | Submit | Submit while a photo upload commits | Audit `select_for_update`; photo insert also locks audit first | Natural: already `submitted` with identical answers → 200 replay | Submit and photo upload in parallel: either photo counted or upload gets 409 |
 | Review | Two reviewers | Audit lock; transition helper | Natural target state | Second approve returns 200 replay; return after approve → 409 |
 | Raise fix | Double tap | Audit lock | Key | Same key twice → one fix |
@@ -508,6 +607,7 @@ Lock order everywhere: `FiveSSchedule` → `FiveSAudit` → `FiveSAnswer` (by pk
 |---|---|---|---|---|
 | `GET /five-s/audits` | `queries.audits.list_audits` | `select_related` target FKs, auditor, template_version__template; annotate open fix count | 2 (count + page) | 100 |
 | `GET /five-s/audits/{uid}` | `queries.audits.get_audit` | answers (ordered), photos (not deleted), fixes + owner | 5 | — |
+| `GET /five-s/audits/{uid}/sheet` | `queries.audits.get_sheet` | answers (ordered), hints (recomputed: one query per auto source), previous audit's open fixes | 8 | — |
 | `GET /five-s/audits/{uid}/report` | `queries.audits.get_report` | as detail + previous audit pillar scores + fix events | 7 | — |
 | `GET /five-s/fixes` | `queries.fixes.list_fixes` | audit target, owner; annotate `is_overdue` | 2 | 100 |
 | `GET /five-s/overview` | `queries.overview.list_targets` | `Subquery` latest/previous submitted audit per target via the `(target_*, -submitted_at)` indexes; `Count` open/overdue fixes with `filter=` | 3 (one per target kind) + count | 100 |
@@ -537,16 +637,22 @@ Object rules (application layer, tested):
 
 Threats:
 
-- Uploads: content sniffing, type allow-list, size cap, server re-encode (drops EXIF and polyglot
-  payloads), random storage key, presigned URLs when MinIO is on. Photos are only served to users who can
-  read the audit.
+- Uploads: content sniffing, type allow-list, size cap, decompression-bomb limit, server re-encode (drops
+  EXIF and polyglot payloads), random storage key, presigned URLs when MinIO is on. Photos are only served
+  to users who can read the audit. `pillow-heif` bundles libheif, a native parser: it is pinned, covered by
+  pip-audit, and can be switched off with `FIVE_S_ACCEPT_HEIF = False`.
+- Photos come from a device outside Lab Mango (a personal or company camera) and reach the company computer
+  by whatever path the company allows. Many automotive labs restrict photos of prototypes on personal
+  devices; the sheet prints a configurable line (`FIVE_S_SHEET_PHOTO_NOTICE`) with the lab's photo rule.
+- The printed sheet carries the target name, check text and previous open fix titles. It carries no
+  scores of other targets, no remarks and no personal data beyond the auditor's name.
 - People in photos: the runner shows a reminder not to photograph people; the reference photo and
   overview photo prompts say "room or bench only". No automatic blurring in this design.
 - `markup` JSON is validated against a schema (types, ≤ 20 shapes, numbers in 0–1); it is never rendered
   as HTML.
 - Teams cards carry target name, score, band and counts only, never remarks or photo links.
-- Entra delegated tokens are accepted on the runner routes, as on audit scan routes, so a phone signed in
-  with the company account can upload.
+- Entra delegated tokens are accepted on the audit, answer and photo routes, as on audit scan routes, so a
+  company tablet signed in with the company account can use the live runner.
 
 ## Async and integration behavior
 
@@ -555,13 +661,15 @@ Celery beat entries (`config/settings/base.py`):
 | Name | Task | Schedule | Behavior |
 |---|---|---|---|
 | `five-s-schedule-tick` | `labs.five_s_audit.tick_schedules` | hourly, minute 5 | Create due audits (I7 expiry first), notify assignee. Batched 200 schedules per run |
+| `five-s-entry-reminders` | `labs.five_s_audit.remind_entries` | daily 09:00 | Paper audits printed `FIVE_S_ENTRY_REMINDER_DAYS` ago and not submitted: one in-app reminder per auditor per day |
 | `five-s-fix-reminders` | `labs.five_s_audit.remind_fixes` | daily 08:00 (`CELERY_TIMEZONE`) | Due tomorrow and overdue fixes: one in-app notification per owner per day (dedupe key `five-s-fix:{owner}:{date}`), weekly Teams digest per target owner |
 
 Notifications (in-app rows in the transaction, websocket push on commit, as procurement does):
 
 | Event | Recipients | Channel |
 |---|---|---|
-| Audit scheduled (assigned) | assigned auditor | in-app |
+| Audit scheduled (assigned) | assigned auditor | in-app, with a link to print the sheet |
+| Paper audit not entered | auditor | in-app (daily, see entry reminders) |
 | Audit submitted | target owner, reviewer candidates | in-app; Teams card to the lab operations channel when band is `poor` |
 | Audit returned | auditor | in-app |
 | Fix raised or reassigned | fix owner | in-app + Teams card to the owner |
@@ -578,20 +686,25 @@ Feature folder `src/features/five-s-audit/`, Tailwind kit components only (no ne
 | Route | Screen | Reuses |
 |---|---|---|
 | `/five-s` | Overview: targets table with score, band badge, 6-audit heat strip, next due, open/overdue fixes; "Start audit" | DataGrid, filters, `AuditBadges` pattern |
-| `/five-s/audits/:uid` | Runner (phone first): pillar tabs with progress, check cards with 0–5 + N/A buttons, hint chip, remark, photo strip, "Add fix"; sticky submit bar showing what is missing | `SessionChecklistPanel`, `ChecklistShowMore`, `CompleteSessionModal` patterns |
+| `/five-s/audits/:uid/sheet` | Audit sheet (print view, A4 portrait, black and white safe): header with target, audit code, QR, auditor, "Walked on ____"; one block per pillar with rows `# · check · guidance (short) · 0 1 2 3 4 5 N/A boxes · Photo no. · Remark`; previous open fixes; "New fixes" lines (what, who, by when); photo rule notice | print stylesheet |
+| `/five-s/audits/:uid/enter` | Paper entry (desktop, default for `paper` audits): left, the checks table in sheet order with keyboard scoring and a "Photos" P-number field per row; right, the photo tray (drop zone, thumbnails with P-number, time, `time_mismatch` badge, drag to a row, markup); top, "Walked on" date; bottom bar shows what blocks submit (missing scores, photo rule, walk date) | `SessionChecklistPanel`, `CompleteSessionModal` patterns; DataGrid keyboard navigation |
+| `/five-s/audits/:uid` | Live runner (company tablet or laptop on the internal network): pillar tabs with progress, check cards with 0–5 + N/A buttons, hint chip, remark, photo strip, "Add fix"; sticky submit bar | `SessionChecklistPanel`, `ChecklistShowMore`, `CompleteSessionModal` patterns |
 | `/five-s/audits/:uid/report` | Report: score, radar, pillar bars vs previous audit, answers with photos, before/after pairs, fixes; print stylesheet | — |
 | `/five-s/fixes` | Fixes: list by owner and due, overdue first; drawer with photos, events, complete (camera), verify, reopen | DataGrid, drawer |
 | `/five-s/templates`, `/five-s/schedules` | Admin: template version editor (drag order within pillar), publish; schedules list and form | Form kit (RHF + Zod) |
 | Room, station, bench detail | "5S" tab: trend chart, last audits, open fixes, reference photo (phase 4) | — |
 
-- Start: `StartFiveSAuditModal` with target picker and QR scan (`ScanOmnibar`, `CameraQrModal`), template
-  pre-selected from the target kind.
-- Photo capture: `<input type="file" accept="image/*" capture="environment">`, canvas resize to 2048 px
-  JPEG (quality 0.82), markup editor (circle, arrow, rectangle) on a canvas overlay; markup stored as JSON,
-  never burned into the image.
-- Offline (phase 3): extend `auditStorage` with a `five_s_outbox` store (answers as PUT bodies, photos as
-  Blobs with their Idempotency-Key, fixes); `useFiveSSync` replays in order and surfaces conflicts (closed
-  audit) to the auditor.
+- Start: `StartFiveSAuditModal` with target picker, template pre-selected from the target kind, entry mode
+  (paper by default) and "Start and print". QR scan (`ScanOmnibar`, `CameraQrModal`) is offered on devices
+  with a camera.
+- Photo upload in paper entry: multi-file input and drag and drop; up to 4 uploads in flight; files sent as
+  is (the browser can't decode HEIC, and the server reads EXIF before re-encoding); per-file progress and
+  retry with the same Idempotency-Key. Thumbnails come from the server's re-encoded JPEG.
+- Markup editor (circle, arrow, rectangle) on a canvas overlay; markup stored as JSON, never burned into the
+  image.
+- Live runner photo capture on company devices: `<input type="file" accept="image/*" capture="environment">`.
+- No offline outbox: auditors don't carry a device that reaches Lab Mango, and paper entry happens online.
+  The idempotent writes keep a dropped connection during entry harmless.
 - Navigation: entry "5S audit" in the inventory group beside "Inventory audit"
   (`src/components/layout/navigation.ts`), requiring `five_s_audit.conduct`; owners reach their targets'
   audits from the resource pages.
@@ -605,9 +718,9 @@ Each phase is one backend PR and one frontend PR; each is usable on its own.
 
 | Phase | Backend | Frontend |
 |---|---|---|
-| 1. Audit and report | Models (all nine phase 1 to 3 tables, so no later schema churn), seed template migration, permissions, templates read, audits, answers, photos, submit, review, cancel, report, list | Overview (without schedule columns), runner online, report |
+| 1. Audit and report | Models (all nine phase 1 to 3 tables, so no later schema churn), seed template migration, permissions, templates read, audits, answers, photos (EXIF time, sequence, re-encode), sheet, submit, review, cancel, report, list | Overview (without schedule columns), audit sheet print view, paper entry screen, report. Live runner may follow in phase 3 |
 | 2. Fix and verify | Fix endpoints, fix events, notifications, reminder task | Fixes page and drawer, add fix from runner, after photo |
-| 3. Plan and trend | Schedules, tick task, overview due columns, trends | Schedules admin, 5S tab on resources, offline outbox |
+| 3. Plan and trend | Schedules, tick task, entry reminders, overview due columns, trends | Schedules admin, 5S tab on resources, live runner for company devices |
 | 4. Smarter checks | Template editor endpoints, reference photos, auto hints, raise-ticket | Template editor, reference photo compare, hint chips |
 
 Rollout: feature flag `FIVE_S_AUDIT_ENABLED` (settings, default false) hides routes and the nav entry
@@ -633,14 +746,16 @@ scores. Decision open (Q2).
 |---|---|
 | AC1, I1 | start by picker and by QR uid; second open audit → 409; owner can start own target (D2), member cannot start other target |
 | AC2, AC7 | answers snapshot check text and weight; editing a new draft leaves old audit answers unchanged; published version immutable |
-| AC3, D4 | submit fails `photo_required` with ids; `always` rule; overview photo rule; 6 MB upload → 413; PDF renamed `.jpg` → 415; EXIF GPS removed after upload |
+| AC3, D4 | submit fails `photo_required` with ids; `always` rule; overview photo rule; 16 MB upload → 413; PDF renamed `.jpg` → 415; decompression bomb rejected; EXIF GPS removed after upload |
 | AC4, scoring | pure tests of `scoring.py`: N/A exclusion, null pillar, rounding, critical cap, band edges 59/60/79/80 |
 | AC5, I4, I5 | approve, return once, second return 409, reviewer equals auditor 422 |
 | AC6, I8–I10 | complete without after photo 422; red tag without decision 422; completer cannot verify own fix; reopen requires comment; overdue derived |
 | AC8 | tick creates one audit per due date under parallel runs; rotation advances; expired scheduled audit cancelled and `missed_count` incremented; reminders deduped per day |
 | AC9 | overview and trends query budgets; cancelled audits excluded |
 | AC10 | replay of start, photo and fix with same key; same key other body → 422 `idempotency_key_reuse` |
-| AC11 | report projection includes before/after pairs and previous audit comparison |
+| AC11 | report projection includes before/after pairs, previous audit comparison and "walked by / entered by" |
+| AC12 | sheet projection: checks in pillar order, hints refreshed, previous open fixes; mark-printed sets `sheet_printed_at` once |
+| AC13, I12 | EXIF `DateTimeOriginal` with and without offset; no EXIF → `client` then `upload`; GPS absent in stored file; HEIC accepted with `pillow-heif` and 415 without; 20 parallel uploads give sequences 1..20 ordered by `taken_at`; deleting P3 renumbers while `in_progress`, frozen after submit; `time_mismatch` recomputed when `conducted_on` changes; submit without `conducted_on` → 422; coordinator enters for auditor, report shows both; trends ordered by `conducted_on` |
 | Authorization | each endpoint × role matrix; photo URL not returned to users who cannot read the audit |
 | Contracts | OpenAPI regenerated, Spectral lint passes, contract gate shows only additions |
 
@@ -656,7 +771,14 @@ scores. Decision open (Q2).
    template-defined section.
 3. **Pass/fail per check instead of 0–5.** Simpler, but hides progress: a bench going from four problems to
    one still "fails". Kept as **D3**.
-4. **Fixes as Support Desk tickets only.** Rejected: most fixes are a five-minute tidy with an after
+4. **Offline mobile app (PWA) for live entry in the room.** Rejected for now: personal phones cannot
+   reach the internal network to download the checklist or sync, and company devices are not carried
+   through the lab. Paper plus later entry matches how audits happen today. The live runner remains for labs
+   that have a company tablet on the internal Wi-Fi.
+5. **Scan the filled sheet and read the ticks automatically.** Rejected for now: handwriting and tick
+   recognition on lab printouts is unreliable and still needs a human check; keyboard entry of 25 digits
+   takes about a minute.
+6. **Fixes as Support Desk tickets only.** Rejected: most fixes are a five-minute tidy with an after
    photo; tickets add triage overhead. Phase 4 keeps an optional link for fixes that need facilities or IT.
 
 ## Open questions and owner decisions
@@ -671,6 +793,8 @@ scores. Decision open (Q2).
 | Q1 | Should a `poor` audit post to the lab operations Teams channel? | Yes, card without remarks or photos |
 | Q2 | Photo retention? | Keep indefinitely; optional retention setting |
 | Q3 | Is "E/E test lab 5S" the right seed, and are other templates needed at launch (office, storage room)? | Seed only the E/E lab template |
+| Q4 | Add `pillow-heif` so iPhone HEIC photos upload as they are? | Yes; until then, 415 with the "Most Compatible" hint |
+| Q5 | Which camera may auditors use in the lab, and how do photos reach the company computer (USB, approved share, company camera)? | Owner to confirm the lab's photo rule; the sheet prints it |
 
 ## Appendix A: default checklist (E/E test lab)
 
