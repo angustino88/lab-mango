@@ -114,8 +114,13 @@ class LicenseCheckTargetRequestSerializer(serializers.Serializer):
 class LicenseCheckWriteSerializer(serializers.Serializer):
     """Create (from scratch or a preset) or change a check. Admin-only: vendor, probe, extract, carrier."""
 
-    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
-    server_managed_fields = ("id", "revision", "license_count", "attention_count", "created_at", "updated_at")
+    # BDY-7: keys the server sets. A request that sends one is refused with 422 read_only_field.
+    id = serializers.IntegerField(read_only=True)
+    revision = serializers.IntegerField(read_only=True)
+    license_count = serializers.IntegerField(read_only=True)
+    attention_count = serializers.IntegerField(read_only=True)
+    created_at = serializers.DateTimeField(read_only=True)
+    updated_at = serializers.DateTimeField(read_only=True)
 
     preset_key = serializers.CharField(
         max_length=32, required=False, help_text="Create from this preset; probe, extract and carrier are copied."

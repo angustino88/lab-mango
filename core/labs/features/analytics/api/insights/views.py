@@ -29,8 +29,8 @@ class BookedVsUsedAPIView(FeatureAPIView):
         if error is not None:
             return error
         data = get_booked_vs_used(
-            from_date_time=filters["from_date_time"],
-            to_date_time=filters["to_date_time"],
+            window_start=filters["ends_at_gte"],
+            window_end=filters["starts_at_lt"],
         )
         return self.respond(data)
 
@@ -50,7 +50,7 @@ class EquipmentAvailabilityAPIView(FeatureAPIView):
         if error is not None:
             return error
         data = get_equipment_availability(
-            from_date_time=filters["from_date_time"],
-            to_date_time=filters["to_date_time"],
+            window_start=filters["ends_at_gte"],
+            window_end=filters["starts_at_lt"],
         )
         return self.respond(data)

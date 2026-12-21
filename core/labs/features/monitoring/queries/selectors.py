@@ -33,13 +33,10 @@ def list_monitoring_events(
     action: str | None = None,
     subject_type: str | None = None,
     bench_id: int | None = None,
-    occurred_after: datetime | None = None,
-    occurred_before: datetime | None = None,
+    occurred_at_gte: datetime | str | None = None,
+    occurred_at_lt: datetime | str | None = None,
 ) -> QuerySet[MonitoringEvent]:
-    """Query list of MonitoringEvent records with optional filters.
-
-    ``occurred_after`` is inclusive and ``occurred_before`` is exclusive.
-    """
+    """Query list of MonitoringEvent records with optional filters."""
     qs = _events()
 
     if computer_id is not None:
@@ -55,10 +52,10 @@ def list_monitoring_events(
             computer__bench_assignments__bench_id=bench_id,
             computer__bench_assignments__unassigned_at__isnull=True,
         )
-    if occurred_after is not None:
-        qs = qs.filter(occurred_at__gte=occurred_after)
-    if occurred_before is not None:
-        qs = qs.filter(occurred_at__lt=occurred_before)
+    if occurred_at_gte:
+        qs = qs.filter(occurred_at__gte=occurred_at_gte)
+    if occurred_at_lt:
+        qs = qs.filter(occurred_at__lt=occurred_at_lt)
 
     return qs.order_by("-occurred_at", "-id")
 

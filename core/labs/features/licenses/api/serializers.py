@@ -136,19 +136,16 @@ class LicenseCreateSerializer(ResourceWriteSerializerMixin, serializers.ModelSer
     ``identifier`` is the license key: accepted here, never returned by any serializer.
     """
 
-    # BDY-7: these keys are answered with 422 read_only_field, not unknown_field.
-    server_managed_fields = (
-        "id",
-        "uid",
-        "status",
-        "seats_in_use",
-        "assigned_equipment",
-        "image_url",
-        "last_audit",
-        "created_at",
-        "updated_at",
-    )
-
+    # BDY-7: keys the server sets. A request that sends one is refused with 422 read_only_field.
+    id = serializers.IntegerField(read_only=True)
+    uid = serializers.UUIDField(read_only=True)
+    status = ChoiceReferenceSerializer(read_only=True, help_text="Changes through the change-status action.")
+    seats_in_use = serializers.IntegerField(read_only=True)
+    assigned_equipment = AssignedEquipmentSerializer(many=True, read_only=True)
+    image_url = ResourceImageURLField()
+    last_audit = LastAuditField()
+    created_at = serializers.DateTimeField(read_only=True)
+    updated_at = serializers.DateTimeField(read_only=True)
     department_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     group_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     owner_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
@@ -181,6 +178,15 @@ class LicenseCreateSerializer(ResourceWriteSerializerMixin, serializers.ModelSer
             "serial_number",
             "identifier",
             "expires_at",
+            "id",
+            "uid",
+            "status",
+            "seats_in_use",
+            "assigned_equipment",
+            "image_url",
+            "last_audit",
+            "created_at",
+            "updated_at",
         )
         validators: list[Any] = []
         extra_kwargs: dict[str, Any] = {"sku": {"validators": []}}

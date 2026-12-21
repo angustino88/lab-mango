@@ -185,7 +185,7 @@ class TestAuditCatalog:
         )
         assert res.status_code == 201
 
-        delta = client.get(URL, {"changed_since": since.isoformat()}).json()["data"]
+        delta = client.get(URL, {"changed_at_gte": since.isoformat()}).json()["data"]
         eq_row = next(row for row in delta if row["uid"] == str(resources["equipment"].uid))
         assert eq_row["last_audit"]["result"]["value"] == "PASS"
         assert eq_row["last_audit"]["audited_at"]
@@ -202,20 +202,36 @@ class TestAuditCatalog:
         assert all(len(page["data"]) <= 2 for page in pages)
         assert len({page["meta"]["sync_started_at"] for page in pages}) == 1
 
-    def test_changed_since_returns_changes_and_deletions_only(self, client, resources):
+    def test_changed_at_gte_returns_changes_and_deletions_only(self, client, resources):
         since = timezone.now() + timedelta(seconds=5)
         Bench.objects.filter(pk=resources["bench"].pk).update(
             name="Renamed bench", modified=since + timedelta(seconds=1)
         )
         Room.all_objects.filter(pk=resources["room"].pk).update(deleted_at=since + timedelta(seconds=1))
 
-        body = client.get(URL, {"changed_since": since.isoformat()}).json()
+        body = client.get(URL, {"changed_at_gte": since.isoformat()}).json()
 
         by_uid = {item["uid"]: item for item in body["data"]}
         assert str(resources["bench"].uid) in by_uid
         assert str(resources["room"].uid) in by_uid
         assert by_uid[str(resources["bench"].uid)]["name"] == "Renamed bench"
         assert by_uid[str(resources["room"].uid)]["is_deleted"] is True
+
+    def test_changed_at_gte_includes_a_change_at_the_bound_and_excludes_one_before(self, client, resources):
+        bound = timezone.now() + timedelta(seconds=5)
+        Bench.objects.filter(pk=resources["bench"].pk).update(modified=bound)
+        Room.objects.filter(pk=resources["room"].pk).update(modified=bound - timedelta(microseconds=1))
+
+        uids = {item["uid"] for item in client.get(URL, {"changed_at_gte": bound.isoformat()}).json()["data"]}
+
+        assert uids == {str(resources["bench"].uid)}
+
+    @pytest.mark.parametrize("old_name", ["changed" + "_since"])
+    def test_removed_range_name_is_an_unknown_query_key(self, client, resources, old_name):
+        response = client.get(URL, {old_name: timezone.now().isoformat()})
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "invalid_query"
+        assert response.json()["error"]["details"][0]["field"] == old_name
 
     def test_full_download_excludes_deleted_rows(self, client, resources):
         Room.all_objects.filter(pk=resources["room"].pk).update(deleted_at=timezone.now())
@@ -230,7 +246,8 @@ class TestAuditCatalog:
             {"page_size": 1001},
             {"page": 2},
             {"unknown": "x"},
-            {"changed_since": "yesterday"},
+            {"changed_at_gte": "yesterday"},
+            {"changed_at_gte": "2026-03-01T12:00:00"},
         ],
     )
     def test_invalid_queries_return_400(self, client, resources, query):
@@ -250,7 +267,7 @@ class TestAuditCatalog:
         LicenseStatusRecord.objects.create(license=resources["license"], status="expired")
         set_condition(resources["equipment"], "in_maintenance")
 
-        rows = {item["uid"]: item for item in client.get(URL, {"changed_since": since.isoformat()}).json()["data"]}
+        rows = {item["uid"]: item for item in client.get(URL, {"changed_at_gte": since.isoformat()}).json()["data"]}
         assert rows[str(resources["license"].uid)]["status"] == "expired"
         assert rows[str(resources["equipment"].uid)]["condition"] == "in_maintenance"
 

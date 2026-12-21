@@ -60,7 +60,7 @@ Always set by the code: `ATOMIC_REQUESTS = False`, `CONN_HEALTH_CHECKS = True`. 
 (WEB_CONCURRENCY + Celery worker processes + 1 beat) x DB_POOL_MAX_SIZE  <=  PgBouncer max_client_conn (1000)
 ```
 
-Example: (2 + 8 + 1) x 20 = 220 client connections. Several departments sharing one pg-nexus add up. Without
+Example: (2 + 8 + 1) x 20 = 220 client connections. Several workspaces sharing one pg-nexus add up. Without
 PgBouncer, the same sum must stay below PostgreSQL `max_connections` (150) minus admin, replication and
 exporter connections.
 

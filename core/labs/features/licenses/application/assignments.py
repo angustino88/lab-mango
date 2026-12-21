@@ -6,7 +6,6 @@ from dataclasses import dataclass
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
-from core.common.domain.errors import DetailMessage, ValidationFailed
 from core.labs.features.licenses.exceptions import LicenseAlreadyAssigned, LicenseConflict
 from core.labs.models import Equipment, License, LicenseAssignment, LicenseStatus
 
@@ -18,15 +17,12 @@ class AssignLicenseInput:
     equipment_id: int
     license_id: int
     require_assignable: bool = False
-    # The request field that named the equipment; a missing item is then 422 does_not_exist on it (VAL-6).
-    equipment_field: str | None = None
 
 
 @dataclass(frozen=True)
 class UnassignLicenseInput:
     equipment_id: int
     license_id: int
-    equipment_field: str | None = None
 
 
 def lock_license_workbook_targets(
@@ -55,25 +51,9 @@ def lock_license_workbook_targets(
     return equipment, licenses, pairs
 
 
-def _equipment(equipment_id: int, *, field: str | None) -> Equipment:
-    """The live equipment row, locked; a body reference that matches none is a field error."""
-    queryset = Equipment.objects.select_for_update().filter(id=equipment_id, deleted_at__isnull=True)
-    if field is None:
-        return queryset.get()
-    equipment = queryset.first()
-    if equipment is None:
-        raise ValidationFailed(details={field: DetailMessage("No live equipment has this ID.", "does_not_exist")})
-    return equipment
-
-
 @transaction.atomic
 def assign_license(command: AssignLicenseInput, *, actor):
-    if (
-        command.equipment_field is not None
-        and not License.objects.filter(id=command.license_id, deleted_at__isnull=True).exists()
-    ):
-        raise License.DoesNotExist()
-    equipment = _equipment(command.equipment_id, field=command.equipment_field)
+    equipment = Equipment.objects.select_for_update().get(id=command.equipment_id, deleted_at__isnull=True)
     license_record = License.objects.select_for_update().get(id=command.license_id, deleted_at__isnull=True)
     assignment = LicenseAssignment.objects.select_for_update().filter(
         equipment=equipment,
@@ -117,14 +97,8 @@ def assign_license(command: AssignLicenseInput, *, actor):
 
 @transaction.atomic
 def unassign_license(command: UnassignLicenseInput, *, actor):
-    if command.equipment_field is not None and not License.objects.filter(id=command.license_id).exists():
-        return None
     # Same lock order as assign (equipment, then license) so the seat count read below is stable.
     equipment = Equipment.objects.select_for_update().filter(id=command.equipment_id).first()
-    if equipment is None and command.equipment_field is not None:
-        raise ValidationFailed(
-            details={command.equipment_field: DetailMessage("No equipment has this ID.", "does_not_exist")}
-        )
     license_record = License.objects.select_for_update().filter(id=command.license_id).first()
     assignment = LicenseAssignment.objects.select_for_update().filter(
         equipment_id=command.equipment_id,

@@ -21,7 +21,7 @@ from core.service_desk.features.tickets.application.policies import (
     can_triage_ticket,
     can_view_ticket,
 )
-from core.service_desk.features.tickets.application.shared import actor_display_name
+from core.service_desk.features.tickets.application.shared import UNSET, actor_display_name
 from core.service_desk.features.tickets.application.sla import compute_deadlines, sla_applies
 from core.service_desk.features.tickets.application.triage import (
     get_or_create_labels,
@@ -54,14 +54,11 @@ class UpdateTicketInput:
     impact: str | None = None
     urgency: str | None = None
     external_reference: str | None = None
-    due_date: date | None = None
-    clear_due_date: bool = False
+    due_date: date | None = UNSET
     # Agent-only triage fields
-    team_id: int | None = None
-    clear_team: bool = False
+    team_id: int | None = UNSET
     labels: tuple[str, ...] | None = None
-    parent_key: str | None = None
-    clear_parent: bool = False
+    parent_key: str | None = UNSET
 
 
 def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
@@ -130,10 +127,10 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
         changes["external_reference"] = {"old": ticket.external_reference, "new": command.external_reference}
         updates["external_reference"] = command.external_reference
 
-    if command.clear_due_date and ticket.due_date is not None:
+    if command.due_date is None and ticket.due_date is not None:
         changes["due_date"] = {"old": ticket.due_date.isoformat(), "new": None}
         updates["due_date"] = None
-    elif command.due_date is not None and command.due_date != ticket.due_date:
+    elif command.due_date is not UNSET and command.due_date is not None and command.due_date != ticket.due_date:
         changes["due_date"] = {
             "old": ticket.due_date.isoformat() if ticket.due_date else None,
             "new": command.due_date.isoformat(),
@@ -141,21 +138,15 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
         updates["due_date"] = command.due_date
 
     # --- agent-only triage -------------------------------------------------
-    wants_triage = (
-        command.team_id is not None
-        or command.clear_team
-        or command.labels is not None
-        or command.parent_key is not None
-        or command.clear_parent
-    )
+    wants_triage = command.team_id is not UNSET or command.labels is not None or command.parent_key is not UNSET
     if wants_triage and not is_agent:
         raise PermissionDeniedError("Only service desk agents and administrators can change team, labels or parent.")
 
-    if command.clear_team and ticket.team_id is not None:
+    if command.team_id is None and ticket.team_id is not None:
         changes["team"] = {"old": ticket.team.name, "new": None}
         updates["team"] = None
         team_changed = True
-    elif command.team_id is not None and command.team_id != ticket.team_id:
+    elif command.team_id is not UNSET and command.team_id is not None and command.team_id != ticket.team_id:
         new_team = ServiceDeskTeam.objects.filter(pk=command.team_id, is_active=True).first()
         if not new_team:
             raise InvalidFieldValueError(f"Team {command.team_id} is not active or does not exist.")
@@ -170,10 +161,14 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
             changes["labels"] = {"old": current, "new": sorted(wanted)}
             new_labels = wanted
 
-    if command.clear_parent and ticket.parent_id is not None:
+    if command.parent_key is None and ticket.parent_id is not None:
         changes["parent"] = {"old": ticket.parent.key, "new": None}
         updates["parent"] = None
-    elif command.parent_key is not None and (ticket.parent is None or ticket.parent.key != command.parent_key):
+    elif (
+        command.parent_key is not UNSET
+        and command.parent_key is not None
+        and (ticket.parent is None or ticket.parent.key != command.parent_key)
+    ):
         parent = Ticket.objects.filter(key=command.parent_key).first()
         if not parent:
             raise TicketNotFoundError(f"Parent ticket {command.parent_key} not found.")

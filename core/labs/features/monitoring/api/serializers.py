@@ -91,20 +91,22 @@ class MonitoringEventCreateSerializer(serializers.Serializer):
 
 
 class MonitoringEventQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
-    """Event filters. The time window is ``[occurred_at_after, occurred_at_before)`` (QRY-5, ADR 003)."""
-
-    temporal_range_fields = ("occurred_at_after", "occurred_at_before")
+    temporal_range_fields = ("occurred_at_gte", "occurred_at_lt")
 
     computing_id = serializers.IntegerField(required=False, min_value=1)
     computer_sku = serializers.CharField(required=False)
     action = serializers.CharField(required=False)
     subject_type = serializers.CharField(required=False)
-    bench_id = serializers.IntegerField(required=False, min_value=1)
-    occurred_at_after = TemporalBoundField(
-        mode="datetime", required=False, help_text="Events at or after this time (RFC 3339 with offset)."
+    bench_id = serializers.IntegerField(min_value=1, required=False)
+    occurred_at_gte = TemporalBoundField(
+        mode="datetime",
+        required=False,
+        help_text="Inclusive lower bound: only events with occurred_at at or after this instant (RFC 3339 with offset).",
     )
-    occurred_at_before = TemporalBoundField(
-        mode="datetime", required=False, help_text="Events before this time (exclusive, RFC 3339 with offset)."
+    occurred_at_lt = TemporalBoundField(
+        mode="datetime",
+        required=False,
+        help_text="Exclusive upper bound: only events with occurred_at before this instant (RFC 3339 with offset).",
     )
 
 

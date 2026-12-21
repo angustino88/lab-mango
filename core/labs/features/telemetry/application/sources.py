@@ -217,7 +217,7 @@ def register_source(command: RegisterSourceInput, *, actor) -> TelemetryDevice:
     """Register a source by its label UID directly as claimed (installed, linked to its asset)."""
     device_uid = normalize_device_uid(command.device_uid)
     _validate(kind=command.kind, device_uid=device_uid, equipment_id=command.equipment_id, modbus=command.modbus)
-    installed_at = ensure_target(command.installed_at, field="install_location_id")
+    installed_at = ensure_target(command.installed_at)
     placement = require_placement(installed_at)
     device = TelemetryDevice(
         role=TelemetryDeviceRole.SOURCE,
@@ -243,7 +243,7 @@ def claim_source(command: ClaimSourceInput, *, actor) -> TelemetryDevice:
     if device.state != TelemetryDeviceState.DISCOVERED:
         raise DeviceStateConflict("Only a discovered device can be claimed.")
     _validate(kind=device.kind, device_uid=None, equipment_id=command.equipment_id, modbus=command.modbus)
-    installed_at = ensure_target(command.installed_at, field="install_location_id")
+    installed_at = ensure_target(command.installed_at)
     placement = require_placement(installed_at)
     device.equipment_id = command.equipment_id
     device.installed_at = installed_at
@@ -269,7 +269,7 @@ def update_source(command: UpdateSourceInput, *, actor) -> TelemetryDevice:
     old_placement = placement_of(device.installed_at_id)
     new_placement = old_placement
     if command.installed_at is not None:
-        installed_at = ensure_target(command.installed_at, field="install_location_id")
+        installed_at = ensure_target(command.installed_at)
         new_placement = require_placement(installed_at)
         if old_placement is not None and new_placement.room_id != old_placement.room_id:
             if ChannelTargetBinding.objects.filter(channel__source=device, valid_to__isnull=True).exists():

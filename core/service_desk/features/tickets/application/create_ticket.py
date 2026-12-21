@@ -23,6 +23,7 @@ from core.service_desk.exceptions import (
     TicketNotFoundError,
 )
 from core.service_desk.features.tickets.application.adapters import get_adapter
+from core.service_desk.features.tickets.application.auto_assign import AutoAssignment, pick_auto_assignee
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
 from core.service_desk.features.tickets.application.policies import (
     can_assign_ticket,
@@ -202,6 +203,13 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
 
     try:
         with transaction.atomic():
+            # No explicit assignee: the category delegate or the team's strategy may pick one (locks the team row).
+            auto: AutoAssignment | None = None
+            if assignee is None:
+                auto = pick_auto_assignee(category=category, team=team, requester_id=requester.pk)
+                if auto is not None:
+                    assignee = auto.assignee
+
             ticket = Ticket.objects.create(
                 subject=command.subject,
                 description=command.description,
@@ -271,6 +279,8 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
                 activity_payload["page_path"] = page_path
             if assignee:
                 activity_payload["assignee"] = actor_display_name(assignee)
+            if auto is not None:
+                activity_payload["auto_assignment_rule"] = auto.rule.value
             if command.impact or command.urgency:
                 activity_payload["impact"] = command.impact
                 activity_payload["urgency"] = command.urgency

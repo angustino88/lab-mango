@@ -60,8 +60,8 @@ def test_history_serves_raw_and_combined_rollups_within_bounds(setup):
     roll_up(resolution="1m", since=timezone.now() - timedelta(minutes=5))
     coord, station = setup["coord"], setup["station"]
     window = {
-        "observed_at_after": (base - timedelta(minutes=5)).isoformat(),
-        "observed_at_before": (base + timedelta(minutes=5)).isoformat(),
+        "observed_at_gte": (base - timedelta(minutes=5)).isoformat(),
+        "observed_at_lt": (base + timedelta(minutes=5)).isoformat(),
     }
 
     raw = coord.get(f"{BASE}/targets/station/{station.pk}/history", {**window, "resolution": "raw"})
@@ -84,33 +84,46 @@ def test_history_serves_raw_and_combined_rollups_within_bounds(setup):
     assert len(inside.body["series"]) == 1
 
     too_long = {
-        "observed_at_after": (base - timedelta(days=3)).isoformat(),
-        "observed_at_before": base.isoformat(),
+        "observed_at_gte": (base - timedelta(days=3)).isoformat(),
+        "observed_at_lt": base.isoformat(),
         "resolution": "raw",
     }
     refused = coord.get(f"{BASE}/targets/station/{station.pk}/history", too_long)
     assert refused.status_code == 422 and refused.data["error"]["code"] == "telemetry_history_too_large"
 
 
-def test_history_window_uses_qry5_bounds_and_refuses_removed_names(setup):
-    """``observed_at_after`` / ``observed_at_before`` are the only window parameters; ``from`` / ``to`` are removed."""
-    base = timezone.now().replace(second=0, microsecond=0) + timedelta(minutes=1)
-    _ingest(setup, setup["meter_uid"], [IngestReading(setup["power"], Decimal("100"))], at=base + timedelta(seconds=5))
-    coord, station = setup["coord"], setup["station"]
-    url = f"{BASE}/targets/station/{station.pk}/history"
-    start, end = (base - timedelta(minutes=5)).isoformat(), (base + timedelta(minutes=5)).isoformat()
+def test_history_window_includes_the_lower_and_excludes_the_upper_bound(setup):
+    # After the binding starts and within ingest's future tolerance.
+    lower = timezone.now().replace(microsecond=0) + timedelta(seconds=10)
+    upper = lower + timedelta(seconds=30)
+    second = timedelta(seconds=1)
+    for at, value in ((lower - second, "1"), (lower, "2"), (upper - second, "3"), (upper, "4")):
+        _ingest(setup, setup["meter_uid"], [IngestReading(setup["power"], Decimal(value))], at=at)
+    window = {"observed_at_gte": lower.isoformat(), "observed_at_lt": upper.isoformat(), "resolution": "raw"}
 
-    ok = coord.get(url, {"observed_at_after": start, "observed_at_before": end, "resolution": "raw"})
-    assert ok.status_code == 200, ok.body
+    response = setup["coord"].get(f"{BASE}/targets/station/{setup['station'].pk}/history", window)
 
-    for legacy in ({"from": start}, {"to": end}):
-        refused = coord.get(url, legacy)
-        assert refused.status_code == 400
-        assert refused.data["error"]["code"] == "invalid_query"
+    assert response.status_code == 200, response.body
+    [series] = response.body["series"]
+    assert [point["value"] for point in series["points"]] == ["2.0000", "3.0000"]
 
-    reversed_window = coord.get(url, {"observed_at_after": end, "observed_at_before": start})
-    assert reversed_window.status_code == 400
-    assert reversed_window.data["error"]["details"][0]["code"] == "invalid_range"
 
-    naive = coord.get(url, {"observed_at_after": "2026-12-01T12:00:00"})
+@pytest.mark.parametrize("old_name", ["from", "to"])
+def test_history_removed_range_names_are_unknown_query_keys(setup, old_name):
+    url = f"{BASE}/targets/station/{setup['station'].pk}/history"
+    response = setup["coord"].get(url, {old_name: timezone.now().isoformat()})
+    assert response.status_code == 400
+    assert response.data["error"]["code"] == "invalid_query"
+    assert response.data["error"]["details"][0]["field"] == old_name
+
+
+def test_history_rejects_naive_and_equal_bounds(setup):
+    url = f"{BASE}/targets/station/{setup['station'].pk}/history"
+    naive = setup["coord"].get(url, {"observed_at_gte": "2026-03-01T12:00:00"})
     assert naive.status_code == 400
+    assert naive.data["error"]["details"][0]["field"] == "observed_at_gte"
+
+    instant = "2026-03-01T12:00:00Z"
+    equal = setup["coord"].get(url, {"observed_at_gte": instant, "observed_at_lt": instant})
+    assert equal.status_code == 400
+    assert equal.data["error"]["details"][0]["code"] == "invalid_range"

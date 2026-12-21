@@ -60,7 +60,7 @@ from core.users.features.lifecycle.stub import (
     stub_unlink_entra_identity,
 )
 from core.users.features.urs_sync.mapping import ensure_linked_group as _ensure_linked_group
-from core.users.models import EntraIdentity, User
+from core.users.models import EntraIdentity, LabManagementEmail, User
 
 
 @dataclass(frozen=True, slots=True)
@@ -151,6 +151,12 @@ def resolve_notification_recipient(
     )
 
 
+def lab_management_email_addresses() -> list[str]:
+    """Active lab management mailing-list addresses (admin-managed), lower-cased, deduplicated and sorted."""
+    addresses = LabManagementEmail.objects.filter(is_active=True).values_list("email", flat=True)
+    return sorted({address.strip().lower() for address in addresses if address and address.strip()})
+
+
 def resolve_user_id_for_login_name(*, login_name: str | None) -> int | None:
     """The active user whose username is this login name, or None (owner decision O23).
 
@@ -189,6 +195,7 @@ __all__ = [
     "effective_permissions",
     "has_permission",
     "is_lab_operator",
+    "lab_management_email_addresses",
     "lab_access_for_username",
     "require_permission",
     "resolve_notification_recipient",

@@ -155,11 +155,11 @@ Content-Length: 0
 
 Valid:
 ```http
-GET /api/orders?status=confirmed,shipped&customer_id=17&created_at_after=2026-10-01T00:00:00Z&created_at_before=2026-11-01T00:00:00Z&total_min=100.00&ordering=-created_at,number&q=acme&page=1&page_size=25 HTTP/1.1
+GET /api/orders?status=confirmed,shipped&customer_id=17&created_at_gte=2026-10-01T00:00:00Z&created_at_lt=2026-11-01T00:00:00Z&total_min=100.00&ordering=-created_at,number&q=acme&page=1&page_size=25 HTTP/1.1
 ```
 Invalid, `400`:
 ```http
-GET /api/orders?status=&colour=red&page_size=1000&page=0&created_at_after=2026-10-01&ordering=-colour&ordering=number HTTP/1.1
+GET /api/orders?status=&colour=red&page_size=1000&page=0&created_at_gte=2026-10-01&ordering=-colour&ordering=number HTTP/1.1
 ```
 ```json
 {
@@ -171,7 +171,7 @@ GET /api/orders?status=&colour=red&page_size=1000&page=0&created_at_after=2026-1
       {"field": "colour", "code": "unknown_field", "message": "Unknown query parameter."},
       {"field": "page_size", "code": "max_value", "message": "Maximum page size is 100."},
       {"field": "page", "code": "min_value", "message": "Must be at least 1."},
-      {"field": "created_at_after", "code": "invalid_format", "message": "A datetime with a timezone is required."},
+      {"field": "created_at_gte", "code": "invalid_format", "message": "A datetime with a timezone is required."},
       {"field": "ordering", "code": "invalid_choice", "message": "'colour' is not sortable."},
       {"field": "ordering", "code": "invalid_format", "message": "Parameter must not be repeated."}
     ],
@@ -531,22 +531,28 @@ Logs record `Authorization`, cookies, passwords and personal data as redacted (S
 | Situation | Status | Step |
 |---|---|---|
 | Header block over 8 KiB, no token | `431` | 1 |
-| `GET /api/ordres` (typo) | `404` | 2 |
-| `PUT /api/orders` | `405` | 2 |
-| `GET /api/orders/abc`, no token | `404` | 3 |
-| No token, invalid JSON body | `401` | 4 |
-| Valid token, rate limit hit, invalid body | `429` | 5 |
-| Valid token, `Content-Type: text/plain`, invalid body | `415` | 6 |
-| Valid token, malformed JSON | `400` | 7 |
-| Order 183 not visible to the caller, body with errors | `404` | 8 |
-| Scope missing, body with errors | `403` | 8 |
-| Visible order, replayed `Idempotency-Key` with a now-stale `If-Match` | original response replayed | 9 |
-| Stale `If-Match`, body with errors | `412` | 10 |
-| Missing `If-Match` on a controlled resource, body with errors | `428` | 10 |
-| Valid `If-Match`, body with errors | `422` | 11 |
-| Valid body, duplicate `sku` | `409` `already_exists` | 12 |
-| Valid body, disallowed state transition | `409` `invalid_state_transition` | 12 |
-| Everything valid | `2xx` | 13 |
+| `GET /api/ordres` (typo) | `404` | 1 |
+| `PUT /api/orders` | `405` | 1 |
+| `GET /api/orders/abc`, no token | `404` | 1 |
+| No token, invalid JSON body | `401` | 2 |
+| Order 183 not visible to the caller, JSON body with validation errors | `404` | 3 |
+| Scope missing, JSON body with validation errors | `403` | 3 |
+| Visible order, replayed `Idempotency-Key` with a now-stale `If-Match` | original response replayed | 4 |
+| Stale `If-Match`, JSON body with validation errors | `412` | 5 |
+| Missing `If-Match` on a controlled resource, JSON body with validation errors | `428` | 5 |
+| Valid `If-Match`, JSON body with validation errors | `422` | 6 |
+| Valid body, duplicate `sku` | `409` `already_exists` | 7 |
+| Valid body, disallowed state transition | `409` `invalid_state_transition` | 7 |
+| Everything valid | `2xx` | 7 |
+
+Rate limit, content negotiation and parsing answer after authentication (step 2) and before validation (step 6), in
+the order the framework applies them, so their place relative to steps 3 to 5 is not fixed:
+
+| Situation | Status | Step |
+|---|---|---|
+| Valid token, rate limit hit, valid body | `429` | after 2, before 6 |
+| Valid token, `Content-Type: text/plain`, visible object | `415` | after 2, before 6 |
+| Valid token, malformed JSON, visible object | `400` | after 2, before 6 |
 
 Duplicate value, `409`:
 ```json

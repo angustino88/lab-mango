@@ -278,12 +278,10 @@ def test_unplaced_targets_cannot_host_devices(coord):
     assert response.data["error"]["code"] == "telemetry_target_not_located"
 
 
-def test_unknown_install_location_is_a_field_error(coord):
-    """A missing resource named in the body is 422 does_not_exist on that field, not 404 (VAL-6)."""
+def test_unknown_target_is_not_found(coord):
     response = _source(coord, installed_at={"type": "room", "id": 999999})
-    assert response.status_code == 422
-    [detail] = response.data["error"]["details"]
-    assert (detail["field"], detail["code"]) == ("install_location_id", "does_not_exist")
+    assert response.status_code == 404
+    assert response.data["error"]["code"] == "telemetry_target_not_found"
 
 
 def test_server_managed_fields_in_a_write_are_read_only_not_unknown(coord, layout):

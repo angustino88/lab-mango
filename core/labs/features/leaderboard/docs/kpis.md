@@ -12,7 +12,7 @@ which records count, its unit and direction, and how the KPI assessment uses it.
 
 | Term | Definition |
 |---|---|
-| **Window** | The requested period: `start_date` 00:00 to `end_date` 23:59:59, server time zone (default: the last 30 days). |
+| **Window** | The requested period `[date_gte, date_lt)`: from `date_gte` 00:00 (included) to `date_lt` 00:00 (excluded), server time zone (default: the last 30 days). For April 6–10, send `date_gte=2026-04-06&date_lt=2026-04-11`. |
 | **Previous window** | The equal-length period immediately before the window; used for trends only. |
 | **Weekdays** | Monday to Friday inside the window (at least 1). |
 | **Workday capacity** | `weekdays × 480` minutes (8 h per weekday). |

@@ -2,6 +2,10 @@
 
 from rest_framework import serializers
 
+from core.common.api.temporal_query import TemporalBoundField
+
+from ..insights.serializers import _BOUND_FORMAT, InsightRangeQuerySerializer
+
 
 class LabEfficiencySerializer(serializers.Serializer):
     name = serializers.CharField()
@@ -34,15 +38,31 @@ class LabUsageTimeframeSerializer(serializers.Serializer):
     usage = serializers.FloatField()
 
 
-class DateRangeAnalysisQuerySerializer(serializers.Serializer):
-    from_date_time = serializers.CharField(required=True)
-    to_date_time = serializers.CharField(required=True)
+class TimeframeQuerySerializer(InsightRangeQuerySerializer):
+    """The report window ``[ends_at_gte, starts_at_lt)``, parsed by the shared temporal field (QRY-3, QRY-5).
 
-    order = serializers.CharField(required=False, default="desc")
+    Sessions, bookings and usage records count when they overlap the window; their time is clipped to it,
+    and one with no time inside (it only touches a bound) is left out.
+    """
+
+    ends_at_gte = TemporalBoundField(
+        required=True,
+        help_text=(
+            "Window start (included): counts sessions, bookings and usage records whose end is at or after this "
+            f"instant (ends_at >= value); only their time inside the window counts, and one that only touches "
+            f"this bound has none and is left out. {_BOUND_FORMAT}"
+        ),
+    )
+    starts_at_lt = TemporalBoundField(
+        required=True,
+        help_text=(
+            "Window end (excluded): counts sessions, bookings and usage records whose start is before this "
+            f"instant (starts_at < value). Must be later than ends_at_gte. {_BOUND_FORMAT}"
+        ),
+    )
+
+
+class DateRangeAnalysisQuerySerializer(TimeframeQuerySerializer):
+    order = serializers.ChoiceField(choices=["asc", "desc"], required=False, default="desc")
     top = serializers.IntegerField(required=False, min_value=1)
-
-
-class TimeframeQuerySerializer(serializers.Serializer):
-    from_date_time = serializers.CharField(required=True)
-    to_date_time = serializers.CharField(required=True)
 

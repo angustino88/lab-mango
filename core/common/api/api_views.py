@@ -493,11 +493,16 @@ class AppAPIView(APIView):
 
     def validate_query(self) -> tuple[Mapping[str, Any] | None, Response | None]:
         operation = self.operation()
-        serializer = operation.query_serializer(
-            data=self.request.query_params,
-            context={"request": self.request},
-        )
-        known_query_keys = set(serializer.fields) | {"page", "page_size"}
+        if operation.query is None:
+            # An operation without query parameters (a write, an action): every key is unknown (QRY-1).
+            serializer = serializers.Serializer(data={}, context={"request": self.request})
+            known_query_keys: set[str] = set()
+        else:
+            serializer = operation.query_serializer(
+                data=self.request.query_params,
+                context={"request": self.request},
+            )
+            known_query_keys = set(serializer.fields) | {"page", "page_size"}
         unknown_query_keys = set(self.request.query_params.keys()) - known_query_keys
         if unknown_query_keys:
             if operation.responses.bad_request is None:
@@ -593,10 +598,6 @@ def _strict_input_errors(serializer: Any, data: Any) -> dict[str, Any]:
     for key, value in data.items():
         field = serializer.fields.get(key)
         if field is None:
-            if key in getattr(serializer, "server_managed_fields", ()):
-                # BDY-7: a server-managed key the write schema leaves out is read-only, not unknown.
-                errors[key] = [ErrorDetail("This field cannot be set.", code="read_only_field")]
-                continue
             errors[key] = [ErrorDetail("Unknown field.", code="unknown_field")]
             continue
         if field.read_only:

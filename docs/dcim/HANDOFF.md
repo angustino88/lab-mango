@@ -13,7 +13,7 @@ and the design images).
 ## Status
 
 - Rack stations (kind, default units, rack shelves, audit command): done.
-- 22 embedded lab models and 5 rack devices (`EMBEDDED_BATCH_3` in `reference_models.py`): done.
+- 22 embedded lab models and 5 rack devices (`EMBEDDED_BATCH_3` in `reference_models/registry.py`): done.
 - Hi-res phase 1 (room and close-up levels, `detail_file`, `detail_url`, export script): done.
 - Rack items: mount type (rails, shelf, ears, 0U), 0U side, depth and shelf offset on the placement, the
   opposite-face depth rule, and each rack item's `visual_model_id` in the room read: done.

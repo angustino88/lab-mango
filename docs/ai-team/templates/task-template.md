@@ -18,6 +18,16 @@ What must not change?
 ## Context
 Relevant files, features, APIs, models, ADRs, standards to read.
 
+## Standards preflight (required when an endpoint, serializer, view or query parameter changes)
+Filled before implementation by the API Designer or the Lead (`docs/api/mechanisms.md` "Preflight").
+
+| Operation | Rule ID (req / resp) | Applies | Current: pass / violation | Mechanism (registry) | Status |
+|---|---|---|---|---|---|
+| `POST /api/...` | req SAF-3 | yes | violation | `StrictObjectJSONParser` | opt-in |
+
+Missing mechanisms and how they are handled (built first in `core/common`, or an owner-approved gap):
+Breaking or not (resp VER-2):
+
 ## Constraints and risks
 Security, permissions, data integrity, concurrency, migration, performance, operations.
 

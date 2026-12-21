@@ -90,8 +90,8 @@ def test_the_carriages_hold_displays_and_slide_with_their_carriage():
     _, spec = build_reference_asset(model)
     carriages = [c for c in spec["compartments"] if c["id"] in CARRIAGES]
     assert [(c["holds"], c["attach_to_node"], c["width_mm"]) for c in carriages] == [
-        ("Display", "monitor_left_screen", 600),
-        ("Display", "monitor_right_screen", 600),
+        ("Display", "monitor_left_screen", 620),
+        ("Display", "monitor_right_screen", 620),
     ]
     # They come last, so the other tiers keep their levels whether or not the carriages are shown.
     assert [c["id"] for c in spec["compartments"][-2:]] == CARRIAGES
@@ -340,3 +340,76 @@ def test_storage_lists_a_carriage_once_a_monitor_is_stored_and_takes_only_monito
     refused = client.put(url, body, format="json")
     assert refused.status_code == 422, refused.data
     assert refused.json()["error"]["code"] == "wrong_compartment"
+
+
+def sized(equipment, width, depth, height):
+    equipment.dimensions = {"width_mm": width, "length_mm": depth, "height_mm": height}
+    equipment.save(update_fields=["dimensions"])
+    return equipment
+
+
+def test_a_27_inch_monitor_hangs_on_a_carriage_without_its_stand_and_a_32_inch_does_not(rack_bench, client):
+    # Recorded with their stands: the depth and height are the stand's, the width is the panel's.
+    wide = assign(rack_bench, sized(monitor("MON-27"), 614, 230, 520))
+    huge = assign(rack_bench, sized(monitor("MON-32"), 727, 245, 610))
+    data = layout(client, rack_bench)
+    left = next(s for s in data["surfaces"] if s["compartment_id"] == "monitor_left")
+    position = {"x_mm": 310, "y_mm": 125, "rotation_deg": 0, "level": left["level"]}
+
+    saved = save(client, rack_bench, data, wide, position)
+    assert saved.status_code == 200, saved.data
+    refused = save(client, rack_bench, layout(client, rack_bench), huge, position)
+    assert refused.status_code == 422, refused.data
+    assert refused.json()["error"]["code"] == "out_of_bounds"
+
+
+def test_a_device_taller_than_its_tier_is_saved_with_a_height_warning(rack_bench, client):
+    tower = assign(rack_bench, sized(ComputingEquipmentFactory(), 210, 520, 450))
+    data = layout(client, rack_bench)
+    clear = {s["compartment_id"]: s["clear_height_mm"] for s in data["surfaces"]}
+    assert clear["bay_base"] == 385 and clear["shelf_top_pc"] == 370 and clear["keyboard_tray"] == 55
+    bay = next(s for s in data["surfaces"] if s["compartment_id"] == "bay_base")
+    position = {"x_mm": 550, "y_mm": 275, "rotation_deg": 0, "level": bay["level"]}
+
+    # Heights are often a category's typical size, so a tall device is flagged, never refused (as in storage).
+    saved = save(client, rack_bench, data, tower, position)
+    assert saved.status_code == 200, saved.data
+    after = layout(client, rack_bench)
+    assert after["warnings"] == [{"code": "height_exceeded", "equipment_ids": [tower.pk]}]
+    item = next(i for i in after["items"] if i["equipment_id"] == tower.pk)
+    assert (item["position"], item["is_out_of_bounds"]) == (position, False)
+
+    # Lying on its side (210 tall) it fits under the tray above.
+    sized(tower, 450, 520, 210)
+    assert layout(client, rack_bench)["warnings"] == []
+
+
+def test_a_monitor_on_a_carriage_has_no_height_warning(rack_bench, client):
+    screen = assign(rack_bench, sized(monitor("MON-H"), 614, 230, 520))
+    data = layout(client, rack_bench)
+    left = next(s for s in data["surfaces"] if s["compartment_id"] == "monitor_left")
+    position = {"x_mm": 310, "y_mm": 125, "rotation_deg": 0, "level": left["level"]}
+    assert save(client, rack_bench, data, screen, position).status_code == 200
+    assert layout(client, rack_bench)["warnings"] == []
+
+
+def test_a_table_tier_has_no_clear_height(client):
+    room = Room.objects.create(sku="ROOM-T", name="Table room")
+    table = Station.objects.create(sku="TBL-1", name="Table", room=room)
+    slot = StationSlot.objects.create(station=table, position_index=1, slot_code="S1")
+    bench = Bench.objects.create(sku="TBL-BN", name="Table bench", setup_location=table, station_slot=slot)
+    assert {s["clear_height_mm"] for s in layout(client, bench)["surfaces"]} == {None}
+
+
+def test_storage_warns_a_device_taller_than_its_compartment_but_not_a_monitor_on_a_carriage():
+    from core.labs.features.equipment.surface_geometry import storage_layout_warnings
+
+    model = next(item for item in REFERENCE_MODELS if item.key == "embedded-test-rack")
+    _, spec = build_reference_asset(model)
+    compartments = {c["id"]: c for c in spec["compartments"]}
+    footprint = {"width": 210, "depth": 300}
+    items = [
+        {"equipment_id": 1, "compartment_id": "bay_base", "height_mm": 450, "footprint_mm": footprint, "position": None},
+        {"equipment_id": 2, "compartment_id": "monitor_left", "height_mm": 520, "footprint_mm": footprint, "position": None},
+    ]
+    assert storage_layout_warnings(items, compartments) == [{"code": "height_exceeded", "equipment_ids": [1]}]

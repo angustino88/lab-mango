@@ -82,7 +82,7 @@ opens the booking form with bench and times prefilled:
 * Email and Teams: absolute links need `BOOKING_SLOT_WATCH_APP_URL` (the Lab Mango web address). Without it the
   messages say "Open Lab Mango to book" and contain no dead link. Teams text is plain text (no HTML escaping).
 * The Dashboard card also shows alerts sent in the last 12 hours as **Notified** (`GET
-  /bench-slot-watches?status=fulfilled&updated_after=…`), with Book and dismiss (dismissal is per device).
+  /bench-slot-watches?status=fulfilled&updated_at_gte=…`), with Book and dismiss (dismissal is per device).
 
 ## Configuration and rollout
 
