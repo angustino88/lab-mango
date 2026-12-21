@@ -1325,8 +1325,11 @@ paths:
   /api/labs/licenses/{license_id}/actions/assign:
     post:
       operationId: labs_licenses_actions_assign_create_by_license_id
-      description: Assign a license to an equipment via action endpoint (or DELETE
-        to unassign).
+      description: 'Assign a license to an equipment via action endpoint.
+
+
+        DELETE on this route still releases a license for existing callers; use ``POST
+        .../actions/unassign``.'
       parameters:
       - in: path
         name: license_id
@@ -1405,8 +1408,11 @@ paths:
       summary: Assign Licenses by License ID
     delete:
       operationId: labs_licenses_actions_assign_destroy_by_license_id
-      description: Assign a license to an equipment via action endpoint (or DELETE
-        to unassign).
+      description: 'Assign a license to an equipment via action endpoint.
+
+
+        DELETE on this route still releases a license for existing callers; use ``POST
+        .../actions/unassign``.'
       parameters:
       - in: path
         name: license_id
@@ -1534,6 +1540,93 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Change Status Licenses by License ID
+  /api/labs/licenses/{license_id}/actions/unassign:
+    post:
+      operationId: labs_licenses_actions_unassign_create_by_license_id
+      description: 'Release a license from equipment.
+
+
+        Replaces ``DELETE .../actions/assign``, whose JSON body generated clients
+        cannot send. Answers the released
+
+        assignment (ACT-2); releasing equipment the license is not assigned to is
+        409 ``invalid_state_transition``.'
+      parameters:
+      - in: path
+        name: license_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Licenses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LicenseAssignmentRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Unassign Licenses by License ID
   /api/labs/licenses/{license_id}/history:
     get:
       operationId: labs_licenses_history_retrieve_by_license_id
@@ -4267,6 +4360,14 @@ components:
           $ref: '#/components/schemas/LicenseTypeReferenceListSerializersLicenseTypeCatalogRecordPagination'
       required:
       - pagination
+    LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/LicenseAssignmentResult'
+      required:
+      - data
     LicenseUpdateSerializersLicenseDetailResponse:
       type: object
       description: Base serializer for successful API responses.

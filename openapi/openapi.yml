@@ -784,6 +784,8 @@ paths:
     $ref: ./labs-licenses.yml#/paths/~1api~1labs~1licenses~1{license_id}~1actions~1assign
   /api/labs/licenses/{license_id}/actions/change-status:
     $ref: ./labs-licenses.yml#/paths/~1api~1labs~1licenses~1{license_id}~1actions~1change-status
+  /api/labs/licenses/{license_id}/actions/unassign:
+    $ref: ./labs-licenses.yml#/paths/~1api~1labs~1licenses~1{license_id}~1actions~1unassign
   /api/labs/licenses/{license_id}/history:
     $ref: ./labs-licenses.yml#/paths/~1api~1labs~1licenses~1{license_id}~1history
   /api/labs/licenses/{license_id}/image:

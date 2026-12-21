@@ -46,6 +46,7 @@ def test_public_surface_exports_commands_queries_and_exceptions():
         "MonitoringEventConflict",
         "MonitoringEventNotFound",
         "create_monitoring_event",
+        "export_monitoring_events",
         "get_monitoring_event",
         "list_monitoring_events",
     }

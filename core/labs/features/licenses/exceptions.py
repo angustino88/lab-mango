@@ -20,6 +20,13 @@ class InvalidLicenseStatus(Conflict):
     default_message = "The requested license status is not allowed."
 
 
+class LicenseNotAssigned(Conflict):
+    """Raised when a release names equipment the license is not assigned to (ACT-3)."""
+
+    code = "invalid_state_transition"
+    default_message = "The license is not assigned to this equipment."
+
+
 class LicenseConflict(Conflict):
     """Raised when a license write collides with existing data or live use."""
 

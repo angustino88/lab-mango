@@ -3190,7 +3190,7 @@ components:
       type: object
       properties:
         modbus:
-          $ref: '#/components/schemas/TelemetryModbusSettingsInput'
+          $ref: '#/components/schemas/TelemetryModbusSettingsPatch'
         manufacturer:
           type: string
           maxLength: 120
@@ -4083,6 +4083,43 @@ components:
           description: 'A half-duplex bus is behind the device: one request at a time.'
       required:
       - network_host
+    TelemetryModbusSettingsPatch:
+      type: object
+      description: 'Merge patch of Modbus settings: every field is optional and a
+        field not sent keeps its current value.'
+      properties:
+        network_host:
+          type: string
+          description: IP address or host name.
+          maxLength: 253
+        port:
+          type: integer
+          maximum: 65535
+          minimum: 1
+        framing:
+          $ref: '#/components/schemas/FramingEnum'
+        serial_interface:
+          oneOf:
+          - $ref: '#/components/schemas/SerialInterfaceEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        baud_rate:
+          type: integer
+          nullable: true
+        parity:
+          oneOf:
+          - $ref: '#/components/schemas/ParityEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        data_bits:
+          type: integer
+          nullable: true
+        stop_bits:
+          type: integer
+          nullable: true
+        request_timeout_ms:
+          type: integer
+        has_shared_bus:
+          type: boolean
+          description: 'A half-duplex bus is behind the device: one request at a time.'
     TelemetryRoomSceneSerializersSceneDetailResponse:
       type: object
       description: Base serializer for successful API responses.
