@@ -50,37 +50,39 @@ The feature exposes its boundary strictly through `public.py`:
   - `snapshot_daily_facility_visitors(day: str | None = None)` (default: yesterday; ISO date for backfill)
   - `send_storage_quota_alerts()`
 - **Query Selectors:**
-  - `get_booking_volume_metrics(*, unit=None, date_after=None, date_before=None)`
-  - `get_active_bench_metrics(*, unit=None, date_after=None, date_before=None)`
-  - `get_active_user_metrics(*, unit=None, date_after=None, date_before=None)`
-  - `get_facility_visit_metrics(*, unit=None, date_after=None, date_before=None)`
-  - `resolve_daily_window(date_after, date_before, *, today)` (bounded daily window; see `daily-chart-series.md`)
+  - `get_booking_volume_metrics(*, unit=None, date_gte=None, date_lt=None)`
+  - `get_active_bench_metrics(*, unit=None, date_gte=None, date_lt=None)`
+  - `get_active_user_metrics(*, unit=None, date_gte=None, date_lt=None)`
+  - `get_facility_visit_metrics(*, unit=None, date_gte=None, date_lt=None)`
+  - `resolve_daily_window(date_gte, date_lt, *, today)` (bounded daily window; see `daily-chart-series.md`)
   - `get_bench_group_distribution()`
   - `get_equipment_status_distribution()`
-  - `get_bench_efficiency_rankings(*, from_date_time, to_date_time, sort_order, top_n)`
-  - `get_project_utilization(*, from_date_time, to_date_time, sort_order, top_n)`
-  - `get_user_utilization(*, from_date_time, to_date_time, sort_order, top_n)`
-  - `get_user_booking_compliance(*, from_date_time, to_date_time, sort_order, top_n)`
-  - `get_timeframe_utilization(*, from_date_time, to_date_time)`
+  - `get_bench_efficiency_rankings(*, window_start, window_end, sort_order, top_n)`
+  - `get_project_utilization(*, window_start, window_end, sort_order, top_n)`
+  - `get_user_utilization(*, window_start, window_end, sort_order, top_n)`
+  - `get_user_booking_compliance(*, window_start, window_end, sort_order, top_n)`
+  - `get_timeframe_utilization(*, window_start, window_end)`
   - `list_storage_quota_measurements(*, log_date, top_n)`
-  - `get_dashboard_summary(*, from_date_time, to_date_time)`
-  - `get_booked_vs_used(*, from_date_time, to_date_time)`
-  - `get_equipment_availability(*, from_date_time, to_date_time)`
+  - `get_dashboard_summary(*, window_start, window_end)`
+  - `get_booked_vs_used(*, window_start, window_end)`
+  - `get_equipment_availability(*, window_start, window_end)`
 - **HTTP Endpoints (mounted under `/api/labs/analytics/`):**
-  - `GET /booking` (Polymorphic: trend count or historical list; `unit`, `date_after`, `date_before`)
-  - `GET /lab-count` (Polymorphic: trend count or historical list; `unit`, `date_after`, `date_before`)
-  - `GET /user-count` (Polymorphic: trend count or historical list; `unit`, `date_after`, `date_before`)
+  - `GET /booking` (Polymorphic: trend count or historical list; `unit`, `date_gte`, `date_lt`)
+  - `GET /lab-count` (Polymorphic: trend count or historical list; `unit`, `date_gte`, `date_lt`)
+  - `GET /user-count` (Polymorphic: trend count or historical list; `unit`, `date_gte`, `date_lt`)
   - `GET /bench-group`
   - `GET /lab-equipment-status`
-  - `GET /lab-efficiency`
-  - `GET /project-usage`
-  - `GET /user-lab-usage`
-  - `GET /user-booking-efficiency`
-  - `GET /lab-usage-by-timeframe`
+  - `GET /lab-efficiency`, `GET /project-usage`, `GET /user-lab-usage`, `GET /user-booking-efficiency`,
+    `GET /lab-usage-by-timeframe` (required window `ends_at_gte` included, `starts_at_lt` excluded: sessions,
+    bookings and usage records with `ends_at >= ends_at_gte` and `starts_at < starts_at_lt` count, time clipped
+    to the window; a row with no time inside, such as one that ends exactly at `ends_at_gte`, is left out; unknown
+    keys and invalid values return 400)
   - `GET, POST /storage-quota`
-  - `GET, POST /lab-visits` (GET takes `unit`, `date_after`, `date_before`; the summary counts distinct visitors)
-  - `GET /booked-vs-used` (reserved bench hours vs recorded session hours; per-bench booked hours, laboratory-wide used hours)
-  - `GET /equipment-availability` (uptime percent, unavailable hours, outage count per equipment from status history)
+  - `GET, POST /lab-visits` (GET takes `unit`, `date_gte`, `date_lt`; the summary counts distinct visitors)
+  - `GET /booked-vs-used` (reserved bench hours vs recorded session hours; per-bench booked hours, laboratory-wide used hours; same required `ends_at_gte` / `starts_at_lt` window, time clipped to it)
+  - `GET /equipment-availability` (uptime percent, unavailable hours, outage count per equipment from status history; same required `ends_at_gte` / `starts_at_lt` window)
+  - `GET /no-shows` (required `starts_at_gte` included / `starts_at_lt` excluded: bookings with `starts_at_gte <= starts_at < starts_at_lt`)
+  - `GET /finance/summary`, `GET /finance/monthly-trends`, `GET /finance/expense-type-breakdown` (required `month_gte` included / `month_lt` excluded, YYYY-MM, 1 to 24 months; for January to March send `month_gte=2026-01&month_lt=2026-04`)
 
 ---
 

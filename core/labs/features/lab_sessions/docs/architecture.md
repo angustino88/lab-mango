@@ -309,8 +309,8 @@ and A5 will run; the booking FK has Django's default index.
 `GET /api/labs/lab-sessions` lists completed sessions for the Lab Analytics session table (proposal §5.4).
 
 - Access: lab operators only (`LAB_OPERATIONS_ACCESS`, O11); plain Labs users get 403.
-- Query: `start_date` and `end_date` are required (login day, inclusive, server time zone, at most 366
-  days); optional `bench_id`, `computer_id`, `user_id`, `access_type`, `q` (remote user, host, booking
+- Query: `login_at_gte` (start of that login day, included) and `login_at_lt` (start of that day, excluded) are
+  required (`YYYY-MM-DD`, server time zone, at most 366 days; one day is `login_at_gte=2026-11-10&login_at_lt=2026-11-11`); optional `bench_id`, `computer_id`, `user_id`, `access_type`, `q` (remote user, host, booking
   code, computer or bench SKU/name) and `ordering` (`-login_time` by default, also `login_time`,
   `±logout_time`, `±active_duration_seconds`). Every ordering ends with the row id, so pages are stable.
 - Response: standard paginated list of `SessionLogItem` (`login_at`, `logout_at`, `duration_minutes`,

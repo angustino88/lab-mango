@@ -1,0 +1,270 @@
+{
+  "_comment": "Stub DCIM room (no secrets): a 9 x 7 m embedded systems lab built from the built-in reference models. Room coordinates are millimetres from the back-left corner, +X right, +Y front; a station at 0 degrees faces +Y. Every slot of the layout grid stands on the plan: one per station, the rest as spare_slots (free floor positions), so the 3D view draws the room to scale. Bench positions are millimetres on the tier: x from its left edge, y from its front edge. Natural keys: SKUs STUB-ROOM-<KEY>.",
+  "room": {
+    "key": "dcim-lab",
+    "name": "STUB Embedded systems lab",
+    "width_mm": 9000,
+    "length_mm": 7000,
+    "height_mm": 3000,
+    "floor_load_kn_m2": "7.5",
+    "layout_rows": 4,
+    "layout_columns": 4,
+    "geometry": {
+      "schema_version": 1,
+      "walls": [
+        {"from": [0, 0], "to": [9000, 0], "thickness_mm": 150},
+        {"from": [9000, 0], "to": [9000, 7000], "thickness_mm": 150,
+         "openings": [{"kind": "door", "offset_mm": 5000, "width_mm": 1000, "height_mm": 2100}]},
+        {"from": [9000, 7000], "to": [0, 7000], "thickness_mm": 150},
+        {"from": [0, 7000], "to": [0, 0], "thickness_mm": 150,
+         "openings": [{"kind": "window", "offset_mm": 600, "width_mm": 1500, "sill_mm": 950, "height_mm": 1300}]}
+      ]
+    },
+    "floor_tiles": {
+      "schema_version": 1,
+      "tile_mm": 600,
+      "tiles": [
+        {"col": 12, "row": 1, "kind": "perforated"},
+        {"col": 12, "row": 2, "kind": "perforated"},
+        {"col": 12, "row": 3, "kind": "perforated"},
+        {"col": 12, "row": 4, "kind": "perforated"},
+        {"col": 12, "row": 5, "kind": "perforated"}
+      ]
+    }
+  },
+  "devices": {
+    "monitor": {"name": "Monitor 24 in", "category": "Display", "model": "monitor", "size_mm": [610, 190, 472]},
+    "vesa-monitor": {"name": "Monitor 24 in (VESA)", "category": "Display", "model": "vesa-monitor", "size_mm": [560, 63, 380]},
+    "computer": {"name": "Tower PC", "category": "Computer", "model": "computer", "size_mm": [203, 463, 450]},
+    "sff-desktop": {"name": "Small form factor PC", "category": "Computer", "model": "sff-desktop", "size_mm": [180, 320, 310]},
+    "laptop": {"name": "Laptop 13 in", "category": "Computer", "model": "laptop-13", "size_mm": [300, 210, 210]},
+    "keyboard": {"name": "Full-size keyboard", "category": "Keyboard", "model": "full-size-keyboard", "size_mm": [440, 136, 35]},
+    "compact-keyboard": {"name": "Compact keyboard", "category": "Keyboard", "model": "compact-keyboard", "size_mm": [354, 130, 35]},
+    "mouse": {"name": "Optical mouse", "category": "Mouse", "model": "optical-mouse", "size_mm": [66, 120, 38]},
+    "usb-c-dock": {"name": "USB-C dock", "category": "Docking station", "model": "usb-c-dock", "size_mm": [200, 80, 28]},
+    "power-strip": {"name": "Switched power strip", "category": "Power distribution", "model": "switched-bench-power-strip", "size_mm": [482, 167, 63]},
+    "vn1630a": {"name": "VN1630A CAN/LIN interface", "category": "Bus interface", "model": "vector-vn1630a", "size_mm": [138, 131, 46]},
+    "vn1640a": {"name": "VN1640A CAN FD/LIN interface", "category": "Bus interface", "model": "vector-vn1640a", "size_mm": [126, 142, 50]},
+    "vn5620": {"name": "VN5620 Ethernet/CAN interface", "category": "Bus interface", "model": "vector-vn5620", "size_mm": [176, 183, 49]},
+    "vn5650": {"name": "VN5650 Ethernet interface", "category": "Bus interface", "model": "vector-vn5650", "size_mm": [256, 242, 48]},
+    "vt-system": {"name": "VT System HIL chassis", "category": "HIL system", "model": "vector-vt-system", "size_mm": [482, 390, 132]},
+    "lauterbach": {"name": "TRACE32 PowerDebug", "category": "Debugger", "model": "lauterbach-powerdebug", "size_mm": [112, 221, 43]},
+    "jlink": {"name": "J-Link PRO debugger", "category": "Debugger", "model": "segger-jlink", "size_mm": [114, 91, 28]},
+    "oscilloscope": {"name": "Mixed-signal oscilloscope", "category": "Oscilloscope", "model": "oscilloscope", "size_mm": [424, 200, 250]},
+    "dc-psu": {"name": "Triple-output DC power supply", "category": "Power supply", "model": "dc-power-supply", "size_mm": [286, 385, 183]},
+    "dp831": {"name": "DP831 DC power supply", "category": "Power supply", "model": "rigol-dp831", "size_mm": [246, 448, 160]},
+    "dc-load": {"name": "DC electronic load", "category": "Electronic load", "model": "electronic-dc-load", "size_mm": [262, 403, 121]},
+    "waveform": {"name": "Waveform generator", "category": "Signal generator", "model": "waveform-generator", "size_mm": [266, 327, 107]},
+    "multimeter": {"name": "Handheld multimeter", "category": "Multimeter", "model": "fluke-multimeter", "size_mm": [98, 112, 200]},
+    "ecu": {"name": "ADAS ECU (DUT)", "category": "Device under test", "model": "automotive-ecu-dut", "size_mm": [206, 151, 44]},
+    "breakout": {"name": "ECU breakout box", "category": "Device under test", "model": "can-bus-breakout-box", "size_mm": [240, 185, 66]},
+    "nucleo": {"name": "Nucleo-144 board", "category": "Development board", "model": "stm32-nucleo-board", "size_mm": [70, 135, 19]},
+    "rpi": {"name": "Single-board computer", "category": "Development board", "model": "raspberry-pi", "size_mm": [88, 59, 21]},
+    "rack-server": {"name": "Rack server 2U", "category": "Server", "model": "rack-server", "size_mm": [482, 726, 88]},
+    "gpu-server": {"name": "GPU server 4U", "category": "Server", "model": "gpu-server", "size_mm": [482, 926, 177]},
+    "network-switch": {"name": "Managed switch 1U", "category": "Network switch", "model": "network-switch", "size_mm": [482, 326, 44]},
+    "spine-switch": {"name": "Spine switch 2U", "category": "Network switch", "model": "spine-switch", "size_mm": [482, 556, 88]},
+    "copper-patch": {"name": "Copper patch panel 1U", "category": "Patch panel", "model": "copper-patch-panel", "size_mm": [482, 186, 44]},
+    "fiber-patch": {"name": "Fibre patch panel 1U", "category": "Patch panel", "model": "fiber-patch-panel", "size_mm": [482, 256, 44]},
+    "console-server": {"name": "Serial console server 1U", "category": "Console server", "model": "serial-console-server", "size_mm": [482, 306, 44]},
+    "rack-ups": {"name": "Rack UPS 3U", "category": "UPS", "model": "rack-ups-pdu", "size_mm": [482, 545, 132]},
+    "hil-io": {"name": "HIL I/O chassis 3U", "category": "HIL system", "model": "hil-io-chassis", "size_mm": [482, 506, 133]},
+    "can-gateway": {"name": "CAN gateway 1U", "category": "Bus interface", "model": "can-gateway", "size_mm": [482, 306, 44]},
+    "power-shelf": {"name": "Programmable power shelf 2U", "category": "Power supply", "model": "programmable-power-shelf", "size_mm": [482, 556, 88]}
+  },
+  "spare_slots": [
+    {"note": "free rack position on the rack row, after the HIL cabinet", "at": [8330, 3700], "size_mm": [600, 1200], "orientation": 90},
+    {"note": "free workbench position on the front wall", "at": [3550, 6500], "size_mm": [1800, 854], "orientation": 180},
+    {"note": "free workbench position on the front wall", "at": [5450, 6500], "size_mm": [1800, 854], "orientation": 180}
+  ],
+  "stations": [
+    {
+      "key": "etr", "name": "STUB Mobile embedded test rack", "model": "embedded-test-rack",
+      "type": {"name": "STUB Mobile embedded test rack", "kind": "rack", "default_rack_units": null},
+      "at": [1450, 480], "orientation": 0, "size_mm": [1414, 779, 1980],
+      "bench": {
+        "name": "STUB Test rack bench",
+        "items": [
+          {"key": "etr-pc", "device": "sff-desktop", "at": [220, 275, 6]},
+          {"key": "etr-psu", "device": "dc-psu", "at": [600, 275, 6]},
+          {"key": "etr-strip", "device": "power-strip", "at": [1020, 275, 6]},
+          {"key": "etr-vn5650", "device": "vn5650", "at": [180, 275, 5]},
+          {"key": "etr-t32", "device": "lauterbach", "at": [420, 275, 5]},
+          {"key": "etr-vn1640a", "device": "vn1640a", "at": [600, 275, 5]},
+          {"key": "etr-jlink", "device": "jlink", "at": [800, 275, 5]},
+          {"key": "etr-vn5620", "device": "vn5620", "at": [1060, 275, 5]},
+          {"key": "etr-keyboard", "device": "keyboard", "at": [580, 255, 4]},
+          {"key": "etr-mouse", "device": "mouse", "at": [940, 255, 4]},
+          {"key": "etr-ecu", "device": "ecu", "at": [260, 250, 3]},
+          {"key": "etr-breakout", "device": "breakout", "at": [580, 250, 3]},
+          {"key": "etr-nucleo", "device": "nucleo", "at": [860, 250, 3]},
+          {"key": "etr-rpi", "device": "rpi", "at": [1040, 250, 3]},
+          {"key": "etr-dp831", "device": "dp831", "at": [220, 275, 2]},
+          {"key": "etr-load", "device": "dc-load", "at": [640, 275, 2]},
+          {"key": "etr-wavegen", "device": "waveform", "at": [1040, 275, 2]},
+          {"key": "etr-vt", "device": "vt-system", "at": [340, 275, 0]},
+          {"key": "etr-scope", "device": "oscilloscope", "at": [1000, 275, 0]},
+          {"key": "etr-monitor-left", "device": "vesa-monitor", "at": [300, 125, 7]},
+          {"key": "etr-monitor-right", "device": "vesa-monitor", "at": [300, 125, 8]}
+        ]
+      }
+    },
+    {
+      "key": "bench-a", "name": "STUB Workbench A", "model": "lab-workbench",
+      "type": {"name": "STUB Lab workbench", "kind": "table"},
+      "at": [3550, 500], "orientation": 0, "size_mm": [1800, 854, 1740],
+      "bench": {
+        "name": "STUB Workbench A", "surface_mm": [1800, 800], "shelf_count": 1,
+        "items": [
+          {"key": "a-monitor", "device": "monitor", "at": [780, 570, 0]},
+          {"key": "a-pc", "device": "computer", "at": [1520, 520, 0]},
+          {"key": "a-keyboard", "device": "keyboard", "at": [780, 220, 0]},
+          {"key": "a-mouse", "device": "mouse", "at": [1120, 200, 0]},
+          {"key": "a-scope", "device": "oscilloscope", "at": [250, 550, 0]},
+          {"key": "a-vn1640a", "device": "vn1640a", "at": [300, 180, 0]},
+          {"key": "a-t32", "device": "lauterbach", "at": [1320, 200, 0]}
+        ]
+      }
+    },
+    {
+      "key": "bench-b", "name": "STUB Workbench B", "model": "lab-workbench",
+      "type": {"name": "STUB Lab workbench", "kind": "table"},
+      "at": [5450, 500], "orientation": 0, "size_mm": [1800, 854, 1740],
+      "bench": {
+        "name": "STUB Workbench B", "surface_mm": [1800, 800], "shelf_count": 1,
+        "items": [
+          {"key": "b-monitor-1", "device": "monitor", "at": [600, 580, 0]},
+          {"key": "b-monitor-2", "device": "monitor", "at": [1240, 580, 0]},
+          {"key": "b-pc", "device": "sff-desktop", "at": [1680, 560, 0]},
+          {"key": "b-keyboard", "device": "compact-keyboard", "at": [860, 200, 0]},
+          {"key": "b-mouse", "device": "mouse", "at": [1120, 200, 0]},
+          {"key": "b-psu", "device": "dc-psu", "at": [150, 580, 0]},
+          {"key": "b-vn5650", "device": "vn5650", "at": [300, 180, 0]},
+          {"key": "b-jlink", "device": "jlink", "at": [1400, 200, 0]}
+        ]
+      }
+    },
+    {
+      "key": "pegboard", "name": "STUB Pegboard tool wall", "model": "pegboard-tool-wall",
+      "type": {"name": "STUB Tool wall", "kind": "generic"},
+      "at": [7000, 300], "orientation": 0, "size_mm": [1200, 500, 1900]
+    },
+    {
+      "key": "storage", "name": "STUB Storage cabinet", "model": "storage-cabinet",
+      "type": {"name": "STUB Storage cabinet", "kind": "cabinet"},
+      "at": [300, 2500], "orientation": 270, "size_mm": [1000, 539, 1950],
+      "storage": [
+        {"key": "spare-scope", "device": "oscilloscope", "compartment": "shelf_2", "at": [250, 215]},
+        {"key": "spare-psu", "device": "dp831", "compartment": "shelf_2", "at": [700, 215], "rotation": 90},
+        {"key": "spare-multimeter", "device": "multimeter", "compartment": "shelf_3", "at": [200, 215]}
+      ]
+    },
+    {
+      "key": "dry-cabinet", "name": "STUB Electronics dry cabinet", "model": "electronics-dry-cabinet",
+      "type": {"name": "STUB Dry cabinet", "kind": "cabinet"},
+      "at": [350, 3650], "orientation": 270, "size_mm": [978, 646, 1772],
+      "storage": [
+        {"key": "spare-nucleo", "device": "nucleo", "compartment": "shelf_3", "at": [200, 250]},
+        {"key": "spare-rpi", "device": "rpi", "compartment": "shelf_3", "at": [400, 250]},
+        {"key": "spare-ecu", "device": "ecu", "compartment": "shelf_4", "at": [300, 250]}
+      ]
+    },
+    {
+      "key": "drawers", "name": "STUB Tool drawer cabinet", "model": "mobile-tool-drawer-cabinet",
+      "type": {"name": "STUB Tool drawer cabinet", "kind": "cabinet"},
+      "at": [330, 4550], "orientation": 270, "size_mm": [695, 530, 857],
+      "storage": [
+        {"key": "drawer-jlink", "device": "jlink", "compartment": "drawer_1", "at": [150, 150]},
+        {"key": "drawer-vn1630a", "device": "vn1630a", "compartment": "drawer_1", "at": [350, 150]}
+      ]
+    },
+    {
+      "key": "server-rack", "name": "STUB Server rack 42U", "model": "server-rack-42u-600x1200",
+      "type": {"name": "STUB 42U server rack", "kind": "rack", "default_rack_units": 42},
+      "at": [8330, 1000], "orientation": 90, "size_mm": [600, 1200, 2047],
+      "rack": [
+        {"key": "srv-patch", "device": "copper-patch", "unit": 41, "height": 1},
+        {"key": "srv-switch", "device": "network-switch", "unit": 40, "height": 1},
+        {"key": "srv-1", "device": "rack-server", "unit": 30, "height": 2},
+        {"key": "srv-2", "device": "rack-server", "unit": 27, "height": 2},
+        {"key": "srv-gpu", "device": "gpu-server", "unit": 20, "height": 4},
+        {"key": "srv-ups", "device": "rack-ups", "unit": 2, "height": 3}
+      ]
+    },
+    {
+      "key": "network-rack", "name": "STUB Network rack 42U", "model": "network-rack-42u-800x1200",
+      "type": {"name": "STUB 42U network rack", "kind": "rack", "default_rack_units": 42},
+      "at": [8330, 1710], "orientation": 90, "size_mm": [800, 1200, 2047],
+      "rack": [
+        {"key": "net-fiber", "device": "fiber-patch", "unit": 41, "height": 1},
+        {"key": "net-copper", "device": "copper-patch", "unit": 40, "height": 1},
+        {"key": "net-spine", "device": "spine-switch", "unit": 37, "height": 2},
+        {"key": "net-console", "device": "console-server", "unit": 35, "height": 1}
+      ]
+    },
+    {
+      "key": "hil-cabinet", "name": "STUB HIL test cabinet", "model": "hil-test-rack",
+      "type": {"name": "STUB HIL test cabinet", "kind": "rack", "default_rack_units": 42},
+      "at": [8430, 2950], "orientation": 90, "size_mm": [800, 947, 2070],
+      "rack": [
+        {"key": "hil-io", "device": "hil-io", "unit": 10, "height": 3},
+        {"key": "hil-gateway", "device": "can-gateway", "unit": 8, "height": 1},
+        {"key": "hil-power", "device": "power-shelf", "unit": 5, "height": 2}
+      ],
+      "bench": {
+        "name": "STUB HIL cabinet DUT tray",
+        "items": [
+          {"key": "hil-ecu", "device": "ecu", "at": [200, 190, 0]},
+          {"key": "hil-vn1630a", "device": "vn1630a", "at": [430, 190, 0]}
+        ]
+      }
+    },
+    {
+      "key": "esd-table", "name": "STUB ESD assembly table", "model": "esd-assembly-table",
+      "type": {"name": "STUB ESD assembly table", "kind": "table"},
+      "at": [3200, 3500], "orientation": 0, "size_mm": [1600, 750, 900],
+      "bench": {
+        "name": "STUB ESD assembly table", "surface_mm": [1600, 750], "shelf_count": 0,
+        "items": [
+          {"key": "esd-laptop", "device": "laptop", "at": [300, 330, 0]},
+          {"key": "esd-dock", "device": "usb-c-dock", "at": [380, 600, 0]},
+          {"key": "esd-ecu", "device": "ecu", "at": [920, 395, 0]},
+          {"key": "esd-breakout", "device": "breakout", "at": [1250, 495, 0]},
+          {"key": "esd-vn1630a", "device": "vn1630a", "at": [640, 205, 0]},
+          {"key": "esd-nucleo", "device": "nucleo", "at": [920, 155, 0], "rotation": 90},
+          {"key": "esd-rpi", "device": "rpi", "at": [1140, 155, 0]},
+          {"key": "esd-multimeter", "device": "multimeter", "at": [1460, 195, 0]},
+          {"key": "esd-strip", "device": "power-strip", "at": [880, 660, 0]}
+        ]
+      }
+    },
+    {
+      "key": "two-tier", "name": "STUB Two-tier instrument bench", "model": "two-tier-instrument-bench",
+      "type": {"name": "STUB Instrument bench", "kind": "table"},
+      "at": [5600, 3500], "orientation": 0, "size_mm": [1600, 750, 1540],
+      "bench": {
+        "name": "STUB Two-tier instrument bench", "surface_mm": [1600, 750], "shelf_count": 1,
+        "items": [
+          {"key": "tt-dp831", "device": "dp831", "at": [200, 520, 0]},
+          {"key": "tt-wavegen", "device": "waveform", "at": [480, 520, 0]},
+          {"key": "tt-load", "device": "dc-load", "at": [760, 520, 0]},
+          {"key": "tt-monitor", "device": "monitor", "at": [1200, 600, 0]},
+          {"key": "tt-vn5620", "device": "vn5620", "at": [1300, 300, 0]},
+          {"key": "tt-keyboard", "device": "compact-keyboard", "at": [600, 130, 0]},
+          {"key": "tt-mouse", "device": "mouse", "at": [880, 130, 0]}
+        ]
+      }
+    },
+    {
+      "key": "hil-cart", "name": "STUB Mobile HIL rack cart", "model": "mobile-hil-rack-cart-16u",
+      "type": {"name": "STUB Mobile HIL rack cart", "kind": "rack", "default_rack_units": 16},
+      "at": [7350, 4700], "orientation": 30, "size_mm": [662, 800, 935],
+      "bench": {
+        "name": "STUB HIL cart worktop",
+        "items": [
+          {"key": "cart-vt", "device": "vt-system", "at": [280, 380, 0]}
+        ]
+      }
+    }
+  ]
+}

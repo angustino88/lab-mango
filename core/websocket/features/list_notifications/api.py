@@ -34,13 +34,13 @@ from .serializer import NotificationSerializer, NotificationWriteSerializer
                 description="Number of results to return per page.",
             ),
             OpenApiParameter(
-                "since",
+                "id_min",
                 {"type": "integer", "minimum": 0},
                 OpenApiParameter.QUERY,
                 required=False,
                 description=(
-                    "Reconnection cursor: return only notifications whose id is greater than this value. "
-                    "Pass the highest id already received."
+                    "Reconnection cursor: return only notifications whose id is this value or greater (included). "
+                    "Pass the highest id already received + 1."
                 ),
             ),
             OpenApiParameter(
@@ -79,7 +79,7 @@ from .serializer import NotificationSerializer, NotificationWriteSerializer
             "List visible, unexpired notifications in data with meta.pagination "
             "(count, page, page_size, next, previous). Page size defaults to 25 and is limited to 100. "
             "An invalid page_size returns 400; a nonexistent or invalid page returns 404. "
-            "An unknown or repeated query parameter, or a since / user_id that is not a non-negative "
+            "An unknown or repeated query parameter, or an id_min / user_id that is not a non-negative "
             "integer, returns 400 invalid_query."
         ),
     ),
@@ -122,10 +122,10 @@ class NotificationListCreateView(generics.ListCreateAPIView):
         unread = self.request.query_params.get("unread")
         if unread is not None:
             qs = qs.filter(is_read=unread == "false")
-        # Support ?since=<id> for reconnecting clients (hybrid reliability)
-        since = self.request.query_params.get("since")
-        if since is not None:
-            qs = qs.filter(pk__gt=int(since))
+        # Support ?id_min=<id> for reconnecting clients (hybrid reliability); QRY-5: the bound is included
+        id_min = self.request.query_params.get("id_min")
+        if id_min is not None:
+            qs = qs.filter(pk__gte=int(id_min))
         # Support ?user_id=<id> for per-user filtering — only allow own ID (IDOR guard)
         user_id = self.request.query_params.get("user_id")
         if user_id is not None:
@@ -145,9 +145,9 @@ def visible_notifications(user):
     )
 
 
-QUERY_PARAMS = frozenset({"display_mode", "page", "page_size", "since", "unread", "user_id"})
+QUERY_PARAMS = frozenset({"display_mode", "id_min", "page", "page_size", "unread", "user_id"})
 DISPLAY_MODE_VALUES = frozenset({Notification.ALERT, Notification.BANNER})
-ID_PARAMS = ("since", "user_id")
+ID_PARAMS = ("id_min", "user_id")
 MAX_ID = 2**63 - 1  # BigAutoField upper bound
 
 

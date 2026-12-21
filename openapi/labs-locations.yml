@@ -63,12 +63,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Buildings
   /api/labs/buildings/{building_id}:
     get:
@@ -92,12 +112,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/BuildingCatalogDetailGeoSerializersBuildingDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Buildings by Building ID
   /api/labs/buildings/options:
     get:
@@ -148,6 +188,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -155,8 +197,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -164,6 +210,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: locations
       summary: Get Buildings Options
   /api/labs/cities:
@@ -225,12 +278,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Cities
   /api/labs/cities/{city_id}:
     get:
@@ -254,12 +327,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/CityCatalogDetailGeoSerializersCityDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Cities by City ID
   /api/labs/cities/options:
     get:
@@ -310,6 +403,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -317,8 +412,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -326,6 +425,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: locations
       summary: Get Cities Options
   /api/labs/countries:
@@ -362,12 +468,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Countries
   /api/labs/countries/{country_id}:
     get:
@@ -391,12 +517,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/CountryCatalogDetailGeoSerializersCountryDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Countries by Country ID
   /api/labs/countries/options:
     get:
@@ -442,6 +588,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -449,8 +597,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -458,6 +610,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: locations
       summary: Get Countries Options
   /api/labs/locations/reference-data/buildings:
@@ -508,12 +667,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Locations Reference Data Buildings
     post:
       operationId: labs_locations_reference_data_buildings_create
@@ -536,12 +715,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/BuildingCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/BuildingCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/BuildingCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -559,18 +732,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Locations Reference Data Buildings
   /api/labs/locations/reference-data/buildings/{reference_id}:
     get:
@@ -596,12 +796,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/BuildingReferenceDetailSerializersBuildingCatalogRecordDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Locations Reference Data Buildings by Reference ID
   /api/labs/locations/reference-data/cities:
     get:
@@ -651,12 +871,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Locations Reference Data Cities
     post:
       operationId: labs_locations_reference_data_cities_create
@@ -679,12 +919,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CityCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CityCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CityCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -702,18 +936,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Locations Reference Data Cities
   /api/labs/locations/reference-data/cities/{reference_id}:
     get:
@@ -739,12 +1000,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/CityReferenceDetailSerializersCityCatalogRecordDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Locations Reference Data Cities by Reference ID
   /api/labs/locations/reference-data/countries:
     get:
@@ -789,12 +1070,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Locations Reference Data Countries
     post:
       operationId: labs_locations_reference_data_countries_create
@@ -817,12 +1118,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/CountryCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/CountryCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/CountryCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -840,18 +1135,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Locations Reference Data Countries
   /api/labs/locations/reference-data/countries/{reference_id}:
     get:
@@ -877,12 +1199,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/CountryReferenceDetailSerializersCountryCatalogRecordDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Locations Reference Data Countries by Reference ID
   /api/labs/locations/reference-data/station-types:
     get:
@@ -927,12 +1269,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Locations Reference Data Station Types
     post:
       operationId: labs_locations_reference_data_station_types_create
@@ -955,12 +1317,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationTypeCatalogCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationTypeCatalogCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationTypeCatalogCreate'
         required: true
       security:
       - jwtAuth: []
@@ -978,18 +1334,45 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '409':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Locations Reference Data Station Types
   /api/labs/locations/reference-data/station-types/{reference_id}:
     get:
@@ -1015,12 +1398,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationTypeReferenceDetailSerializersStationTypeCatalogRecordDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Locations Reference Data Station Types by Reference ID
   /api/labs/rooms:
     get:
@@ -1064,15 +1467,17 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
-        name: created_at_after
+        name: created_at_gte
         schema:
           type: string
           format: date-time
+        description: Created at or after this instant (included).
       - in: query
-        name: created_at_before
+        name: created_at_lt
         schema:
           type: string
           format: date-time
+        description: Created before this instant (excluded).
       - in: query
         name: group_id
         schema:
@@ -1131,18 +1536,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomListSerializersRoomPaginatedResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Rooms
     post:
       operationId: labs_rooms_create
@@ -1152,12 +1577,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/RoomCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/RoomCreate'
         required: true
@@ -1171,19 +1590,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomCreateSerializersRoomDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -1195,6 +1621,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Rooms
   /api/labs/rooms/{room_id}:
     get:
@@ -1218,12 +1664,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomDetailSerializersRoomDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Rooms by Room ID
     put:
       operationId: labs_rooms_update_by_room_id
@@ -1241,12 +1707,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomUpdate'
         required: true
       security:
       - jwtAuth: []
@@ -1258,19 +1718,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomReplaceSerializersRoomDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -1282,6 +1749,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Rooms by Room ID
     patch:
       operationId: labs_rooms_partial_update_by_room_id
@@ -1299,12 +1786,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedRoomUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedRoomUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedRoomUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1315,19 +1796,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomUpdateSerializersRoomDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -1339,6 +1827,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Rooms by Room ID
     delete:
       operationId: labs_rooms_destroy_by_room_id
@@ -1357,12 +1865,32 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Rooms by Room ID
   /api/labs/rooms/{room_id}/actions/change-lifecycle:
     post:
@@ -1382,12 +1910,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomLifecycleWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomLifecycleWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomLifecycleWrite'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1398,19 +1920,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomLifecycleChangeSerializersRoomDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -1422,6 +1951,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Change Lifecycle Rooms by Room ID
   /api/labs/rooms/{room_id}/actions/force-delete:
     post:
@@ -1441,12 +1990,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomForceDelete'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomForceDelete'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomForceDelete'
         required: true
       security:
       - jwtAuth: []
@@ -1458,19 +2001,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomForceDeletedSerializersRoomForceDeleteResultDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -1482,6 +2032,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Force Delete Rooms by Room ID
   /api/labs/rooms/{room_id}/actions/generate-slots:
     post:
@@ -1505,18 +2075,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomSlotGenerateSerializersRoomSlotPaginatedResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Generate Slots Rooms by Room ID
   /api/labs/rooms/{room_id}/actions/place-slots:
     post:
@@ -1536,12 +2126,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomSlotPlace'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomSlotPlace'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomSlotPlace'
         required: true
       security:
       - jwtAuth: []
@@ -1553,19 +2137,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomSlotPlaceSerializersRoomSlotListResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -1577,6 +2168,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Place Slots Rooms by Room ID
   /api/labs/rooms/{room_id}/history:
     get:
@@ -1611,18 +2222,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomHistorySerializersRoomStatusRecordPaginatedResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Rooms History by Room ID
   /api/labs/rooms/{room_id}/image:
     get:
@@ -1647,12 +2278,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ResourceImageResourceImagesResourceImageDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Rooms Image by Room ID
     put:
       operationId: labs_rooms_image_update_by_room_id
@@ -1682,6 +2333,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/ResourceImageResourceImagesResourceImageDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1706,12 +2376,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Rooms Image by Room ID
     delete:
       operationId: labs_rooms_image_destroy_by_room_id
@@ -1731,12 +2402,32 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Rooms Image by Room ID
   /api/labs/rooms/{room_id}/observations:
     get:
@@ -1771,18 +2462,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomObservationListSerializersRoomObservationPaginatedResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Rooms Observations by Room ID
     post:
       operationId: labs_rooms_observations_create_by_room_id
@@ -1800,12 +2511,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomObservationWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomObservationWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomObservationWrite'
         required: true
       security:
       - jwtAuth: []
@@ -1817,19 +2522,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomObservationCreateSerializersRoomObservationDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -1841,6 +2553,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Rooms Observations by Room ID
   /api/labs/rooms/{room_id}/placement-review:
     get:
@@ -1887,6 +2619,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -1899,6 +2644,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Rooms Placement Review by Room ID
   /api/labs/rooms/{room_id}/slots:
     get:
@@ -1933,18 +2685,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomSlotListSerializersRoomSlotPaginatedResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Rooms Slots by Room ID
   /api/labs/rooms/{room_id}/slots/{slot_id}/actions/release:
     post:
@@ -1973,12 +2745,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomSlotReleaseSerializersRoomSlotDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Release Rooms Slots by Room ID Slot ID
   /api/labs/rooms/{room_id}/slots/{slot_id}/actions/reserve:
     post:
@@ -2003,12 +2795,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/RoomSlotReserve'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/RoomSlotReserve'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/RoomSlotReserve'
         required: true
       security:
       - jwtAuth: []
@@ -2020,19 +2806,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomSlotReserveSerializersRoomSlotDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2044,6 +2837,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Reserve Rooms Slots by Room ID Slot ID
   /api/labs/rooms/filters:
     get:
@@ -2073,18 +2886,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/RoomFiltersFilteringFilterMetadataDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Rooms Filters
   /api/labs/rooms/options:
     get:
@@ -2133,6 +2966,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -2140,8 +2975,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -2149,6 +2988,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: locations
       summary: Get Rooms Options
   /api/labs/rooms/status-summary:
@@ -2173,6 +3019,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Rooms Status Summary
   /api/labs/station-types:
     get:
@@ -2202,18 +3068,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationTypeListSerializersStationTypePaginatedResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Station Types
     post:
       operationId: labs_station_types_create
@@ -2223,12 +3109,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/StationTypeWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationTypeWrite'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/StationTypeWrite'
         required: true
@@ -2242,19 +3122,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationTypeCreateSerializersStationTypeDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2266,6 +3153,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Station Types
   /api/labs/station-types/{type_id}:
     get:
@@ -2289,12 +3196,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationTypeDetailSerializersStationTypeDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Station Types by Type ID
     patch:
       operationId: labs_station_types_partial_update_by_type_id
@@ -2312,12 +3239,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedStationTypeWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationTypeWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedStationTypeWrite'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2328,19 +3249,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationTypeUpdateSerializersStationTypeDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2352,6 +3280,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Station Types by Type ID
     delete:
       operationId: labs_station_types_destroy_by_type_id
@@ -2370,12 +3318,32 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Station Types by Type ID
   /api/labs/station-types/options:
     get:
@@ -2414,6 +3382,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -2421,8 +3391,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -2430,6 +3404,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: locations
       summary: Get Station Types Options
   /api/labs/stations:
@@ -2456,15 +3437,17 @@ paths:
           minLength: 1
         description: Comma-separated values; OR within this filter.
       - in: query
-        name: created_at_after
+        name: created_at_gte
         schema:
           type: string
           format: date-time
+        description: Created at or after this instant (included).
       - in: query
-        name: created_at_before
+        name: created_at_lt
         schema:
           type: string
           format: date-time
+        description: Created before this instant (excluded).
       - in: query
         name: group_id
         schema:
@@ -2535,18 +3518,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationListSerializersStationPaginatedResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Stations
     post:
       operationId: labs_stations_create
@@ -2556,12 +3559,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/StationCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationCreate'
-          multipart/form-data:
             schema:
               $ref: '#/components/schemas/StationCreate'
         required: true
@@ -2575,19 +3572,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationCreateSerializersStationDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2599,6 +3603,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Stations
   /api/labs/stations/{station_id}:
     get:
@@ -2622,12 +3646,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationDetailSerializersStationDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Stations by Station ID
     put:
       operationId: labs_stations_update_by_station_id
@@ -2645,12 +3689,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationUpdate'
         required: true
       security:
       - jwtAuth: []
@@ -2662,19 +3700,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationReplaceSerializersStationDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2686,6 +3731,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Stations by Station ID
     patch:
       operationId: labs_stations_partial_update_by_station_id
@@ -2703,12 +3768,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedStationUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedStationUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2719,19 +3778,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationUpdateSerializersStationDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2743,6 +3809,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Stations by Station ID
     delete:
       operationId: labs_stations_destroy_by_station_id
@@ -2761,12 +3847,32 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Stations by Station ID
   /api/labs/stations/{station_id}/actions/change-lifecycle:
     post:
@@ -2786,12 +3892,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationLifecycleWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationLifecycleWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationLifecycleWrite'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2802,19 +3902,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationLifecycleChangeSerializersStationDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2826,6 +3933,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Change Lifecycle Stations by Station ID
   /api/labs/stations/{station_id}/actions/force-delete:
     post:
@@ -2845,12 +3972,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationForceDelete'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationForceDelete'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationForceDelete'
         required: true
       security:
       - jwtAuth: []
@@ -2862,19 +3983,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationForceDeletedSerializersStationForceDeleteResultDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2886,6 +4014,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Force Delete Stations by Station ID
   /api/labs/stations/{station_id}/actions/place:
     post:
@@ -2904,12 +4052,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationPlacement'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationPlacement'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationPlacement'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2920,19 +4062,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationPlaceActionSerializersStationDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -2944,6 +4093,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Place Stations by Station ID
     patch:
       operationId: labs_stations_actions_place_partial_update_by_station_id
@@ -2961,12 +4130,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedStationPlacement'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationPlacement'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedStationPlacement'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2977,19 +4140,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationPlacementSerializersStationDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -3001,6 +4171,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Place Stations by Station ID
   /api/labs/stations/{station_id}/history:
     get:
@@ -3035,18 +4225,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationHistorySerializersStationStatusRecordPaginatedResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Stations History by Station ID
   /api/labs/stations/{station_id}/image:
     get:
@@ -3071,12 +4281,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ResourceImageResourceImagesResourceImageDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Stations Image by Station ID
     put:
       operationId: labs_stations_image_update_by_station_id
@@ -3106,6 +4336,25 @@ paths:
               schema:
                 $ref: '#/components/schemas/ResourceImageResourceImagesResourceImageDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
@@ -3130,12 +4379,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '400':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Stations Image by Station ID
     delete:
       operationId: labs_stations_image_destroy_by_station_id
@@ -3155,12 +4405,32 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Stations Image by Station ID
   /api/labs/stations/{station_id}/slots:
     get:
@@ -3195,18 +4465,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationSlotListSerializersStationSlotPaginatedResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Stations Slots by Station ID
     post:
       operationId: labs_stations_slots_create_by_station_id
@@ -3224,12 +4514,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationSlotCreate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationSlotCreate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationSlotCreate'
         required: true
       security:
       - jwtAuth: []
@@ -3241,19 +4525,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationSlotCreateSerializersStationSlotDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -3265,6 +4556,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Stations Slots by Station ID
   /api/labs/stations/{station_id}/slots/{slot_id}:
     get:
@@ -3293,12 +4604,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationSlotDetailSerializersStationSlotDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Stations Slots by Station ID Slot ID
     put:
       operationId: labs_stations_slots_update_by_station_id_slot_id
@@ -3321,12 +4652,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StationSlotUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StationSlotUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StationSlotUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -3337,19 +4662,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationSlotReplaceSerializersStationSlotDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -3361,6 +4693,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Stations Slots by Station ID Slot ID
     patch:
       operationId: labs_stations_slots_partial_update_by_station_id_slot_id
@@ -3383,12 +4735,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedStationSlotUpdate'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/PatchedStationSlotUpdate'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/PatchedStationSlotUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -3399,19 +4745,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationSlotUpdateSerializersStationSlotDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
           content:
             application/json:
               schema:
@@ -3423,6 +4776,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Stations Slots by Station ID Slot ID
     delete:
       operationId: labs_stations_slots_destroy_by_station_id_slot_id
@@ -3446,12 +4819,32 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Stations Slots by Station ID Slot ID
   /api/labs/stations/{station_id}/storage-layout:
     get:
@@ -3481,6 +4874,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -3499,6 +4898,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Stations Storage Layout by Station ID
     put:
       operationId: labs_stations_storage_layout_update_by_station_id
@@ -3516,12 +4922,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/StorageLayoutWrite'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/StorageLayoutWrite'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/StorageLayoutWrite'
         required: true
       security:
       - jwtAuth: []
@@ -3532,6 +4932,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/StationStorageLayoutSaveStorageLayoutStationStorageLayoutDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3545,24 +4963,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Stations Storage Layout by Station ID
   /api/labs/stations/filters:
     get:
@@ -3592,18 +5012,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationFiltersFilteringFilterMetadataDetailResponse'
           description: ''
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '400':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Stations Filters
   /api/labs/stations/options:
     get:
@@ -3652,6 +5092,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -3659,8 +5101,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -3668,6 +5114,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: locations
       summary: Get Stations Options
   /api/labs/stations/reference-data:
@@ -3686,12 +5139,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/StationReferenceDataSerializersStationReferenceDataDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Stations Reference Data
   /api/labs/stations/status-summary:
     get:
@@ -3715,6 +5188,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Stations Status Summary
 components:
   schemas:
@@ -4957,9 +6450,9 @@ components:
       properties:
         file:
           type: string
-          format: binary
           description: JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected
             from the content.
+          format: binary
       required:
       - file
     ResourceLastAudit:

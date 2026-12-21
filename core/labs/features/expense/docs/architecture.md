@@ -100,7 +100,7 @@ Financial report endpoints:
 - `GET /api/labs/expenses/report` and `GET /api/labs/rooms/<room_id>/expenses/report`: summary and breakdowns, no rows.
 - `GET /api/labs/expenses/report/items` and `GET /api/labs/rooms/<room_id>/expenses/report/items`: the rows, paged, newest start date first.
 
-Both take the same filters. An unknown expense type, billing period, status or currency is a 400. The start-date window follows ADR 003: `start_date_after` is the first start date kept and `start_date_before` the first one left out. The old inclusive `from_date` and `to_date` are still read for one release, as that window (audit E-23).
+Both take the same filters. An unknown expense type, billing period, status or currency is a 400. The start-date window follows request standard QRY-5: `start_date_gte` is the first start date kept and `start_date_lt` the first one left out.
 
 ## 7. Invariants, concurrency, failure handling
 

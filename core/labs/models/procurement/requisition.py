@@ -400,10 +400,7 @@ class RequisitionTransaction(TimeStampedModel, UserStampedModel):
 
 
 class RequisitionIdempotencyRecord(models.Model):
-    """Credential-scoped ``Idempotency-Key`` replay state for procurement and expense creates.
-
-    Written by ``core.labs.features.base.idempotency``; never stores credentials (API keys are hashed).
-    """
+    """Credential-scoped replay state for requisition create requests; never stores credentials."""
 
     credential_ref = models.CharField(max_length=128)
     key = models.CharField(max_length=64)

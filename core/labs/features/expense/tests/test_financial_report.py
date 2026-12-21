@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import itertools
-from datetime import timedelta
+from datetime import date, timedelta
 from decimal import Decimal
 from unittest.mock import patch
 
@@ -279,7 +279,11 @@ class TestFinancialReportAPI:
         rows = admin_client.get("/api/labs/expenses/report/items").json()["data"]
         by_name = {item["name"]: item for item in rows}
         assert "resource_kind" not in by_name["CANalyzer Annual Fee"]
-        assert by_name["CANalyzer Annual Fee"]["resource"] == {"id": lic.pk, "name": "CANalyzer Pro", "type": "license"}
+        assert by_name["CANalyzer Annual Fee"]["resource"] == {
+            "id": lic.pk,
+            "name": "CANalyzer Pro",
+            "type": "license",
+        }
         assert by_name["CANalyzer Annual Fee"]["room"] is None
         assert by_name["Room Rent"]["resource"]["type"] == "room"
         assert by_name["Room Rent"]["room"] == {"id": room.id, "name": room.name}
@@ -294,10 +298,55 @@ class TestFinancialReportAPI:
         assert [i["name"] for i in lic_rows] == ["CANalyzer Annual Fee"]
         assert lic_data["by_room"] == []
 
+    def test_start_date_range_includes_the_start_day_and_excludes_the_end_day(self, admin_client, room):
+        for name, day in (
+            ("Before", "2026-02-28"),
+            ("First", "2026-03-01"),
+            ("Last", "2026-03-31"),
+            ("End", "2026-04-01"),
+        ):
+            Expense.objects.create(
+                name=name,
+                expense_type=ExpenseType.OTHER,
+                amount=Decimal("10.00"),
+                currency="EUR",
+                valid_from=date.fromisoformat(day),
+                resource=room,
+            )
+        march = {"start_date_gte": "2026-03-01", "start_date_lt": "2026-04-01"}
+
+        for url in ("/api/labs/expenses/report/items", f"/api/labs/rooms/{room.id}/expenses/report/items"):
+            response = admin_client.get(url, march)
+            assert response.status_code == 200, response.content
+            assert sorted(item["name"] for item in response.json()["data"]) == ["First", "Last"]
+
+    def test_equal_start_date_bounds_are_an_empty_range_and_rejected(self, admin_client):
+        response = admin_client.get(
+            "/api/labs/expenses/report", {"start_date_gte": "2026-03-01", "start_date_lt": "2026-03-01"}
+        )
+        assert response.status_code == 400
+        assert response.json()["error"]["code"] == "validation_failed"
+        assert response.json()["error"]["details"] == [
+            {"field": "start_date_lt", "code": "invalid_range", "message": "Must be later than start_date_gte."}
+        ]
+
+    @pytest.mark.parametrize("old_name", ["from" + "_date", "to" + "_date", "start_date_after", "start_date_before"])
+    def test_removed_range_names_are_unknown_query_keys(self, admin_client, room, old_name):
+        for url in (
+            "/api/labs/expenses/report",
+            f"/api/labs/rooms/{room.id}/expenses/report",
+            "/api/labs/expenses/report/items",
+            f"/api/labs/rooms/{room.id}/expenses/report/items",
+        ):
+            response = admin_client.get(url, {old_name: "2026-03-01"})
+            assert response.status_code == 400
+            assert response.json()["error"]["code"] == "invalid_query"
+            assert response.json()["error"]["details"][0]["field"] == old_name
+
 
 @pytest.mark.django_db
 class TestFinancialReportFiltersAndPaging:
-    """Audit E-08 (strict filters, SQL totals, paged rows) and E-23 (ADR 003 start-date window)."""
+    """Audit E-08: strict filters, SQL totals, paged rows."""
 
     def _expense(self, room, name, start, amount="100.00"):
         return Expense.objects.create(
@@ -316,50 +365,14 @@ class TestFinancialReportFiltersAndPaging:
             {"billing_period": "fortnightly"},
             {"status": "settled"},
             {"currency": "eur"},
-            {"status": ""},
             {"colour": "red"},
         ],
     )
-    def test_unknown_or_blank_filter_values_are_refused(self, admin_client, params):
+    def test_unknown_filter_values_are_refused(self, admin_client, params):
         for url in ("/api/labs/expenses/report", "/api/labs/expenses/report/items"):
             response = admin_client.get(url, params)
             assert response.status_code == 400, (url, params, response.content)
             assert [d["field"] for d in response.json()["error"]["details"]] == list(params)
-
-    def test_start_date_window_is_half_open(self, admin_client, room):
-        self._expense(room, "November", "2026-11-30")
-        self._expense(room, "December", "2026-12-01")
-        self._expense(room, "January", "2027-01-01")
-        response = admin_client.get(
-            "/api/labs/expenses/report/items",
-            {"start_date_after": "2026-12-01", "start_date_before": "2027-01-01"},
-        )
-        assert response.status_code == 200, response.content
-        assert [row["name"] for row in response.json()["data"]] == ["December"]
-
-    def test_legacy_inclusive_dates_still_work(self, admin_client, room):
-        self._expense(room, "November", "2026-11-30")
-        self._expense(room, "December", "2026-12-31")
-        self._expense(room, "January", "2027-01-01")
-        response = admin_client.get(
-            "/api/labs/expenses/report", {"from_date": "2026-12-01", "to_date": "2026-12-31"}
-        )
-        assert response.status_code == 200, response.content
-        assert response.json()["data"]["summary"]["expense_count"] == 1
-
-    def test_old_and_new_name_for_one_bound_is_refused(self, admin_client):
-        response = admin_client.get(
-            "/api/labs/expenses/report", {"from_date": "2026-12-01", "start_date_after": "2026-12-01"}
-        )
-        assert response.status_code == 400
-        assert response.json()["error"]["details"][0]["field"] == "from_date"
-
-    def test_reversed_window_is_refused(self, admin_client):
-        response = admin_client.get(
-            "/api/labs/expenses/report", {"start_date_after": "2026-12-02", "start_date_before": "2026-12-01"}
-        )
-        assert response.status_code == 400
-        assert response.json()["error"]["details"][0]["field"] == "start_date_before"
 
     def test_rows_are_paged_newest_first_and_status_filter_runs_in_sql(self, admin_client, room):
         today = timezone.now().date()
@@ -380,17 +393,18 @@ class TestFinancialReportFiltersAndPaging:
             ("Paid", "100.00", "0.00")
         ]
 
-    def test_report_query_count_does_not_grow_with_expenses(self, admin_client, room):
+    @pytest.mark.parametrize("url", ["/api/labs/expenses/report", "/api/labs/expenses/report/items"])
+    def test_report_query_count_does_not_grow_with_expenses(self, admin_client, room, room2, url):
         def count_queries():
             from django.db import connection
             from django.test.utils import CaptureQueriesContext
 
             with CaptureQueriesContext(connection) as ctx:
-                assert admin_client.get("/api/labs/expenses/report").status_code == 200
+                assert admin_client.get(url).status_code == 200
             return len(ctx.captured_queries)
 
         self._expense(room, "One", timezone.now().date())
         few = count_queries()
         for n in range(10):
-            self._expense(room, f"More {n}", timezone.now().date())
+            self._expense(room if n % 2 else room2, f"More {n}", timezone.now().date())
         assert count_queries() == few

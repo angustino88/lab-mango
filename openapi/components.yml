@@ -139,6 +139,11 @@ components:
         default_team_id:
           type: integer
           nullable: true
+        default_assignee_id:
+          type: integer
+          nullable: true
+          description: Delegate (an active service desk agent) who receives new unassigned
+            tickets in this category.
         description:
           type: string
           default: ''
@@ -386,6 +391,25 @@ components:
         is_active:
           type: boolean
           default: true
+        assignment_strategy:
+          allOf:
+          - $ref: '#/components/schemas/AssignmentStrategyEnum'
+          default: manual
+          description: 'How new unassigned tickets routed to the team are given to
+            its members.
+
+
+            * `manual` - Manual
+
+            * `round_robin` - Round Robin
+
+            * `load_balanced` - Load Balanced'
+        max_open_tickets_per_member:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Automatic assignment skips members holding this many open tickets;
+            null means no cap.
       required:
       - name
     AdminTeamCreateSerializersTeamDetailResponse:
@@ -992,7 +1016,7 @@ components:
       properties:
         backend_key:
           type: string
-          description: Logical name of this department backend (routing-sync backend_id).
+          description: Logical name of this workspace backend (routing-sync backend_id).
         server_time:
           type: string
         capabilities:
@@ -1717,12 +1741,23 @@ components:
       - sku
       - uid
       x-embedded-resource: true
+    AssignmentStrategyEnum:
+      enum:
+      - manual
+      - round_robin
+      - load_balanced
+      type: string
+      description: '* `manual` - Manual
+
+        * `round_robin` - Round Robin
+
+        * `load_balanced` - Load Balanced'
     AttachmentUploadRequest:
       type: object
       properties:
         file:
           type: string
-          format: uri
+          format: binary
         comment_id:
           type: integer
           nullable: true
@@ -4703,10 +4738,14 @@ components:
         holds:
           type: string
           nullable: true
+        clear_height_mm:
+          type: integer
+          nullable: true
         mount_visual_model_id:
           type: integer
           nullable: true
       required:
+      - clear_height_mm
       - compartment_id
       - depth_mm
       - height_mm
@@ -6620,18 +6659,27 @@ components:
           - $ref: '#/components/schemas/TeamSummary'
           readOnly: true
           nullable: true
+        default_assignee:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+          description: Delegate who receives new unassigned tickets in this category
+            before the team's strategy applies.
         sort_order:
           type: integer
           maximum: 2147483647
           minimum: 0
         is_active:
           type: boolean
+          default: true
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
       - created_at
+      - default_assignee
       - default_team
       - id
       - name
@@ -8961,9 +9009,9 @@ components:
           maxLength: 200000
         file:
           type: string
-          format: uri
           description: Proof of delivery (PDF, image, Office or text document; at
             most 25 MB).
+          format: binary
         document_type:
           allOf:
           - $ref: '#/components/schemas/DeliveryUploadDocumentTypeEnum'
@@ -11353,6 +11401,14 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
+        calibration_interval_months:
+          type: integer
+          maximum: 120
+          minimum: 1
+          nullable: true
+          description: 'How often the unit is calibrated; proposes the next due date
+            when a calibration is recorded. Empty: calibrated when needed. Only set
+            while calibration is required.'
         lifecycle_state:
           allOf:
           - $ref: '#/components/schemas/EquipmentLifecycleStateEnum'
@@ -11559,6 +11615,12 @@ components:
         is_calibration_required:
           type: boolean
           readOnly: true
+        calibration_interval_months:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Months between calibrations; null when calibrated only when
+            needed or not required.
         last_calibrated_at:
           type: string
           format: date-time
@@ -11680,6 +11742,7 @@ components:
       required:
       - acquisition_price
       - activity
+      - calibration_interval_months
       - calibration_status
       - category
       - channels
@@ -12331,6 +12394,12 @@ components:
         is_calibration_required:
           type: boolean
           readOnly: true
+        calibration_interval_months:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Months between calibrations; null when calibrated only when
+            needed or not required.
         last_calibrated_at:
           type: string
           format: date-time
@@ -12443,6 +12512,7 @@ components:
           nullable: true
       required:
       - acquisition_price
+      - calibration_interval_months
       - calibration_status
       - category
       - channels
@@ -14689,11 +14759,9 @@ components:
         supplier:
           type: string
           readOnly: true
-          nullable: true
         reference:
           type: string
           readOnly: true
-          nullable: true
         cost:
           allOf:
           - $ref: '#/components/schemas/Money'
@@ -14714,7 +14782,6 @@ components:
         notes:
           type: string
           readOnly: true
-          nullable: true
         created_at:
           type: string
           format: date-time
@@ -14862,11 +14929,9 @@ components:
         reference:
           type: string
           readOnly: true
-          nullable: true
         notes:
           type: string
           readOnly: true
-          nullable: true
         created_at:
           type: string
           format: date-time
@@ -15115,8 +15180,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:
@@ -15208,8 +15275,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:
@@ -15252,7 +15321,7 @@ components:
         ends_at:
           type: string
           format: date-time
-          description: Exclusive instant at local midnight following end_month, represented
+          description: Exclusive instant at local midnight starting month_lt, represented
             in UTC.
       required:
       - ends_at
@@ -15281,8 +15350,10 @@ components:
           type: string
         start_month:
           type: string
+          description: First month in the report (YYYY-MM), the requested month_gte.
         end_month:
           type: string
+          description: Last month in the report (YYYY-MM), the month before month_lt.
         timezone:
           type: string
         period:
@@ -15361,12 +15432,8 @@ components:
           readOnly: true
         supplier:
           type: string
-          readOnly: true
-          nullable: true
         reference:
           type: string
-          readOnly: true
-          nullable: true
         start_date:
           type: string
           format: date
@@ -15856,20 +15923,16 @@ components:
         received_by_name:
           type: string
           readOnly: true
-          nullable: true
           description: Person who physically took delivery, if not the recording user.
         carrier:
           type: string
           readOnly: true
-          nullable: true
         delivery_note_number:
           type: string
           readOnly: true
-          nullable: true
         notes:
           type: string
           readOnly: true
-          nullable: true
         recorded_by:
           allOf:
           - $ref: '#/components/schemas/UserReference'
@@ -15895,7 +15958,6 @@ components:
         void_reason:
           type: string
           readOnly: true
-          nullable: true
         lines:
           type: array
           items:
@@ -16006,7 +16068,6 @@ components:
         condition_notes:
           type: string
           readOnly: true
-          nullable: true
         discrepancy:
           allOf:
           - $ref: '#/components/schemas/Choice'
@@ -16014,7 +16075,6 @@ components:
         received_description:
           type: string
           readOnly: true
-          nullable: true
           description: What actually arrived (brand, model, specification) when it
             differs from the ordered line.
       required:
@@ -16149,20 +16209,16 @@ components:
         received_by_name:
           type: string
           readOnly: true
-          nullable: true
           description: Person who physically took delivery, if not the recording user.
         carrier:
           type: string
           readOnly: true
-          nullable: true
         delivery_note_number:
           type: string
           readOnly: true
-          nullable: true
         notes:
           type: string
           readOnly: true
-          nullable: true
         recorded_by:
           allOf:
           - $ref: '#/components/schemas/UserReference'
@@ -16188,7 +16244,6 @@ components:
         void_reason:
           type: string
           readOnly: true
-          nullable: true
         lines:
           type: array
           items:
@@ -18665,9 +18720,11 @@ components:
         starts_at:
           type: string
           format: date-time
+          description: Start of the period (included).
         ends_at:
           type: string
           format: date-time
+          description: End of the period (excluded).
       required:
       - ends_at
       - starts_at
@@ -22612,8 +22669,8 @@ components:
           type: string
         team_id:
           type: integer
-        clear_team:
-          type: boolean
+          nullable: true
+          description: Null makes the canned response available to every team.
         is_active:
           type: boolean
     PatchedAdminCategoryUpdate:
@@ -22631,8 +22688,13 @@ components:
             maxLength: 0
         default_team_id:
           type: integer
-        clear_default_team:
-          type: boolean
+          nullable: true
+          description: Team new tickets in this category go to; null removes it.
+        default_assignee_id:
+          type: integer
+          nullable: true
+          description: Delegate (an active service desk agent) for new unassigned
+            tickets; null removes the delegate.
         description:
           type: string
         sort_order:
@@ -22676,13 +22738,13 @@ components:
         response_target_minutes:
           type: integer
           minimum: 1
+          nullable: true
+          description: Null removes the response target.
         resolution_target_minutes:
           type: integer
           minimum: 1
-        clear_response_target:
-          type: boolean
-        clear_resolution_target:
-          type: boolean
+          nullable: true
+          description: Null removes the resolution target.
         is_default:
           type: boolean
         is_active:
@@ -22757,14 +22819,22 @@ components:
           type: string
         lead_id:
           type: integer
-        clear_lead:
-          type: boolean
+          nullable: true
+          description: Null removes the team lead.
         member_ids:
           type: array
           items:
             type: integer
         is_active:
           type: boolean
+        assignment_strategy:
+          $ref: '#/components/schemas/AssignmentStrategyEnum'
+        max_open_tickets_per_member:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Automatic assignment skips members holding this many open tickets;
+            null removes the cap.
     PatchedAdminTransitionUpdate:
       type: object
       properties:
@@ -23267,6 +23337,14 @@ components:
           format: decimal
           pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
           nullable: true
+        calibration_interval_months:
+          type: integer
+          maximum: 120
+          minimum: 1
+          nullable: true
+          description: 'How often the unit is calibrated; proposes the next due date
+            when a calibration is recorded. Empty: calibrated when needed. Only set
+            while calibration is required.'
         mac_address:
           oneOf:
           - type: string
@@ -24226,6 +24304,7 @@ components:
           type: boolean
         is_active:
           type: boolean
+          default: true
         created_at:
           type: string
           format: date-time
@@ -25770,7 +25849,6 @@ components:
         reference_number:
           type: string
           readOnly: true
-          nullable: true
           description: Number printed on the document (invoice no., delivery note
             no., ...).
         document_date:
@@ -25781,7 +25859,6 @@ components:
         description:
           type: string
           readOnly: true
-          nullable: true
         name:
           type: string
           readOnly: true
@@ -25833,7 +25910,6 @@ components:
         void_reason:
           type: string
           readOnly: true
-          nullable: true
         download_url:
           type: string
           readOnly: true
@@ -25912,8 +25988,8 @@ components:
       properties:
         file:
           type: string
-          format: uri
           description: PDF, image, Office or text document; at most 25 MB.
+          format: binary
         document_type:
           $ref: '#/components/schemas/RequisitionDocumentUploadDocumentTypeEnum'
         reference_number:
@@ -26274,7 +26350,6 @@ components:
         notes:
           type: string
           readOnly: true
-          nullable: true
         quantity_accepted:
           type: integer
           readOnly: true
@@ -26433,7 +26508,6 @@ components:
         notes:
           type: string
           readOnly: true
-          nullable: true
         quantity_accepted:
           type: integer
           readOnly: true
@@ -26954,7 +27028,6 @@ components:
         notes:
           type: string
           readOnly: true
-          nullable: true
         quantity_accepted:
           type: integer
           readOnly: true
@@ -27114,12 +27187,10 @@ components:
         reference:
           type: string
           readOnly: true
-          nullable: true
           description: Invoice, receipt, bank transaction, or refund reference.
         notes:
           type: string
           readOnly: true
-          nullable: true
         created_at:
           type: string
           format: date-time
@@ -27412,9 +27483,9 @@ components:
       properties:
         file:
           type: string
-          format: binary
           description: JPEG, PNG, GIF or WebP, at most 5 MB. The type is detected
             from the content.
+          format: binary
       required:
       - file
     ResourceKind97aEnum:
@@ -29389,8 +29460,8 @@ components:
       properties:
         file:
           type: string
-          format: uri
           description: 'Certificate or report: PDF, PNG or JPEG; at most 10 MB.'
+          format: binary
       required:
       - file
     ServiceRecordCreate:
@@ -32091,10 +32162,14 @@ components:
         holds:
           type: string
           nullable: true
+        clear_height_mm:
+          type: integer
+          nullable: true
         mount_visual_model_id:
           type: integer
           nullable: true
       required:
+      - clear_height_mm
       - compartment_id
       - depth_mm
       - height_mm
@@ -32218,13 +32293,26 @@ components:
           items:
             $ref: '#/components/schemas/UserReference'
           readOnly: true
+        assignment_strategy:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        max_open_tickets_per_member:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: 'Automatic assignment skips members who already hold this many
+            open tickets (empty: no cap).'
         is_active:
           type: boolean
+          default: true
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
+      - assignment_strategy
       - code
       - created_at
       - id
@@ -34636,7 +34724,7 @@ components:
       properties:
         avatar:
           type: string
-          format: uri
+          format: binary
       required:
       - avatar
     UserBookingEfficiency:
@@ -35420,9 +35508,9 @@ components:
       properties:
         file:
           type: string
-          format: binary
           description: The data workbook (.xlsx), at most 10 MB and 5,000 rows per
             sheet.
+          format: binary
         mode:
           allOf:
           - $ref: '#/components/schemas/WorkbookImportModeEnum'

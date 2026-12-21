@@ -19,7 +19,7 @@ but returned nothing useful:
 
 ## 2. API (for the frontend)
 
-All four endpoints: `GET /api/labs/analytics/<name>?unit=day[&date_after=YYYY-MM-DD][&date_before=YYYY-MM-DD]`
+All four endpoints: `GET /api/labs/analytics/<name>?unit=day[&date_gte=YYYY-MM-DD][&date_lt=YYYY-MM-DD]`
 
 | Chart | `<name>` | Daily value |
 |---|---|---|
@@ -31,21 +31,22 @@ All four endpoints: `GET /api/labs/analytics/<name>?unit=day[&date_after=YYYY-MM
 Response: `{"data": [{"date": "2026-11-12", "count": 42}, ...]}`, oldest first, local calendar days
 (`TIME_ZONE`).
 
-- **Range** (QRY-5): `date_after` inclusive, `date_before` exclusive. Default: the last 30 days including today.
-  Only `date_after`: up to today. Only `date_before`: the 30 days before it. At most 366 days.
+- **Range** (QRY-5): `date_gte` included (`date >= value`), `date_lt` excluded (`date < value`). For
+  November 2-8 send `date_gte=2026-11-02&date_lt=2026-11-09`. Default: the last 30 days including today.
+  Only `date_gte`: up to today. Only `date_lt`: the 30 days before it. At most 366 days.
 - **Today** is counted live; earlier days come from the nightly snapshot. Future days are never returned.
 - **Missing days:** bookings and visitors return `0` for a past day with no snapshot, so the x-axis is
   continuous. User and bench totals omit such days, because `0` would wrongly mean "nobody"; draw a gap or
   connect the neighbours.
 - **Other units** (`week`, `month`, `quarter`, `year`) keep their previous shape and default (all history);
-  `date_after` / `date_before` optionally bound them. Population buckets now take the maximum daily snapshot.
-- **Without `unit`** the endpoints keep returning the `{count, trend}` summary card. Sending `date_after` or
-  `date_before` without `unit` is rejected. For `lab-visits` the card counts **distinct visitors** in the last
+  `date_gte` / `date_lt` optionally bound them. Population buckets now take the maximum daily snapshot.
+- **Without `unit`** the endpoints keep returning the `{count, trend}` summary card. Sending `date_gte` or
+  `date_lt` without `unit` is rejected. For `lab-visits` the card counts **distinct visitors** in the last
   7 days against the 7 days before (owner decision 2026-11-13; it previously counted visit events).
 - **Errors:** an unknown parameter, an invalid `unit` or date, an empty range or one over 366 days returns
   `400` with the standard error body (previously an invalid `unit` failed in the selector, and unknown
   parameters were ignored). Rejecting unknown parameters follows SCP-3 (owner delegated, 2026-11-13); the
-  frontend must send only `unit`, `date_after` and `date_before`.
+  frontend must send only `unit`, `date_gte` and `date_lt`.
 - **Access:** lab operators and API keys (`LAB_OPERATIONS_ACCESS`), unchanged and confirmed by the owner
   (2026-11-13). Plain lab members get `403`; hide the charts for them.
 

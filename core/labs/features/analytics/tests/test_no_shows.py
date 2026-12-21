@@ -34,7 +34,7 @@ def _booking(user, bench, days_ago, status, approval=BookingApprovalStatus.APPRO
 
 def _window():
     now = timezone.now()
-    return {"from_date_time": (now - timedelta(days=30)).isoformat(), "to_date_time": now.isoformat()}
+    return {"starts_at_gte": (now - timedelta(days=30)).isoformat(), "starts_at_lt": now.isoformat()}
 
 
 def test_report_counts_expired_approved_bookings_per_person_and_bench():
@@ -67,5 +67,5 @@ def test_members_cannot_read_and_window_is_bounded():
     coord = APIClient()
     coord.force_authenticate(grant_labs_role(UserFactory(username="ns-coord2"), "coord"))
     now = timezone.now()
-    too_long = {"from_date_time": (now - timedelta(days=400)).isoformat(), "to_date_time": now.isoformat()}
+    too_long = {"starts_at_gte": (now - timedelta(days=400)).isoformat(), "starts_at_lt": now.isoformat()}
     assert coord.get(URL, too_long).status_code == 400

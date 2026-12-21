@@ -106,7 +106,7 @@ def find_bench_availability(
     setup_location_ids: Sequence[int] = (),
     has_computing: bool | None = None,
     q: str | None = None,
-    min_free_minutes: int | None = None,
+    free_minutes_min: int | None = None,
     only_fully_free: bool = True,
     exclude_bench_ids: Iterable[int] = (),
     exclude_booking_id: int | None = None,
@@ -115,7 +115,7 @@ def find_bench_availability(
     """Rank in-service benches by how free they are in ``[starts_at, ends_at)``.
 
     ``only_fully_free`` keeps benches with no busy time; otherwise a bench qualifies with any free period of at
-    least ``min_free_minutes`` (default: any). ``lab_operator`` says whether downtime open to lab operators counts
+    least ``free_minutes_min`` (default: any). ``lab_operator`` says whether downtime open to lab operators counts
     as free (``bench_booking.book_during_downtime``). Order: fully free, favorites, longest free period, name.
     """
     candidates = list(
@@ -138,7 +138,7 @@ def find_bench_availability(
     )
     computing = _benches_with_computing(ids)
     favorites = _favorites(actor=actor, bench_ids=ids)
-    min_free = timedelta(minutes=min_free_minutes or 0)
+    min_free = timedelta(minutes=free_minutes_min or 0)
 
     results = []
     for row in candidates:

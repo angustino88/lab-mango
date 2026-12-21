@@ -20,7 +20,7 @@ from core.labs.features.analytics.public import get_finance_breakdown, get_finan
 
 BASE = "/api/labs/analytics/finance/"
 ENDPOINTS = ("summary", "monthly-trends", "expense-type-breakdown")
-PARAMS = {"currency": "EUR", "start_month": "2026-01", "end_month": "2026-03"}
+PARAMS = {"currency": "EUR", "month_gte": "2026-01", "month_lt": "2026-04"}
 SOURCE = "core.labs.features.analytics.queries.finance"
 PUBLIC_QUERIES = (get_finance_summary, get_finance_monthly_trends, get_finance_breakdown)
 
@@ -70,7 +70,7 @@ def test_public_extreme_boundary_rejects_before_sources(query, zone):
         patch(f"{SOURCE}.aggregate_procurement_cash_flow") as procurement,
     ):
         with pytest.raises(AnalyticsValidationError, match="boundaries must be representable"):
-            query(currency="EUR", start_month=date(1, 1, 1), end_month=date(1, 1, 1), timezone=zone)
+            query(currency="EUR", month_gte=date(1, 1, 1), month_lt=date(1, 2, 1), timezone=zone)
     expense.assert_not_called()
     procurement.assert_not_called()
 
@@ -84,7 +84,7 @@ def test_http_extreme_boundary_is_invalid_query_without_sources(caller, endpoint
     ):
         response = caller.get(
             BASE + endpoint,
-            {"currency": "EUR", "start_month": "0001-01", "end_month": "0001-01", "timezone": zone},
+            {"currency": "EUR", "month_gte": "0001-01", "month_lt": "0001-02", "timezone": zone},
         )
     assert response.status_code == 400
     error = response.json()["error"]
@@ -107,8 +107,8 @@ def test_schema_api_key_alternative_required_queries_and_errors(finance_schema, 
     assert scheme["name"] == "Authorization"
     assert "Api-Key" in scheme["description"]
     parameters = {parameter["name"]: parameter for parameter in operation["parameters"]}
-    assert set(parameters) == {"currency", "start_month", "end_month", "timezone"}
-    assert all(parameters[name]["required"] for name in ("currency", "start_month", "end_month"))
+    assert set(parameters) == {"currency", "month_gte", "month_lt", "timezone"}
+    assert all(parameters[name]["required"] for name in ("currency", "month_gte", "month_lt"))
     assert set(operation["responses"]) >= {"200", "400", "401", "403", "429"}
 
 

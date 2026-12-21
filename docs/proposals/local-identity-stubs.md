@@ -96,7 +96,7 @@ State lives outside the repository in `~/.labmango-stub/entra/` (private key, JW
 | `login --persona alice --base-url URL` | Does the exchange and stores the Lab Mango `access`/`refresh` under `~/.labmango-stub/sessions/alice.json` |
 | `call --persona alice GET /api/...` | Sends a request with the stored access token (refreshes once on `401`) |
 | `access-token --persona alice [--scope LabMango.Audit]` | Delegated access token (`scp`) for `EntraAccessTokenAuthentication` views |
-| `app-token [--role Routing.Sync.Read] [--aud api://labmango-dept_a]` | Application-only token (`idtyp=app`, `roles`, no `scp`) for `stub_router.py --token` |
+| `app-token [--role Routing.Sync.Read] [--aud api://labmango-workspace_a]` | Application-only token (`idtyp=app`, `roles`, no `scp`) for `stub_router.py --token` |
 | fault flags on every mint | `--expired`, `--not-yet-valid`, `--aud X`, `--tenant X`, `--no-role`, `--with-scp`, `--unknown-kid`, `--alg HS256`, `--stale-iat` (older than `ENTRA_LOGIN_MAX_TOKEN_AGE`), `--guest` (`#EXT#` UPN, `acct=1`) |
 
 Claims mirror Entra v2.0: `iss=https://login.microsoftonline.com/<tenant>/v2.0`, `tid`, `oid`, `sub`
@@ -112,7 +112,7 @@ AAD_AUDIENCE=labmango-local
 AAD_JWKS_URL=http://127.0.0.1:8765/00000000-0000-0000-0000-0000000057ab/discovery/v2.0/keys
 ENTRA_STUB_ISSUER_ENABLED=True
 ENTRA_BIND_ALLOWED_DOMAINS=stub.labmango.test
-ROUTING_SYNC_AUDIENCE=api://labmango-dept_a
+ROUTING_SYNC_AUDIENCE=api://labmango-workspace_a
 ```
 
 No validator changes. The issuer string still names `login.microsoftonline.com`, which is what
@@ -126,12 +126,12 @@ Personas are declared in `tools/stub_identities.json` (committed; contains no se
 {
   "namespace": "8f0c4f6e-6c1e-4b8e-9f43-labmango0001",
   "personas": [
-    {"key": "alice", "backend": "dept_a", "labs_role": "user",  "bound": true,  "active": true},
-    {"key": "carol", "backend": "dept_a", "labs_role": "coord", "bound": true,  "active": true},
-    {"key": "adam",  "backend": "dept_a", "labs_role": "admin", "bound": true,  "active": true},
-    {"key": "dave",  "backend": "dept_a", "labs_role": "user",  "bound": false, "active": true},
-    {"key": "ivy",   "backend": "dept_a", "labs_role": "user",  "bound": true,  "active": false},
-    {"key": "bob",   "backend": "dept_b", "labs_role": "user",  "bound": true,  "active": true}
+    {"key": "alice", "backend": "workspace_a", "labs_role": "user",  "bound": true,  "active": true},
+    {"key": "carol", "backend": "workspace_a", "labs_role": "coord", "bound": true,  "active": true},
+    {"key": "adam",  "backend": "workspace_a", "labs_role": "admin", "bound": true,  "active": true},
+    {"key": "dave",  "backend": "workspace_a", "labs_role": "user",  "bound": false, "active": true},
+    {"key": "ivy",   "backend": "workspace_a", "labs_role": "user",  "bound": true,  "active": false},
+    {"key": "bob",   "backend": "workspace_b", "labs_role": "user",  "bound": true,  "active": true}
   ]
 }
 ```
@@ -145,7 +145,7 @@ Derived, never stored by hand:
 
 Persona roles cover the routing and authorization matrix: `dave` exercises first-login
 bind-by-username; `ivy` must be absent from the `users` stream; `bob` belongs to another backend, so a
-two-backend local setup (`BACKEND_ID=dept_a` and `dept_b` sharing one stub tenant) gives the stub router
+two-backend local setup (`BACKEND_ID=workspace_a` and `workspace_b` sharing one stub tenant) gives the stub router
 disjoint claims to merge.
 
 Subcommands (all in `core/users/management/commands/stub_identities.py`, inside the owning feature):

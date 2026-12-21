@@ -124,16 +124,16 @@ def report_expenses(
     expense_type: str | None = None,
     billing_period: str | None = None,
     status: str | None = None,
-    start_date_after: Date | None = None,
-    start_date_before: Date | None = None,
+    start_date_gte: Date | None = None,
+    start_date_lt: Date | None = None,
     currency: str | None = None,
 ) -> QuerySet[Expense]:
     """The expenses a financial report covers, each with its payment totals and status worked out in SQL.
 
-    ``start_date_after`` is the first start date kept and ``start_date_before`` the first one left out (ADR 003,
-    audit E-23). Every row carries ``paid_total``, ``refund_total``, ``net_paid``, ``pending``, ``payments_recorded``
-    and ``payment_status`` (paid, partially_paid, overdue or unpaid), so a filter on the status, the totals and
-    a page of rows are all done by the database (audit E-08).
+    ``start_date_gte`` is the first start date kept and ``start_date_lt`` the first one left out (QRY-5). Every
+    row carries ``paid_total``, ``refund_total``, ``net_paid``, ``pending``, ``payments_recorded`` and
+    ``payment_status`` (paid, partially_paid, overdue or unpaid), so a filter on the status, the totals and a page
+    of rows are all done by the database (audit E-08).
     """
     if currency is None:
         currency = get_default_currency()
@@ -160,10 +160,10 @@ def report_expenses(
         expenses = expenses.filter(expense_type=expense_type)
     if billing_period:
         expenses = expenses.filter(billing_period=billing_period)
-    if start_date_after is not None:
-        expenses = expenses.filter(valid_from__gte=start_date_after)
-    if start_date_before is not None:
-        expenses = expenses.filter(valid_from__lt=start_date_before)
+    if start_date_gte is not None:
+        expenses = expenses.filter(valid_from__gte=start_date_gte)
+    if start_date_lt is not None:
+        expenses = expenses.filter(valid_from__lt=start_date_lt)
 
     today = timezone.now().date()
     expenses = (

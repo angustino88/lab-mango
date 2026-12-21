@@ -1,9 +1,9 @@
-# Deployment topology for one department (encrypted like the other files).
-# scripts/deploy/backend.sh init <department> copies it to .envs/.production/<department>/.backend.
-# Departments on the same host need different UVICORN_PORT, REDIS_PORT, NGINX_* and POSTGRES_PORT.
+# Deployment topology for one workspace (encrypted like the other files).
+# scripts/deploy/backend.sh init <workspace> copies it to .envs/.production/<workspace>/.backend.
+# Workspaces on the same host need different UVICORN_PORT, REDIS_PORT, NGINX_* and POSTGRES_PORT.
 
-# Must equal the department folder name.
-BACKEND_NAME=replace-with-department
+# Must equal the workspace folder name.
+BACKEND_NAME=replace-with-workspace
 # Identity reported to the router; defaults to BACKEND_NAME when empty.
 BACKEND_ID=
 

@@ -1,5 +1,3 @@
-from datetime import timedelta
-
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
@@ -8,7 +6,6 @@ from core.common.api.money import MoneyField
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
-from core.labs.features.base.blank_as_null import BlankAsNullMixin
 from core.labs.features.base.serializers import NamedReferenceSerializer
 from core.labs.features.currencies.public import get_default_currency
 from core.labs.models import Expense, ExpensePayment, PaymentTransactionType
@@ -101,7 +98,7 @@ def _resource_label(obj: Expense) -> str:
     return f"{kind.capitalize()} #{obj.resource_id}"
 
 
-class ExpenseSerializer(BlankAsNullMixin, AppModelSerializer):
+class ExpenseSerializer(AppModelSerializer):
     """Read shape for expenses."""
 
     expense_type = choice_field(EXPENSE_TYPE_CHOICES)
@@ -145,7 +142,7 @@ class ExpensePaymentWriteSerializer(serializers.ModelSerializer):
         fields = ("transaction_type", "total", "paid_date", "reference", "notes")
 
 
-class ExpensePaymentSerializer(BlankAsNullMixin, AppModelSerializer):
+class ExpensePaymentSerializer(AppModelSerializer):
     """Read shape for payments; ``paid_date`` is a calendar date (NAM-3)."""
 
     transaction_type = choice_field(PaymentTransactionType.choices)
@@ -162,15 +159,13 @@ class ExpensePaymentSerializer(BlankAsNullMixin, AppModelSerializer):
 
 
 class FinancialReportQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
-    """Filters of the financial report and of its rows (audit E-08, E-23).
+    """Filters of the financial report and of its rows (audit E-08).
 
-    Every filter value is checked: an unknown expense type, billing period, status or currency is a 400, not an
-    empty report. The start-date window follows ADR 003: ``start_date_after`` is the first start date kept and
-    ``start_date_before`` the first one left out. ``from_date`` and ``to_date`` (both inclusive) still work for one
-    release and are read as that window.
+    Every filter value is checked: an unknown expense type, billing period or status, or a currency that is not
+    an upper-case ISO 4217 code, is a 400, not an empty report.
     """
 
-    temporal_range_fields = ("start_date_after", "start_date_before")
+    temporal_range_fields = ("start_date_gte", "start_date_lt")
 
     room_id = serializers.IntegerField(min_value=1, required=False)
     resource_kind = serializers.ChoiceField(choices=RESOURCE_KIND_CHOICES, required=False)
@@ -178,23 +173,18 @@ class FinancialReportQuerySerializer(TemporalRangeQueryMixin, serializers.Serial
     expense_type = serializers.ChoiceField(choices=EXPENSE_TYPE_CHOICES, required=False)
     billing_period = serializers.ChoiceField(choices=BILLING_PERIOD_CHOICES, required=False)
     status = serializers.ChoiceField(choices=PAYMENT_STATUS_CHOICES, required=False, help_text="Payment status.")
-    start_date_after = TemporalBoundField(
-        mode="date", required=False, help_text="First start date kept (YYYY-MM-DD)."
+    start_date_gte = TemporalBoundField(
+        mode="date",
+        required=False,
+        help_text="Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day.",
     )
-    start_date_before = TemporalBoundField(
+    start_date_lt = TemporalBoundField(
         mode="date",
         required=False,
         help_text=(
-            "First start date left out (YYYY-MM-DD). To include December 2026, send "
-            "start_date_after=2026-12-01 and start_date_before=2027-01-01."
+            "Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of "
+            "2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01."
         ),
-    )
-    from_date = serializers.DateField(
-        required=False, help_text="Deprecated, use start_date_after. Still read for one release."
-    )
-    to_date = serializers.DateField(
-        required=False,
-        help_text="Deprecated, use start_date_before with the next day. Inclusive; still read for one release.",
     )
     currency = serializers.RegexField(
         r"^[A-Z]{3}\Z",
@@ -205,14 +195,6 @@ class FinancialReportQuerySerializer(TemporalRangeQueryMixin, serializers.Serial
     )
 
     def validate(self, attrs):
-        # The old inclusive names map onto the ADR 003 window before its order is checked.
-        for old, new, shift in (("from_date", "start_date_after", 0), ("to_date", "start_date_before", 1)):
-            value = attrs.pop(old, None)
-            if value is None:
-                continue
-            if attrs.get(new) is not None:
-                raise serializers.ValidationError({old: f"Send {new} or {old}, not both."}, code="invalid")
-            attrs[new] = value + timedelta(days=shift)
         attrs = super().validate(attrs)
         if attrs.get("resource_id") is not None and attrs.get("resource_kind") is None:
             raise serializers.ValidationError(
@@ -277,7 +259,7 @@ class FinancialReportItemsQuerySerializer(FinancialReportQuerySerializer, PageNu
 
 
 @embedded_resource
-class FinancialReportItemSerializer(BlankAsNullMixin, serializers.Serializer):
+class FinancialReportItemSerializer(serializers.Serializer):
     """One expense row of the report (REL-15), from ``list_financial_report_items``."""
 
     id = serializers.IntegerField()
@@ -288,15 +270,12 @@ class FinancialReportItemSerializer(BlankAsNullMixin, serializers.Serializer):
     pending = MoneyField(amount="pending", read_only=True)
     payment_status = choice_field(PAYMENT_STATUS_CHOICES)
     billing_period = choice_field(BILLING_PERIOD_CHOICES)
-    supplier = serializers.CharField(read_only=True)
-    reference = serializers.CharField(read_only=True)
+    supplier = serializers.CharField(allow_blank=True)
+    reference = serializers.CharField(allow_blank=True)
     start_date = serializers.DateField(source="valid_from")
     end_date = serializers.DateField(source="valid_until", allow_null=True)
     resource = serializers.SerializerMethodField()
     room = serializers.SerializerMethodField()
-
-    class Meta:
-        model = Expense  # BlankAsNullMixin reads which text fields may be blank
 
     @extend_schema_field(ExpenseResourceReferenceSerializer)
     def get_resource(self, obj: Expense) -> dict[str, int | str]:

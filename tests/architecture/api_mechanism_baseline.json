@@ -1,0 +1,61 @@
+{
+  "description": "Known places that hand-build what a shared API mechanism owns (docs/api/mechanisms.md). Counts only go down. Never raise one by hand: use the shared mechanism.",
+  "drift": {
+    "MECH-ERROR": {
+      "core/agents/api/views.py": 1,
+      "core/labs/features/bench_bookings/api/views.py": 1,
+      "core/routing/api/views.py": 1
+    },
+    "MECH-ETAG": {
+      "core/agents/api/license_checks.py": 1,
+      "core/agents/api/observations.py": 1,
+      "core/agents/api/telemetry.py": 1,
+      "core/labs/features/benches/api/layout.py": 1,
+      "core/labs/features/dcim_topology/api/views.py": 1,
+      "core/labs/features/locations/stations/api/storage_layout.py": 1,
+      "core/labs/features/procurement/api/views.py": 7,
+      "core/labs/features/visual_models/api/views.py": 1,
+      "core/service_desk/features/tickets/api/work_logs.py": 2
+    },
+    "MECH-IDEMPOTENCY": {
+      "core/agents/api/license_checks.py": 3,
+      "core/agents/api/observations.py": 3,
+      "core/agents/api/telemetry.py": 3,
+      "core/labs/features/bench_bookings/api/series_views.py": 1,
+      "core/labs/features/bench_bookings/api/views.py": 7,
+      "core/labs/features/equipment/api/views.py": 3,
+      "core/labs/features/keys/api/views.py": 3,
+      "core/labs/features/resource_audit/api/views.py": 2,
+      "core/service_desk/features/tickets/api/work_logs.py": 4
+    },
+    "MECH-PARSER": {
+      "core/service_desk/features/tickets/api/work_logs.py": 1
+    },
+    "MECH-QUERY": {
+      "core/agents/api/license_checks.py": 2,
+      "core/agents/api/observations.py": 2,
+      "core/agents/api/telemetry.py": 3,
+      "core/agents/api/views.py": 1,
+      "core/labs/features/analytics/api/finance/views.py": 3,
+      "core/labs/features/analytics/api/storage/views.py": 2,
+      "core/labs/features/base/strict_query.py": 2,
+      "core/labs/features/benches/api/layout.py": 2,
+      "core/labs/features/benches/api/views.py": 5,
+      "core/labs/features/currencies/api/views.py": 1,
+      "core/labs/features/dcim_topology/api/views.py": 11,
+      "core/labs/features/equipment/api/filters.py": 1,
+      "core/labs/features/equipment/api/views.py": 1,
+      "core/labs/features/licenses/api/views.py": 1,
+      "core/labs/features/locations/rooms/api/views.py": 1,
+      "core/labs/features/locations/stations/api/storage_layout.py": 2,
+      "core/labs/features/locations/stations/api/views.py": 1,
+      "core/labs/features/resource_audit/api/views.py": 1,
+      "core/labs/features/resource_mappings/api/views.py": 9,
+      "core/labs/features/visual_models/api/views.py": 2,
+      "core/routing/api/views.py": 8,
+      "core/service_desk/features/tickets/api/views.py": 5,
+      "core/websocket/admin.py": 2,
+      "core/websocket/features/list_notifications/api.py": 9
+    }
+  }
+}

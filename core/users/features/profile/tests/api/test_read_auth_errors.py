@@ -32,7 +32,8 @@ def test_read_documents_actual_authentication_failure(view_class, route, operati
     schema = SchemaGenerator(patterns=[path(route, view_class.as_view())]).get_schema(public=True)
     operation = schema["paths"]["/" + route]["get"]
     assert operation["operationId"] == operation_id
-    assert set(operation["responses"]) == {"200", "401"}
+    # 429: ProjectAutoSchema (resp DOC-2) adds the throttle response; no 403, since HasAPIKeyAccess | IsAuthenticated admits any caller.
+    assert set(operation["responses"]) == {"200", "401", "429"}
     validate(
         response.data,
         {**operation["responses"]["401"]["content"]["application/json"]["schema"], "components": schema["components"]},

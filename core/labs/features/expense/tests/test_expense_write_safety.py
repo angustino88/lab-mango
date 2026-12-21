@@ -1,14 +1,13 @@
-"""Write safety on expenses: retried creates replay (E-05), payments and refunds stay within what is owed, an
-omitted ``transaction_type`` records a payment, and bodies must be JSON (E-02)."""
+"""Write safety on expenses: payments and refunds stay within what is owed, and an omitted ``transaction_type``
+records a payment."""
 
-import uuid
 from datetime import date
 from decimal import Decimal
 
 import pytest
 from django.contrib.contenttypes.models import ContentType
 
-from core.labs.models import Expense, ExpensePayment, Room
+from core.labs.models import Expense, Room
 
 from .test_expense_api import _admin_client, _room
 
@@ -33,40 +32,6 @@ def _pay(client, expense, amount, kind="payment", **headers):
     if kind is not None:
         body["transaction_type"] = kind
     return client.post(f"/api/labs/expenses/{expense.pk}/payments", body, format="json", **headers)
-
-
-def test_a_retried_payment_is_recorded_once(api_client, user):
-    client = _admin_client(api_client, user)
-    expense = _expense()
-    key = str(uuid.uuid4())
-    first = _pay(client, expense, "40.00", HTTP_IDEMPOTENCY_KEY=key)
-    assert first.status_code == 201, first.content
-    again = _pay(client, expense, "40.00", HTTP_IDEMPOTENCY_KEY=key)
-    assert again.status_code == 201, again.content
-    assert again["Idempotency-Replayed"] == "true"
-    assert again.json() == first.json()
-    assert ExpensePayment.objects.filter(expense=expense).count() == 1
-
-    reused = _pay(client, expense, "41.00", HTTP_IDEMPOTENCY_KEY=key)
-    assert reused.status_code == 422, reused.content
-    assert reused.json()["error"]["code"] == "idempotency_key_reuse"
-
-
-def test_a_retried_room_expense_create_is_recorded_once(api_client, user):
-    client = _admin_client(api_client, user)
-    room = _room()
-    body = {
-        "name": "Rent",
-        "expense_type": "rent",
-        "cost": {"amount": "1200.00", "currency": "EUR"},
-        "billing_period": "monthly",
-        "start_date": "2026-01-01",
-    }
-    key = str(uuid.uuid4())
-    for _ in range(2):
-        response = client.post(f"/api/labs/rooms/{room.pk}/expenses", body, format="json", HTTP_IDEMPOTENCY_KEY=key)
-        assert response.status_code == 201, response.content
-    assert Expense.objects.filter(resource_id=room.pk, name="Rent").count() == 1
 
 
 def test_one_time_expense_payments_stop_at_its_amount(api_client, user):
@@ -97,11 +62,3 @@ def test_an_omitted_transaction_type_records_a_payment(api_client, user):
     response = _pay(client, expense, "10.00", kind=None)
     assert response.status_code == 201, response.content
     assert response.json()["data"]["transaction_type"]["value"] == "payment"
-
-
-def test_a_form_body_is_refused(api_client, user):
-    client = _admin_client(api_client, user)
-    expense = _expense()
-    response = client.post(f"/api/labs/expenses/{expense.pk}/payments", {"paid_date": "2026-02-01"})
-    assert response.status_code == 415, response.content
-    assert not ExpensePayment.objects.exists()

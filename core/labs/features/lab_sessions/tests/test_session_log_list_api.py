@@ -44,7 +44,7 @@ def client(coordinator):
 
 
 def get(client, **params):
-    params = {"start_date": DAY.isoformat(), "end_date": DAY.isoformat(), **params}
+    params = {"login_at_gte": DAY.isoformat(), "login_at_lt": (DAY + timedelta(days=1)).isoformat(), **params}
     return client.get(URL, params)
 
 
@@ -52,14 +52,41 @@ def get(client, **params):
 def test_plain_lab_user_is_denied():
     api = APIClient()
     api.force_authenticate(user=grant_labs_role(UserFactory(), "member"))
-    assert api.get(URL, {"start_date": DAY.isoformat(), "end_date": DAY.isoformat()}).status_code == 403
+    query = {"login_at_gte": DAY.isoformat(), "login_at_lt": (DAY + timedelta(days=1)).isoformat()}
+    assert api.get(URL, query).status_code == 403
 
 
 @pytest.mark.django_db
 def test_date_range_is_required_and_bounded(client):
     assert client.get(URL).status_code == 400
-    assert get(client, end_date=(DAY - timedelta(days=1)).isoformat()).status_code == 400
-    assert get(client, end_date=(DAY + timedelta(days=366)).isoformat()).status_code == 400
+    assert get(client, login_at_lt=DAY.isoformat()).status_code == 400  # empty half-open range
+    assert get(client, login_at_lt=(DAY - timedelta(days=1)).isoformat()).status_code == 400
+    assert get(client, login_at_lt=(DAY + timedelta(days=366)).isoformat()).status_code == 200
+    assert get(client, login_at_lt=(DAY + timedelta(days=367)).isoformat()).status_code == 400
+
+
+@pytest.mark.django_db
+def test_login_at_gte_includes_its_midnight_and_login_at_lt_excludes_its_midnight(client):
+    at_start = LabSessionLogFactory(login_time=at(DAY, 0), logout_time=at(DAY, 1))
+    at_end = LabSessionLogFactory(
+        login_time=at(DAY + timedelta(days=1), 0), logout_time=at(DAY + timedelta(days=1), 1)
+    )
+    before_start = LabSessionLogFactory(login_time=at(DAY, 0) - timedelta(microseconds=1), logout_time=at(DAY, 1))
+
+    ids = {row["id"] for row in get(client).json()["data"]}
+
+    assert at_start.id in ids
+    assert at_end.id not in ids
+    assert before_start.id not in ids
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("old_name", ["start_" + "date", "end_" + "date"])
+def test_removed_range_names_are_unknown_query_keys(client, old_name):
+    response = get(client, **{old_name: DAY.isoformat()})
+    assert response.status_code == 400
+    assert response.json()["error"]["code"] == "invalid_query"
+    assert response.json()["error"]["details"][0]["field"] == old_name
 
 
 @pytest.mark.django_db

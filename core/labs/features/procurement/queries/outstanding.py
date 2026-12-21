@@ -21,15 +21,15 @@ def list_outstanding_lines(
     overdue: bool = False,
     requisition_id: int | None = None,
     receivable: bool = False,
-    needed_by_date_after: date | None = None,
-    needed_by_date_before: date | None = None,
+    needed_by_date_gte: date | None = None,
+    needed_by_date_lt: date | None = None,
 ) -> QuerySet[RequisitionItem]:
     """Lines of sent or ordered requisitions with units still expected, earliest needed-by date first.
 
     ``quantity_outstanding`` = ordered - accepted - closed. ``search`` matches the requisition number, supplier,
     company references or the line description; ``overdue`` keeps lines whose requisition is past its needed-by
-    date; ``needed_by_date_after`` / ``needed_by_date_before`` keep lines whose requisition's needed-by date lies in
-    ``[after, before)`` (a requisition with no needed-by date is outside any window). Only lines of requisitions ``actor`` may see; each row says whether ``actor`` may receive it
+    date; ``needed_by_date_gte`` / ``needed_by_date_lt`` keep lines whose requisition's needed-by date lies in
+    ``[gte, lt)`` (a requisition with no needed-by date is outside any window). Only lines of requisitions ``actor`` may see; each row says whether ``actor`` may receive it
     (``can_receive``), and ``receivable`` keeps only those.
     """
     lines = with_receiving_progress(
@@ -48,7 +48,7 @@ def list_outstanding_lines(
         lines = lines.filter(requisition_id=requisition_id)
     if overdue:
         lines = lines.filter(requisition__needed_by_date__lt=timezone.localdate())
-    lines = lines.filter(window_q("requisition__needed_by_date", needed_by_date_after, needed_by_date_before))
+    lines = lines.filter(window_q("requisition__needed_by_date", needed_by_date_gte, needed_by_date_lt))
     # The shared matcher (QRY-7, audit E-24); a requisition number also finds its lines.
     lines = lines.filter(
         text_search_q(

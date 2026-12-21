@@ -103,6 +103,14 @@ def openapi_response_contract(request, settings, monkeypatch):
 
 
 @pytest.fixture()
+def teams_on(settings):
+    """Turn the shared Teams outbox on (``core.websocket.public.queue_teams_message`` queues rows)."""
+    settings.NOTIFICATIONS_TEAMS_WORKFLOW_URL = "https://flows.example.com/hook"
+    settings.NOTIFICATIONS_APP_URL = "https://mango.example.com"
+    return settings
+
+
+@pytest.fixture()
 def user(db):
     from tests.factories import UserFactory
     return UserFactory(username="testuser")

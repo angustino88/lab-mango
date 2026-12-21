@@ -32,10 +32,16 @@ def test_generated_schema_has_no_new_contract_violations():
     )
 
 
+PROBLEM = {"content": {"application/json": {"schema": {"type": "object"}}}}
+DOCUMENTED_PROBLEMS = {status: PROBLEM for status in ("400", "401", "403", "415", "422", "429")}
+"""The error statuses DOC-2 requires of an authenticated JSON write on a collection."""
+
+
 def _document(components, response_ref="Thing", request_ref=None):
     operation = {
         "responses": {
-            "200": {"content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{response_ref}"}}}}
+            "200": {"content": {"application/json": {"schema": {"$ref": f"#/components/schemas/{response_ref}"}}}},
+            **DOCUMENTED_PROBLEMS,
         }
     }
     if request_ref:
@@ -161,3 +167,115 @@ def test_request_rules():
     rules = _rules(_document(components, request_ref="ThingRequest"))
     assert ("BDY-7", "ThingRequest.id") in rules
     assert ("TYP-10", "ThingRequest.owner") in rules
+
+
+# --- operation contract: DOC-2, HTTP-4, SAF-3, SAF-4 ---------------------------------------------------------
+
+
+def _operation_rules(path, method, operation, security=None):
+    document = {"paths": {path: {method: operation}}, "components": {"schemas": {}}}
+    if security is not None:
+        document["security"] = security
+    return {(v.rule, v.location) for v in find_violations(document)}
+
+
+def test_documented_json_write_passes():
+    operation = {
+        "requestBody": {"content": {"application/json": {"schema": {"type": "object"}}}},
+        "responses": {"200": PROBLEM, **DOCUMENTED_PROBLEMS},
+    }
+    assert _operation_rules("/api/things", "post", operation) == set()
+
+
+def test_missing_problem_statuses_are_reported_one_by_one():
+    operation = {
+        "requestBody": {"content": {"application/json": {"schema": {"type": "object"}}}},
+        "responses": {"200": PROBLEM, "400": PROBLEM},
+    }
+    found = _operation_rules("/api/things/{id}", "patch", operation)
+    assert {location for rule, location in found if rule == "DOC-2"} == {
+        f"PATCH /api/things/{{id}} -> {status}" for status in ("401", "403", "404", "415", "422", "429")
+    }
+
+
+def test_public_operation_needs_no_auth_problems():
+    operation = {"security": [], "responses": {"200": PROBLEM, "400": PROBLEM, "429": PROBLEM}}
+    assert _operation_rules("/api/health", "get", operation) == set()
+
+
+def test_form_and_text_request_bodies_are_rejected():
+    json_body = {"schema": {"type": "object"}}
+    operation = {
+        "requestBody": {
+            "content": {
+                "application/json": json_body,
+                "application/x-www-form-urlencoded": json_body,
+                "multipart/form-data": json_body,
+                "application/xml": json_body,
+            }
+        },
+        "responses": {"200": PROBLEM, **DOCUMENTED_PROBLEMS},
+    }
+    assert _operation_rules("/api/things", "post", operation) == {
+        ("SAF-3", "POST /api/things <- application/x-www-form-urlencoded"),
+        ("SAF-3", "POST /api/things <- multipart/form-data"),
+        ("SAF-4", "POST /api/things <- application/xml"),
+    }
+
+
+def test_multipart_upload_with_a_binary_part_is_allowed():
+    upload = {"schema": {"type": "object", "properties": {"file": {"type": "string", "format": "binary"}}}}
+    operation = {
+        "requestBody": {"content": {"multipart/form-data": upload}},
+        "responses": {"201": {"headers": {"Location": {"schema": {"type": "string"}}}}, **DOCUMENTED_PROBLEMS},
+    }
+    assert _operation_rules("/api/things/uploads", "post", operation) == set()
+
+
+def test_created_response_documents_location():
+    operation = {
+        "requestBody": {"content": {"application/json": {"schema": {"type": "object"}}}},
+        "responses": {"201": PROBLEM, **DOCUMENTED_PROBLEMS},
+    }
+    assert _operation_rules("/api/things", "post", operation) == {("HTTP-4", "POST /api/things -> 201")}
+
+
+def test_range_filters_use_gte_lt_for_dates_and_min_max_for_numbers():
+    operation = {
+        "security": [],
+        "parameters": [
+            {"in": "query", "name": "from_date"},
+            {"in": "query", "name": "date_to"},
+            {"in": "query", "name": "since"},
+            {"in": "query", "name": "occurred_at_after"},
+            {"in": "query", "name": "occurred_at_before"},
+            {"in": "query", "name": "occurred_at_lte"},
+            {"in": "query", "name": "occurred_at_gte", "schema": {"type": "string", "format": "date-time"}},
+            {"in": "query", "name": "occurred_at_lt", "schema": {"type": "string"}},
+            {"in": "query", "name": "cost_max", "schema": {"type": "number"}},
+            {"in": "query", "name": "cost_min"},
+            {"in": "query", "name": "start_date_gte", "schema": {"type": "string", "format": "date"}},
+            {"in": "query", "name": "end_month_lt"},
+            {"in": "query", "name": "from_gte"},
+            {"in": "query", "name": "date_from_gte"},
+            {"in": "query", "name": "since_min"},
+            {"in": "query", "name": "count_gte", "schema": {"type": "integer"}},
+            {"in": "query", "name": "due_date_max", "schema": {"type": "string", "format": "date"}},
+            {"in": "query", "name": "starts_at_after", "deprecated": True},  # no alias period: still reported
+        ],
+        "responses": {"200": PROBLEM, "400": PROBLEM, "429": PROBLEM},
+    }
+    assert _operation_rules("/api/events", "get", operation) == {
+        ("QRY-5", "GET /api/events ?from_date"),
+        ("QRY-5", "GET /api/events ?date_to"),
+        ("QRY-5", "GET /api/events ?since"),
+        ("QRY-5", "GET /api/events ?occurred_at_after"),
+        ("QRY-5", "GET /api/events ?occurred_at_before"),
+        ("QRY-5", "GET /api/events ?occurred_at_lte"),
+        ("QRY-5", "GET /api/events ?count_gte"),
+        ("QRY-5", "GET /api/events ?due_date_max"),
+        ("QRY-5", "GET /api/events ?starts_at_after"),
+        ("QRY-5", "GET /api/events ?from_gte"),
+        ("QRY-5", "GET /api/events ?date_from_gte"),
+        ("QRY-5", "GET /api/events ?since_min"),
+    }

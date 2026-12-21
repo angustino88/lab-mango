@@ -7,12 +7,14 @@ an uploaded model (no key) is trusted, because only its owner knows what it show
 from .reference_models import RACK_SHELLS
 
 # Built-in models that are racks: the sized shells, the legacy shell, the open frames, the mobile HIL cart and
-# the HIL cabinet.
+# the HIL cabinet, the wall cabinet and the relay frame.
 RACK_MODEL_KEYS = frozenset(
     {
         *RACK_SHELLS,
         "server-rack",
         "open-frame-rack-12u",
+        "wall-mount-rack-9u",
+        "two-post-relay-rack-45u",
         "tabletop-rack-6u",
         "mobile-hil-rack-cart-16u",
         "hil-test-rack",

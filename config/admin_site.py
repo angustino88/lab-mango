@@ -162,6 +162,7 @@ ADMIN_SECTIONS: tuple[AdminSection, ...] = (
             "users.LabManagementEmail",
             "websocket.BannerNotification",
             "websocket.AlertNotification",
+            "websocket.TeamsMessage",
             "sites.Site",
             "socialaccount.SocialApp",
         ),

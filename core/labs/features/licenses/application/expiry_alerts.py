@@ -16,6 +16,7 @@ from django.utils import timezone
 
 from core.labs.models import License, LicenseAlert, LicenseAlertKind, LicenseStatus, LicenseStatusRecord
 from core.websocket.models import Notification
+from core.websocket.public import queue_teams_message
 from core.websocket.publish_service import publish_user_notification
 
 THRESHOLDS_DAYS = (30, 7, 0)
@@ -53,6 +54,39 @@ def _text(license_record: License, threshold: int, now: datetime) -> tuple[str, 
         return f"License expired: {name}", f"Expired {when:%Y-%m-%d %H:%M}. Renew or reactivate it."
     days = max(0, (license_record.expiry_date - now).days)
     return f"License expires in {days} days: {name}", f"Expires {when:%Y-%m-%d}. Plan the renewal."
+
+
+def _queue_teams(license_record: License, threshold: int, now: datetime, recipient_id: int, key: str) -> None:
+    expiry = license_record.expiry_date
+    if expiry is None:  # candidates always have one; keeps the type checker honest
+        return
+    name = license_record.name or license_record.sku
+    when = timezone.localtime(expiry)
+    expired = threshold == 0
+    days = max(0, (expiry - now).days)
+    queue_teams_message(
+        event_type="license.expired" if expired else "license.expiring",
+        title=f"License expired: {name}" if expired else f"License expires in {days} days: {name}",
+        summary="Renew or reactivate it." if expired else "Plan the renewal.",
+        tone="danger" if expired else "warning",
+        facts=[
+            ("License", name),
+            ("SKU", license_record.sku),
+            ("Expiry date", f"{when:%a %d %b %Y}"),
+            ("Days left", "Expired" if expired else str(days)),
+        ],
+        action=("Open licenses", "/lab-equipment/license"),
+        data={
+            "license": name,
+            "sku": license_record.sku,
+            "expiry_date": expiry.isoformat(),
+            "days_left": 0 if expired else days,
+            "threshold_days": threshold,
+        },
+        recipient_ids=[recipient_id],
+        event_key=f"{license_record.pk}:{key}",
+        lifetime=timedelta(days=2),
+    )
 
 
 def send_license_expiry_alerts(*, now: datetime | None = None) -> ExpiryAlertResult:
@@ -93,6 +127,7 @@ def send_license_expiry_alerts(*, now: datetime | None = None) -> ExpiryAlertRes
                     action_path="/lab-equipment/license",
                 )
                 transaction.on_commit(partial(_push, notification))
+                _queue_teams(license_record, threshold, now, recipient_id, key)
         except IntegrityError:
             continue  # already sent for this threshold and expiry date
         sent += 1

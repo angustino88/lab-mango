@@ -7,6 +7,7 @@ from core.common.api import AppModelSerializer
 from core.common.api.filtering import QueryDateTimeField
 from core.common.api.money import MoneyField
 from core.common.api.pagination import PageNumberQuerySerializer
+from core.common.api.search import SearchQueryMixin
 from core.common.api.summary_serializers import (
     ChoiceSerializer,
     UserReferenceSerializer,
@@ -16,7 +17,6 @@ from core.common.api.summary_serializers import (
     user_reference,
 )
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
-from core.labs.features.base.blank_as_null import BlankAsNullMixin
 from core.labs.features.base.serializers import NamedReferenceSerializer
 from core.labs.features.currencies.public import get_default_currency
 from core.labs.features.procurement import public
@@ -89,7 +89,7 @@ def _validate_priority_ids(attrs):
     return attrs
 
 
-class RequisitionItemReadSerializer(BlankAsNullMixin, AppModelSerializer):
+class RequisitionItemReadSerializer(AppModelSerializer):
     requisition = serializers.SerializerMethodField()
     unit_price = MoneyField(amount="unit_price", currency="requisition.currency", read_only=True)
     # A draft line may still lack a purpose (required before commit) and unit is optional, so both are nullable.
@@ -869,7 +869,7 @@ class RequisitionTransactionWriteSerializer(serializers.ModelSerializer):
         }
 
 
-class RequisitionTransactionSerializer(BlankAsNullMixin, AppModelSerializer):
+class RequisitionTransactionSerializer(AppModelSerializer):
     """Read shape; ``transaction_type`` is ``{value, label}`` (ENU-1)."""
 
     requisition = serializers.SerializerMethodField(read_only=True)
@@ -996,7 +996,7 @@ class _ChecksumSerializer(serializers.Serializer):
 _CHECKSUM_SCHEMA = _ChecksumSerializer()
 
 
-class RequisitionDocumentSerializer(BlankAsNullMixin, serializers.ModelSerializer):
+class RequisitionDocumentSerializer(serializers.ModelSerializer):
     document_type = choice_field(RequisitionDocument._meta.get_field("document_type").choices)
     receipt = serializers.SerializerMethodField()
     uploaded_by = serializers.SerializerMethodField()
@@ -1096,7 +1096,7 @@ class GoodsReceiptInputSerializer(serializers.Serializer):
 
 
 @embedded_resource
-class GoodsReceiptLineSerializer(BlankAsNullMixin, serializers.ModelSerializer):
+class GoodsReceiptLineSerializer(serializers.ModelSerializer):
     item = serializers.SerializerMethodField()
     discrepancy = choice_field(GoodsReceiptLine._meta.get_field("discrepancy").choices)
 
@@ -1119,7 +1119,7 @@ class GoodsReceiptLineSerializer(BlankAsNullMixin, serializers.ModelSerializer):
         return {"id": obj.requisition_item_id, "name": obj.requisition_item.description}
 
 
-class GoodsReceiptSerializer(BlankAsNullMixin, serializers.ModelSerializer):
+class GoodsReceiptSerializer(serializers.ModelSerializer):
     receipt_number = serializers.CharField(read_only=True)
     recorded_by = serializers.SerializerMethodField()
     voided_by = serializers.SerializerMethodField()
@@ -1202,7 +1202,7 @@ class GoodsReceiptRegisterSerializer(GoodsReceiptSerializer):
 
 
 def _day_bound(what: str, *, upper: bool = False, note: str = "") -> TemporalBoundField:
-    """A calendar-day bound (QRY-5): ``_after`` is the first day kept, ``_before`` the first day left out."""
+    """A calendar-day bound (QRY-5): ``_gte`` is the first day kept, ``_lt`` the first day left out."""
     if upper:
         text = f"Exclusive upper bound, YYYY-MM-DD: only {what} before this day. {note}".strip()
     else:
@@ -1210,24 +1210,23 @@ def _day_bound(what: str, *, upper: bool = False, note: str = "") -> TemporalBou
     return TemporalBoundField(mode="date", required=False, help_text=text)
 
 
-class GoodsReceiptRegisterQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
-    temporal_range_fields = ("received_at_after", "received_at_before")
+class GoodsReceiptRegisterQuerySerializer(TemporalRangeQueryMixin, SearchQueryMixin):
+    temporal_range_fields = ("received_at_gte", "received_at_lt")
 
     state = serializers.ChoiceField(choices=public.RECEIPT_STATES, required=False)
-    q = serializers.CharField(required=False, min_length=1, max_length=200)
     receivable = serializers.ChoiceField(
         choices=["true", "false"], required=False, help_text="`true`: only receipts the caller may receive on."
     )
-    received_at_after = TemporalBoundField(
+    received_at_gte = TemporalBoundField(
         required=False,
         help_text="Inclusive lower bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an "
         "offset-aware RFC 3339 datetime.",
     )
-    received_at_before = TemporalBoundField(
+    received_at_lt = TemporalBoundField(
         required=False,
         help_text="Exclusive upper bound on the delivery time: YYYY-MM-DD (midnight in the server time zone) or an "
-        "offset-aware RFC 3339 datetime. To include 2–8 Dec, send received_at_after=2026-12-02 and "
-        "received_at_before=2026-12-09.",
+        "offset-aware RFC 3339 datetime. To include 2–8 Dec, send received_at_gte=2026-12-02 and "
+        "received_at_lt=2026-12-09.",
     )
 
 
@@ -1294,17 +1293,14 @@ class RequisitionAuditIntegritySerializer(serializers.Serializer):
 # --- Collaboration ---------------------------------------------------------------------------------------------
 
 
-class RequisitionRegisterScopeQuerySerializer(serializers.Serializer):
+class RequisitionRegisterScopeQuerySerializer(SearchQueryMixin):
+    """``q`` (QRY-7) finds a number (RQN-000042), supplier, company request or PO number, notes or a line
+    description."""
+
     shared_with_me = serializers.ChoiceField(
         choices=["true", "false"],
         required=False,
         help_text="true: only requisitions the caller was invited to collaborate on.",
-    )
-    q = serializers.CharField(
-        required=False,
-        min_length=1,
-        max_length=200,
-        help_text="Number (RQN-000042), supplier, company request or PO number, notes or a line description.",
     )
     source_department = serializers.IntegerField(
         min_value=1, required=False, help_text="Only internal transfers from this department."
@@ -1321,8 +1317,8 @@ class RequisitionListQuerySerializer(
     TemporalRangeQueryMixin, PageNumberQuerySerializer, RequisitionRegisterScopeQuerySerializer
 ):
     # The mixin checks one declared pair; the needed-by pair is checked the same way below.
-    temporal_range_fields = ("request_date_after", "request_date_before")
-    needed_by_range_fields = ("needed_by_date_after", "needed_by_date_before")
+    temporal_range_fields = ("request_date_gte", "request_date_lt")
+    needed_by_range_fields = ("needed_by_date_gte", "needed_by_date_lt")
 
     status = serializers.ChoiceField(choices=Requisition._meta.get_field("status").choices, required=False)
     overdue = serializers.ChoiceField(
@@ -1331,14 +1327,14 @@ class RequisitionListQuerySerializer(
         help_text="true: only late requisitions (past needed-by while awaiting goods, or a loan past its return).",
     )
     ordering = serializers.ChoiceField(choices=tuple(public.REQUISITION_ORDERINGS), required=False)
-    request_date_after = _day_bound("requisitions requested")
-    request_date_before = _day_bound(
+    request_date_gte = _day_bound("requisitions requested")
+    request_date_lt = _day_bound(
         "requisitions requested",
         upper=True,
-        note="To include 2–8 Dec, send request_date_after=2026-12-02 and request_date_before=2026-12-09.",
+        note="To include 2–8 Dec, send request_date_gte=2026-12-02 and request_date_lt=2026-12-09.",
     )
-    needed_by_date_after = _day_bound("requisitions needed")
-    needed_by_date_before = _day_bound(
+    needed_by_date_gte = _day_bound("requisitions needed")
+    needed_by_date_lt = _day_bound(
         "requisitions needed",
         upper=True,
         note="Requisitions without a needed-by date are left out when either bound is set.",
@@ -1413,8 +1409,8 @@ class RequisitionCollaboratorInputSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=RequisitionCollaboratorRole.choices)
 
 
-class RequisitionCollaboratorCandidateQuerySerializer(serializers.Serializer):
-    q = serializers.CharField(required=False, min_length=1, max_length=200, help_text="Matches username or name.")
+class RequisitionCollaboratorCandidateQuerySerializer(SearchQueryMixin):
+    """``q`` (QRY-7) matches the username or name, never the email (audit E-01)."""
 
 
 class RequisitionApproverCandidateSerializer(serializers.Serializer):
@@ -1574,24 +1570,23 @@ def register_summary_payload(summary) -> dict[str, object]:
     }
 
 
-class OutstandingLineQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
-    temporal_range_fields = ("needed_by_date_after", "needed_by_date_before")
+class OutstandingLineQuerySerializer(TemporalRangeQueryMixin, SearchQueryMixin):
+    temporal_range_fields = ("needed_by_date_gte", "needed_by_date_lt")
 
-    q = serializers.CharField(required=False, min_length=1, max_length=200)
     overdue = serializers.ChoiceField(choices=["true", "false"], required=False)
     requisition_id = serializers.IntegerField(required=False, min_value=1)
     receivable = serializers.ChoiceField(
         choices=["true", "false"], required=False, help_text="`true`: only lines the caller may receive."
     )
-    needed_by_date_after = _day_bound("lines whose requisition is needed")
-    needed_by_date_before = _day_bound(
+    needed_by_date_gte = _day_bound("lines whose requisition is needed")
+    needed_by_date_lt = _day_bound(
         "lines whose requisition is needed",
         upper=True,
         note="Lines of requisitions without a needed-by date are left out when either bound is set.",
     )
 
 
-class OutstandingLineSerializer(BlankAsNullMixin, serializers.ModelSerializer):
+class OutstandingLineSerializer(serializers.ModelSerializer):
     """A requisition line still expecting units, with what the receive dialog needs (requisition ETag)."""
 
     requisition = RequisitionRelationSerializer(read_only=True)
