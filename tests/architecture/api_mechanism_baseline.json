@@ -54,7 +54,6 @@
       "core/labs/features/resource_mappings/api/views.py": 9,
       "core/labs/features/visual_models/api/views.py": 2,
       "core/routing/api/views.py": 8,
-      "core/service_desk/features/tickets/api/views.py": 5,
       "core/websocket/admin.py": 2,
       "core/websocket/features/list_notifications/api.py": 9
     }

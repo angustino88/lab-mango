@@ -5,10 +5,13 @@ from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q, QuerySet
 from django.utils.text import slugify
 
+from core.common.db.transactions import atomic_command
 from core.service_desk.contracts import AssignmentStrategy
 from core.service_desk.exceptions import (
+    CannedResponseTitleConflictError,
     ConfigurationInUseError,
     PermissionDeniedError,
     RecordNotFoundError,
@@ -24,6 +27,13 @@ from core.service_desk.models.ticket import Ticket
 User = get_user_model()
 
 _ADMIN_ONLY = "Only administrators can manage service desk teams, labels and canned responses."
+
+# Race guard for canned-response titles: the conditional unique constraint (NULL team is one scope), mapped by name.
+_canned_response_command = atomic_command(
+    CannedResponseTitleConflictError,
+    constraints=("unique_active_canned_response_title_team",),
+    message="An active canned response with this title already exists for this team.",
+)
 
 
 def _require_admin(actor: Any) -> None:
@@ -199,6 +209,7 @@ def _team_or_none(team_id: int | None) -> ServiceDeskTeam | None:
     return team
 
 
+@_canned_response_command
 def create_canned_response(command: CreateCannedResponseInput, *, actor: Any) -> CannedResponse:
     _require_admin(actor)
     return CannedResponse.objects.create(
@@ -210,6 +221,7 @@ def create_canned_response(command: CreateCannedResponseInput, *, actor: Any) ->
     )
 
 
+@_canned_response_command
 def update_canned_response(command: UpdateCannedResponseInput, *, actor: Any) -> CannedResponse:
     _require_admin(actor)
     response = CannedResponse.objects.filter(pk=command.response_id).first()
@@ -249,13 +261,13 @@ def render_canned_response(response: CannedResponse, *, ticket: Ticket, actor: A
     return body
 
 
-def list_canned_responses_for(actor: Any) -> list[CannedResponse]:
+def list_canned_responses_for(actor: Any) -> QuerySet[CannedResponse]:
     """Agents see global responses plus those of teams they belong to (admins see all)."""
     if not is_service_desk_agent(actor):
         raise PermissionDeniedError("Only service desk agents can use canned responses.")
     qs = CannedResponse.objects.filter(is_active=True).select_related("team")
     if can_manage_configuration(actor):
-        return list(qs)
-    from django.db.models import Q
-
-    return list(qs.filter(Q(team__isnull=True) | Q(team__members=actor)).distinct())
+        return qs
+    # A subquery, not a join on members, so the page is cut in SQL without DISTINCT (bounded read).
+    member_team_ids = ServiceDeskTeam.objects.filter(members=actor).values("pk")
+    return qs.filter(Q(team__isnull=True) | Q(team_id__in=member_team_ids))

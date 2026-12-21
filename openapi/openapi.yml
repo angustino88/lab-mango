@@ -992,8 +992,12 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1links~1{link_id}
   /api/service-desk/tickets/{key}/resources:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1resources
+  /api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1resources~1{resource_type}~1{resource_id}
   /api/service-desk/tickets/{key}/watchers:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1watchers
+  /api/service-desk/tickets/{key}/watchers/{user_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1watchers~1{user_id}
   /api/service-desk/tickets/{key}/work-logs:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1work-logs
   /api/service-desk/tickets/{key}/work-logs/{work_log_id}:

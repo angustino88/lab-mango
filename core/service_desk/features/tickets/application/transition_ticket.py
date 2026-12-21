@@ -63,7 +63,8 @@ def transition_ticket(command: TransitionTicketInput, *, actor: Any) -> Ticket:
 
     to_status = TicketStatus.objects.filter(pk=command.to_status_id, is_active=True).first()
     if not to_status:
-        raise InvalidStatusTransitionError(f"Target status {command.to_status_id} does not exist or is inactive.")
+        # Not a state conflict (ACT-3 409 is for disallowed moves): an unusable target stays 422.
+        raise InvalidFieldValueError(f"Target status {command.to_status_id} does not exist or is inactive.")
 
     if ticket.status_id == to_status.id:
         return ticket
