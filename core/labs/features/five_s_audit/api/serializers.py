@@ -346,6 +346,9 @@ class FiveSAuditCapabilitiesSerializer(serializers.Serializer):
     can_review = serializers.BooleanField(read_only=True)
     can_cancel = serializers.BooleanField(read_only=True)
     can_raise_fix = serializers.BooleanField(read_only=True)
+    can_set_reference_photo = serializers.BooleanField(
+        read_only=True, help_text="The place's owner or a 5S manager may set its reference photo."
+    )
 
     class Meta:
         ref_name = "FiveSAuditCapabilities"
@@ -362,7 +365,13 @@ def _allowed(check: Any) -> bool:
 def audit_capabilities(audit: FiveSAudit, request: Any) -> dict[str, bool]:
     user = getattr(request, "user", None)
     if user is None or not getattr(user, "is_authenticated", False):
-        return {"can_enter": False, "can_review": False, "can_cancel": False, "can_raise_fix": False}
+        return {
+            "can_enter": False,
+            "can_review": False,
+            "can_cancel": False,
+            "can_raise_fix": False,
+            "can_set_reference_photo": False,
+        }
     actor = five_s_actor(user)
     owner_id = target_owner_id(audit)
     open_states = (FiveSAuditStatus.SCHEDULED, FiveSAuditStatus.IN_PROGRESS)
@@ -375,6 +384,7 @@ def audit_capabilities(audit: FiveSAudit, request: Any) -> dict[str, bool]:
         and _allowed(lambda: ensure_can_cancel(actor, auditor_id=audit.auditor_id)),
         "can_raise_fix": audit.status in FIX_AUDIT_STATUSES
         and _allowed(lambda: ensure_can_raise_fix(actor, auditor_id=audit.auditor_id)),
+        "can_set_reference_photo": actor.can_manage or (owner_id is not None and owner_id == actor.user_id),
     }
 
 

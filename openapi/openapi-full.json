@@ -106701,13 +106701,19 @@
           "can_raise_fix": {
             "type": "boolean",
             "readOnly": true
+          },
+          "can_set_reference_photo": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "The place's owner or a 5S manager may set its reference photo."
           }
         },
         "required": [
           "can_cancel",
           "can_enter",
           "can_raise_fix",
-          "can_review"
+          "can_review",
+          "can_set_reference_photo"
         ]
       },
       "FiveSAuditCreateSerializersFiveSAuditDetailDetailResponse": {

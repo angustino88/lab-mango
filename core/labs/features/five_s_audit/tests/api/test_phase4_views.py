@@ -94,6 +94,10 @@ def test_reference_photo_put_get_and_on_the_audit(admin, operator):
 
     audit = start(client_for(operator), room).json()["data"]
     assert audit["reference_photo"]["id"] == photo["id"]
+    assert audit["capabilities"]["can_set_reference_photo"] is False
+    assert (
+        client_for(admin).get(f"{BASE}/audits/{audit['id']}").json()["data"]["capabilities"]["can_set_reference_photo"]
+    )
 
 
 def test_answers_carry_their_hint(operator):
