@@ -9,7 +9,8 @@ from typing import Any
 
 from django.core.exceptions import ValidationError
 
-from core.labs.features.locations.exceptions import LocationConflict
+from core.common.domain.errors import DetailMessage
+from core.labs.features.locations.exceptions import InvalidLocationTransition, LocationConflict
 from core.labs.models import (
     ResourceAccessPolicy,
     ResourceDowntime,
@@ -19,7 +20,11 @@ from core.labs.models import (
     Station,
     StationStatusRecord,
 )
-from core.labs.models.resource.base.status import LIFECYCLE_TRANSITIONS, ensure_lifecycle_transition
+from core.labs.models.resource.base.status import (
+    LIFECYCLE_TRANSITIONS,
+    DisallowedLifecycleTransition,
+    ensure_lifecycle_transition,
+)
 
 
 def apply_lifecycle(
@@ -44,7 +49,13 @@ def apply_lifecycle(
     if access_policy is not None and access_policy not in ResourceAccessPolicy.values:
         raise ValidationError({"access_policy": "Select open or restricted."})
     target = resource.lifecycle_status if lifecycle_status is None else lifecycle_status
-    ensure_lifecycle_transition(current=resource.lifecycle_status, target=target)
+    try:
+        ensure_lifecycle_transition(current=resource.lifecycle_status, target=target)
+    except DisallowedLifecycleTransition as error:
+        # ACT-3: a known status the table does not allow from here is a state conflict, not bad input.
+        raise InvalidLocationTransition(
+            error.detail, details={"lifecycle_status": DetailMessage(error.detail, "invalid_state_transition")}
+        ) from error
     changed = []
     if target != resource.lifecycle_status:
         if target == ResourceLifecycleStatus.RETIRED:

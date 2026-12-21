@@ -87,18 +87,24 @@ class TestServiceDeskOptionsStandard:
         assert any(item["name"] == "Hardware Ops" and item["sku"] == "hw-ops" for item in team_items)
         assert not any(item["name"] == "Inactive Team" for item in team_items)
 
-        # Label options without filter returns all
+        # Labels are a large lookup: a search or chosen ids is required (OPT-11, audit F25).
         resp_label_no_filter = requester_client.get("/api/service-desk/labels/options")
-        assert resp_label_no_filter.status_code == 200
-        assert any(item["name"] == "calibration" for item in resp_label_no_filter.json()["data"])
+        assert resp_label_no_filter.status_code == 400
+        assert resp_label_no_filter.json()["error"]["code"] == "invalid_query"
+
+        resp_label_ids = requester_client.get(f"/api/service-desk/labels/options?include_ids={label.pk}")
+        assert resp_label_ids.status_code == 200
+        assert [item["id"] for item in resp_label_ids.json()["data"]] == [label.pk]
 
         resp_label = requester_client.get("/api/service-desk/labels/options?q=calib")
         assert resp_label.status_code == 200
         assert resp_label.json()["data"] == [{"id": label.pk, "sku": None, "name": "calibration"}]
 
-    def test_admin_routes_moved_to_resource_roots(self, service_desk_setup, requester_client):
-        # Requester can read categories catalog
+    def test_admin_routes_moved_to_resource_roots(self, service_desk_setup, requester_client, admin_client):
+        # The full catalog is for administrators; requesters pick from /categories/options (audit F02).
         resp = requester_client.get("/api/service-desk/categories")
+        assert resp.status_code == 403
+        resp = admin_client.get("/api/service-desk/categories")
         assert resp.status_code == 200
         assert isinstance(resp.json()["data"], list)
 

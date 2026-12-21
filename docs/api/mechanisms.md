@@ -38,7 +38,7 @@ return") so the shared one is built first.
 | Enums | resp ENU-1; req TYP-6 | `core/common/api/summary_serializers.py` `choice_field` | exists | schema ENU-1 |
 | Relations | resp REL-1 to REL-16; req TYP-10 | `RelationSerializer`, `UserReferenceSerializer` in `summary_serializers.py` | exists | schema REL-*, TYP-10 |
 | Money | resp FMT-2, FMT-7; req TYP-3, TYP-4 | `core/common/api/money.py` `MoneyField` | exists | schema FMT-2 |
-| `Location` on create | resp HTTP-4 | `AppAPIView` sets it on `201`; override `created_location_path` when the resource lives elsewhere | exists | schema HTTP-4 |
+| `Location` on create | resp HTTP-4 | `AppAPIView` sets it on `201`; override `created_location_path` when the resource lives elsewhere, and also set `created_location_without_id = True` when the created payload has no `id` | exists | schema HTTP-4 |
 | Read caching, `ETag`, `304` | resp CCH-1, CCH-2, CCH-5 | `core/common/api/middleware.py` `ApiCacheHeadersMiddleware` | exists | runtime CCH-1; MECH-ETAG |
 | Version `ETag`, `If-Match`, `412`/`428` | resp RW-5, STR-9; req WRT-9, WRT-12 | none shared | **missing** | MECH-ETAG (no new local copies) |
 | `Idempotency-Key` on creates and actions | resp RW-6; req WRT-8; write-safety section 3 | lock primitive only: `core/common/db/idempotency.py` `try_claim_operation`; the HTTP layer (key check, body hash, stored replay, `Idempotency-Replayed`) is not shared | **missing** | MECH-IDEMPOTENCY (no new local copies) |

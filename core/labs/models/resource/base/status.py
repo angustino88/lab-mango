@@ -28,12 +28,26 @@ LIFECYCLE_TRANSITIONS = {
 }
 
 
+class DisallowedLifecycleTransition(ValidationError):
+    """A known lifecycle status the transition table does not allow from the current one.
+
+    It is a ``ValidationError`` with the same field message, so a caller that does not catch it still answers 422;
+    a caller that maps state conflicts to 409 catches it. An unknown status raises a plain ``ValidationError``.
+    """
+
+    def __init__(self, *, current: str, target: str) -> None:
+        self.current = current
+        self.target = target
+        self.detail = f"The lifecycle status cannot change from {current} to {target}."
+        super().__init__({"lifecycle_status": self.detail})
+
+
 def ensure_lifecycle_transition(*, current: str, target: str) -> None:
     """The one transition function of the room/station/bench lifecycle (write-safety section 4)."""
     if target not in ResourceLifecycleStatus.values:
         raise ValidationError({"lifecycle_status": "Select planned, in_service or retired."})
     if target != current and target not in LIFECYCLE_TRANSITIONS[ResourceLifecycleStatus(current)]:
-        raise ValidationError({"lifecycle_status": f"The lifecycle status cannot change from {current} to {target}."})
+        raise DisallowedLifecycleTransition(current=current, target=target)
 
 
 class ResourceAccessPolicy(models.TextChoices):
@@ -60,6 +74,7 @@ class ResourceAvailability(models.TextChoices):
 
 __all__ = [
     "LIFECYCLE_TRANSITIONS",
+    "DisallowedLifecycleTransition",
     "ResourceAccessPolicy",
     "ResourceActivityStatus",
     "ResourceAvailability",

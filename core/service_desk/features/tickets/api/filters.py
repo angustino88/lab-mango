@@ -10,6 +10,20 @@ from core.common.api.filtering import (
     StrictBooleanField,
 )
 from core.common.api.pagination import PageNumberQuerySerializer
+from core.service_desk.contracts import (
+    IMPACT_CHOICES,
+    RESOLUTION_CODE_CHOICES,
+    SYSTEM_STATE_CHOICES,
+    TICKET_SOURCE_CHOICES,
+    TICKET_TYPE_CHOICES,
+    URGENCY_CHOICES,
+)
+
+
+def _choice(choices: list[tuple[str, str]]) -> serializers.ChoiceField:
+    # Unknown enum values are a 400 (QRY-1), not an empty page (audit F15).
+    return serializers.ChoiceField(choices=choices, required=False)
+
 
 TICKET_FILTERS = FilterSpec(
     filters=[
@@ -36,7 +50,7 @@ TICKET_FILTERS = FilterSpec(
         ),
         Filter(
             name="system_state",
-            field=serializers.CharField(required=False, max_length=20),
+            field=_choice(SYSTEM_STATE_CHOICES),
             lookup="status__system_state",
             kind="exact",
             label="System State",
@@ -85,28 +99,28 @@ TICKET_FILTERS = FilterSpec(
         ),
         Filter(
             name="ticket_type",
-            field=serializers.CharField(required=False, max_length=20),
+            field=_choice(TICKET_TYPE_CHOICES),
             lookup="ticket_type",
             kind="exact",
             label="Ticket Type",
         ),
         Filter(
             name="source",
-            field=serializers.CharField(required=False, max_length=20),
+            field=_choice(TICKET_SOURCE_CHOICES),
             lookup="source",
             kind="exact",
             label="Source",
         ),
         Filter(
             name="impact",
-            field=serializers.CharField(required=False, max_length=1),
+            field=_choice(IMPACT_CHOICES),
             lookup="impact",
             kind="exact",
             label="Impact",
         ),
         Filter(
             name="urgency",
-            field=serializers.CharField(required=False, max_length=1),
+            field=_choice(URGENCY_CHOICES),
             lookup="urgency",
             kind="exact",
             label="Urgency",
@@ -150,7 +164,7 @@ TICKET_FILTERS = FilterSpec(
         ),
         Filter(
             name="resolution_code",
-            field=serializers.CharField(required=False, max_length=20),
+            field=_choice(RESOLUTION_CODE_CHOICES),
             lookup="resolution_code",
             kind="exact",
             label="Resolution Code",

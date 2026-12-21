@@ -247,7 +247,8 @@ def test_retiring_a_room_needs_its_stations_retired_first(client, room, station)
     assert retired_station.status_code == 200, retired_station.data
     assert retired_room.status_code == 200, retired_room.data
     assert retired_room.data["data"]["lifecycle_status"]["value"] == "retired"
-    assert back.status_code in (400, 422)  # retired is terminal
+    assert back.status_code == 409  # retired is terminal
+    assert back.data["error"]["code"] == "invalid_state_transition"
 
 
 @pytest.mark.django_db

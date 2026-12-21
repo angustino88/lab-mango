@@ -318,12 +318,13 @@ class StationTypeSerializer(AppModelSerializer):
 
 
 class StationStatusRecordSerializer(AppModelSerializer):
+    station_id = serializers.IntegerField(read_only=True)  # REL-6: a bare relation id carries the _id suffix
     status = serializers.SerializerMethodField(read_only=True)
     actor = UserReferenceSerializer(source="creator", read_only=True, allow_null=True)
 
     class Meta:
         model = StationStatusRecord
-        fields = ("id", "station", "status", "metadata", "actor", "created_at")
+        fields = ("id", "station_id", "status", "metadata", "actor", "created_at")
         read_only_fields = fields
 
     @extend_schema_field(ChoiceReferenceSerializer)

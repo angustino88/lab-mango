@@ -4,8 +4,10 @@ from drf_spectacular.utils import extend_schema_field, extend_schema_serializer
 from rest_framework import serializers
 
 from core.common.api import AppModelSerializer
+from core.common.api.filtering import QueryDateTimeField
 from core.common.api.money import MoneyField
 from core.common.api.pagination import PageNumberQuerySerializer
+from core.common.api.search import SearchQueryMixin
 from core.common.api.summary_serializers import (
     ChoiceSerializer,
     UserReferenceSerializer,
@@ -15,6 +17,7 @@ from core.common.api.summary_serializers import (
     user_reference,
 )
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
+from core.labs.features.base.serializers import NamedReferenceSerializer
 from core.labs.features.currencies.public import get_default_currency
 from core.labs.features.procurement import public
 from core.labs.models import (
@@ -98,11 +101,8 @@ class RequisitionItemReadSerializer(AppModelSerializer):
     quantity_rejected = serializers.SerializerMethodField()
     allocated_count = serializers.SerializerMethodField()
     quantity_closed = serializers.IntegerField(read_only=True, help_text="Units closed as never coming.")
-    close_reason = serializers.CharField(
-        read_only=True,
-        help_text="Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, "
-        "supplier_cancelled, not_needed, other); empty while nothing is closed.",
-    )
+    # ENU-1 (audit E-12): why the closed units will not come; null while nothing is closed.
+    close_reason = choice_field(LineCloseReason.choices, allow_null=True)
     replaces_id = serializers.IntegerField(
         read_only=True, allow_null=True, help_text="The line of this requisition that this line replaces."
     )
@@ -165,10 +165,12 @@ class RequisitionItemReadSerializer(AppModelSerializer):
     def get_line_value(self, obj) -> dict[str, str]:
         return {"amount": format(obj.quantity * obj.unit_price, ".2f"), "currency": obj.requisition.currency}
 
+    @extend_schema_field(NamedReferenceSerializer(allow_null=True))
     def get_priority(self, obj) -> dict[str, int | str] | None:
+        """A reference is ``{id, name}`` (REL-3, audit E-13); the code is on the priority options list."""
         if obj.priority is None:
             return None
-        return {"id": obj.priority_id, "code": obj.priority.code, "name": obj.priority.name}
+        return {"id": obj.priority_id, "name": obj.priority.name}
 
 
 class RequisitionPriorityOptionSerializer(serializers.Serializer):
@@ -398,7 +400,9 @@ class OrganisationUnitRefSerializer(serializers.Serializer):
 
 
 class SourcePeopleQuerySerializer(serializers.Serializer):
-    q = serializers.CharField(required=False, allow_blank=True, max_length=100, help_text="Name, username or email.")
+    q = serializers.CharField(
+        min_length=2, max_length=100, help_text="Name or username, at least 2 characters (email is not searched)."
+    )
 
 
 class SourceUnitOptionSerializer(serializers.Serializer):
@@ -810,10 +814,18 @@ class RequisitionItemResourceCreateSerializer(AppModelSerializer):
         return attrs
 
 
+@extend_schema_serializer(component_name="RequisitionAllocationResource")
+class PolymorphicReferenceSerializer(serializers.Serializer):
+    """A relation to one of several resource kinds: ``{id, name, type}`` (REL-13)."""
+
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    type = serializers.ChoiceField(choices=sorted(model for _, model in REQUISITION_RESOURCE_MODELS))
+
+
 class RequisitionItemResourceSerializer(AppModelSerializer):
     requisition_item = serializers.SerializerMethodField(read_only=True)
     resource = serializers.SerializerMethodField(read_only=True)
-    resource_kind = serializers.SerializerMethodField(read_only=True)
     acquisition_price = serializers.SerializerMethodField(read_only=True)
 
     class Meta:
@@ -822,7 +834,6 @@ class RequisitionItemResourceSerializer(AppModelSerializer):
             "id",
             "requisition_item",
             "resource",
-            "resource_kind",
             "acquisition_price",
             "created_at",
         )
@@ -831,15 +842,13 @@ class RequisitionItemResourceSerializer(AppModelSerializer):
     def get_requisition_item(self, obj) -> dict[str, int | str]:
         return {"id": obj.requisition_item_id, "name": obj.requisition_item.description}
 
+    @extend_schema_field(PolymorphicReferenceSerializer(allow_null=True))
     def get_resource(self, obj) -> dict[str, int | str] | None:
+        """One polymorphic reference with its kind as ``type`` (REL-13, audit E-14)."""
         resource = obj.resource
         if resource is None:
             return None
-        return {"id": resource.pk, "name": getattr(resource, "name", str(resource))}
-
-    @extend_schema_field(ChoiceSerializer)
-    def get_resource_kind(self, obj) -> dict[str, str] | None:
-        return to_choice(obj.resource_type.model)
+        return {"id": resource.pk, "name": getattr(resource, "name", str(resource)), "type": obj.resource_type.model}
 
     @extend_schema_field(_MONEY_SCHEMA)
     def get_acquisition_price(self, obj) -> dict[str, str]:
@@ -851,13 +860,13 @@ class RequisitionTransactionWriteSerializer(serializers.ModelSerializer):
     """Write payload (RW-1). The requisition is taken from the URL, never from the body."""
 
     total = MoneyField(currency="requisition.currency", help_text="In the requisition's currency.")
+    settled_at = QueryDateTimeField(help_text="RFC 3339 with a UTC offset; a naive time is refused (audit E-20).")
 
     class Meta:
         model = RequisitionTransaction
         fields = ("transaction_type", "total", "settled_at", "reference", "notes")
         extra_kwargs = {
             "transaction_type": {"required": True},
-            "settled_at": {"required": True},
         }
 
 
@@ -976,12 +985,28 @@ class RequisitionDocumentUploadSerializer(serializers.Serializer):
     )
 
 
+_DOCUMENT_STATUS_CHOICES = (("active", "Active"), ("voided", "Voided"))
+
+
+class DocumentChecksumSerializer(serializers.Serializer):
+    # A plain string from the allowlist (UPL-5), as FIL-1 and UPL-4 write it, not an ENU-1 choice.
+    algorithm = serializers.CharField(help_text="Digest algorithm; always `sha256`.")
+    value = serializers.CharField()
+
+
+_CHECKSUM_SCHEMA = DocumentChecksumSerializer()
+
+
 class RequisitionDocumentSerializer(serializers.ModelSerializer):
     document_type = choice_field(RequisitionDocument._meta.get_field("document_type").choices)
     receipt = serializers.SerializerMethodField()
     uploaded_by = serializers.SerializerMethodField()
     voided_by = serializers.SerializerMethodField()
-    is_voided = serializers.BooleanField(read_only=True)
+    # FIL-1 (audit E-17): a file is name, content_type, size_bytes, checksum, status and download_url.
+    name = serializers.CharField(source="original_filename", read_only=True)
+    size_bytes = serializers.IntegerField(source="size", read_only=True)
+    checksum = serializers.SerializerMethodField()
+    status = serializers.SerializerMethodField()
     download_url = serializers.SerializerMethodField()
 
     class Meta:
@@ -992,14 +1017,14 @@ class RequisitionDocumentSerializer(serializers.ModelSerializer):
             "reference_number",
             "document_date",
             "description",
-            "original_filename",
+            "name",
             "content_type",
-            "size",
-            "sha256",
+            "size_bytes",
+            "checksum",
+            "status",
             "receipt",
             "uploaded_by",
             "uploaded_at",
-            "is_voided",
             "voided_at",
             "voided_by",
             "void_reason",
@@ -1020,6 +1045,14 @@ class RequisitionDocumentSerializer(serializers.ModelSerializer):
     @extend_schema_field(_USER_REF_SCHEMA)
     def get_voided_by(self, obj) -> dict[str, int | str] | None:
         return _user_ref(obj.voided_by)
+
+    @extend_schema_field(_CHECKSUM_SCHEMA)
+    def get_checksum(self, obj) -> dict[str, str]:
+        return {"algorithm": "sha256", "value": obj.sha256}
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_status(self, obj) -> dict[str, str] | None:
+        return to_choice("voided" if obj.is_voided else "active", _DOCUMENT_STATUS_CHOICES)
 
     def get_download_url(self, obj) -> str:
         return f"/api/labs/requisitions/{obj.requisition_id}/documents/{obj.pk}/download"
@@ -1049,7 +1082,7 @@ class GoodsReceiptLineInputSerializer(serializers.Serializer):
 
 
 class GoodsReceiptInputSerializer(serializers.Serializer):
-    received_at = serializers.DateTimeField()
+    received_at = QueryDateTimeField(help_text="RFC 3339 with a UTC offset; a naive time is refused.")
     received_by_name = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
     carrier = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
     delivery_note_number = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
@@ -1178,11 +1211,10 @@ def _day_bound(what: str, *, upper: bool = False, note: str = "") -> TemporalBou
     return TemporalBoundField(mode="date", required=False, help_text=text)
 
 
-class GoodsReceiptRegisterQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+class GoodsReceiptRegisterQuerySerializer(TemporalRangeQueryMixin, SearchQueryMixin):
     temporal_range_fields = ("received_at_gte", "received_at_lt")
 
     state = serializers.ChoiceField(choices=public.RECEIPT_STATES, required=False)
-    q = serializers.CharField(required=False, allow_blank=True, max_length=100)
     receivable = serializers.ChoiceField(
         choices=["true", "false"], required=False, help_text="`true`: only receipts the caller may receive on."
     )
@@ -1262,17 +1294,14 @@ class RequisitionAuditIntegritySerializer(serializers.Serializer):
 # --- Collaboration ---------------------------------------------------------------------------------------------
 
 
-class RequisitionRegisterScopeQuerySerializer(serializers.Serializer):
+class RequisitionRegisterScopeQuerySerializer(SearchQueryMixin):
+    """``q`` (QRY-7) finds a number (RQN-000042), supplier, company request or PO number, notes or a line
+    description."""
+
     shared_with_me = serializers.ChoiceField(
         choices=["true", "false"],
         required=False,
         help_text="true: only requisitions the caller was invited to collaborate on.",
-    )
-    q = serializers.CharField(
-        required=False,
-        allow_blank=True,
-        max_length=100,
-        help_text="Number (RQN-000042), supplier, company request or PO number, notes or a line description.",
     )
     source_department = serializers.IntegerField(
         min_value=1, required=False, help_text="Only internal transfers from this department."
@@ -1342,6 +1371,19 @@ class RequisitionListQuerySerializer(
         return attrs
 
 
+class RequisitionRegisterSummaryQuerySerializer(RequisitionListQuerySerializer):
+    """The register's scope and date windows, so the summary counts match a date-filtered list (E-25).
+
+    Status, lateness, ordering and paging are list-only: the summary counts every status for the tabs.
+    """
+
+    page = None
+    page_size = None
+    status = None
+    overdue = None
+    ordering = None
+
+
 class RequisitionCollaboratorSerializer(serializers.Serializer):
     user = serializers.SerializerMethodField()
     role = choice_field(RequisitionCollaboratorRole.choices)
@@ -1368,10 +1410,8 @@ class RequisitionCollaboratorInputSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=RequisitionCollaboratorRole.choices)
 
 
-class RequisitionCollaboratorCandidateQuerySerializer(serializers.Serializer):
-    q = serializers.CharField(
-        max_length=100, required=False, allow_blank=True, help_text="Matches username, name or email."
-    )
+class RequisitionCollaboratorCandidateQuerySerializer(SearchQueryMixin):
+    """``q`` (QRY-7) matches the username or name, never the email (audit E-01)."""
 
 
 class RequisitionApproverCandidateSerializer(serializers.Serializer):
@@ -1388,7 +1428,6 @@ class RequisitionCollaboratorCandidateSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     name = serializers.CharField(read_only=True)
     username = serializers.CharField(read_only=True)
-    email = serializers.CharField(read_only=True)
 
 
 SHEET_FIELDS = public.SHEET_FIELDS
@@ -1532,10 +1571,9 @@ def register_summary_payload(summary) -> dict[str, object]:
     }
 
 
-class OutstandingLineQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+class OutstandingLineQuerySerializer(TemporalRangeQueryMixin, SearchQueryMixin):
     temporal_range_fields = ("needed_by_date_gte", "needed_by_date_lt")
 
-    q = serializers.CharField(required=False, allow_blank=True, max_length=100)
     overdue = serializers.ChoiceField(choices=["true", "false"], required=False)
     requisition_id = serializers.IntegerField(required=False, min_value=1)
     receivable = serializers.ChoiceField(
@@ -1654,7 +1692,7 @@ class DeliveryPartInputSerializer(serializers.Serializer):
 
 
 class DeliveryInputSerializer(serializers.Serializer):
-    received_at = serializers.DateTimeField()
+    received_at = QueryDateTimeField(help_text="RFC 3339 with a UTC offset; a naive time is refused.")
     received_by_name = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
     carrier = serializers.CharField(max_length=255, required=False, allow_blank=True, default="")
     delivery_note_number = serializers.CharField(max_length=100, required=False, allow_blank=True, default="")
@@ -1688,7 +1726,7 @@ class DeliveryUploadSerializer(serializers.Serializer):
 
 
 class LoanReturnInputSerializer(serializers.Serializer):
-    returned_at = serializers.DateTimeField()
+    returned_at = QueryDateTimeField(help_text="RFC 3339 with a UTC offset; a naive time is refused.")
     document_ids = serializers.ListField(
         child=serializers.IntegerField(min_value=1),
         min_length=1,

@@ -10,6 +10,7 @@ from django.utils.text import slugify
 from core.service_desk.contracts import SystemState, TicketType
 from core.service_desk.exceptions import (
     ConfigurationInUseError,
+    InvalidConfigurationError,
     InvalidFieldValueError,
     PermissionDeniedError,
     RecordNotFoundError,
@@ -148,7 +149,9 @@ class UpdatePriorityInput:
 
 def _validate_sla_targets(response: int | None, resolution: int | None) -> None:
     if response is not None and resolution is not None and response > resolution:
-        raise ServiceDeskError("The response target cannot be longer than the resolution target.")
+        raise InvalidConfigurationError(
+            "response_target_minutes", "The response target cannot be longer than the resolution target."
+        )
 
 
 def create_priority(command: CreatePriorityInput, *, actor: Any) -> TicketPriority:
@@ -240,11 +243,11 @@ class UpdateStatusInput:
 def validate_status_flags(system_state: str, *, is_final: bool, is_initial: bool, pauses_sla: bool) -> None:
     """Reject flag combinations that contradict the status's fixed system state."""
     if is_final and system_state != SystemState.DONE.value:
-        raise ServiceDeskError("A final (closed) status must belong to the 'done' system state.")
+        raise InvalidConfigurationError("is_final", "A final (closed) status must belong to the 'done' system state.")
     if is_initial and system_state != SystemState.OPEN.value:
-        raise ServiceDeskError("The initial status must belong to the 'open' system state.")
+        raise InvalidConfigurationError("is_initial", "The initial status must belong to the 'open' system state.")
     if pauses_sla and system_state == SystemState.DONE.value:
-        raise ServiceDeskError("A 'done' status cannot pause SLA clocks.")
+        raise InvalidConfigurationError("pauses_sla", "A 'done' status cannot pause SLA clocks.")
 
 
 def create_status(command: CreateStatusInput, *, actor: Any) -> TicketStatus:
@@ -410,9 +413,15 @@ def update_settings(command: UpdateSettingsInput, *, actor: Any) -> ServiceDeskS
         if value is not None:
             setattr(settings, field, value)
     if not 1 <= settings.sla_at_risk_percent <= 100:
-        raise ServiceDeskError("sla_at_risk_percent must be between 1 and 100.")
+        raise InvalidConfigurationError(
+            "sla_at_risk_percent", "sla_at_risk_percent must be between 1 and 100.", detail_code="min_value"
+        )
     if settings.default_ticket_type not in {t.value for t in TicketType}:
-        raise ServiceDeskError(f"Invalid default ticket type '{settings.default_ticket_type}'.")
+        raise InvalidConfigurationError(
+            "default_ticket_type",
+            f"Invalid default ticket type '{settings.default_ticket_type}'.",
+            detail_code="invalid_choice",
+        )
 
     settings.updated_by = actor
     settings.save()

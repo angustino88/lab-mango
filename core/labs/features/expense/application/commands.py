@@ -7,10 +7,12 @@ from decimal import Decimal
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q, Sum
 
-from core.common.domain.money import check_currency
+from core.common.domain.money import check_currency, check_settlement
 from core.labs.features.currencies.public import resolve_new_record_currency
 from core.labs.models import Bench, Equipment, Expense, ExpensePayment, License, Room, Station
+from core.labs.models.finance import BillingPeriod
 from core.labs.models.finance.expense import EXPENSE_RESOURCE_MODELS
 
 EXPENSE_RESOURCE_KIND_MODELS = {
@@ -103,6 +105,21 @@ def create_expense(command: CreateExpenseInput, *, actor) -> Expense:
 def create_expense_payment(command: CreateExpensePaymentInput, *, actor) -> ExpensePayment:
     expense = Expense.objects.select_for_update().get(pk=command.expense_id)
     check_currency(command.currency, expense.currency, field="total")
+    # The expense row lock above serializes every payment of this expense, so the sums are current. A one-time
+    # expense owes its amount; a recurring one owes a new amount each period, so only its refunds are capped.
+    totals = ExpensePayment.objects.filter(expense=expense).aggregate(
+        paid=Sum("amount", filter=Q(transaction_type="payment"), default=Decimal("0.00")),
+        refunded=Sum("amount", filter=Q(transaction_type="refund"), default=Decimal("0.00")),
+    )
+    check_settlement(
+        transaction_type=command.transaction_type,
+        amount=command.amount,
+        paid=totals["paid"],
+        refunded=totals["refunded"],
+        owed=expense.amount if expense.billing_period == BillingPeriod.ONE_TIME else None,
+        currency=expense.currency,
+        field="total",
+    )
     payment = ExpensePayment(
         expense=expense,
         transaction_type=command.transaction_type,

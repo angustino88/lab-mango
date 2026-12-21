@@ -57,7 +57,9 @@ def test_history_rows_name_the_actor(client, coordinator, room, station, kind):
         "username": coordinator.username,
         "display_name": "Coord",
     }
-    assert set(rows[0]) == {"id", kind, "status", "metadata", "actor", "created_at"}
+    # REL-6: the parent is named by its id field.
+    assert set(rows[0]) == {"id", f"{kind}_id", "status", "metadata", "actor", "created_at"}
+    assert rows[0][f"{kind}_id"] == resource.pk
 
 
 @pytest.mark.django_db
@@ -95,3 +97,22 @@ def test_history_query_count_does_not_grow_with_rows(client, room, station, kind
     one = queries()
     seed(5)
     assert queries() == one
+
+
+@pytest.mark.django_db
+def test_room_observations_name_the_room_by_id(client, room):
+    """REL-6: an observation names its room as room_id, on create and in the list."""
+    created = client.post(
+        f"/api/labs/rooms/{room.pk}/observations",
+        {"observed_at": "2026-01-05T10:00:00Z", "source": "sensor", "power_usage_w": 120},
+        format="json",
+    )
+    listed = client.get(f"/api/labs/rooms/{room.pk}/observations")
+
+    assert created.status_code == 201, created.content
+    assert created.json()["data"]["room_id"] == room.pk
+    assert "room" not in created.json()["data"]
+    assert listed.status_code == 200, listed.content
+    [row] = listed.json()["data"]
+    assert row["room_id"] == room.pk
+    assert "room" not in row

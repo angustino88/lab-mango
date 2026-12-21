@@ -7,6 +7,7 @@ import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError, connection, transaction
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -277,13 +278,27 @@ def test_document_download_verifies_its_fingerprint(client):
     ok = client.get(document["download_url"])
     assert ok.status_code == 200
     assert b"".join(ok.streaming_content) == PDF
-    assert ok["X-Content-SHA256"] == document["sha256"]
+    assert ok["X-Content-SHA256"] == document["checksum"]["value"]
+    # Served as an opaque, uncached attachment (E-04).
+    assert ok["Content-Type"] == "application/octet-stream"
+    assert ok["Cache-Control"] == "private, no-store"
 
     stored = RequisitionDocument.objects.get(pk=document["id"])
     with stored.file.storage.open(str(stored.file.name), "wb") as handle:
         handle.write(b"%PDF-1.7 tampered")
     tampered = client.get(document["download_url"])
     assert tampered.status_code == 409, tampered.content
+
+
+def test_document_media_type_comes_from_its_checked_extension_not_the_client(client):
+    requisition_id = _create_requisition(client)
+    response = client.post(
+        f"{BASE}/{requisition_id}/documents",
+        {"file": SimpleUploadedFile("note.pdf", PDF, content_type="text/html"), "document_type": "delivery_note"},
+        format="multipart",
+    )
+    assert response.status_code == 201, response.content
+    assert RequisitionDocument.objects.get(pk=response.json()["data"]["id"]).content_type == "application/pdf"
 
 
 def test_void_document_requires_reason_and_protects_sole_receipt_evidence(client):
@@ -330,7 +345,7 @@ def test_void_document_requires_reason_and_protects_sole_receipt_evidence(client
         format="json",
     )
     assert voided.status_code == 200, voided.content
-    assert voided.json()["data"]["is_voided"] is True
+    assert voided.json()["data"]["status"]["value"] == "voided"
     listed = client.get(f"{BASE}/{requisition_id}/documents").json()["data"]
     assert {document_id, spare, correction, spare_note} <= {row["id"] for row in listed}  # voided ones stay visible
 
@@ -514,8 +529,10 @@ def test_audit_chain_is_complete_and_detects_tampering(client):
         == 201
     )
 
-    events = client.get(f"{BASE}/{requisition_id}/audit-events").json()["data"]
-    assert [event["action"]["value"] for event in events] == [
+    page = client.get(f"{BASE}/{requisition_id}/audit-events").json()
+    events = page["data"]
+    # Newest first and paged, so the latest change is never dropped (audit E-07).
+    assert [event["action"]["value"] for event in reversed(events)] == [
         "create",
         "transition",
         "attach",  # the company's purchase order ...
@@ -523,6 +540,9 @@ def test_audit_chain_is_complete_and_detects_tampering(client):
         "attach",
         "receive",
     ]
+    assert page["meta"]["pagination"]["count"] == len(events)
+    first = client.get(f"{BASE}/{requisition_id}/audit-events", {"page_size": 1}).json()
+    assert [event["id"] for event in first["data"]] == [events[0]["id"]]
     assert all(event["actor_ref"].startswith("user:") for event in events)
     assert client.get(f"{BASE}/{requisition_id}/audit-integrity").json()["data"]["is_valid"] is True
 
@@ -1038,3 +1058,29 @@ def test_channel_can_change_while_draft_and_is_audited(client):
         "company_procurement",
         "internal_transfer",
     )
+
+
+def _queries(client, url) -> int:
+    with CaptureQueriesContext(connection) as captured:
+        response = client.get(url)
+    assert response.status_code == 200, response.content
+    return len(captured)
+
+
+def test_paged_evidence_lists_read_a_constant_number_of_queries(client):
+    """Documents, receipts and audit events cost the same with one row as with several (PRF-1, PRF-2)."""
+    requisition_id, item_id, document_id = _ordered_with_evidence(client, quantity=4)
+    first = _receive(client, requisition_id, [{"item_id": item_id, "quantity_accepted": 1}], [document_id])
+    assert first.status_code == 201, first.content
+    urls = [f"{BASE}/{requisition_id}/{path}" for path in ("documents", "receipts", "audit-events")]
+    before = [_queries(client, url) for url in urls]
+
+    for number in range(3):
+        extra = _upload(client, requisition_id, content=PDF + f"note {number}\n".encode(), name=f"note-{number}.pdf")
+        assert extra.status_code == 201, extra.content
+        received = _receive(
+            client, requisition_id, [{"item_id": item_id, "quantity_accepted": 1}], [extra.json()["data"]["id"]]
+        )
+        assert received.status_code == 201, received.content
+
+    assert [_queries(client, url) for url in urls] == before

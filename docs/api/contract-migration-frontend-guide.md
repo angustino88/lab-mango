@@ -68,6 +68,17 @@ Sections are added as each feature is migrated.
 | Slot `occupied` | boolean | `is_occupied` |
 | Room slot `slot_type` | plain string | `{value, label}` |
 | City `country`, building `city` | nested object with `code` / `country` | `{id, name}` |
+| Room history `room`, station history `station`, room observation `room` | integer under the relation's name | `room_id`, `station_id` |
+| Storage layout `spec_source`, compartment `kind`, actuator `kind` | plain string | `{value, label}` |
+
+Behaviour changes:
+
+- `GET /api/labs/rooms/options`, `/stations/options`, `/cities/options` and `/buildings/options` need `q` or a
+  parent filter, else 400 `invalid_query` with a `required` entry per accepted field: rooms `building_id` or
+  `city_id`, stations `room_id` or `station_type_id`, cities `country_id`, buildings `city_id`. `include_ids` alone
+  does not count; send it with `q` or a filter to keep a retired selection in the list.
+- `POST /api/labs/{rooms|stations|benches}/{id}/actions/change-lifecycle` answer a disallowed move between known
+  lifecycle values with 409 `invalid_state_transition` (was 422). An unknown value stays 422.
 
 ### Benches
 
@@ -160,6 +171,9 @@ The write body is unchanged, including its legacy aliases.
 | Before | After |
 | --- | --- |
 | Assignment `monitor` | `is_monitored` |
+| Room slot `slot_type`, `status` | `{value, label}` |
+| Station type `kind` (also the visual-models floorplan `stations[].type.kind`) | `{value, label}` |
+| Rack item `rack_face`, `mount_type`, `zero_u_side` (null when not 0U); bench rack `rack_face` | `{value, label}` |
 
 References between collections stay in the id form (`room_id`, `station_id`, `bench_id`, …): the client
 joins them inside the response (REL-16).

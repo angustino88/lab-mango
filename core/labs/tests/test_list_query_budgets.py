@@ -15,7 +15,7 @@ from django.utils.dateparse import parse_datetime
 from rest_framework.test import APIClient
 
 from core.labs.features.dashboard.tests.api.test_views import make_license
-from core.labs.models import ResourceServiceRecord, Room, Station
+from core.labs.models import Department, Group, ResourceServiceRecord, Room, Station
 from core.labs.models.resource.license.assignment import LicenseAssignment
 from core.labs.models.resource.location.station_slot import StationSlot
 from tests.factories import ComputingEquipmentFactory, UserFactory
@@ -30,12 +30,20 @@ def admin_client():
     return client
 
 
+def _owned():
+    """Department, team and owner for one row, so a list that reads them per row shows up as N+1."""
+    tag = uuid.uuid4().hex[:8]
+    department = Department.objects.create(name=f"Budget department {tag}")
+    group = Group.objects.create(name=f"Budget team {tag}", department=department)
+    return {"department": department, "group": group, "owner": UserFactory(username=f"budget-owner-{tag}")}
+
+
 def _room():
-    return Room.objects.create(sku=f"RM-{uuid.uuid4().hex[:8]}", name="Budget room")
+    return Room.objects.create(sku=f"RM-{uuid.uuid4().hex[:8]}", name="Budget room", **_owned())
 
 
 def _station():
-    station = Station.objects.create(sku=f"ST-{uuid.uuid4().hex[:8]}", name="Budget station", room=_room())
+    station = Station.objects.create(sku=f"ST-{uuid.uuid4().hex[:8]}", name="Budget station", room=_room(), **_owned())
     StationSlot.objects.create(station=station, position_index=1, slot_code="A1")
     return station
 
@@ -68,6 +76,7 @@ def _query_count(client, url):
     ("url", "seed"),
     [
         ("/api/labs/licenses", _license),
+        ("/api/labs/rooms", _room),
         ("/api/labs/stations", _station),
         ("/api/labs/equipment", _calibrated_equipment),
     ],
