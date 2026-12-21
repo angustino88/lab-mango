@@ -137,6 +137,12 @@ class ExpensePaymentWriteSerializer(serializers.ModelSerializer):
         model = ExpensePayment
         fields = ("transaction_type", "total", "paid_date", "reference", "notes")
 
+    def validate(self, attrs):
+        # An omitted ``transaction_type`` records a payment. Set here, not as a field default, so the published
+        # request schema stays as it is.
+        attrs.setdefault("transaction_type", PaymentTransactionType.PAYMENT)
+        return super().validate(attrs)
+
 
 class ExpensePaymentSerializer(AppModelSerializer):
     """Read shape for payments; ``paid_date`` is a calendar date (NAM-3)."""
