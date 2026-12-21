@@ -38,17 +38,23 @@ from core.labs.features.bench_bookings.public import in_progress_booking_on_comp
 
 from . import signing
 from .contracts import (
+    DEFAULT_COMMAND_TIMEOUT_SECONDS,
     DEFAULT_DELAY_SECONDS,
     DEFAULT_LOG_LINES,
+    DEFAULT_SHELL,
+    MAX_COMMAND_LINE,
+    MAX_COMMAND_TIMEOUT_SECONDS,
     MAX_DELAY_SECONDS,
     MAX_LOG_LINES,
     MAX_NOTIFY_MESSAGE,
     MAX_REASON,
     MAX_RESULT_DETAIL,
     MAX_TTL_SECONDS,
+    MIN_COMMAND_TIMEOUT_SECONDS,
     MIN_DELAY_SECONDS,
     MIN_LOG_LINES,
     MIN_TTL_SECONDS,
+    SHELLS,
     CommandReportInput,
     QueueCommandInput,
 )
@@ -87,7 +93,8 @@ class ActionRule:
     params: frozenset[str]
     affects_user: bool  # refused during an in-progress booking unless overridden with a reason (D5)
     reason_required: bool = False
-    returns_result: bool = False  # succeeded carries ``result`` (and only then)
+    returns_result: bool = False  # succeeded carries ``result``
+    result_on_failure: bool = False  # failed may carry ``result`` too (a command line that timed out)
     boot_time_on_success: bool = False  # succeeded carries the new boot time, after the one reported before
 
 
@@ -100,6 +107,14 @@ ACTION_RULES: dict[str, ActionRule] = {
     A.RESTART_AGENT: ActionRule(frozenset(), affects_user=False),
     A.COLLECT_LOGS: ActionRule(frozenset({"lines"}), affects_user=False, returns_result=True),
     A.LIST_PROCESSES: ActionRule(frozenset(), affects_user=False, returns_result=True),
+    # D13: free-form command line, run as the agent service (SYSTEM). No booking check; a reason is always kept.
+    A.RUN_COMMAND: ActionRule(
+        frozenset({"shell", "command_line", "timeout_seconds"}),
+        affects_user=False,
+        reason_required=True,
+        returns_result=True,
+        result_on_failure=True,
+    ),
 }
 _VERB: dict[str, str] = {
     A.RESTART: "restart",
@@ -246,7 +261,7 @@ def report_command(identity: AgentIdentity, report: CommandReportInput) -> Agent
     needs_boot_time = target == S.REBOOT_PENDING or (target == S.SUCCEEDED and rule.boot_time_on_success)
     if needs_boot_time and report.boot_time is None:
         raise ValidationFailed("boot_time is required for this report.", code="validation_failed")
-    _validate_result(rule, target, report.result)
+    _validate_result(rule, command.action, target, report.result)
     now = timezone.now()
     if command.status == S.DISPATCHED and target in _STARTING and command.expires_at <= now:
         # Not yet acknowledged and past its signed expiry: the agent must not start it (reconcile expires it).
@@ -268,7 +283,8 @@ def report_command(identity: AgentIdentity, report: CommandReportInput) -> Agent
         command.pre_boot_at = report.boot_time
     if target == S.SUCCEEDED:
         command.post_boot_at = report.boot_time
-        command.result = report.result if rule.returns_result else None
+    if target in (S.SUCCEEDED, S.FAILED):
+        command.result = report.result
     if target in _TERMINAL:
         command.completed_at = now
     command.lease_expires_at = None
@@ -404,6 +420,9 @@ def _validate_command(command: QueueCommandInput) -> tuple[ActionRule, dict[str,
             ("delay_seconds", command.delay_seconds),
             ("notify_message", command.notify_message),
             ("lines", command.lines),
+            ("shell", command.shell),
+            ("command_line", command.command_line),
+            ("timeout_seconds", command.timeout_seconds),
         )
         if value is not None
     }
@@ -424,6 +443,27 @@ def _validate_command(command: QueueCommandInput) -> tuple[ActionRule, dict[str,
         if not MIN_LOG_LINES <= lines <= MAX_LOG_LINES:
             errors["lines"] = f"Must be between {MIN_LOG_LINES} and {MAX_LOG_LINES}."
         params["lines"] = lines
+    if "shell" in rule.params:
+        shell = DEFAULT_SHELL if command.shell is None else command.shell
+        if shell not in SHELLS:
+            errors["shell"] = f"Must be one of: {', '.join(SHELLS)}."
+        params["shell"] = shell
+    if "command_line" in rule.params:
+        line = command.command_line or ""
+        if not line.strip():
+            errors["command_line"] = "Required."
+        elif len(line) > MAX_COMMAND_LINE:
+            errors["command_line"] = f"At most {MAX_COMMAND_LINE} characters."
+        elif "\x00" in line:
+            errors["command_line"] = "Must not contain NUL characters."
+        params["command_line"] = line
+    if "timeout_seconds" in rule.params:
+        timeout = DEFAULT_COMMAND_TIMEOUT_SECONDS if command.timeout_seconds is None else command.timeout_seconds
+        if not MIN_COMMAND_TIMEOUT_SECONDS <= timeout <= MAX_COMMAND_TIMEOUT_SECONDS:
+            errors["timeout_seconds"] = (
+                f"Must be between {MIN_COMMAND_TIMEOUT_SECONDS} and {MAX_COMMAND_TIMEOUT_SECONDS}."
+            )
+        params["timeout_seconds"] = timeout
     if not MIN_TTL_SECONDS <= command.ttl_seconds <= MAX_TTL_SECONDS:
         errors["ttl_seconds"] = f"Must be between {MIN_TTL_SECONDS} and {MAX_TTL_SECONDS}."
     reason = command.reason.strip()
@@ -440,20 +480,33 @@ def _validate_command(command: QueueCommandInput) -> tuple[ActionRule, dict[str,
     return rule, params
 
 
-def _validate_result(rule: ActionRule, target: str, result: dict[str, Any] | None) -> None:
-    """A read action's ``succeeded`` carries its result; no other report does. Shape checks only, size bounded."""
-    if target != S.SUCCEEDED or not rule.returns_result:
+_RESULT_SHAPE: dict[str, dict[str, tuple[type, ...]]] = {
+    A.COLLECT_LOGS: {"lines": (list,)},
+    A.LIST_PROCESSES: {"processes": (list,)},
+    A.RUN_COMMAND: {"stdout": (str,), "stderr": (str,), "exit_code": (int, type(None))},
+}
+
+
+def _validate_result(rule: ActionRule, action: str, target: str, result: dict[str, Any] | None) -> None:
+    """A read action's ``succeeded`` carries its result (a command line's ``failed`` may too); no other report does.
+
+    Shape checks only, size bounded.
+    """
+    allowed = rule.returns_result and (target == S.SUCCEEDED or (target == S.FAILED and rule.result_on_failure))
+    if not allowed:
         if result is not None:
-            raise ValidationFailed("Only a succeeded read action carries a result.", code="validation_failed")
+            raise ValidationFailed("This report does not carry a result.", code="validation_failed")
+        return
+    if result is None and target == S.FAILED:
         return
     if not isinstance(result, dict):
         raise ValidationFailed("result is required for this report.", code="validation_failed")
     if len(json.dumps(result, separators=(",", ":"), ensure_ascii=False)) > MAX_RESULT_CHARS:
         raise ValidationFailed(f"result is larger than {MAX_RESULT_CHARS} characters.", code="validation_failed")
-    expected = {"lines": list} if "lines" in rule.params else {"processes": list}
-    for key, kind in expected.items():
-        if not isinstance(result.get(key), kind):
-            raise ValidationFailed(f"result.{key} must be a list.", code="validation_failed")
+    for key, kinds in _RESULT_SHAPE[action].items():
+        value = result.get(key)
+        if key not in result or not isinstance(value, kinds) or isinstance(value, bool):
+            raise ValidationFailed(f"result.{key} has the wrong type.", code="validation_failed")
 
 
 def _enqueue_signing(command_id: str) -> None:

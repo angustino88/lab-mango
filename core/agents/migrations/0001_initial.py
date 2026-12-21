@@ -284,6 +284,7 @@ class Migration(migrations.Migration):
                             ("restart_agent", "Restart agent"),
                             ("collect_logs", "Get agent log"),
                             ("list_processes", "List processes"),
+                            ("run_command", "Run command"),
                         ],
                         max_length=16,
                     ),
@@ -416,6 +417,7 @@ class Migration(migrations.Migration):
                                     "restart_agent",
                                     "collect_logs",
                                     "list_processes",
+                                    "run_command",
                                 ],
                             )
                         ),
@@ -431,11 +433,11 @@ class Migration(migrations.Migration):
                     ),
                     models.CheckConstraint(
                         condition=models.Q(
-                            models.Q(("action", "shutdown"), _negated=True),
+                            models.Q(("action__in", ["shutdown", "run_command"]), _negated=True),
                             models.Q(("reason", ""), _negated=True),
                             _connector="OR",
                         ),
-                        name="agent_command_shutdown_needs_reason",
+                        name="agent_command_needs_reason",
                     ),
                     models.CheckConstraint(
                         condition=models.Q(("expires_at__gt", models.F("created_at"))),
@@ -516,10 +518,10 @@ class Migration(migrations.Migration):
                     models.CheckConstraint(
                         condition=models.Q(
                             ("result__isnull", True),
-                            ("status", "succeeded"),
+                            ("status__in", ["succeeded", "failed"]),
                             _connector="OR",
                         ),
-                        name="agent_command_result_only_succeeded",
+                        name="agent_command_result_only_finished",
                     ),
                     models.CheckConstraint(
                         condition=models.Q(

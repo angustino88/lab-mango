@@ -7,18 +7,24 @@ from core.common.api.summary_serializers import UserReferenceSerializer, choice_
 
 from ..application import REPORTABLE_STATUSES
 from ..contracts import (
+    DEFAULT_COMMAND_TIMEOUT_SECONDS,
     DEFAULT_DELAY_SECONDS,
     DEFAULT_LOG_LINES,
+    DEFAULT_SHELL,
     DEFAULT_TTL_SECONDS,
+    MAX_COMMAND_LINE,
+    MAX_COMMAND_TIMEOUT_SECONDS,
     MAX_DELAY_SECONDS,
     MAX_LOG_LINES,
     MAX_NOTIFY_MESSAGE,
     MAX_REASON,
     MAX_RESULT_DETAIL,
     MAX_TTL_SECONDS,
+    MIN_COMMAND_TIMEOUT_SECONDS,
     MIN_DELAY_SECONDS,
     MIN_LOG_LINES,
     MIN_TTL_SECONDS,
+    SHELLS,
 )
 
 
@@ -46,6 +52,26 @@ class AgentCommandParamsSerializer(serializers.Serializer):
         required=False,
         help_text=f"collect_logs: how many of the last lines of the agent log (default {DEFAULT_LOG_LINES}).",
     )
+    shell = serializers.ChoiceField(
+        choices=SHELLS,
+        required=False,
+        help_text=f"run_command: cmd.exe or Windows PowerShell (default {DEFAULT_SHELL}).",
+    )
+    command_line = serializers.CharField(
+        max_length=MAX_COMMAND_LINE,
+        trim_whitespace=False,
+        required=False,
+        help_text="run_command: the command line, run once as the agent service (SYSTEM). Required for run_command.",
+    )
+    timeout_seconds = serializers.IntegerField(
+        min_value=MIN_COMMAND_TIMEOUT_SECONDS,
+        max_value=MAX_COMMAND_TIMEOUT_SECONDS,
+        required=False,
+        help_text=(
+            f"run_command: the agent stops the command and everything it started after this many seconds "
+            f"(default {DEFAULT_COMMAND_TIMEOUT_SECONDS})."
+        ),
+    )
 
     class Meta:
         ref_name = "AgentCommandParams"
@@ -56,8 +82,9 @@ class AgentCommandCreateSerializer(serializers.Serializer):
         choices=AgentCommandAction.choices,
         help_text=(
             "restart, shutdown, logoff and lock affect the signed-in user and are refused during an in-progress "
-            "booking unless is_booking_override is sent with a reason. shutdown always needs a reason. "
-            "collect_logs and list_processes return a result."
+            "booking unless is_booking_override is sent with a reason. shutdown and run_command always need a "
+            "reason. collect_logs, list_processes and run_command return a result. run_command runs any command "
+            "line as the agent service (SYSTEM)."
         ),
     )
     params = AgentCommandParamsSerializer(required=False)
@@ -101,7 +128,9 @@ class AgentCommandSerializer(serializers.Serializer):
         allow_null=True,
         help_text=(
             "What a succeeded read action returned: collect_logs {lines, is_truncated}, list_processes "
-            "{processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}. Null otherwise."
+            "{processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}, run_command "
+            "{exit_code, stdout, stderr, duration_ms, is_truncated, is_timed_out} (also on failed, when it timed "
+            "out). Null otherwise."
         ),
     )
 
@@ -140,7 +169,10 @@ class AgentCommandReportSerializer(serializers.Serializer):
         required=False,
         allow_null=True,
         default=None,
-        help_text="Required with succeeded for collect_logs and list_processes; refused otherwise.",
+        help_text=(
+            "Required with succeeded for collect_logs, list_processes and run_command; allowed with failed for "
+            "run_command (the output before a timeout); refused otherwise."
+        ),
     )
 
     class Meta:

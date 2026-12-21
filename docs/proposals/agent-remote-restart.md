@@ -382,6 +382,7 @@ Gates: the commands in `docs/ai-team/quality-gates.md` for the touched paths, pl
 | D10 | Cancel | Anyone with `AGENT_MANAGE` on the agent. |
 | D11 | More actions (2026-12-21) | Typed actions only, no free-form cmd/PowerShell: `shutdown`, `logoff`, `lock`, `restart_agent`, `collect_logs`, `list_processes`. "Reset" means power off, not a wipe. |
 | D12 | Shutdown guard | Stricter than restart: always needs a reason, besides the booking refusal and override. |
+| D13 | Command line (2026-12-21, replaces D11's "no free-form cmd/PowerShell") | Add `run_command`: one cmd or PowerShell command line, run once as the agent service (SYSTEM), output returned. Allowed with `agent.manage` (no separate permission), a reason always, no booking check, no per-computer opt-in. Not an interactive terminal. |
 
 ### Typed actions (D11, D12)
 
@@ -397,6 +398,25 @@ Rules per action live in `ACTION_RULES` (feature spec "Actions"). Points that di
 - The rate limit counts all actions together. An older agent rejects an action it does not know
   (`unsupported_action`).
 - Open: how long to keep `result`.
+
+### Command line (D13)
+
+`run_command` carries `shell` (`cmd` | `powershell`), `command_line` (≤ 8000 characters, kept exactly) and
+`timeout_seconds` (5–600). It is signed like every action, so only the backend's signer can make an agent run
+one, and the agent refuses it if the signature, identity or expiry checks fail. The agent runs it on a
+background thread (heartbeats go on), with no input and no window; at the timeout it kills the process and all
+it started. It reports `succeeded` with the exit code and output (any exit code), or `failed`
+(`command_timed_out`) with the output so far. An agent that stops while a command line runs reports
+`interrupted` and never starts it again.
+
+What this changes in the threat model, accepted by the owner:
+- Anyone with `agent.manage`, or anyone who takes over such an account, can run any program as SYSTEM on every
+  active lab computer, one at a time per computer, 20 commands per 10 minutes per operator. Mitigation: reason
+  always kept with the command text, the actor and the output; structured transition logs. Not mitigated:
+  no second approver, no separate permission, no per-computer opt-in (all were offered and declined).
+- Output is stored as returned and can contain secrets the command printed. The command text is stored and
+  signed, so a password typed into a command line is kept in the database. Operators must not type secrets.
+- A command line runs even during a booking and can disturb the user.
 
 No open questions remain. Before merge this still needs the T2 process: security and QA review, an independent
 review, and owner approval of the implementation.

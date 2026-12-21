@@ -878,7 +878,9 @@ components:
           nullable: true
           description: 'What a succeeded read action returned: collect_logs {lines,
             is_truncated}, list_processes {processes: [{pid, name, user, cpu_percent,
-            memory_mb, started_at}], is_truncated}. Null otherwise.'
+            memory_mb, started_at}], is_truncated}, run_command {exit_code, stdout,
+            stderr, duration_ms, is_truncated, is_timed_out} (also on failed, when
+            it timed out). Null otherwise.'
       required:
       - acked_at
       - action
@@ -905,6 +907,7 @@ components:
       - restart_agent
       - collect_logs
       - list_processes
+      - run_command
       type: string
       description: '* `restart` - Restart
 
@@ -918,7 +921,9 @@ components:
 
         * `collect_logs` - Get agent log
 
-        * `list_processes` - List processes'
+        * `list_processes` - List processes
+
+        * `run_command` - Run command'
     AgentCommandCancelSerializersAgentCommandDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -945,8 +950,9 @@ components:
           - $ref: '#/components/schemas/AgentCommandActionEnum'
           description: 'restart, shutdown, logoff and lock affect the signed-in user
             and are refused during an in-progress booking unless is_booking_override
-            is sent with a reason. shutdown always needs a reason. collect_logs and
-            list_processes return a result.
+            is sent with a reason. shutdown and run_command always need a reason.
+            collect_logs, list_processes and run_command return a result. run_command
+            runs any command line as the agent service (SYSTEM).
 
 
             * `restart` - Restart
@@ -961,7 +967,9 @@ components:
 
             * `collect_logs` - Get agent log
 
-            * `list_processes` - List processes'
+            * `list_processes` - List processes
+
+            * `run_command` - Run command'
         params:
           $ref: '#/components/schemas/AgentCommandParams'
         ttl_seconds:
@@ -1138,6 +1146,26 @@ components:
           minimum: 1
           description: 'collect_logs: how many of the last lines of the agent log
             (default 500).'
+        shell:
+          allOf:
+          - $ref: '#/components/schemas/AgentCommandShellEnum'
+          description: 'run_command: cmd.exe or Windows PowerShell (default cmd).
+
+
+            * `cmd` - cmd
+
+            * `powershell` - powershell'
+        command_line:
+          type: string
+          description: 'run_command: the command line, run once as the agent service
+            (SYSTEM). Required for run_command.'
+          maxLength: 8000
+        timeout_seconds:
+          type: integer
+          maximum: 600
+          minimum: 5
+          description: 'run_command: the agent stops the command and everything it
+            started after this many seconds (default 60).'
     AgentCommandReport:
       type: object
       properties:
@@ -1161,8 +1189,9 @@ components:
           type: object
           additionalProperties: {}
           nullable: true
-          description: Required with succeeded for collect_logs and list_processes;
-            refused otherwise.
+          description: Required with succeeded for collect_logs, list_processes and
+            run_command; allowed with failed for run_command (the output before a
+            timeout); refused otherwise.
       required:
       - status
     AgentCommandReportResult:
@@ -1204,6 +1233,14 @@ components:
         * `failed` - failed
 
         * `rejected_by_agent` - rejected_by_agent'
+    AgentCommandShellEnum:
+      enum:
+      - cmd
+      - powershell
+      type: string
+      description: '* `cmd` - cmd
+
+        * `powershell` - powershell'
     AgentCommandVerifyKey:
       type: object
       properties:

@@ -17,6 +17,13 @@ DEFAULT_LOG_LINES = 500
 MIN_LOG_LINES = 1
 MAX_LOG_LINES = 5000
 MAX_REASON = 500
+# run_command: one command line, run once by the agent service (SYSTEM) with a timeout (owner decision D13).
+SHELLS = ("cmd", "powershell")
+DEFAULT_SHELL = "cmd"
+MAX_COMMAND_LINE = 8000
+DEFAULT_COMMAND_TIMEOUT_SECONDS = 60
+MIN_COMMAND_TIMEOUT_SECONDS = 5
+MAX_COMMAND_TIMEOUT_SECONDS = 600
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,6 +35,9 @@ class QueueCommandInput:
     delay_seconds: int | None = None
     notify_message: str | None = None
     lines: int | None = None
+    shell: str | None = None
+    command_line: str | None = None
+    timeout_seconds: int | None = None
     ttl_seconds: int = DEFAULT_TTL_SECONDS
     override_active_session: bool = False
     reason: str = ""

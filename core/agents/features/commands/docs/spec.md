@@ -1,26 +1,28 @@
 # Agent commands (remote restart and other typed actions)
 
-**Status:** implemented: backend (this feature) and agent (`agent/src/core/commands/`); web app (`beauty`, `src/features/lab-equipment/agents/AgentCommands.tsx`, `CommandDialog.tsx`) in the agent dialog: a Commands menu with every action, booking refusal with override and reason, a required reason for shutdown, recent commands with Cancel, a viewer for the log tail and the process list, polled every 3 s while one runs.
+**Status:** implemented: backend (this feature) and agent (`agent/src/core/commands/`); web app (`beauty`, `src/features/lab-equipment/agents/AgentCommands.tsx`, `CommandDialog.tsx`) in the agent dialog: a Commands menu with every action, booking refusal with override and reason, a required reason for shutdown, recent commands with Cancel, a viewer for the log tail and the process list, polled every 3 s while one runs. `run_command` (D13) is in the backend and the agent; the web app part is in progress.
 Design, owner decisions D1–D10 and the threat model: `docs/proposals/agent-remote-restart.md` (pending final
 approval). **Owner of the wire contract with the agent:** this feature; schemas in `openapi/agents.yml`.
 
 A lab operator queues a **typed action** for one lab computer in the web app. A separate signing worker signs
 the command; the computer's agent claims it, checks the signature against a key it pinned, acknowledges it,
-carries the action out and reports the result. The agent runs only code built into it: the server sends an
-action name and checked parameters, never a command line. Free-form cmd/PowerShell, PTY sessions and wipes
-("Reset this PC") are out of scope and need their own design (owner decision, 2026-12-21).
+carries the action out and reports the result. Every action is code built into the agent, except
+`run_command`: one cmd or PowerShell command line, run once as the agent service account (SYSTEM) with a
+timeout, whose output comes back (owner decision D13, 2026-12-21; it replaces D11 "no free-form shell").
+Interactive terminals (PTY) and wipes ("Reset this PC") are out of scope and need their own design.
 
 ## Actions (`application.ACTION_RULES`)
 
 | Action | On the computer (Windows) | Params | Booking refusal (D5) | Reason | Confirmed by |
 |---|---|---|---|---|---|
 | `restart` | `shutdown /r` after a warning | `delay_seconds`, `notify_message` | yes, unless overridden | with an override | `succeeded` with a boot time after `pre_boot_at` |
-| `shutdown` | `shutdown /s` after a warning | `delay_seconds`, `notify_message` | yes, unless overridden | **always** (`agent_command_shutdown_needs_reason`) | silence: reconcile marks it `succeeded` (`went_offline`) once no heartbeat arrived 3 min after the warning ran out |
+| `shutdown` | `shutdown /s` after a warning | `delay_seconds`, `notify_message` | yes, unless overridden | **always** (`agent_command_needs_reason`) | silence: reconcile marks it `succeeded` (`went_offline`) once no heartbeat arrived 3 min after the warning ran out |
 | `logoff` | warning, then the console session is logged off | `delay_seconds`, `notify_message` | yes, unless overridden | with an override | agent `succeeded` once the console session has no user |
 | `lock` | console session disconnected (lock screen); programs keep running | — | yes, unless overridden | with an override | agent `succeeded` once the session is disconnected |
 | `restart_agent` | the agent service exits and Windows restarts it (service recovery) | — | no | — | agent `succeeded` from its new process |
 | `collect_logs` | last `lines` of the agent's own, already redacted log | `lines` 1–5000 (default 500) | no | — | `succeeded` with `result: {lines, is_truncated}` |
 | `list_processes` | running processes: PID, name, user, CPU %, memory MB, start time; no command lines | — | no | — | `succeeded` with `result: {processes, is_truncated}` |
+| `run_command` | `command_line` run once **as SYSTEM** by `cmd.exe` or Windows PowerShell, no input; the process tree is killed after `timeout_seconds` | `shell` `cmd`\|`powershell` (default `cmd`), `command_line` 1–8000 characters (kept exactly, no NUL), `timeout_seconds` 5–600 (default 60) | no | **always** (`agent_command_needs_reason`) | `succeeded` (any exit code) or `failed` (`command_timed_out`) with `result: {exit_code, stdout, stderr, duration_ms, is_truncated, is_timed_out}` |
 
 A parameter an action does not take is refused (422). `is_booking_override` on an action that does not affect
 the user is refused (422). An agent that does not know an action reports `rejected_by_agent`
@@ -34,7 +36,7 @@ the user is refused (422). An agent that does not know an action reports `reject
 | `agent` | `AgentIdentity` (PROTECT) |
 | `action`, `params` | One of the actions above; its parameters with defaults filled in (these are signed) |
 | `status` | Command status (below). Separate from booking, activity and agent lifecycle status |
-| `override_active_session`, `reason` | Run a user-facing action during an in-progress booking; the reason is then required. API name `is_booking_override`. `shutdown` needs a reason always |
+| `override_active_session`, `reason` | Run a user-facing action during an in-progress booking; the reason is then required. API name `is_booking_override`. `shutdown` and `run_command` need a reason always |
 | `envelope` | The signed envelope, set once by the signing worker; immutable afterwards |
 | `created_by`, `cancelled_by` | Operator who queued it; operator who cancelled it (only on `cancelled`) |
 | `created_at`, `expires_at` | `expires_at` = creation (whole seconds) + TTL |
@@ -42,7 +44,7 @@ the user is refused (422). An agent that does not know an action reports `reject
 | `acked_at`, `reboot_pending_at`, `completed_at` | Progress times; `completed_at` set exactly on terminal statuses |
 | `pre_boot_at`, `post_boot_at` | Boot time the agent reported before and after the restart |
 | `result_code`, `result_detail` | Agent or system reason (`expired`, `no_report`, `went_offline`, `cancelled_by_operator`, `bad_signature`, …); detail ≤ 1 KiB, plain text |
-| `result` | What a read action returned; only on `succeeded` (`agent_command_result_only_succeeded`), at most 262 144 characters of JSON (`agent_command_result_bounded`). A process list names signed-in users: readable only with `agent.manage` |
+| `result` | What a read action returned; only on `succeeded`, or `failed` for a `run_command` that timed out (`agent_command_result_only_finished`); at most 262 144 characters of JSON (`agent_command_result_bounded`). A process list names signed-in users and command output can hold anything the command printed: readable only with `agent.manage` |
 
 ## Status
 

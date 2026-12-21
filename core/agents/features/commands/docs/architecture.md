@@ -77,7 +77,7 @@ predecessors; reconciliation uses conditional bulk updates.
 ## 7. Invariants, concurrency, failure handling
 - Database: `agent_command_one_open_per_agent`, `_status_valid`, `_action_valid`, `_override_needs_reason`,
   `_expiry_after_create`, `_completed_iff_terminal`, `_cancelled_by_only_cancelled`, `_dispatched_at_set`,
-  `_acked_at_set`, `_dispatched_is_signed`, `_shutdown_needs_reason`, `_result_only_succeeded`, `_result_bounded`.
+  `_acked_at_set`, `_dispatched_is_signed`, `_needs_reason` (shutdown, run_command), `_result_only_finished`, `_result_bounded`.
 - Create: agent row locked; the unique index maps to `409`; the rate limit is soft. Replays via MECH-IDEMPOTENCY.
 - Sign, claim, report, cancel: `select_for_update` on the command row; cancel and ack serialise, the loser
   gets `409`.
@@ -106,6 +106,8 @@ predecessors; reconciliation uses conditional bulk updates.
 
 ## 11. Decisions, assumptions, open questions
 - Owner decisions D1–D10 in the design note; no new migration (2026-12-21).
-- Typed actions only, no free-form shell; shutdown always needs a reason (owner, 2026-12-21).
+- Typed actions; shutdown always needs a reason (owner, 2026-12-21).
+- D13 replaces "no free-form shell": `run_command` runs one cmd or PowerShell command line as SYSTEM, with
+  `agent.manage`, a reason always, no booking check (owner, 2026-12-21).
 - Open: retention of `result` (process lists name signed-in users); final approval of the design; installer-shipped key; live updates (AC10); a late
   `succeeded` after `timed_out` is refused (kept strict).

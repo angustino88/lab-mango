@@ -234,7 +234,8 @@ Operator routes `/api/agents/{agent_id}/commands[/{command_id}[/actions/cancel]]
 `POST /agent/commands/actions/claim`, `POST /agent/commands/{command_id}/actions/report` and
 `GET /agent/command-keys`, advertised through `/agent/info` capability `commands_v1`. Behavior, signing format
 and state machine: `core/agents/features/commands/docs/spec.md`; schemas: `openapi/agents.yml`. Actions:
-`restart`, `shutdown`, `logoff`, `lock`, `restart_agent`, `collect_logs`, `list_processes`.
+`restart`, `shutdown`, `logoff`, `lock`, `restart_agent`, `collect_logs`, `list_processes`, and `run_command`
+(one cmd or PowerShell command line run as SYSTEM, output returned; owner decision D13).
 
 ### 4.4 Booking capability (design scope; implementation still gated)
 

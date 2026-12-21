@@ -25,6 +25,7 @@ class AgentCommandAction(models.TextChoices):
     RESTART_AGENT = "restart_agent", "Restart agent"
     COLLECT_LOGS = "collect_logs", "Get agent log"
     LIST_PROCESSES = "list_processes", "List processes"
+    RUN_COMMAND = "run_command", "Run command"
 
 
 class AgentCommandStatus(models.TextChoices):
@@ -111,9 +112,10 @@ class AgentCommand(models.Model):
                 name="agent_command_override_needs_reason",
             ),
             models.CheckConstraint(
-                # Nobody can power the computer on again remotely, so a shutdown always says why.
-                condition=~Q(action=AgentCommandAction.SHUTDOWN) | ~Q(reason=""),
-                name="agent_command_shutdown_needs_reason",
+                # Nobody can power the computer on again remotely, and a command line can do anything as SYSTEM:
+                # both always say why.
+                condition=~Q(action__in=[AgentCommandAction.SHUTDOWN, AgentCommandAction.RUN_COMMAND]) | ~Q(reason=""),
+                name="agent_command_needs_reason",
             ),
             models.CheckConstraint(
                 condition=Q(expires_at__gt=F("created_at")), name="agent_command_expiry_after_create"
@@ -143,8 +145,10 @@ class AgentCommand(models.Model):
                 name="agent_command_dispatched_is_signed",
             ),
             models.CheckConstraint(
-                condition=Q(result__isnull=True) | Q(status=AgentCommandStatus.SUCCEEDED),
-                name="agent_command_result_only_succeeded",
+                # A command line that timed out still returns the output it had: ``failed`` may carry it too.
+                condition=Q(result__isnull=True)
+                | Q(status__in=[AgentCommandStatus.SUCCEEDED, AgentCommandStatus.FAILED]),
+                name="agent_command_result_only_finished",
             ),
             models.CheckConstraint(
                 condition=Q(result__isnull=True)
