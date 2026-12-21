@@ -13,13 +13,16 @@ race therefore stops the restart (the ``acked`` report gets ``409``).
 
 from __future__ import annotations
 
+import logging
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import DateTimeField, ExpressionWrapper, IntegerField, Q
+from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 from rest_framework.exceptions import ErrorDetail
 
@@ -50,7 +53,10 @@ from .exceptions import (
     RestartRateLimited,
 )
 
+logger = logging.getLogger(__name__)
+
 S = AgentCommandStatus
+SIGNING_GRACE = timedelta(seconds=30)
 RATE_LIMIT_COUNT = 20
 RATE_LIMIT_WINDOW = timedelta(minutes=10)
 DISPATCH_LEASE = timedelta(seconds=120)
@@ -67,6 +73,23 @@ _REPORT_PREDECESSORS: dict[str, frozenset[str]] = {
 }
 REPORTABLE_STATUSES = tuple(_REPORT_PREDECESSORS)
 _TERMINAL = frozenset({S.SUCCEEDED, S.FAILED, S.TIMED_OUT, S.EXPIRED, S.CANCELLED, S.REJECTED_BY_AGENT})
+# Reports that would let the agent start (or claim it started) the restart; refused once the command has expired.
+_STARTING = frozenset({S.ACKED, S.REBOOT_PENDING, S.SUCCEEDED})
+
+
+def _log_transition(command: AgentCommand, previous: str, *, actor: Any = None) -> None:
+    """One structured line per transition (design note "Observability"). Never logs the envelope."""
+    logger.info(
+        "agent_command.transition",
+        extra={
+            "command_id": str(command.pk),
+            "agent_id": command.agent_id,
+            "from_status": previous,
+            "to_status": command.status,
+            "actor_id": getattr(actor, "pk", None),
+            "result_code": command.result_code,
+        },
+    )
 
 
 @atomic_command(CommandAlreadyOpen, constraints={"agent_command_one_open_per_agent"})
@@ -110,6 +133,7 @@ def queue_restart(command: QueueRestartInput, *, actor: Any) -> AgentCommand:
     )
     command_id = str(created.pk)
     transaction.on_commit(lambda: _enqueue_signing(command_id))
+    _log_transition(created, "", actor=actor)
     return created
 
 
@@ -157,6 +181,7 @@ def dispatch_pending_commands(identity: AgentIdentity, *, now: datetime | None =
             command.dispatched_at = now
             command.lease_expires_at = now + DISPATCH_LEASE
             command.save(update_fields=["status", "dispatched_at", "lease_expires_at", "updated_at"])
+            _log_transition(command, S.QUEUED)
     return [command.envelope for command in commands if command.envelope is not None]
 
 
@@ -175,8 +200,19 @@ def report_command(identity: AgentIdentity, report: CommandReportInput) -> Agent
         raise IllegalCommandReport(f"A command that is {command.status} cannot become {target}.")
     if target in (S.REBOOT_PENDING, S.SUCCEEDED) and report.boot_time is None:
         raise ValidationFailed("boot_time is required for this report.", code="validation_failed")
-
     now = timezone.now()
+    if command.status == S.DISPATCHED and target in _STARTING and command.expires_at <= now:
+        # Not yet acknowledged and past its signed expiry: the agent must not start it (reconcile expires it).
+        raise IllegalCommandReport("The command has expired; do not run it.")
+    if (
+        target == S.SUCCEEDED
+        and command.pre_boot_at is not None
+        and report.boot_time is not None
+        and report.boot_time <= command.pre_boot_at
+    ):
+        raise IllegalCommandReport("boot_time is not after the boot time reported before the restart.")
+
+    previous = command.status
     command.status = target
     if target != S.REJECTED_BY_AGENT and command.acked_at is None:
         command.acked_at = now
@@ -191,6 +227,7 @@ def report_command(identity: AgentIdentity, report: CommandReportInput) -> Agent
     command.result_code = report.result_code[:64]
     command.result_detail = report.detail[:MAX_RESULT_DETAIL]
     command.save()
+    _log_transition(command, previous)
     return command
 
 
@@ -204,16 +241,22 @@ def cancel_command(*, agent_id: int, command_id: UUID, actor: Any) -> AgentComma
         return command
     if command.status not in (S.QUEUED, S.DISPATCHED):
         raise CommandNotCancellable()
+    previous = command.status
     command.status = S.CANCELLED
+    command.cancelled_by = actor
     command.completed_at = timezone.now()
     command.lease_expires_at = None
     command.result_code = "cancelled_by_operator"
     command.save()
+    _log_transition(command, previous, actor=actor)
     return command
 
 
 def reconcile_commands(*, now: datetime | None = None) -> dict[str, int]:
-    """Expire, re-queue and time out commands. Conditional updates in bounded batches; safe to run twice."""
+    """Expire, re-queue, re-sign and time out commands. Conditional updates in bounded batches; safe to run twice.
+
+    Counts are logged as one line per run (bulk updates have no per-row log line).
+    """
     now = now or timezone.now()
     expired = (
         AgentCommand.objects.filter(pk__in=_batch(Q(status__in=(S.QUEUED, S.DISPATCHED), expires_at__lte=now)))
@@ -227,17 +270,37 @@ def reconcile_commands(*, now: datetime | None = None) -> dict[str, int]:
         .filter(status=S.DISPATCHED, lease_expires_at__lte=now)
         .update(status=S.QUEUED, lease_expires_at=None, updated_at=now)
     )
-    timed_out = 0
-    for command in AgentCommand.objects.filter(status__in=(S.ACKED, S.REBOOT_PENDING)).order_by("acked_at")[
-        :RECONCILE_BATCH
-    ]:
-        started = command.reboot_pending_at or command.acked_at
-        delay = timedelta(seconds=int(command.params.get("delay_seconds", 0)))
-        if started is not None and started + delay + REBOOT_SLA <= now:
-            timed_out += AgentCommand.objects.filter(pk=command.pk, status=command.status).update(
-                status=S.TIMED_OUT, completed_at=now, result_code="no_report", updated_at=now
+    # A signing message lost by the broker or a down signer would block the agent until the TTL ends.
+    unsigned = _batch(
+        Q(status=S.QUEUED, envelope__isnull=True, created_at__lte=now - SIGNING_GRACE, expires_at__gt=now)
+    )
+    for command_id in unsigned:
+        _enqueue_signing(str(command_id))
+    # Due time (start + the command's own delay + SLA) is computed in SQL, so the batch holds only due rows and
+    # never stalls behind open rows that are not yet due.
+    due = (
+        AgentCommand.objects.filter(status__in=(S.ACKED, S.REBOOT_PENDING))
+        .annotate(
+            due_at=ExpressionWrapper(
+                Coalesce("reboot_pending_at", "acked_at")
+                + Cast(KeyTextTransform("delay_seconds", "params"), IntegerField()) * timedelta(seconds=1)
+                + REBOOT_SLA,
+                output_field=DateTimeField(),
             )
-    return {"expired": expired, "requeued": requeued, "timed_out": timed_out}
+        )
+        .filter(due_at__lte=now)
+        .order_by("due_at", "pk")
+        .values_list("pk", "status")[:RECONCILE_BATCH]
+    )
+    timed_out = 0
+    for pk, status in list(due):
+        timed_out += AgentCommand.objects.filter(pk=pk, status=status).update(
+            status=S.TIMED_OUT, completed_at=now, result_code="no_report", updated_at=now
+        )
+    counts = {"expired": expired, "requeued": requeued, "resigned": len(unsigned), "timed_out": timed_out}
+    if any(counts.values()):
+        logger.info("agent_command.reconciled", extra=counts)
+    return counts
 
 
 def _batch(condition: Q) -> list[UUID]:

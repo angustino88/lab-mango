@@ -4,9 +4,19 @@ on that queue have ``AGENT_COMMAND_SIGNING_KEY_PATH``. Schedules are owned by co
 from celery import shared_task
 
 
-@shared_task(name="agents.commands.sign", soft_time_limit=20, time_limit=30, max_retries=3, default_retry_delay=5)
+@shared_task(
+    name="agents.commands.sign",
+    soft_time_limit=20,
+    time_limit=30,
+    autoretry_for=(Exception,),
+    retry_backoff=5,
+    max_retries=3,
+)
 def sign_command_task(command_id: str) -> bool:
-    """Sign one queued command; a command that expires unsigned is never dispatched. Safe to run twice."""
+    """Sign one queued command; a command that expires unsigned is never dispatched. Safe to run twice.
+
+    Retried on any error; reconciliation re-enqueues a command still unsigned after 30 s.
+    """
     from .application import sign_command
 
     return sign_command(command_id)

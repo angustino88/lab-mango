@@ -297,6 +297,12 @@ text above, decided during implementation:
 - The agent restarts only after its `acked` report is accepted, so a cancel that wins the race stops the
   restart (Agent execution, step 5). This replaces "failure to get a response does not stop the restart".
 - The report endpoint takes `Idempotency-Key` as optional.
+- Review follow-ups: an unacknowledged command past `expires_at` refuses `acked`, `reboot_pending` and
+  `succeeded` (`409`; the agent may still report `rejected_by_agent`); `succeeded` needs a boot time after the
+  reported `pre_boot`; `cancelled_by` records who cancelled (only on cancelled commands, a check constraint);
+  each transition logs one `agent_command.transition` line (command, agent, from → to, actor, result code;
+  never the envelope); reconciliation re-enqueues a command still unsigned after 30 s and selects timeouts by
+  their due time in SQL.
 - The API names the override flag `is_booking_override` (NAM-2: boolean keys start with `is_`); the column
   stays `override_active_session`.
 - Reconciliation (`agents.commands.reconcile`, every 60 s) times out `acked` and `reboot_pending` commands

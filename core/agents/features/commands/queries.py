@@ -25,11 +25,19 @@ def require_agent(agent_id: int) -> AgentIdentity:
 def list_agent_commands(*, agent_id: int) -> QuerySet[AgentCommand]:
     """Commands of one agent, newest first (pk tie-breaker). Two queries per page with the count."""
     require_agent(agent_id)
-    return AgentCommand.objects.filter(agent_id=agent_id).select_related("created_by").order_by("-created_at", "-pk")
+    return (
+        AgentCommand.objects.filter(agent_id=agent_id)
+        .select_related("created_by", "cancelled_by")
+        .order_by("-created_at", "-pk")
+    )
 
 
 def get_agent_command(*, agent_id: int, command_id: UUID) -> AgentCommand:
-    command = AgentCommand.objects.select_related("created_by").filter(pk=command_id, agent_id=agent_id).first()
+    command = (
+        AgentCommand.objects.select_related("created_by", "cancelled_by")
+        .filter(pk=command_id, agent_id=agent_id)
+        .first()
+    )
     if command is None:
         raise AgentCommandNotFound()
     return command

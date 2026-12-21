@@ -66,6 +66,7 @@ class AgentCommandSerializer(serializers.Serializer):
     is_booking_override = serializers.BooleanField(source="override_active_session", read_only=True)
     reason = serializers.CharField(read_only=True)
     created_by = UserReferenceSerializer(read_only=True)
+    cancelled_by = UserReferenceSerializer(read_only=True, allow_null=True)
     created_at = serializers.DateTimeField(read_only=True)
     expires_at = serializers.DateTimeField(read_only=True)
     dispatched_at = serializers.DateTimeField(read_only=True, allow_null=True)

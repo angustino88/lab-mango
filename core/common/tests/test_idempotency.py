@@ -417,6 +417,14 @@ def test_authorize_runs_before_the_lookup_and_on_replay(client, user):
     assert CALLS == ["a"]
 
 
+@pytest.mark.parametrize("key", [None, "not-a-uuid"])
+def test_object_authorization_answers_before_the_key_check(client, user, key):
+    """req CHK-1: object authorization (step 3) wins over a missing or malformed key (step 4)."""
+    DENIED.add(user.username)
+    assert _post(client, {"name": "a"}, key).status_code == 404
+    assert CALLS == []
+
+
 def test_refused_authorization_is_not_stored(client, user):
     key = str(uuid.uuid4())
     DENIED.add(user.username)

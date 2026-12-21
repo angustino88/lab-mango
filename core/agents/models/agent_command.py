@@ -57,6 +57,13 @@ class AgentCommand(models.Model):
     reason = models.CharField(max_length=500, blank=True, default="")
     envelope = models.JSONField(null=True, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="agent_commands", on_delete=models.PROTECT)
+    cancelled_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        related_name="cancelled_agent_commands",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
     expires_at = models.DateTimeField()
@@ -96,6 +103,10 @@ class AgentCommand(models.Model):
                 condition=Q(completed_at__isnull=True, status__in=OPEN_COMMAND_STATUSES)
                 | Q(completed_at__isnull=False, status__in=TERMINAL_COMMAND_STATUSES),
                 name="agent_command_completed_iff_terminal",
+            ),
+            models.CheckConstraint(
+                condition=Q(cancelled_by__isnull=True) | Q(status=AgentCommandStatus.CANCELLED),
+                name="agent_command_cancelled_by_only_cancelled",
             ),
             models.CheckConstraint(
                 condition=Q(status=AgentCommandStatus.QUEUED)

@@ -465,8 +465,8 @@ def test_reconcile_expires_requeues_and_times_out(signing_key, operator):
     first = application.reconcile_commands(now=now)
     second = application.reconcile_commands(now=now)
 
-    assert first == {"expired": 1, "requeued": 1, "timed_out": 1}
-    assert second == {"expired": 0, "requeued": 0, "timed_out": 0}
+    assert first == {"expired": 1, "requeued": 1, "resigned": 0, "timed_out": 1}
+    assert second == {"expired": 0, "requeued": 0, "resigned": 0, "timed_out": 0}
     statuses = {c.pk: c.status for c in AgentCommand.objects.all()}
     assert statuses[expired.pk] == S.EXPIRED
     assert statuses[stale.pk] == S.QUEUED
@@ -488,3 +488,172 @@ def test_sign_command_is_safe_to_run_twice(signing_key, operator_client, agent):
     envelope = AgentCommand.objects.get(pk=command_id).envelope
     assert application.sign_command(command_id) is False
     assert AgentCommand.objects.get(pk=command_id).envelope == envelope
+
+
+# --- Review follow-ups: expiry, boot time, audit, re-signing, query budgets ------------------------------------------
+
+
+def _dispatched(operator_client, identity, device_key, capture):
+    command = queue_signed(operator_client, identity, capture)
+    agent_post(identity, device_key, CLAIM)
+    command.refresh_from_db()
+    return command
+
+
+def _expire(command):
+    AgentCommand.objects.filter(pk=command.pk).update(
+        created_at=timezone.now() - timedelta(minutes=10), expires_at=timezone.now() - timedelta(seconds=1)
+    )
+
+
+@pytest.mark.parametrize(
+    ("status", "fields"),
+    [
+        ("acked", {}),
+        ("reboot_pending", {"boot_time": "2026-12-21T08:00:00Z"}),
+        ("succeeded", {"boot_time": "2026-12-21T10:01:00Z"}),
+    ],
+)
+def test_expired_dispatched_command_cannot_be_started(
+    signing_key, operator_client, agent, django_capture_on_commit_callbacks, status, fields
+):
+    identity, device_key = agent
+    command = _dispatched(operator_client, identity, device_key, django_capture_on_commit_callbacks)
+    _expire(command)
+
+    response = report(identity, device_key, command, status, **fields)
+
+    assert response.status_code == 409
+    assert error_code(response) == "invalid_transition"
+    command.refresh_from_db()
+    assert command.status == S.DISPATCHED
+
+
+def test_agent_can_still_reject_an_expired_command(
+    signing_key, operator_client, agent, django_capture_on_commit_callbacks
+):
+    identity, device_key = agent
+    command = _dispatched(operator_client, identity, device_key, django_capture_on_commit_callbacks)
+    _expire(command)
+    assert report(identity, device_key, command, "rejected_by_agent", result_code="expired").status_code == 200
+
+
+def test_acknowledged_command_finishes_after_its_expiry(
+    signing_key, operator_client, agent, django_capture_on_commit_callbacks
+):
+    identity, device_key = agent
+    command = _dispatched(operator_client, identity, device_key, django_capture_on_commit_callbacks)
+    report(identity, device_key, command, "acked")
+    _expire(command)
+    assert report(identity, device_key, command, "succeeded", boot_time="2026-12-21T10:01:00Z").status_code == 200
+
+
+def test_succeeded_needs_a_boot_after_the_restart_started(
+    signing_key, operator_client, agent, django_capture_on_commit_callbacks
+):
+    identity, device_key = agent
+    command = _dispatched(operator_client, identity, device_key, django_capture_on_commit_callbacks)
+    report(identity, device_key, command, "reboot_pending", boot_time="2026-12-21T08:00:00Z")
+
+    same_boot = report(identity, device_key, command, "succeeded", boot_time="2026-12-21T08:00:00Z")
+    assert same_boot.status_code == 409
+    later = report(identity, device_key, command, "succeeded", boot_time="2026-12-21T10:01:00Z")
+    assert later.status_code == 200
+
+
+def test_cancel_records_who_cancelled_and_logs_the_transition(signing_key, operator, operator_client, agent, caplog):
+    identity, _ = agent
+    created = create(operator_client, identity).json()["data"]
+    assert created["cancelled_by"] is None
+
+    with caplog.at_level("INFO", logger="core.agents.features.commands.application"):
+        response = operator_client.post(f"{commands_url(identity)}/{created['id']}/actions/cancel")
+
+    assert response.json()["data"]["cancelled_by"]["username"] == operator.username
+    record = next(
+        r for r in caplog.records if r.getMessage() == "agent_command.transition" and r.to_status == "cancelled"
+    )
+    assert (record.from_status, record.to_status, record.actor_id) == ("queued", "cancelled", operator.pk)
+    assert not any(
+        "sig" in str(getattr(r, "__dict__", {})).lower() and "envelope" in r.getMessage() for r in caplog.records
+    )
+
+
+def test_database_keeps_cancelled_by_on_cancelled_commands_only(signing_key, operator, agent):
+    identity, _ = agent
+    with pytest.raises(IntegrityError), transaction.atomic():
+        AgentCommand.objects.create(
+            agent=identity,
+            action="restart",
+            created_by=operator,
+            cancelled_by=operator,
+            expires_at=timezone.now() + timedelta(minutes=5),
+        )
+
+
+def test_reconcile_resigns_a_command_whose_signing_was_lost(signing_key, operator_client, agent):
+    identity, _ = agent
+    command_id = create(operator_client, identity).json()["data"]["id"]  # on_commit not run: signing "lost"
+    AgentCommand.objects.filter(pk=command_id).update(created_at=timezone.now() - timedelta(seconds=31))
+
+    counts = application.reconcile_commands()  # eager Celery: the re-enqueued task signs at once
+
+    assert counts["resigned"] == 1
+    assert AgentCommand.objects.get(pk=command_id).envelope is not None
+    assert application.reconcile_commands()["resigned"] == 0
+
+
+def test_reconcile_does_not_resign_a_fresh_command(signing_key, operator_client, agent):
+    identity, _ = agent
+    create(operator_client, identity)
+    assert application.reconcile_commands()["resigned"] == 0
+
+
+def test_timeout_batch_is_not_blocked_by_rows_that_are_not_yet_due(signing_key, operator, monkeypatch):
+    monkeypatch.setattr(application, "RECONCILE_BATCH", 2)
+    now = timezone.now()
+    for _ in range(3):  # open, older acked_at order first, but long delays make them not yet due
+        _command(
+            operator,
+            make_agent()[0],
+            S.ACKED,
+            acked_at=now - timedelta(minutes=20),
+            params={"delay_seconds": 600},
+        )
+    due = _command(operator, make_agent()[0], S.ACKED, acked_at=now - timedelta(minutes=16))
+
+    application.reconcile_commands(now=now)
+
+    assert AgentCommand.objects.get(pk=due.pk).status == S.TIMED_OUT
+
+
+# Query budgets (query-performance instructions): constant in the number of rows.
+
+
+def test_list_query_budget_is_constant(signing_key, operator, operator_client, agent, django_assert_max_num_queries):
+    identity, _ = agent
+    for status in (S.CANCELLED, S.EXPIRED, S.QUEUED):
+        values = {"completed_at": timezone.now()} if status != S.QUEUED else {}
+        _command(operator, identity, status, envelope=None, **values)
+    with django_assert_max_num_queries(8) as captured:
+        assert len(operator_client.get(commands_url(identity)).json()["data"]) == 3
+    one_page = len(captured.captured_queries)
+    for _ in range(5):
+        _command(operator, identity, S.EXPIRED, envelope=None, completed_at=timezone.now())
+    with django_assert_max_num_queries(one_page):
+        operator_client.get(commands_url(identity))
+
+
+def test_detail_claim_report_and_heartbeat_budgets(
+    signing_key, operator_client, agent, django_capture_on_commit_callbacks, django_assert_max_num_queries
+):
+    identity, device_key = agent
+    command = queue_signed(operator_client, identity, django_capture_on_commit_callbacks)
+    with django_assert_max_num_queries(8):
+        operator_client.get(f"{commands_url(identity)}/{command.pk}")
+    with django_assert_max_num_queries(8):
+        agent_post(identity, device_key, CLAIM)
+    with django_assert_max_num_queries(10):
+        report(identity, device_key, command, "acked")
+    with django_assert_max_num_queries(8):
+        agent_post(identity, device_key, "/agent/heartbeat")

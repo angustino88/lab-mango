@@ -76761,6 +76761,15 @@
             ],
             "readOnly": true
           },
+          "cancelled_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -76801,6 +76810,7 @@
         "required": [
           "acked_at",
           "action",
+          "cancelled_by",
           "completed_at",
           "created_at",
           "created_by",
