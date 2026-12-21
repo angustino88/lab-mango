@@ -99,7 +99,13 @@ def test_direct_entry_flow_start_answer_photo_submit_review_report(operator):
     audit = created.json()["data"]
     assert audit["status"]["value"] == "in_progress"
     assert audit["target"] == {"id": room.pk, "uid": str(room.uid), "name": room.name, "type": "room"}
-    assert audit["capabilities"] == {"can_enter": True, "can_review": False, "can_cancel": True, "can_raise_fix": True}
+    assert audit["capabilities"] == {
+        "can_enter": True,
+        "can_review": False,
+        "can_cancel": True,
+        "can_raise_fix": True,
+        "can_set_reference_photo": False,
+    }
     complete(client, audit)
 
     submitted = client.post(f"{BASE}/audits/{audit['id']}/actions/submit", {}, format="json")
