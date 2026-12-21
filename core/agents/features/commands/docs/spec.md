@@ -1,6 +1,6 @@
 # Agent commands (remote restart and other typed actions)
 
-**Status:** implemented: backend (this feature) and agent (`agent/src/core/commands/`); web app (`beauty`, `src/features/lab-equipment/agents/AgentRestarts.tsx`, `RestartAgentDialog.tsx`) in the agent dialog: Restart button, booking refusal with override and reason, recent restarts with Cancel, polled every 3 s while one runs.
+**Status:** implemented: backend (this feature) and agent (`agent/src/core/commands/`); web app (`beauty`, `src/features/lab-equipment/agents/AgentCommands.tsx`, `CommandDialog.tsx`) in the agent dialog: a Commands menu with every action, booking refusal with override and reason, a required reason for shutdown, recent commands with Cancel, a viewer for the log tail and the process list, polled every 3 s while one runs.
 Design, owner decisions D1–D10 and the threat model: `docs/proposals/agent-remote-restart.md` (pending final
 approval). **Owner of the wire contract with the agent:** this feature; schemas in `openapi/agents.yml`.
 

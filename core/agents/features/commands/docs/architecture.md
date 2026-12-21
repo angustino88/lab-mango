@@ -107,5 +107,5 @@ predecessors; reconciliation uses conditional bulk updates.
 ## 11. Decisions, assumptions, open questions
 - Owner decisions D1–D10 in the design note; no new migration (2026-12-21).
 - Typed actions only, no free-form shell; shutdown always needs a reason (owner, 2026-12-21).
-- Open: retention of `result` (process lists name signed-in users); final approval of the design; installer-shipped key; live updates (AC10); web app; a late
+- Open: retention of `result` (process lists name signed-in users); final approval of the design; installer-shipped key; live updates (AC10); a late
   `succeeded` after `timed_out` is refused (kept strict).
