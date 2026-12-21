@@ -525,10 +525,9 @@ class SourceClaimSerializer(_SourceWriteSerializer):
 
 
 class SourceUpdateSerializer(serializers.Serializer):
-    modbus = ModbusSettingsPatchSerializer(
-        required=False,
-        help_text="Merge patch: only the fields sent change; the others keep their current values.",
-    )
+    # No help_text: on a nested serializer it wraps the $ref in allOf, which oasdiff reports as breaking. The
+    # TelemetryModbusSettingsPatch component's own description says that it is a merge patch.
+    modbus = ModbusSettingsPatchSerializer(required=False)
     manufacturer = serializers.CharField(max_length=120, required=False, allow_blank=True)
     model = serializers.CharField(max_length=120, required=False, allow_blank=True)
 

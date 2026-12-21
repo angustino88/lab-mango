@@ -106953,12 +106953,7 @@
         "type": "object",
         "properties": {
           "modbus": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TelemetryModbusSettingsPatch"
-              }
-            ],
-            "description": "Merge patch: only the fields sent change; the others keep their current values."
+            "$ref": "#/components/schemas/TelemetryModbusSettingsPatch"
           },
           "manufacturer": {
             "type": "string",

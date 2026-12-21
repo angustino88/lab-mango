@@ -266119,73 +266119,8 @@
           "type": "object",
           "properties": {
             "modbus": {
-              "allOf": [
-                {
-                  "type": "object",
-                  "description": "Merge patch of Modbus settings: every field is optional and a field not sent keeps its current value.",
-                  "properties": {
-                    "network_host": {
-                      "type": "string",
-                      "description": "IP address or host name.",
-                      "maxLength": 253
-                    },
-                    "port": {
-                      "type": "integer",
-                      "maximum": 65535,
-                      "minimum": 1
-                    },
-                    "framing": {
-                      "type": "object",
-                      "description": "(max nesting depth reached)"
-                    },
-                    "serial_interface": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
-                    "baud_rate": {
-                      "type": "integer",
-                      "nullable": true
-                    },
-                    "parity": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
-                    "data_bits": {
-                      "type": "integer",
-                      "nullable": true
-                    },
-                    "stop_bits": {
-                      "type": "integer",
-                      "nullable": true
-                    },
-                    "request_timeout_ms": {
-                      "type": "integer"
-                    },
-                    "has_shared_bus": {
-                      "type": "boolean",
-                      "description": "A half-duplex bus is behind the device: one request at a time."
-                    }
-                  }
-                }
-              ],
-              "description": "Merge patch: only the fields sent change; the others keep their current values.",
               "type": "object",
+              "description": "Merge patch of Modbus settings: every field is optional and a field not sent keeps its current value.",
               "properties": {
                 "network_host": {
                   "type": "string",
@@ -266198,8 +266133,12 @@
                   "minimum": 1
                 },
                 "framing": {
-                  "type": "object",
-                  "description": "(max nesting depth reached)"
+                  "enum": {
+                    "type": "object",
+                    "description": "(max nesting depth reached)"
+                  },
+                  "type": "string",
+                  "description": "* `mbap` - Modbus TCP (MBAP header)\n* `rtu_over_tcp` - Modbus RTU frames over a TCP socket"
                 },
                 "serial_interface": {
                   "oneOf": [
@@ -266279,7 +266218,7 @@
           "modbus": {
             "network_host": "string",
             "port": 1,
-            "framing": {},
+            "framing": "string",
             "serial_interface": {},
             "baud_rate": 1,
             "parity": {},
