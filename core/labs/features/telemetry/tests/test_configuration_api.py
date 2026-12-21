@@ -434,7 +434,7 @@ def test_discovered_source_is_claimed(coord, layout):
     assert again.data["error"]["code"] == "invalid_state_transition"  # ACT-3
 
 
-def test_device_role_mismatch_has_its_own_conflict_code(coord, layout):
+def test_device_role_mismatch_has_its_own_conflict_code(coord, admin, layout):
     """A gateway on a source route (or vice versa) is telemetry_device_role_mismatch, not invalid_state_transition."""
     gateway = _gateway(coord, layout["room"])
     source = _source(coord, installed_at={"type": "room", "id": layout["room"].pk})
@@ -442,9 +442,19 @@ def test_device_role_mismatch_has_its_own_conflict_code(coord, layout):
     as_source = coord.patch(f"{BASE}/sources/{gateway['id']}", {"manufacturer": "Acme"}, format="json")
     as_gateway = coord.patch(f"{BASE}/gateways/{source.body['id']}", {"poll_interval_s": 30}, format="json")
 
-    assert as_source.status_code == 409 and as_gateway.status_code == 409
-    assert as_source.data["error"]["code"] == "telemetry_device_role_mismatch"
-    assert as_gateway.data["error"]["code"] == "telemetry_device_role_mismatch"
+    source_scope = coord.post(
+        f"{BASE}/gateways/{source.body['id']}/actions/bind-scope",
+        {"target_type": "room", "target_id": layout["room"].pk},
+        format="json",
+    )
+    meter = _approved_profile(coord, admin)
+    gateway_channels = coord.post(
+        f"{BASE}/sources/{gateway['id']}/channels", {"unit_id": 1, "profile_id": meter["id"]}, format="json"
+    )
+
+    for response in (as_source, as_gateway, source_scope, gateway_channels):
+        assert response.status_code == 409, response.data
+        assert response.data["error"]["code"] == "telemetry_device_role_mismatch"
 
 
 def test_device_list_query_count_is_constant(coord, layout, django_assert_max_num_queries):
