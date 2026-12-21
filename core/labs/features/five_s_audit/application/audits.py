@@ -15,6 +15,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from core.labs.features.five_s_audit.application.access import five_s_actor, target_owner_id
+from core.labs.features.five_s_audit.application.hints import compute_start_hints
 from core.labs.features.five_s_audit.application.policies import (
     FiveSActor,
     can_read_audit,
@@ -221,6 +222,7 @@ def start_audit(command: StartAuditInput, *, actor: Any) -> FiveSAudit:
             open_id = _open_audit_id(kind, target.pk)
             raise FiveSAuditOpenError(details={"open_audit_id": str(open_id or "")}) from exc
         snapshot_answers(audit, version)
+        compute_start_hints(audit)
     return reload_audit(audit)
 
 

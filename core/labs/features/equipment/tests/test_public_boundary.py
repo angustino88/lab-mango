@@ -159,6 +159,7 @@ def test_public_module_exports_supported_queries_and_commands():
         "get_active_placement",
         "has_active_placements",
         "summarize_active_placements",
+        "count_calibration_overdue_at",
         "highest_rack_unit",
         "rack_mounted_rows",
         "station_installed_totals",

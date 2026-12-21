@@ -18,6 +18,7 @@ from .fixes import (
     cancel_fix,
     complete_fix,
     raise_fix,
+    raise_ticket,
     reopen_fix,
     update_fix,
     verify_fix,
@@ -33,6 +34,7 @@ from .lifecycle import (
     submit_audit,
 )
 from .photos import AddedPhoto, AddPhotoInput, UpdatePhotoInput, add_photo, delete_photo, update_photo
+from .references import SetReferencePhotoInput, set_reference_photo
 from .reminders import FixReminderResult, remind_fixes
 from .schedules import (
     CreateScheduleInput,
@@ -45,8 +47,33 @@ from .schedules import (
     update_schedule,
 )
 from .scoring import AuditScore, ScoredAnswer, score_audit
+from .templates import (
+    CheckInput,
+    CreateTemplateInput,
+    UpdateDraftInput,
+    UpdateTemplateInput,
+    create_draft,
+    create_template,
+    publish_version,
+    retire_version,
+    update_draft,
+    update_template,
+)
 
 __all__ = [
+    "CheckInput",
+    "CreateTemplateInput",
+    "SetReferencePhotoInput",
+    "UpdateDraftInput",
+    "UpdateTemplateInput",
+    "create_draft",
+    "create_template",
+    "publish_version",
+    "raise_ticket",
+    "retire_version",
+    "set_reference_photo",
+    "update_draft",
+    "update_template",
     "CreateScheduleInput",
     "TickResult",
     "UpdateScheduleInput",

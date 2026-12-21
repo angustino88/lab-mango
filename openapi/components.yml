@@ -7958,6 +7958,30 @@ components:
       - target_id
       - target_type
       - template_id
+    CreateFiveSTemplateRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          description: Stable key, lowercase with hyphens.
+          pattern: ^[a-z0-9][a-z0-9-]{1,63}$
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          default: ''
+          maxLength: 4000
+        target_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSTargetTypeEnum'
+          maxItems: 3
+          minItems: 1
+      required:
+      - code
+      - name
+      - target_types
     CreateGrantForAgentRequest:
       type: object
       properties:
@@ -16551,6 +16575,11 @@ components:
           items:
             $ref: '#/components/schemas/FiveSFixSummary'
           readOnly: true
+        reference_photo:
+          allOf:
+          - $ref: '#/components/schemas/FiveSReferencePhoto'
+          nullable: true
+          readOnly: true
       required:
       - answers
       - auditor
@@ -16571,6 +16600,7 @@ components:
       - photos
       - pillar_pct
       - previous_audit_id
+      - reference_photo
       - returned_count
       - review_comment
       - reviewed_at
@@ -16687,6 +16717,26 @@ components:
           $ref: '#/components/schemas/FiveSAuditDetail'
       required:
       - data
+    FiveSAutoSourceEnum:
+      enum:
+      - none
+      - placement
+      - calibration
+      - previous_fixes
+      - schedule
+      - trend
+      type: string
+      description: '* `none` - None
+
+        * `placement` - Equipment placement
+
+        * `calibration` - Calibration status
+
+        * `previous_fixes` - Previous fixes
+
+        * `schedule` - Schedule
+
+        * `trend` - Score trend'
     FiveSBeforeAfter:
       type: object
       properties:
@@ -16766,6 +16816,37 @@ components:
       - prompt
       - weight
       x-embedded-resource: true
+    FiveSCheckInput:
+      type: object
+      properties:
+        pillar:
+          $ref: '#/components/schemas/FiveSPillarEnum'
+        prompt:
+          type: string
+          maxLength: 255
+        guidance:
+          type: string
+          default: ''
+          maxLength: 2000
+        weight:
+          type: integer
+          maximum: 3
+          minimum: 1
+          default: 1
+        photo_rule:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPhotoRuleEnum'
+          default: on_low
+        is_critical:
+          type: boolean
+          default: false
+        auto_source:
+          allOf:
+          - $ref: '#/components/schemas/FiveSAutoSourceEnum'
+          default: none
+      required:
+      - pillar
+      - prompt
     FiveSEmbeddedAudit:
       type: object
       description: The audit inside the sheet and report projections.
@@ -16918,6 +16999,11 @@ components:
           items:
             $ref: '#/components/schemas/FiveSFixSummary'
           readOnly: true
+        reference_photo:
+          allOf:
+          - $ref: '#/components/schemas/FiveSReferencePhoto'
+          nullable: true
+          readOnly: true
       required:
       - answers
       - auditor
@@ -16938,6 +17024,7 @@ components:
       - photos
       - pillar_pct
       - previous_audit_id
+      - reference_photo
       - returned_count
       - review_comment
       - reviewed_at
@@ -17022,6 +17109,10 @@ components:
         reopened_count:
           type: integer
           readOnly: true
+        ticket_key:
+          type: string
+          readOnly: true
+          description: The Support Desk ticket, when one was opened.
         completed_at:
           type: string
           format: date-time
@@ -17061,6 +17152,7 @@ components:
       - status
       - target
       - target_location
+      - ticket_key
       - title
       - uid
       - updated_at
@@ -17096,11 +17188,15 @@ components:
         can_cancel:
           type: boolean
           readOnly: true
+        can_raise_ticket:
+          type: boolean
+          readOnly: true
       required:
       - can_add_photo
       - can_cancel
       - can_complete
       - can_edit
+      - can_raise_ticket
       - can_reopen
       - can_verify
     FiveSFixCommentRequest:
@@ -17186,6 +17282,10 @@ components:
         reopened_count:
           type: integer
           readOnly: true
+        ticket_key:
+          type: string
+          readOnly: true
+          description: The Support Desk ticket, when one was opened.
         completed_at:
           type: string
           format: date-time
@@ -17275,6 +17375,7 @@ components:
       - status
       - target
       - target_location
+      - ticket_key
       - title
       - uid
       - updated_at
@@ -17369,6 +17470,14 @@ components:
           $ref: '#/components/schemas/FiveSFixListSerializersFiveSFixPagination'
       required:
       - pagination
+    FiveSFixRaiseTicketActionSerializersFiveSFixDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSFixDetail'
+      required:
+      - data
     FiveSFixReopenActionSerializersFiveSFixDetailDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -17727,6 +17836,17 @@ components:
           $ref: '#/components/schemas/FiveSPhoto'
       required:
       - data
+    FiveSPhotoRuleEnum:
+      enum:
+      - never
+      - on_low
+      - always
+      type: string
+      description: '* `never` - Never
+
+        * `on_low` - When the score is low
+
+        * `always` - Always'
     FiveSPhotoUploadKindEnum:
       enum:
       - overview
@@ -17741,6 +17861,23 @@ components:
         * `general` - General
 
         * `after` - After'
+    FiveSPillarEnum:
+      enum:
+      - sort
+      - set_in_order
+      - shine
+      - standardize
+      - sustain
+      type: string
+      description: '* `sort` - Sort
+
+        * `set_in_order` - Set in order
+
+        * `shine` - Shine
+
+        * `standardize` - Standardize
+
+        * `sustain` - Sustain'
     FiveSPillarPercent:
       type: object
       description: Per-pillar percent; ``null`` when every answer of the pillar was
@@ -17871,6 +18008,70 @@ components:
         * `keep` - Keep
 
         * `return_to_owner` - Return to owner'
+    FiveSReferencePhoto:
+      type: object
+      description: How the place should look; the auditor compares it with the "matches
+        its reference photo" check.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        file_url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+        width:
+          type: integer
+          readOnly: true
+        height:
+          type: integer
+          readOnly: true
+        caption:
+          type: string
+          readOnly: true
+        uploaded_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - caption
+      - created_at
+      - file_url
+      - height
+      - id
+      - uid
+      - uploaded_by
+      - width
+      x-embedded-resource: true
+    FiveSReferencePhotoSerializersFiveSReferencePhotoStateDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSReferencePhotoState'
+      required:
+      - data
+    FiveSReferencePhotoState:
+      type: object
+      description: The place's current reference photo, or ``null`` when none was
+        set.
+      properties:
+        reference_photo:
+          allOf:
+          - $ref: '#/components/schemas/FiveSReferencePhoto'
+          readOnly: true
+          nullable: true
+      required:
+      - reference_photo
     FiveSReport:
       type: object
       description: Report projection (AC11).
@@ -18124,6 +18325,73 @@ components:
       - name
       - published_version
       - target_types
+    FiveSTemplateCreateSerializersFiveSTemplateDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSTemplateDetail'
+      required:
+      - data
+    FiveSTemplateDetail:
+      type: object
+      description: A checklist with every version, newest first, for the editor.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        target_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        published_version:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPublishedVersion'
+          nullable: true
+          readOnly: true
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSTemplateVersionSummary'
+          readOnly: true
+      required:
+      - code
+      - description
+      - id
+      - is_active
+      - name
+      - published_version
+      - target_types
+      - versions
+    FiveSTemplateDetailSerializersFiveSTemplateDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSTemplateDetail'
+      required:
+      - data
+    FiveSTemplateDraftCreateSerializersFiveSTemplateVersionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSTemplateVersion'
+      required:
+      - data
     FiveSTemplateListSerializersFiveSTemplatePaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -18222,6 +18490,14 @@ components:
       - status
       - template
       - version
+    FiveSTemplateVersionByIdSerializersFiveSTemplateVersionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSTemplateVersion'
+      required:
+      - data
     FiveSTemplateVersionDetailSerializersFiveSTemplateVersionDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -18230,6 +18506,55 @@ components:
           $ref: '#/components/schemas/FiveSTemplateVersion'
       required:
       - data
+    FiveSTemplateVersionPublishActionSerializersFiveSTemplateVersionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSTemplateVersion'
+      required:
+      - data
+    FiveSTemplateVersionRetireActionSerializersFiveSTemplateVersionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSTemplateVersion'
+      required:
+      - data
+    FiveSTemplateVersionSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        check_count:
+          type: integer
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - check_count
+      - id
+      - published_at
+      - status
+      - updated_at
+      - version
+      x-embedded-resource: true
     FiveSTrendPoint:
       type: object
       properties:
@@ -27223,6 +27548,45 @@ components:
           format: date
         is_active:
           type: boolean
+    PatchedUpdateFiveSTemplateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 120
+        description:
+          type: string
+          maxLength: 4000
+        target_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSTargetTypeEnum'
+          maxItems: 3
+          minItems: 1
+        is_active:
+          type: boolean
+    PatchedUpdateFiveSTemplateVersionRequest:
+      type: object
+      properties:
+        good_from:
+          type: integer
+          maximum: 100
+          minimum: 1
+        poor_below:
+          type: integer
+          maximum: 99
+          minimum: 0
+        photo_threshold:
+          type: integer
+          maximum: 5
+          minimum: 0
+        is_overview_photo_required:
+          type: boolean
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSCheckInput'
+          description: The whole list, in order within each pillar (replaces the draft's).
     PatchedUpdateResourceAuditRequest:
       type: object
       description: Payload to update an existing audit record.
@@ -33009,6 +33373,20 @@ components:
           $ref: '#/components/schemas/SessionLogListSerializersSessionLogItemPagination'
       required:
       - pagination
+    SetFiveSReferencePhotoRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          description: JPEG, PNG, WebP or HEIC photo of how the place should look,
+            at most 15 MB.
+          format: binary
+        caption:
+          type: string
+          default: ''
+          maxLength: 255
+      required:
+      - file
     SheetOutcome:
       type: object
       properties:

@@ -79,3 +79,29 @@ which the auditor can cancel.
 - `queries/schedules.py`: `target_trend` returns up to 24 scored audits of one target, oldest first, for operators and
   the target's owner.
 - The `schedule` auto hint (on time or late at submit) comes with the other hints in phase 4.
+
+## Checklist editor, hints, reference photos and tickets (phase 4)
+
+- `application/templates.py`: 5S managers create checklists (each starts with an empty draft v1), rename them, change
+  their target types or switch them off. A draft is copied from the published version, one draft at a time; its checks
+  are replaced whole and numbered within each pillar. Publishing retires the previous version under the template row
+  lock. Published and retired versions never change (`five_s_template_version_locked`), because answers point at their
+  checks. The published version can't be retired while an active schedule uses the checklist (`template_in_use`).
+- The template list shows active checklists with a published version; managers pass `include_inactive` for the rest.
+- `application/hints.py`: `calibration`, `previous_fixes` and `trend` hints are filled when an audit starts (for a
+  scheduled audit, when the tick creates it); `schedule` is filled at submit. A hint is text plus an optional
+  suggested score and never sets the score. A hint that fails only logs.
+- `application/references.py`: the target's owner or a 5S manager sets a reference photo through the photo pipeline.
+  Replacing one keeps the old row with `replaced_at`, so past audits still show what was compared. Operators, the
+  owner and the target's current auditor read it (`GET .../reference-photo`, also on the audit detail).
+- `fixes.raise_ticket`: a 5S manager opens one Support Desk ticket per fix, linked to the room, station or bench, with
+  the fix title, check and due date (never remarks or photos). The idempotency key is the fix uid.
+
+Cross-feature edges added: `core.labs.features.equipment.public.count_calibration_overdue_at` for the calibration hint,
+and `core.service_desk.features.tickets.public.create_ticket` for tickets.
+
+Deviations from the spec:
+
+- `placement` hints aren't computed yet: the equipment placement data has no "expected position" to compare with.
+- Opening a ticket writes an `updated` fix event with the ticket key; there is no separate event kind.
+- A `GET` for the reference photo was added so the target pages can show it outside an audit.

@@ -205,7 +205,51 @@ class InvalidScheduleError(ValidationFailed, FiveSAuditError):
     default_message = "The schedule is not valid."
 
 
+class FiveSTemplateVersionNotFoundError(NotFound, FiveSAuditError):
+    code = "not_found"
+    default_message = "The checklist version was not found."
+
+
+class FiveSTemplateVersionLockedError(Conflict, FiveSAuditError):
+    """A published or retired version and its checks never change (spec "Template versions")."""
+
+    code = "five_s_template_version_locked"
+    default_message = "Only a draft can be edited. Make a new draft from the published version."
+
+
+class FiveSTemplateInUseError(Conflict, FiveSAuditError):
+    code = "template_in_use"
+    default_message = "An active schedule uses this checklist, so its published version cannot be retired."
+
+
+class FiveSTemplateExistsError(Conflict, FiveSAuditError):
+    code = "five_s_template_exists"
+    default_message = "A checklist with this code already exists."
+
+
+class FiveSDraftExistsError(Conflict, FiveSAuditError):
+    code = "five_s_draft_exists"
+    default_message = "This checklist already has a draft. Edit or publish it first."
+
+
+class InvalidTemplateError(ValidationFailed, FiveSAuditError):
+    code = "validation_failed"
+    default_message = "The checklist is not valid."
+
+
+class FiveSTicketError(Conflict, FiveSAuditError):
+    code = "five_s_ticket_failed"
+    default_message = "The Support Desk ticket could not be created."
+
+
 __all__ = [
+    "FiveSDraftExistsError",
+    "FiveSTemplateExistsError",
+    "FiveSTemplateInUseError",
+    "FiveSTemplateVersionLockedError",
+    "FiveSTemplateVersionNotFoundError",
+    "FiveSTicketError",
+    "InvalidTemplateError",
     "FiveSScheduleExistsError",
     "FiveSScheduleNotFoundError",
     "InvalidScheduleError",
