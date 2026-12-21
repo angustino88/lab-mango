@@ -571,6 +571,7 @@ class TicketDetailSerializer(serializers.ModelSerializer):
     def get_can_submit_csat(self, obj: Ticket) -> bool:
         return is_csat_submission_open(self._user(), obj, app_settings=self._settings())
 
+    @extend_schema_field(TicketLinkSerializer(many=True))
     def get_ticket_links(self, obj: Ticket) -> list[dict[str, Any]]:
         links = [*obj.outgoing_links.all(), *obj.incoming_links.all()]
         links.sort(key=lambda link: (link.created_at, link.pk))

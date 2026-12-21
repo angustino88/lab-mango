@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 677,
-  "generated_at": "2026-12-20",
+  "generated_at": "2026-12-21",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -300228,10 +300228,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -301665,10 +301662,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -302550,10 +302544,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -303501,10 +303492,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -304453,10 +304441,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -305448,10 +305433,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },

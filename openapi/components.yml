@@ -33784,8 +33784,7 @@ components:
         ticket_links:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/TicketLink'
           readOnly: true
         watchers:
           type: array

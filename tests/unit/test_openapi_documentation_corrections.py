@@ -284,3 +284,12 @@ def test_reference_factory_descriptions_preserve_callbacks_and_create_headers():
     assert response["Idempotency-Replayed"] == "true"
     assert calls[0]["values"] == {"name": "Synthetic reference"}
     assert calls[0]["actor"] is request.user
+
+
+def test_ticket_detail_ticket_links_schema_is_typed():
+    """The detail's ``ticket_links`` documents the TicketLink shape, not an untyped object (REL-15)."""
+    document, schema = serializer_schema(tickets.TicketDetailSerializer)
+    links = schema["properties"]["ticket_links"]
+    assert links["type"] == "array" and links["readOnly"] is True
+    item = resolve(document, links["items"])
+    assert set(item["properties"]) == {"id", "link_type", "direction", "label", "ticket", "created_at"}
