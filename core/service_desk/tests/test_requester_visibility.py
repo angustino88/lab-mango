@@ -158,6 +158,59 @@ class TestResourceSnapshotHistory:
 
 
 @pytest.mark.django_db
+class TestSnapshotLookupCost:
+    """Snapshot redaction must not add a lookup per history row (PRF-2)."""
+
+    def _link_benches(self, agent_client, key, count):
+        for _ in range(count):
+            bench = BenchFactory()
+            res = agent_client.post(
+                f"/api/service-desk/tickets/{key}/resources",
+                {"resource_type": "bench", "resource_id": str(bench.id)},
+                format="json",
+            )
+            assert res.status_code == 201, res.content
+
+    def _activity_queries(self, client, key):
+        from django.db import connection
+        from django.test.utils import CaptureQueriesContext
+
+        with CaptureQueriesContext(connection) as ctx:
+            assert client.get(f"/api/service-desk/tickets/{key}/activity").status_code == 200
+        return len(ctx.captured_queries)
+
+    def test_agents_read_history_in_a_fixed_number_of_queries(
+        self, service_desk_setup, requester_client, agent_client
+    ):
+        key = _create(requester_client, service_desk_setup)["key"]
+        self._link_benches(agent_client, key, 1)
+        self._activity_queries(agent_client, key)  # warm the caller's cached permissions
+        few = self._activity_queries(agent_client, key)
+        self._link_benches(agent_client, key, 5)
+        assert self._activity_queries(agent_client, key) == few
+
+    def test_requesters_look_up_each_resource_once(
+        self, service_desk_setup, requester_client, agent_client, monkeypatch
+    ):
+        bench = BenchFactory()
+        key = _create(requester_client, service_desk_setup)["key"]
+        path = f"/api/service-desk/tickets/{key}/resources"
+        body = {"resource_type": "bench", "resource_id": str(bench.id)}
+        for _ in range(3):  # link, unlink, link again: three history rows for one resource
+            assert agent_client.post(path, body, format="json").status_code == 201
+            assert agent_client.delete(f"{path}/bench/{bench.id}").status_code in (200, 204)
+        calls = []
+        real = BenchAdapter.can_view
+        monkeypatch.setattr(
+            BenchAdapter, "can_view", lambda self, rid, user: calls.append(rid) or real(self, rid, user)
+        )
+
+        assert requester_client.get(f"/api/service-desk/tickets/{key}/activity").status_code == 200
+
+        assert calls == [str(bench.id)]
+
+
+@pytest.mark.django_db
 class TestRelatedTicketVisibility:
     def test_requester_sees_only_related_tickets_they_can_open(
         self, service_desk_setup, requester_client, agent_client

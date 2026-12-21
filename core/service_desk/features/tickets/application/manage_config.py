@@ -3,6 +3,7 @@
 from dataclasses import dataclass
 from typing import Any
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils.text import slugify
 
@@ -10,18 +11,13 @@ from core.service_desk.contracts import SystemState, TicketType
 from core.service_desk.exceptions import (
     ConfigurationInUseError,
     InvalidConfigurationError,
+    InvalidFieldValueError,
     PermissionDeniedError,
     RecordNotFoundError,
-    RelatedRecordNotFoundError,
+    ServiceDeskError,
 )
-from core.service_desk.features.tickets.application.policies import can_manage_configuration
-from core.service_desk.features.tickets.application.unique_conflicts import (
-    CATEGORY_UNIQUE,
-    PRIORITY_UNIQUE,
-    STATUS_UNIQUE,
-    TRANSITION_UNIQUE,
-    unique_conflicts,
-)
+from core.service_desk.features.tickets.application.policies import can_manage_configuration, is_service_desk_agent
+from core.service_desk.features.tickets.application.shared import UNSET
 from core.service_desk.models.category import TicketCategory
 from core.service_desk.models.priority import TicketPriority
 from core.service_desk.models.settings import ServiceDeskSettings
@@ -39,6 +35,7 @@ class CreateCategoryInput:
     is_active: bool = True
     code: str = ""
     default_team_id: int | None = None
+    default_assignee_id: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -49,8 +46,8 @@ class UpdateCategoryInput:
     sort_order: int | None = None
     is_active: bool | None = None
     code: str | None = None
-    default_team_id: int | None = None
-    clear_default_team: bool = False
+    default_team_id: int | None = UNSET
+    default_assignee_id: int | None = UNSET
 
 
 def _resolve_team(team_id: int | None) -> ServiceDeskTeam | None:
@@ -62,7 +59,18 @@ def _resolve_team(team_id: int | None) -> ServiceDeskTeam | None:
     return team
 
 
-@unique_conflicts(CATEGORY_UNIQUE)
+def _resolve_delegate(user_id: int | None) -> Any | None:
+    """A category delegate must be an active service desk agent when it is set."""
+    if user_id is None:
+        return None
+    user = get_user_model().objects.filter(pk=user_id, is_active=True).first()
+    if user is None:
+        raise RecordNotFoundError(f"User {user_id} not found.")
+    if not is_service_desk_agent(user):
+        raise InvalidFieldValueError("The category delegate must be a service desk agent.")
+    return user
+
+
 def create_category(command: CreateCategoryInput, *, actor: Any) -> TicketCategory:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage categories.")
@@ -73,10 +81,10 @@ def create_category(command: CreateCategoryInput, *, actor: Any) -> TicketCatego
         is_active=command.is_active,
         code=command.code or slugify(command.name)[:50],
         default_team=_resolve_team(command.default_team_id),
+        default_assignee=_resolve_delegate(command.default_assignee_id),
     )
 
 
-@unique_conflicts(CATEGORY_UNIQUE)
 def update_category(command: UpdateCategoryInput, *, actor: Any) -> TicketCategory:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage categories.")
@@ -94,10 +102,10 @@ def update_category(command: UpdateCategoryInput, *, actor: Any) -> TicketCatego
         cat.is_active = command.is_active
     if command.code is not None:
         cat.code = command.code
-    if command.clear_default_team:
-        cat.default_team = None
-    elif command.default_team_id is not None:
+    if command.default_team_id is not UNSET:
         cat.default_team = _resolve_team(command.default_team_id)
+    if command.default_assignee_id is not UNSET:
+        cat.default_assignee = _resolve_delegate(command.default_assignee_id)
 
     cat.save()
     return cat
@@ -135,10 +143,8 @@ class UpdatePriorityInput:
     is_active: bool | None = None
     code: str | None = None
     color_hex: str | None = None
-    response_target_minutes: int | None = None
-    resolution_target_minutes: int | None = None
-    clear_response_target: bool = False
-    clear_resolution_target: bool = False
+    response_target_minutes: int | None = UNSET
+    resolution_target_minutes: int | None = UNSET
 
 
 def _validate_sla_targets(response: int | None, resolution: int | None) -> None:
@@ -148,7 +154,6 @@ def _validate_sla_targets(response: int | None, resolution: int | None) -> None:
         )
 
 
-@unique_conflicts(PRIORITY_UNIQUE)
 def create_priority(command: CreatePriorityInput, *, actor: Any) -> TicketPriority:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage priorities.")
@@ -168,7 +173,6 @@ def create_priority(command: CreatePriorityInput, *, actor: Any) -> TicketPriori
         )
 
 
-@unique_conflicts(PRIORITY_UNIQUE)
 def update_priority(command: UpdatePriorityInput, *, actor: Any) -> TicketPriority:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage priorities.")
@@ -187,13 +191,9 @@ def update_priority(command: UpdatePriorityInput, *, actor: Any) -> TicketPriori
             pri.code = command.code
         if command.color_hex is not None:
             pri.color_hex = command.color_hex
-        if command.clear_response_target:
-            pri.response_target_minutes = None
-        elif command.response_target_minutes is not None:
+        if command.response_target_minutes is not UNSET:
             pri.response_target_minutes = command.response_target_minutes
-        if command.clear_resolution_target:
-            pri.resolution_target_minutes = None
-        elif command.resolution_target_minutes is not None:
+        if command.resolution_target_minutes is not UNSET:
             pri.resolution_target_minutes = command.resolution_target_minutes
         _validate_sla_targets(pri.response_target_minutes, pri.resolution_target_minutes)
         if command.is_default is not None:
@@ -250,7 +250,6 @@ def validate_status_flags(system_state: str, *, is_final: bool, is_initial: bool
         raise InvalidConfigurationError("pauses_sla", "A 'done' status cannot pause SLA clocks.")
 
 
-@unique_conflicts(STATUS_UNIQUE)
 def create_status(command: CreateStatusInput, *, actor: Any) -> TicketStatus:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage statuses.")
@@ -275,7 +274,6 @@ def create_status(command: CreateStatusInput, *, actor: Any) -> TicketStatus:
         )
 
 
-@unique_conflicts(STATUS_UNIQUE)
 def update_status(command: UpdateStatusInput, *, actor: Any) -> TicketStatus:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage statuses.")
@@ -329,16 +327,13 @@ class UpdateTransitionInput:
     requires_resolution: bool | None = None
 
 
-@unique_conflicts(TRANSITION_UNIQUE)
 def create_transition(command: CreateTransitionInput, *, actor: Any) -> TicketStatusTransition:
     if not can_manage_configuration(actor):
         raise PermissionDeniedError("Only administrators can manage status transitions.")
     from_status = TicketStatus.objects.filter(pk=command.from_status_id).first()
     to_status = TicketStatus.objects.filter(pk=command.to_status_id).first()
-    if not from_status:
-        raise RelatedRecordNotFoundError("from_status_id", f"Status {command.from_status_id} was not found.")
-    if not to_status:
-        raise RelatedRecordNotFoundError("to_status_id", f"Status {command.to_status_id} was not found.")
+    if not from_status or not to_status:
+        raise ServiceDeskError("Invalid source or target status for transition.")
 
     return TicketStatusTransition.objects.create(
         from_status=from_status,

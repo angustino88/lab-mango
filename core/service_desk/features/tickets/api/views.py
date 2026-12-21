@@ -25,14 +25,7 @@ from core.service_desk.exceptions import (
     RecordNotFoundError,
     TicketNotFoundError,
 )
-from core.service_desk.features.tickets.api.base import (
-    TICKET_ETAG,
-    ServiceDeskAPIView,
-    keyed_operation,
-    operation,
-    versioned_operation,
-    with_ticket_etag,
-)
+from core.service_desk.features.tickets.api.base import ServiceDeskAPIView, operation
 from core.service_desk.features.tickets.api.filters import TICKET_FILTERS, TicketListQuerySerializer
 from core.service_desk.features.tickets.api.permissions import IsServiceDeskAdmin, IsServiceDeskAgent
 from core.service_desk.features.tickets.api.serializers import (
@@ -83,11 +76,11 @@ from core.service_desk.features.tickets.api.serializers import (
     TicketResourceLinkSerializer,
     TicketTransitionRequestSerializer,
     TicketUpdateRequestSerializer,
-    UnlinkResourceRequestSerializer,
     WatcherRequestSerializer,
     WatcherSerializer,
 )
 from core.service_desk.features.tickets.application import (
+    UNSET,
     AddAttachmentInput,
     AddCommentInput,
     AssignTicketInput,
@@ -195,12 +188,8 @@ class TicketListCreateAPIView(ServiceDeskAPIView):
     """List service desk tickets with rich filtering, or create a new service desk ticket."""
 
     get_contract = operation("TicketList", TicketListSerializer, query=TicketListQuerySerializer, many=True)
-    post_contract = keyed_operation(
-        "TicketCreate",
-        TicketDetailSerializer,
-        request=TicketCreateRequestSerializer,
-        created=True,
-        parameters=[TICKET_ETAG],
+    post_contract = operation(
+        "TicketCreate", TicketDetailSerializer, request=TicketCreateRequestSerializer, created=True
     )
 
     def created_location_path(self, payload: Mapping[str, Any]) -> str:
@@ -238,27 +227,21 @@ class TicketListCreateAPIView(ServiceDeskAPIView):
             client_context=data.get("client_context") or {},
             due_date=data.get("due_date"),
             team_id=data.get("team_id"),
-            labels=tuple(data.get("labels", ())),
             label_ids=tuple(data.get("label_ids", ())),
             parent_key=data.get("parent_key"),
             watcher_ids=tuple(data.get("watcher_ids", ())),
         )
-        return with_ticket_etag(
-            self.keyed_create(
-                request,
-                lambda: self._execute(
-                    lambda: create_ticket(cmd, actor=request.user),
-                    project=lambda ticket: get_ticket_by_key(ticket.key, viewer=request.user, include_workflow=True),
-                ),
-            )
+        return self._execute(
+            lambda: create_ticket(cmd, actor=request.user),
+            project=lambda ticket: get_ticket_by_key(ticket.key, viewer=request.user, include_workflow=True),
         )
 
 
 class TicketDetailAPIView(ServiceDeskAPIView):
     """Retrieve full ticket projection or update mutable fields."""
 
-    get_contract = operation("TicketDetail", TicketDetailSerializer, parameters=[TICKET_ETAG])
-    patch_contract = versioned_operation("TicketUpdate", TicketDetailSerializer, request=TicketUpdateRequestSerializer)
+    get_contract = operation("TicketDetail", TicketDetailSerializer)
+    patch_contract = operation("TicketUpdate", TicketDetailSerializer, request=TicketUpdateRequestSerializer)
 
     def _get_ticket_or_raise(self, key: str):
         ticket = get_ticket_by_key(key, viewer=self.request.user, include_workflow=True)
@@ -267,23 +250,16 @@ class TicketDetailAPIView(ServiceDeskAPIView):
         return ticket
 
     def handle_get(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
-        return with_ticket_etag(self._execute(lambda: self._get_ticket_or_raise(key)))
+        return self._execute(lambda: self._get_ticket_or_raise(key))
 
     def handle_patch(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
         if error is not None:
             return error
         data = serializer.validated_data
-        return self.versioned_write(
-            request, key, data.get("version"), lambda version: self._update(key, version, data)
-        )
-
-    def _update(self, key: str, version: int | None, data: dict[str, Any]) -> Response:
-        assert version is not None  # an edit needs a version: the precondition check answers 428 first
-        request = self.request
         cmd = UpdateTicketInput(
             ticket_key=key,
-            version=version,
+            version=data["version"],
             subject=data.get("subject"),
             description=data.get("description"),
             category_id=data.get("category_id"),
@@ -292,14 +268,11 @@ class TicketDetailAPIView(ServiceDeskAPIView):
             impact=data.get("impact"),
             urgency=data.get("urgency"),
             external_reference=data.get("external_reference"),
-            due_date=data.get("due_date"),
-            clear_due_date="due_date" in data and data["due_date"] is None,
-            team_id=data.get("team_id"),
-            clear_team="team_id" in data and data["team_id"] is None,
-            labels=tuple(data["labels"]) if "labels" in data else None,
+            due_date=data.get("due_date", UNSET),
+            team_id=data.get("team_id", UNSET),
             label_ids=tuple(data["label_ids"]) if "label_ids" in data else None,
-            parent_key=data.get("parent_key") or None,
-            clear_parent="parent_key" in data and not data["parent_key"],
+            # A blank parent key clears the parent, like null.
+            parent_key=(data["parent_key"] or None) if "parent_key" in data else UNSET,
         )
         return self._execute(
             lambda: update_ticket(cmd, actor=request.user),
@@ -310,50 +283,38 @@ class TicketDetailAPIView(ServiceDeskAPIView):
 class TicketAssignAPIView(ServiceDeskAPIView):
     """Assign or reassign a service desk ticket to an agent."""
 
-    post_contract = versioned_operation(
-        "TicketAssign", TicketDetailSerializer, request=TicketAssignRequestSerializer, precondition_required=False
-    )
+    post_contract = operation("TicketAssign", TicketDetailSerializer, request=TicketAssignRequestSerializer)
 
     def handle_post(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
         if error is not None:
             return error
         data = serializer.validated_data
-
-        def assign(version: int | None) -> Response:
-            cmd = AssignTicketInput(ticket_key=key, assignee_id=data["assignee_id"], version=version)
-            return self._execute(
-                lambda: assign_ticket(cmd, actor=request.user),
-                project=lambda ticket: get_ticket_by_key(ticket.key, viewer=request.user, include_workflow=True),
-            )
-
-        # Assign keeps last-write-wins when neither If-Match nor version is sent (WRT-12, documented).
-        return self.versioned_write(request, key, data.get("version"), assign, required=False)
+        cmd = AssignTicketInput(
+            ticket_key=key,
+            assignee_id=data["assignee_id"],
+            version=data.get("version"),
+        )
+        return self._execute(
+            lambda: assign_ticket(cmd, actor=request.user),
+            project=lambda ticket: get_ticket_by_key(ticket.key, viewer=request.user, include_workflow=True),
+        )
 
 
 class TicketTransitionAPIView(ServiceDeskAPIView):
     """Execute a validated lifecycle status transition on a ticket."""
 
-    post_contract = versioned_operation(
-        "TicketTransition", TicketDetailSerializer, request=TicketTransitionRequestSerializer
-    )
+    post_contract = operation("TicketTransition", TicketDetailSerializer, request=TicketTransitionRequestSerializer)
 
     def handle_post(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
         if error is not None:
             return error
         data = serializer.validated_data
-        return self.versioned_write(
-            request, key, data.get("version"), lambda version: self._transition(key, version, data)
-        )
-
-    def _transition(self, key: str, version: int | None, data: dict[str, Any]) -> Response:
-        assert version is not None  # a transition needs a version: the precondition check answers 428 first
-        request = self.request
         cmd = TransitionTicketInput(
             ticket_key=key,
             to_status_id=data["to_status_id"],
-            version=version,
+            version=data["version"],
             reason=data.get("reason", ""),
             resolution_summary=data.get("resolution_summary", ""),
             root_cause=data.get("root_cause", ""),
@@ -365,20 +326,8 @@ class TicketTransitionAPIView(ServiceDeskAPIView):
         )
 
 
-@extend_schema_view(
-    delete=extend_schema(
-        deprecated=True,
-        description=(
-            "Deprecated: use `DELETE /tickets/{key}/resources/{resource_type}/{resource_id}`. This route still reads "
-            "the target from the body or query for one release."
-        ),
-    )
-)
 class TicketResourceLinkAPIView(ServiceDeskAPIView):
-    """Link or unlink a Lab Mango resource on a service desk ticket."""
-
-    legacy_query_params = {"delete": frozenset({"resource_type", "resource_id", "reason"})}
-    legacy_body_methods = frozenset({"delete"})
+    """Link a Lab Mango resource to a service desk ticket; unlinking is by path (audit F09)."""
 
     post_contract = operation(
         "TicketResourceLinkCreate",
@@ -386,7 +335,6 @@ class TicketResourceLinkAPIView(ServiceDeskAPIView):
         request=LinkResourceRequestSerializer,
         created=True,
     )
-    delete_contract = operation(delete=True, request=UnlinkResourceRequestSerializer)
 
     def created_location_path(self, payload: Mapping[str, Any]) -> str:
         # There is no route for one linked resource; the ticket detail shows it, so Location points there (HTTP-4, audit F11).
@@ -404,30 +352,12 @@ class TicketResourceLinkAPIView(ServiceDeskAPIView):
         )
         return self._execute(lambda: link_resource(cmd, actor=request.user))
 
-    def handle_delete(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
-        resource_type = request.data.get("resource_type") or request.query_params.get("resource_type")
-        resource_id = request.data.get("resource_id") or request.query_params.get("resource_id")
-        reason = request.data.get("reason") or request.query_params.get("reason", "")
-        if not resource_type or not resource_id:
-            return self.respond_problem(
-                "bad_request",
-                code="validation_failed",
-                detail="resource_type and resource_id are required to unlink a resource.",
-            )
-        cmd = UnlinkResourceInput(
-            ticket_key=key,
-            resource_type=resource_type,
-            resource_id=str(resource_id),
-            reason=reason,
-        )
-        return self._execute(lambda: unlink_resource(cmd, actor=request.user), delete=True)
-
 
 class TicketCommentListCreateAPIView(ServiceDeskAPIView):
     """List comments visible to current actor, or post a new comment."""
 
     get_contract = operation("TicketCommentList", TicketCommentSerializer, query=PageNumberQuerySerializer, many=True)
-    post_contract = keyed_operation(
+    post_contract = operation(
         "TicketCommentCreate", TicketCommentSerializer, request=CommentCreateRequestSerializer, created=True
     )
 
@@ -451,17 +381,22 @@ class TicketCommentListCreateAPIView(ServiceDeskAPIView):
             body=data["body"],
             visibility=data.get("visibility", CommentVisibility.PUBLIC.value),
         )
-        return self.keyed_create(request, lambda: self._execute(lambda: add_comment(cmd, actor=request.user)))
+        return self._execute(lambda: add_comment(cmd, actor=request.user))
 
 
 class TicketCommentDetailAPIView(ServiceDeskAPIView):
     """Edit or soft-delete a comment within the allowed edit window."""
 
-    get_contract = operation("TicketCommentDetail", TicketCommentSerializer)
+    # Item reads and removals take no parameters of their own. validate_query refuses any key but the shared
+    # page keys (QRY-1); no shared empty query contract exists, so they declare PageNumberQuerySerializer.
+    get_contract = operation("TicketCommentDetail", TicketCommentSerializer, query=PageNumberQuerySerializer)
     patch_contract = operation("TicketCommentUpdate", TicketCommentSerializer, request=CommentUpdateRequestSerializer)
     delete_contract = operation(delete=True)
 
     def handle_get(self, request: Request, key: str, comment_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         return self.respond(get_ticket_comment(key, comment_id, viewer=request.user))
 
     def handle_patch(self, request: Request, key: str, comment_id: int, *args: Any, **kwargs: Any) -> Response:
@@ -509,8 +444,9 @@ def _typed_upload_fields(data: Any) -> dict[str, Any]:
 class TicketAttachmentListCreateAPIView(ServiceDeskAPIView):
     """Upload a file attachment to a ticket."""
 
-    parser_classes = [MultiPartParser]  # uploads are multipart only (request standard, Content-Type)
-    post_contract = keyed_operation(
+    # Uploads are multipart only: a form-encoded body cannot carry the file (req SAF-3, UPL).
+    parser_classes = [MultiPartParser]
+    post_contract = operation(
         "TicketAttachmentCreate",
         TicketAttachmentSerializer,
         request=AttachmentUploadRequestSerializer,
@@ -532,16 +468,19 @@ class TicketAttachmentListCreateAPIView(ServiceDeskAPIView):
             comment_id=data.get("comment_id"),
             is_restricted=data.get("is_restricted", False),
         )
-        return self.keyed_create(request, lambda: self._execute(lambda: add_attachment(cmd, actor=request.user)))
+        return self._execute(lambda: add_attachment(cmd, actor=request.user))
 
 
 class TicketAttachmentDetailAPIView(ServiceDeskAPIView):
     """Read or soft-delete an attachment of a ticket."""
 
-    get_contract = operation("TicketAttachmentDetail", TicketAttachmentSerializer)
+    get_contract = operation("TicketAttachmentDetail", TicketAttachmentSerializer, query=PageNumberQuerySerializer)
     delete_contract = operation(delete=True)
 
     def handle_get(self, request: Request, key: str, attachment_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         return self.respond(get_ticket_attachment(key, attachment_id, viewer=request.user))
 
     def handle_delete(self, request: Request, key: str, attachment_id: int, *args: Any, **kwargs: Any) -> Response:
@@ -717,54 +656,33 @@ class LabelOptionsAPIView(OptionsAPIView):
 # ---------------------------------------------------------------------------
 
 
-@extend_schema_view(
-    delete=extend_schema(
-        deprecated=True,
-        description=(
-            "Deprecated: use `DELETE /tickets/{key}/watchers/{user_id}`. This route still reads `user_id` from the "
-            "body or query for one release."
-        ),
-    )
-)
 class TicketWatcherAPIView(ServiceDeskAPIView):
-    """Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents may manage other users via ``user_id``."""
-
-    legacy_query_params = {"delete": frozenset({"user_id"})}
-    legacy_body_methods = frozenset({"delete"})
+    """Subscribe to a ticket (POST). Agents may add other users via ``user_id``; removal is by path (audit F09)."""
 
     post_contract = operation("TicketWatcherAdd", WatcherSerializer, request=WatcherRequestSerializer, created=True)
-    delete_contract = operation(delete=True, request=WatcherRequestSerializer)
+    created_location_without_id = True
+
+    def created_location_path(self, payload: Mapping[str, Any]) -> str:
+        # A watcher has no id or route of its own; the ticket detail lists it (HTTP-4, audit F11).
+        return self.request.path.rstrip("/").rsplit("/", 1)[0]
 
     def handle_post(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
         if error is not None:
             return error
         cmd = WatcherInput(ticket_key=key, user_id=serializer.validated_data.get("user_id"))
-        response = self._execute(lambda: add_watcher(cmd, actor=request.user))
-        if response.status_code == 201:
-            # A watcher has no id or route of its own; the ticket detail lists it (HTTP-4, audit F11).
-            response["Location"] = request.build_absolute_uri(request.path.rstrip("/").rsplit("/", 1)[0])
-        return response
-
-    def handle_delete(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
-        raw = request.data.get("user_id")
-        if raw is None:
-            raw = request.query_params.get("user_id")
-            if raw is not None and raw.isascii() and raw.isdecimal():
-                raw = int(raw)  # a query string is always text; any other text fails validation below (audit F06)
-        serializer, error = self.validate_request(data={} if raw in (None, "") else {"user_id": raw})
-        if error is not None:
-            return error
-        cmd = WatcherInput(ticket_key=key, user_id=serializer.validated_data.get("user_id"))
-        return self._execute(lambda: remove_watcher(cmd, actor=request.user), delete=True)
+        return self._execute(lambda: add_watcher(cmd, actor=request.user))
 
 
 class TicketWatcherDetailAPIView(ServiceDeskAPIView):
     """Stop one user watching a ticket. Requesters may remove only themselves (audit F09)."""
 
-    delete_contract = operation(delete=True)
+    delete_contract = operation(delete=True, query=PageNumberQuerySerializer)
 
     def handle_delete(self, request: Request, key: str, user_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         cmd = WatcherInput(ticket_key=key, user_id=user_id)
         return self._execute(lambda: remove_watcher(cmd, actor=request.user), delete=True)
 
@@ -772,11 +690,14 @@ class TicketWatcherDetailAPIView(ServiceDeskAPIView):
 class TicketResourceLinkDetailAPIView(ServiceDeskAPIView):
     """Unlink one Lab Mango resource from a ticket; the link is kept as history (audit F09)."""
 
-    delete_contract = operation(delete=True)
+    delete_contract = operation(delete=True, query=PageNumberQuerySerializer)
 
     def handle_delete(
         self, request: Request, key: str, resource_type: str, resource_id: str, *args: Any, **kwargs: Any
     ) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         cmd = UnlinkResourceInput(ticket_key=key, resource_type=resource_type, resource_id=resource_id, reason="")
         return self._execute(lambda: unlink_resource(cmd, actor=request.user), delete=True)
 
@@ -813,10 +734,13 @@ class TicketLinkListCreateAPIView(ServiceDeskAPIView):
 class TicketLinkDetailAPIView(ServiceDeskAPIView):
     """Read or remove a ticket link."""
 
-    get_contract = operation("TicketLinkDetail", TicketLinkSerializer)
+    get_contract = operation("TicketLinkDetail", TicketLinkSerializer, query=PageNumberQuerySerializer)
     delete_contract = operation(delete=True)
 
     def handle_get(self, request: Request, key: str, link_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         return self.respond(get_ticket_link(key, link_id, viewer=request.user))
 
     def handle_delete(self, request: Request, key: str, link_id: int, *args: Any, **kwargs: Any) -> Response:
@@ -910,7 +834,9 @@ class AdminCategoryListCreateAPIView(AdminServiceDeskAPIView):
     )
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
-        return self.respond(TicketCategory.objects.order_by("sort_order", "id"))
+        return self.respond(
+            TicketCategory.objects.select_related("default_team", "default_assignee").order_by("sort_order", "id")
+        )
 
     def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()
@@ -923,11 +849,14 @@ class AdminCategoryListCreateAPIView(AdminServiceDeskAPIView):
 class AdminCategoryDetailAPIView(AdminServiceDeskAPIView):
     """Update or delete a category."""
 
-    get_contract = operation("AdminCategoryDetail", CategorySerializer)
+    get_contract = operation("AdminCategoryDetail", CategorySerializer, query=PageNumberQuerySerializer)
     patch_contract = operation("AdminCategoryUpdate", CategorySerializer, request=AdminCategoryUpdateSerializer)
     delete_contract = operation(delete=True)
 
     def handle_get(self, request: Request, category_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         return self.respond(get_config_record(TicketCategory, category_id))
 
     def handle_patch(self, request: Request, category_id: int, *args: Any, **kwargs: Any) -> Response:
@@ -963,11 +892,14 @@ class AdminPriorityListCreateAPIView(AdminServiceDeskAPIView):
 class AdminPriorityDetailAPIView(AdminServiceDeskAPIView):
     """Update or delete a priority."""
 
-    get_contract = operation("AdminPriorityDetail", PrioritySerializer)
+    get_contract = operation("AdminPriorityDetail", PrioritySerializer, query=PageNumberQuerySerializer)
     patch_contract = operation("AdminPriorityUpdate", PrioritySerializer, request=AdminPriorityUpdateSerializer)
     delete_contract = operation(delete=True)
 
     def handle_get(self, request: Request, priority_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         return self.respond(get_config_record(TicketPriority, priority_id))
 
     def handle_patch(self, request: Request, priority_id: int, *args: Any, **kwargs: Any) -> Response:
@@ -1001,10 +933,13 @@ class AdminStatusListCreateAPIView(AdminServiceDeskAPIView):
 class AdminStatusDetailAPIView(AdminServiceDeskAPIView):
     """Update a workflow status."""
 
-    get_contract = operation("AdminStatusDetail", StatusSerializer)
+    get_contract = operation("AdminStatusDetail", StatusSerializer, query=PageNumberQuerySerializer)
     patch_contract = operation("AdminStatusUpdate", StatusSerializer, request=AdminStatusUpdateSerializer)
 
     def handle_get(self, request: Request, status_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         return self.respond(get_config_record(TicketStatus, status_id))
 
     def handle_patch(self, request: Request, status_id: int, *args: Any, **kwargs: Any) -> Response:
@@ -1027,10 +962,8 @@ class AdminTransitionListCreateAPIView(AdminServiceDeskAPIView):
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         return self.respond(
-            list(
-                TicketStatusTransition.objects.select_related("from_status", "to_status")
-                .all()
-                .order_by("from_status__sort_order", "to_status__sort_order", "id")
+            TicketStatusTransition.objects.select_related("from_status", "to_status").order_by(
+                "from_status__sort_order", "to_status__sort_order", "id"
             )
         )
 
@@ -1045,13 +978,16 @@ class AdminTransitionListCreateAPIView(AdminServiceDeskAPIView):
 class AdminTransitionDetailAPIView(AdminServiceDeskAPIView):
     """Update or remove a status transition."""
 
-    get_contract = operation("AdminTransitionDetail", StatusTransitionSerializer)
+    get_contract = operation("AdminTransitionDetail", StatusTransitionSerializer, query=PageNumberQuerySerializer)
     patch_contract = operation(
         "AdminTransitionUpdate", StatusTransitionSerializer, request=AdminTransitionUpdateSerializer
     )
     delete_contract = operation(delete=True)
 
     def handle_get(self, request: Request, transition_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         return self.respond(
             get_config_record(TicketStatusTransition, transition_id, select_related=("from_status", "to_status"))
         )
@@ -1108,11 +1044,14 @@ class AdminTeamListCreateAPIView(AdminServiceDeskAPIView):
 class AdminTeamDetailAPIView(AdminServiceDeskAPIView):
     """Update or delete a service desk team."""
 
-    get_contract = operation("AdminTeamDetail", TeamSerializer)
+    get_contract = operation("AdminTeamDetail", TeamSerializer, query=PageNumberQuerySerializer)
     patch_contract = operation("AdminTeamUpdate", TeamSerializer, request=AdminTeamUpdateSerializer)
     delete_contract = operation(delete=True)
 
     def handle_get(self, request: Request, team_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         return self.respond(get_config_record(ServiceDeskTeam, team_id, select_related=("lead",)))
 
     def handle_patch(self, request: Request, team_id: int, *args: Any, **kwargs: Any) -> Response:
@@ -1146,11 +1085,14 @@ class AdminLabelListCreateAPIView(AdminServiceDeskAPIView):
 class AdminLabelDetailAPIView(AdminServiceDeskAPIView):
     """Rename, recolour or delete a label."""
 
-    get_contract = operation("AdminLabelDetail", LabelSerializer)
+    get_contract = operation("AdminLabelDetail", LabelSerializer, query=PageNumberQuerySerializer)
     patch_contract = operation("AdminLabelUpdate", LabelSerializer, request=AdminLabelUpdateSerializer)
     delete_contract = operation(delete=True)
 
     def handle_get(self, request: Request, label_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         return self.respond(get_config_record(TicketLabel, label_id))
 
     def handle_patch(self, request: Request, label_id: int, *args: Any, **kwargs: Any) -> Response:
@@ -1191,7 +1133,7 @@ class AdminCannedResponseListCreateAPIView(AdminServiceDeskAPIView):
 class AdminCannedResponseDetailAPIView(AdminServiceDeskAPIView):
     """Update or delete a canned response."""
 
-    get_contract = operation("AdminCannedResponseDetail", CannedResponseSerializer)
+    get_contract = operation("AdminCannedResponseDetail", CannedResponseSerializer, query=PageNumberQuerySerializer)
     patch_contract = operation(
         "AdminCannedResponseUpdate",
         CannedResponseSerializer,
@@ -1200,6 +1142,9 @@ class AdminCannedResponseDetailAPIView(AdminServiceDeskAPIView):
     delete_contract = operation(delete=True)
 
     def handle_get(self, request: Request, response_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         return self.respond(get_config_record(CannedResponse, response_id, select_related=("team",)))
 
     def handle_patch(self, request: Request, response_id: int, *args: Any, **kwargs: Any) -> Response:

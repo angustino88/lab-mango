@@ -39,11 +39,11 @@ The leaderboard feature provides gamified user engagement scoring, laboratory an
 The feature boundary is exposed through `public.py`:
 
 - **Query Selectors:**
-  - `compute_leaderboard_persona(start_date: datetime, end_date: datetime) -> list[dict]`
-  - `compute_leaderboard_lab(start_date: datetime, end_date: datetime) -> list[dict]`
-  - `get_lab_profile(pk: int, start_date: datetime, end_date: datetime) -> dict`
+  - `compute_leaderboard_persona(window_start: datetime, window_end: datetime) -> list[dict]`
+  - `compute_leaderboard_lab(window_start: datetime, window_end: datetime) -> list[dict]`
+  - `get_lab_profile(pk: int, window_start: datetime, window_end: datetime) -> dict`
   - `get_lab_weekly_usage(pk: int) -> list[dict]`
-  - `get_user_profile(pk: int, start_date: datetime, end_date: datetime) -> dict`
+  - `get_user_profile(pk: int, window_start: datetime, window_end: datetime) -> dict`
   - `get_user_weekly_usage(pk: int) -> list[dict]`
   - `get_dashboard_labs() -> list[dict]`
   - `get_dashboard_summary() -> dict`
@@ -93,7 +93,7 @@ stay readable by every lab member.
 ## 6. Security and authorization
 
 - All endpoints enforce `HasAPIKey | IsAuthenticated` via `FeatureAPIView`.
-- Date range query inputs (`start_date`, `end_date`) are validated to ensure ranges do not exceed the 730-day window limit.
+- The date window query inputs (`date_gte`, included; `date_lt`, excluded; `YYYY-MM-DD`, server time zone) are validated: strict dates, `date_lt` later than `date_gte`, and a window of at most 731 days (`date_gte=2024-01-01&date_lt=2026-01-01`). Selectors receive the half-open window `[window_start, window_end)`.
 
 ---
 

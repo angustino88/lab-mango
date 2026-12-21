@@ -32,6 +32,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -44,18 +62,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Admin Canned Responses
     post:
       operationId: service_desk_admin_canned_responses_create
@@ -78,6 +91,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminCannedResponseCreateSerializersCannedResponseDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -90,30 +121,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Admin Canned Responses
   /api/service-desk/admin/canned-responses/{response_id}:
     get:
       operationId: service_desk_admin_canned_responses_retrieve_by_response_id
       description: Update or delete a canned response.
       parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       - in: path
         name: response_id
         schema:
@@ -131,6 +175,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminCannedResponseDetailSerializersCannedResponseDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -143,12 +205,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Admin Canned Responses by Response ID
     patch:
       operationId: service_desk_admin_canned_responses_partial_update_by_response_id
@@ -166,9 +229,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminCannedResponseUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -178,6 +238,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminCannedResponseUpdateSerializersCannedResponseDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -191,24 +269,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Service Desk Admin Canned Responses by Response ID
     delete:
       operationId: service_desk_admin_canned_responses_destroy_by_response_id
@@ -227,6 +307,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -239,12 +331,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Admin Canned Responses by Response ID
   /api/service-desk/admin/settings:
     get:
@@ -262,6 +355,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminSettingsDetailSerializersServiceDeskSettingsDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -274,12 +379,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Admin Settings
     patch:
       operationId: service_desk_admin_settings_partial_update
@@ -289,9 +395,6 @@ paths:
       requestBody:
         content:
           application/json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
-          application/merge-patch+json:
             schema:
               $ref: '#/components/schemas/PatchedAdminSettingsUpdate'
       security:
@@ -304,6 +407,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminSettingsUpdateSerializersServiceDeskSettingsDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -316,24 +437,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Service Desk Admin Settings
   /api/service-desk/admin/transitions:
     get:
@@ -363,6 +486,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -375,18 +516,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Admin Transitions
     post:
       operationId: service_desk_admin_transitions_create
@@ -409,6 +545,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminTransitionCreateSerializersStatusTransitionDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -421,30 +575,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Admin Transitions
   /api/service-desk/admin/transitions/{transition_id}:
     get:
       operationId: service_desk_admin_transitions_retrieve_by_transition_id
       description: Update or remove a status transition.
       parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       - in: path
         name: transition_id
         schema:
@@ -462,6 +629,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminTransitionDetailSerializersStatusTransitionDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -474,12 +659,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Admin Transitions by Transition ID
     patch:
       operationId: service_desk_admin_transitions_partial_update_by_transition_id
@@ -497,9 +683,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminTransitionUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -509,6 +692,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminTransitionUpdateSerializersStatusTransitionDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -522,24 +723,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Service Desk Admin Transitions by Transition ID
     delete:
       operationId: service_desk_admin_transitions_destroy_by_transition_id
@@ -558,6 +761,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -570,12 +785,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Admin Transitions by Transition ID
   /api/service-desk/attachments/{attachment_id}/download:
     get:
@@ -630,6 +846,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Attachment is quarantined as infected
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Attachments Download by Attachment ID
   /api/service-desk/canned-responses:
     get:
@@ -667,6 +890,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -679,18 +920,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Canned Responses
   /api/service-desk/categories:
     get:
@@ -720,6 +956,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminCategoryListSerializersCategoryPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -732,18 +986,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Categories
     post:
       operationId: service_desk_categories_create
@@ -766,6 +1015,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminCategoryCreateSerializersCategoryDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -778,24 +1045,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Categories
   /api/service-desk/categories/{category_id}:
     get:
@@ -807,6 +1076,17 @@ paths:
         schema:
           type: integer
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -819,6 +1099,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminCategoryDetailSerializersCategoryDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -831,12 +1129,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Categories by Category ID
     patch:
       operationId: service_desk_categories_partial_update_by_category_id
@@ -854,9 +1153,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminCategoryUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -866,6 +1162,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminCategoryUpdateSerializersCategoryDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -879,24 +1193,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Service Desk Categories by Category ID
     delete:
       operationId: service_desk_categories_destroy_by_category_id
@@ -915,6 +1231,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -927,12 +1255,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Categories by Category ID
   /api/service-desk/categories/options:
     get:
@@ -971,6 +1300,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -978,8 +1309,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -987,6 +1322,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: tickets
       summary: Get Service Desk Categories Options
   /api/service-desk/labels:
@@ -1017,6 +1359,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminLabelListSerializersLabelPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1029,18 +1389,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Labels
     post:
       operationId: service_desk_labels_create
@@ -1063,6 +1418,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminLabelCreateSerializersLabelDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1075,24 +1448,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Labels
   /api/service-desk/labels/{label_id}:
     get:
@@ -1104,6 +1479,17 @@ paths:
         schema:
           type: integer
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -1116,6 +1502,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminLabelDetailSerializersLabelDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1128,12 +1532,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Labels by Label ID
     patch:
       operationId: service_desk_labels_partial_update_by_label_id
@@ -1151,9 +1556,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminLabelUpdate'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminLabelUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1163,6 +1565,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminLabelUpdateSerializersLabelDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1176,24 +1596,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Service Desk Labels by Label ID
     delete:
       operationId: service_desk_labels_destroy_by_label_id
@@ -1212,6 +1634,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1224,12 +1658,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Labels by Label ID
   /api/service-desk/labels/options:
     get:
@@ -1268,6 +1703,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -1275,8 +1712,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -1284,6 +1725,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: tickets
       summary: Get Service Desk Labels Options
   /api/service-desk/people/options:
@@ -1329,6 +1777,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -1336,8 +1786,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -1345,6 +1799,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: tickets
       summary: Get Service Desk People Options
   /api/service-desk/priorities:
@@ -1375,6 +1836,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminPriorityListSerializersPriorityPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1387,18 +1866,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Priorities
     post:
       operationId: service_desk_priorities_create
@@ -1421,6 +1895,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminPriorityCreateSerializersPriorityDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1433,30 +1925,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Priorities
   /api/service-desk/priorities/{priority_id}:
     get:
       operationId: service_desk_priorities_retrieve_by_priority_id
       description: Update or delete a priority.
       parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       - in: path
         name: priority_id
         schema:
@@ -1474,6 +1979,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminPriorityDetailSerializersPriorityDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1486,12 +2009,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Priorities by Priority ID
     patch:
       operationId: service_desk_priorities_partial_update_by_priority_id
@@ -1509,9 +2033,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminPriorityUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1521,6 +2042,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminPriorityUpdateSerializersPriorityDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1534,24 +2073,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Service Desk Priorities by Priority ID
     delete:
       operationId: service_desk_priorities_destroy_by_priority_id
@@ -1570,6 +2111,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1582,12 +2135,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Priorities by Priority ID
   /api/service-desk/priorities/options:
     get:
@@ -1626,6 +2180,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -1633,8 +2189,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -1642,6 +2202,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: tickets
       summary: Get Service Desk Priorities Options
   /api/service-desk/resources/{resource_type}/{resource_id}/tickets:
@@ -1672,6 +2239,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ResourceTicketSummarySerializersResourceTicketSummaryDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1684,12 +2263,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Resources Tickets by Resource Type Resource ID
   /api/service-desk/statuses:
     get:
@@ -1719,6 +2299,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminStatusListSerializersStatusPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1731,18 +2329,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Statuses
     post:
       operationId: service_desk_statuses_create
@@ -1765,6 +2358,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminStatusCreateSerializersStatusDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1777,30 +2388,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Statuses
   /api/service-desk/statuses/{status_id}:
     get:
       operationId: service_desk_statuses_retrieve_by_status_id
       description: Update a workflow status.
       parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       - in: path
         name: status_id
         schema:
@@ -1818,6 +2442,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminStatusDetailSerializersStatusDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -1830,12 +2472,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Statuses by Status ID
     patch:
       operationId: service_desk_statuses_partial_update_by_status_id
@@ -1853,9 +2496,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminStatusUpdate'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminStatusUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -1865,6 +2505,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminStatusUpdateSerializersStatusDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -1878,24 +2536,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Service Desk Statuses by Status ID
   /api/service-desk/statuses/options:
     get:
@@ -1951,6 +2611,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -1958,8 +2620,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -1967,6 +2633,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: tickets
       summary: Get Service Desk Statuses Options
   /api/service-desk/teams:
@@ -1997,6 +2670,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminTeamListSerializersTeamPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2009,18 +2700,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Teams
     post:
       operationId: service_desk_teams_create
@@ -2043,6 +2729,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminTeamCreateSerializersTeamDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2055,30 +2759,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Teams
   /api/service-desk/teams/{team_id}:
     get:
       operationId: service_desk_teams_retrieve_by_team_id
       description: Update or delete a service desk team.
       parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       - in: path
         name: team_id
         schema:
@@ -2096,6 +2813,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/AdminTeamDetailSerializersTeamDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2108,12 +2843,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Teams by Team ID
     patch:
       operationId: service_desk_teams_partial_update_by_team_id
@@ -2131,9 +2867,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedAdminTeamUpdate'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/PatchedAdminTeamUpdate'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -2143,6 +2876,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/AdminTeamUpdateSerializersTeamDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2156,24 +2907,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Service Desk Teams by Team ID
     delete:
       operationId: service_desk_teams_destroy_by_team_id
@@ -2192,6 +2945,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2204,12 +2969,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Teams by Team ID
   /api/service-desk/teams/options:
     get:
@@ -2248,6 +3014,8 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogOptionList'
           description: Standard selector options list
+        '304':
+          description: Not modified
         '400':
           content:
             application/json:
@@ -2255,8 +3023,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Invalid selector query parameters (invalid_query) or result
             cap exceeded (too_many_results).
-        '304':
-          description: Not modified
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -2264,6 +3036,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Access denied by the existing API-key or authenticated-user
             permission policy.
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       x-owner: tickets
       summary: Get Service Desk Teams Options
   /api/service-desk/tickets:
@@ -2287,18 +3066,17 @@ paths:
           minimum: 1
           format: int64
       - in: query
-        name: created_after
+        name: created_at_gte
         schema:
           type: string
-        description: 'Inclusive lower bound on the creation time: YYYY-MM-DD (midnight
-          in the server time zone) or an offset-aware RFC 3339 datetime.'
+          format: date-time
+        description: Created at or after this instant (included).
       - in: query
-        name: created_before
+        name: created_at_lt
         schema:
           type: string
-        description: 'Exclusive upper bound on the creation time: YYYY-MM-DD (midnight
-          in the server time zone) or an offset-aware RFC 3339 datetime. To include
-          2-8 Dec, send created_after=2026-12-02 and created_before=2026-12-09.'
+          format: date-time
+        description: Created before this instant (excluded).
       - in: query
         name: external_reference
         schema:
@@ -2432,18 +3210,17 @@ paths:
 
           * `withdrawn` - Withdrawn'
       - in: query
-        name: resolution_due_after
+        name: resolution_due_at_gte
         schema:
           type: string
-        description: 'Inclusive lower bound on the resolution due time: YYYY-MM-DD
-          (midnight in the server time zone) or an offset-aware RFC 3339 datetime.'
+          format: date-time
+        description: Resolution due at or after this instant (included).
       - in: query
-        name: resolution_due_before
+        name: resolution_due_at_lt
         schema:
           type: string
-        description: 'Exclusive upper bound on the resolution due time: YYYY-MM-DD
-          (midnight in the server time zone) or an offset-aware RFC 3339 datetime.
-          To include 2-8 Dec, send resolution_due_after=2026-12-02 and resolution_due_before=2026-12-09.'
+          format: date-time
+        description: Resolution due before this instant (excluded).
       - in: query
         name: resource_id
         schema:
@@ -2550,18 +3327,17 @@ paths:
         schema:
           type: boolean
       - in: query
-        name: updated_after
+        name: updated_at_gte
         schema:
           type: string
-        description: 'Inclusive lower bound on the last update time: YYYY-MM-DD (midnight
-          in the server time zone) or an offset-aware RFC 3339 datetime.'
+          format: date-time
+        description: Updated at or after this instant (included).
       - in: query
-        name: updated_before
+        name: updated_at_lt
         schema:
           type: string
-        description: 'Exclusive upper bound on the last update time: YYYY-MM-DD (midnight
-          in the server time zone) or an offset-aware RFC 3339 datetime. To include
-          2-8 Dec, send updated_after=2026-12-02 and updated_before=2026-12-09.'
+          format: date-time
+        description: Updated before this instant (excluded).
       - in: query
         name: urgency
         schema:
@@ -2595,6 +3371,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketListSerializersTicketListPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2607,32 +3401,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Tickets
     post:
       operationId: service_desk_tickets_create
       description: List service desk tickets with rich filtering, or create a new
         service desk ticket.
-      parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-          format: uuid
-        description: 'UUID replay key, kept for 24 hours per caller. A retry with
-          the same request returns the first response with `Idempotency-Replayed:
-          true`; another request with the same key returns 422 `idempotency_key_reuse`.'
       tags:
       - Service Desk
       requestBody:
@@ -2646,18 +3426,28 @@ paths:
       - cookieAuth: []
       responses:
         '201':
-          headers:
-            ETag:
-              schema:
-                type: string
-              description: The ticket's current ETag.
-            Idempotency-Replayed:
-              schema:
-                type: boolean
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketCreateSerializersTicketDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2671,24 +3461,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Tickets
   /api/service-desk/tickets/{key}:
     get:
@@ -2707,15 +3499,22 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          headers:
-            ETag:
-              schema:
-                type: string
-              description: The ticket's current ETag.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketDetailSerializersTicketDetailDetailResponse'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2729,24 +3528,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Tickets by Key
     patch:
       operationId: service_desk_tickets_partial_update_by_key
       description: Retrieve full ticket projection or update mutable fields.
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The ticket's current ETag (or `*`). A stale value returns 412.
-          Replaces the body `version`, which still works for one release; with neither,
-          a write that needs a version returns 428.
       - in: path
         name: key
         schema:
@@ -2759,23 +3552,33 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedTicketUpdateRequest'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/PatchedTicketUpdateRequest'
       security:
       - jwtAuth: []
       - cookieAuth: []
       responses:
         '200':
-          headers:
-            ETag:
-              schema:
-                type: string
-              description: The ticket's current ETag.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketUpdateSerializersTicketDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2789,49 +3592,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '412':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Service Desk Tickets by Key
   /api/service-desk/tickets/{key}/actions/assign:
     post:
       operationId: service_desk_tickets_actions_assign_create_by_key
       description: Assign or reassign a service desk ticket to an agent.
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The ticket's current ETag (or `*`). A stale value returns 412.
-          Replaces the body `version`, which still works for one release; with neither,
-          a write that needs a version returns 428.
       - in: path
         name: key
         schema:
@@ -2850,15 +3636,28 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          headers:
-            ETag:
-              schema:
-                type: string
-              description: The ticket's current ETag.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketAssignSerializersTicketDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -2872,30 +3671,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '412':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Assign Service Desk Tickets by Key
   /api/service-desk/tickets/{key}/actions/submit-csat:
     post:
@@ -2925,6 +3720,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketCsatSerializersTicketDetailDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -2937,37 +3750,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Submit Csat Service Desk Tickets by Key
   /api/service-desk/tickets/{key}/actions/transition:
     post:
       operationId: service_desk_tickets_actions_transition_create_by_key
       description: Execute a validated lifecycle status transition on a ticket.
       parameters:
-      - in: header
-        name: If-Match
-        schema:
-          type: string
-        description: The ticket's current ETag (or `*`). A stale value returns 412.
-          Replaces the body `version`, which still works for one release; with neither,
-          a write that needs a version returns 428.
       - in: path
         name: key
         schema:
@@ -2986,15 +3794,28 @@ paths:
       - cookieAuth: []
       responses:
         '200':
-          headers:
-            ETag:
-              schema:
-                type: string
-              description: The ticket's current ETag.
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketTransitionSerializersTicketDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3008,36 +3829,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '412':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '428':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Transition Service Desk Tickets by Key
   /api/service-desk/tickets/{key}/activity:
     get:
@@ -3072,6 +3883,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3084,32 +3913,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Tickets Activity by Key
   /api/service-desk/tickets/{key}/attachments:
     post:
       operationId: service_desk_tickets_attachments_create_by_key
       description: Upload a file attachment to a ticket.
       parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-          format: uuid
-        description: 'UUID replay key, kept for 24 hours per caller. A retry with
-          the same request returns the first response with `Idempotency-Replayed:
-          true`; another request with the same key returns 422 `idempotency_key_reuse`.'
       - in: path
         name: key
         schema:
@@ -3128,14 +3944,28 @@ paths:
       - cookieAuth: []
       responses:
         '201':
-          headers:
-            Idempotency-Replayed:
-              schema:
-                type: boolean
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketAttachmentCreateSerializersTicketAttachmentDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3149,24 +3979,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Tickets Attachments by Key
   /api/service-desk/tickets/{key}/attachments/{attachment_id}:
     get:
@@ -3183,6 +4015,17 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk
       security:
@@ -3194,6 +4037,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketAttachmentDetailSerializersTicketAttachmentDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3207,12 +4068,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Tickets Attachments by Key Attachment ID
     delete:
       operationId: service_desk_tickets_attachments_destroy_by_key_attachment_id
@@ -3236,6 +4098,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3248,12 +4122,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Tickets Attachments by Key Attachment ID
   /api/service-desk/tickets/{key}/comments:
     get:
@@ -3288,6 +4163,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3300,31 +4193,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Tickets Comments by Key
     post:
       operationId: service_desk_tickets_comments_create_by_key
       description: List comments visible to current actor, or post a new comment.
       parameters:
-      - in: header
-        name: Idempotency-Key
-        schema:
-          type: string
-          format: uuid
-        description: 'UUID replay key, kept for 24 hours per caller. A retry with
-          the same request returns the first response with `Idempotency-Replayed:
-          true`; another request with the same key returns 422 `idempotency_key_reuse`.'
       - in: path
         name: key
         schema:
@@ -3343,14 +4223,28 @@ paths:
       - cookieAuth: []
       responses:
         '201':
-          headers:
-            Idempotency-Replayed:
-              schema:
-                type: boolean
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketCommentCreateSerializersTicketCommentDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3364,24 +4258,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Tickets Comments by Key
   /api/service-desk/tickets/{key}/comments/{comment_id}:
     get:
@@ -3398,6 +4294,17 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk
       security:
@@ -3409,6 +4316,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketCommentDetailSerializersTicketCommentDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3422,12 +4347,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Tickets Comments by Key Comment ID
     patch:
       operationId: service_desk_tickets_comments_partial_update_by_key_comment_id
@@ -3450,9 +4376,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PatchedCommentUpdateRequest'
-          application/merge-patch+json:
-            schema:
-              $ref: '#/components/schemas/PatchedCommentUpdateRequest'
       security:
       - jwtAuth: []
       - cookieAuth: []
@@ -3462,6 +4385,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketCommentUpdateSerializersTicketCommentDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3475,24 +4416,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Service Desk Tickets Comments by Key Comment ID
     delete:
       operationId: service_desk_tickets_comments_destroy_by_key_comment_id
@@ -3516,6 +4459,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3528,12 +4483,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Tickets Comments by Key Comment ID
   /api/service-desk/tickets/{key}/links:
     get:
@@ -3569,6 +4525,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3581,18 +4555,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Tickets Links by Key
     post:
       operationId: service_desk_tickets_links_create_by_key
@@ -3622,6 +4591,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketLinkCreateSerializersTicketLinkDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3634,24 +4621,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Tickets Links by Key
   /api/service-desk/tickets/{key}/links/{link_id}:
     get:
@@ -3668,6 +4657,17 @@ paths:
         schema:
           type: integer
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk
       security:
@@ -3679,6 +4679,24 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/TicketLinkDetailSerializersTicketLinkDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '404':
           content:
@@ -3692,12 +4710,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Tickets Links by Key Link ID
     delete:
       operationId: service_desk_tickets_links_destroy_by_key_link_id
@@ -3721,6 +4740,18 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3733,17 +4764,19 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Tickets Links by Key Link ID
   /api/service-desk/tickets/{key}/resources:
     post:
       operationId: service_desk_tickets_resources_create_by_key
-      description: Link or unlink a Lab Mango resource on a service desk ticket.
+      description: Link a Lab Mango resource to a service desk ticket; unlinking is
+        by path (audit F09).
       parameters:
       - in: path
         name: key
@@ -3768,6 +4801,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketResourceLinkCreateSerializersTicketResourceLinkDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3780,75 +4831,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Tickets Resources by Key
-    delete:
-      operationId: service_desk_tickets_resources_destroy_by_key
-      description: 'Deprecated: use `DELETE /tickets/{key}/resources/{resource_type}/{resource_id}`.
-        This route still reads the target from the body or query for one release.'
-      parameters:
-      - in: path
-        name: key
-        schema:
-          type: string
-        required: true
-      tags:
-      - Service Desk
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      deprecated: true
-      responses:
-        '204':
-          description: No response body
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Delete Service Desk Tickets Resources by Key
   /api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}:
     delete:
       operationId: service_desk_tickets_resources_destroy_by_key_resource_type_resource_id
@@ -3860,6 +4863,17 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       - in: path
         name: resource_id
         schema:
@@ -3878,6 +4892,24 @@ paths:
       responses:
         '204':
           description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3890,19 +4922,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Tickets Resources by Key Resource Type Resource
         ID
   /api/service-desk/tickets/{key}/watchers:
     post:
       operationId: service_desk_tickets_watchers_create_by_key
-      description: Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents
-        may manage other users via ``user_id``.
+      description: Subscribe to a ticket (POST). Agents may add other users via ``user_id``;
+        removal is by path (audit F09).
       parameters:
       - in: path
         name: key
@@ -3926,6 +4959,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketWatcherAddSerializersWatcherDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -3938,75 +4989,27 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Tickets Watchers by Key
-    delete:
-      operationId: service_desk_tickets_watchers_destroy_by_key
-      description: 'Deprecated: use `DELETE /tickets/{key}/watchers/{user_id}`. This
-        route still reads `user_id` from the body or query for one release.'
-      parameters:
-      - in: path
-        name: key
-        schema:
-          type: string
-        required: true
-      tags:
-      - Service Desk
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      deprecated: true
-      responses:
-        '204':
-          description: No response body
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '409':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-      summary: Delete Service Desk Tickets Watchers by Key
   /api/service-desk/tickets/{key}/watchers/{user_id}:
     delete:
       operationId: service_desk_tickets_watchers_destroy_by_key_user_id
@@ -4018,6 +5021,17 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       - in: path
         name: user_id
         schema:
@@ -4031,6 +5045,24 @@ paths:
       responses:
         '204':
           description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -4043,12 +5075,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Tickets Watchers by Key User ID
   /api/service-desk/tickets/{key}/work-logs:
     get:
@@ -4083,6 +5116,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketWorkLogListWorkLogsTicketWorkLogPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -4095,18 +5146,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Tickets Work Logs by Key
     post:
       operationId: service_desk_tickets_work_logs_create_by_key
@@ -4150,6 +5196,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketWorkLogCreateWorkLogsTicketWorkLogDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -4162,24 +5226,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '415':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
         '422':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Create Service Desk Tickets Work Logs by Key
   /api/service-desk/tickets/{key}/work-logs/{work_log_id}:
     get:
@@ -4214,6 +5280,18 @@ paths:
               schema:
                 $ref: '#/components/schemas/TicketWorkLogDetailWorkLogsTicketWorkLogDetailResponse'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -4226,12 +5304,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Tickets Work Logs by Key Work Log ID
     patch:
       operationId: service_desk_tickets_work_logs_partial_update_by_key_work_log_id
@@ -4285,6 +5364,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -4297,13 +5382,20 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
+        '412':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '412':
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
           content:
             application/json:
               schema:
@@ -4315,6 +5407,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Update Service Desk Tickets Work Logs by Key Work Log ID
     delete:
       operationId: service_desk_tickets_work_logs_destroy_by_key_work_log_id
@@ -4345,6 +5444,12 @@ paths:
       responses:
         '204':
           description: No response body
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -4369,6 +5474,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Delete Service Desk Tickets Work Logs by Key Work Log ID
   /api/service-desk/tickets/stats:
     get:
@@ -4394,6 +5506,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/ServiceDeskQueueStatsSerializersQueueStatsDetailResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -4406,18 +5536,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Tickets Stats
   /api/service-desk/work-logs:
     get:
@@ -4456,17 +5581,17 @@ paths:
 
           * `ticket` - ticket'
       - in: query
-        name: started_after
+        name: started_at_gte
         schema:
           type: string
-          format: date-time
-        description: Inclusive lower bound.
+        description: Entries started at or after this instant (included). RFC 3339
+          datetime with offset.
       - in: query
-        name: started_before
+        name: started_at_lt
         schema:
           type: string
-          format: date-time
-        description: Exclusive upper bound.
+        description: Entries started before this instant (excluded). RFC 3339 datetime
+          with offset.
       - in: query
         name: team_id
         schema:
@@ -4490,6 +5615,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/WorkLogReportListWorkLogsWorkLogReportEntryPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -4502,18 +5645,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Work Logs
   /api/service-desk/work-logs/contributors:
     get:
@@ -4552,17 +5690,17 @@ paths:
 
           * `ticket` - ticket'
       - in: query
-        name: started_after
+        name: started_at_gte
         schema:
           type: string
-          format: date-time
-        description: Inclusive lower bound.
+        description: Entries started at or after this instant (included). RFC 3339
+          datetime with offset.
       - in: query
-        name: started_before
+        name: started_at_lt
         schema:
           type: string
-          format: date-time
-        description: Exclusive upper bound.
+        description: Entries started before this instant (excluded). RFC 3339 datetime
+          with offset.
       - in: query
         name: team_id
         schema:
@@ -4586,6 +5724,24 @@ paths:
               schema:
                 $ref: '#/components/schemas/WorkLogContributorsWorkLogsWorkLogContributorPaginatedResponse'
           description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '404':
           content:
             application/json:
@@ -4598,18 +5754,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '403':
+        '429':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Work Logs Contributors
   /api/service-desk/work-logs/summary:
     get:
@@ -4637,17 +5788,17 @@ paths:
 
           * `ticket` - ticket'
       - in: query
-        name: started_after
+        name: started_at_gte
         schema:
           type: string
-          format: date-time
-        description: Inclusive lower bound.
+        description: Entries started at or after this instant (included). RFC 3339
+          datetime with offset.
       - in: query
-        name: started_before
+        name: started_at_lt
         schema:
           type: string
-          format: date-time
-        description: Exclusive upper bound.
+        description: Entries started before this instant (excluded). RFC 3339 datetime
+          with offset.
       - in: query
         name: team_id
         schema:
@@ -4677,6 +5828,12 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
         '403':
           content:
             application/json:
@@ -4689,6 +5846,13 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
       summary: Get Service Desk Work Logs Summary
 components:
   schemas:
@@ -4794,6 +5958,11 @@ components:
         default_team_id:
           type: integer
           nullable: true
+        default_assignee_id:
+          type: integer
+          nullable: true
+          description: Delegate (an active service desk agent) who receives new unassigned
+            tickets in this category.
         description:
           type: string
           default: ''
@@ -5209,6 +6378,25 @@ components:
         is_active:
           type: boolean
           default: true
+        assignment_strategy:
+          allOf:
+          - $ref: '#/components/schemas/AssignmentStrategyEnum'
+          default: manual
+          description: 'How new unassigned tickets routed to the team are given to
+            its members.
+
+
+            * `manual` - Manual
+
+            * `round_robin` - Round Robin
+
+            * `load_balanced` - Load Balanced'
+        max_open_tickets_per_member:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Automatic assignment skips members holding this many open tickets;
+            null means no cap.
       required:
       - name
     AdminTeamCreateSerializersTeamDetailResponse:
@@ -5367,12 +6555,23 @@ components:
           $ref: '#/components/schemas/StatusTransition'
       required:
       - data
+    AssignmentStrategyEnum:
+      enum:
+      - manual
+      - round_robin
+      - load_balanced
+      type: string
+      description: '* `manual` - Manual
+
+        * `round_robin` - Round Robin
+
+        * `load_balanced` - Load Balanced'
     AttachmentUploadRequest:
       type: object
       properties:
         file:
           type: string
-          format: uri
+          format: binary
         comment_id:
           type: integer
           nullable: true
@@ -5599,18 +6798,27 @@ components:
           - $ref: '#/components/schemas/TeamSummary'
           readOnly: true
           nullable: true
+        default_assignee:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+          description: Delegate who receives new unassigned tickets in this category
+            before the team's strategy applies.
         sort_order:
           type: integer
           maximum: 2147483647
           minimum: 0
         is_active:
           type: boolean
+          default: true
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
       - created_at
+      - default_assignee
       - default_team
       - id
       - name
@@ -5731,8 +6939,8 @@ components:
           type: string
         team_id:
           type: integer
-        clear_team:
-          type: boolean
+          nullable: true
+          description: Null makes the canned response available to every team.
         is_active:
           type: boolean
     PatchedAdminCategoryUpdate:
@@ -5750,8 +6958,13 @@ components:
             maxLength: 0
         default_team_id:
           type: integer
-        clear_default_team:
-          type: boolean
+          nullable: true
+          description: Team new tickets in this category go to; null removes it.
+        default_assignee_id:
+          type: integer
+          nullable: true
+          description: Delegate (an active service desk agent) for new unassigned
+            tickets; null removes the delegate.
         description:
           type: string
         sort_order:
@@ -5795,13 +7008,13 @@ components:
         response_target_minutes:
           type: integer
           minimum: 1
+          nullable: true
+          description: Null removes the response target.
         resolution_target_minutes:
           type: integer
           minimum: 1
-        clear_response_target:
-          type: boolean
-        clear_resolution_target:
-          type: boolean
+          nullable: true
+          description: Null removes the resolution target.
         is_default:
           type: boolean
         is_active:
@@ -5876,14 +7089,22 @@ components:
           type: string
         lead_id:
           type: integer
-        clear_lead:
-          type: boolean
+          nullable: true
+          description: Null removes the team lead.
         member_ids:
           type: array
           items:
             type: integer
         is_active:
           type: boolean
+        assignment_strategy:
+          $ref: '#/components/schemas/AssignmentStrategyEnum'
+        max_open_tickets_per_member:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Automatic assignment skips members holding this many open tickets;
+            null removes the cap.
     PatchedAdminTransitionUpdate:
       type: object
       properties:
@@ -5905,7 +7126,6 @@ components:
       properties:
         version:
           type: integer
-          description: 'Deprecated: send If-Match with the ticket''s ETag instead.'
         subject:
           type: string
           maxLength: 200
@@ -5935,13 +7155,6 @@ components:
         team_id:
           type: integer
           nullable: true
-        labels:
-          type: array
-          items:
-            type: string
-            maxLength: 50
-          description: 'Deprecated: label names, created when new. Send label_ids
-            instead.'
         label_ids:
           type: array
           items:
@@ -6010,6 +7223,7 @@ components:
           type: boolean
         is_active:
           type: boolean
+          default: true
         created_at:
           type: string
           format: date-time
@@ -6601,13 +7815,26 @@ components:
           items:
             $ref: '#/components/schemas/UserReference'
           readOnly: true
+        assignment_strategy:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        max_open_tickets_per_member:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+          description: 'Automatic assignment skips members who already hold this many
+            open tickets (empty: no cap).'
         is_active:
           type: boolean
+          default: true
         created_at:
           type: string
           format: date-time
           readOnly: true
       required:
+      - assignment_strategy
       - code
       - created_at
       - id
@@ -6708,7 +7935,6 @@ components:
         version:
           type: integer
           nullable: true
-          description: 'Deprecated: send If-Match with the ticket''s ETag instead.'
       required:
       - assignee_id
     TicketAssignSerializersTicketDetailDetailResponse:
@@ -6938,19 +8164,12 @@ components:
         team_id:
           type: integer
           nullable: true
-        labels:
-          type: array
-          items:
-            type: string
-            maxLength: 50
-          description: 'Deprecated: label names, created when new. Send label_ids
-            instead.'
         label_ids:
           type: array
           items:
             type: integer
             minimum: 1
-          description: Existing label ids; replaces the ticket's labels (REL-9).
+          description: Existing label ids to tag the ticket with (REL-9).
           maxItems: 50
         parent_key:
           type: string
@@ -6973,7 +8192,6 @@ components:
         idempotency_key:
           type: string
           nullable: true
-          description: 'Deprecated: send the Idempotency-Key header instead.'
           maxLength: 128
       required:
       - description
@@ -7185,10 +8403,6 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
-        etag:
-          type: string
-          readOnly: true
-          description: Send as If-Match to change this ticket (RW-5).
         resource_links:
           type: array
           items:
@@ -7225,7 +8439,6 @@ components:
       - created_at
       - created_by
       - description
-      - etag
       - id
       - impact
       - is_status_final
@@ -7602,7 +8815,6 @@ components:
           type: integer
         version:
           type: integer
-          description: 'Deprecated: send If-Match with the ticket''s ETag instead.'
         reason:
           type: string
           default: ''
@@ -7619,6 +8831,7 @@ components:
           - $ref: '#/components/schemas/BlankEnum'
       required:
       - to_status_id
+      - version
     TicketTransitionSerializersTicketDetailDetailResponse:
       type: object
       description: Base serializer for successful API responses.

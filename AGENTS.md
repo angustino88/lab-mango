@@ -15,6 +15,7 @@ repository before relying on it; when you cannot verify something, say "not veri
 | Feature layout, layers, imports, `public.py` / `contracts.py` / `exceptions.py` | `docs/architecture/feature-template.md` |
 | Model placement and persistence conventions | `docs/conventions/django-models.md` |
 | API responses and requests (rule IDs such as `ERR-1`) | `docs/api/response-standard.md`, `docs/api/request-standard.md` |
+| Which shared mechanism implements each API rule; the standards preflight; the API gates | `docs/api/mechanisms.md` |
 | Where any document goes (model docs, feature docs, ADRs) | `docs/ai-team/documentation-map.md` |
 | Transactions, race conditions, idempotency | `.github/instructions/write-safety.instructions.md` |
 | N+1, query budgets, bounded reads, indexes | `.github/instructions/query-performance.instructions.md` |
@@ -56,7 +57,8 @@ to repeat.
 
 ## Workflow and definition of done
 Define → Inspect → Design (T2) → Implement → Verify → Independent review → Handoff, via the slash
-commands in `.github/prompts/`. Briefs use `docs/ai-team/templates/task-template.md`; results use
+commands in `.github/prompts/`. Briefs use `docs/ai-team/templates/task-template.md`, and an API change's brief carries the standards preflight
+(`docs/api/mechanisms.md`) before any code is written; results use
 `docs/ai-team/templates/handoff-report.md`. A task is done when:
 - each acceptance criterion maps to code and to a test (evidence ledger in the handoff);
 - the quality gates for the touched paths are reported per rule 8;

@@ -17,13 +17,13 @@ def test_stub_signs_the_exact_bytes_the_backend_verifies(stub_home):
     agent = agent_stub.StubAgent(
         key_file=stub_home / "a.json",
         base_url="http://unused",
-        backend_id="dept_a",
+        backend_id="workspace_a",
         agent_uid="3b05d37c-7c89-4506-adcd-d44c3bb58e68",
         key=Ed25519PrivateKey.generate(),
     )
     body = b'{"status":"free"}'
     headers = agent.signed_headers("PATCH", "/agent/equipment/activity", body)
-    with override_settings(BACKEND_ID="dept_a"):
+    with override_settings(BACKEND_ID="workspace_a"):
         message = agent_request_message(
             agent_uid=agent.agent_uid,
             method="PATCH",

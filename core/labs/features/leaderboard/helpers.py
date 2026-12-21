@@ -1,7 +1,7 @@
 """Pure helper functions for leaderboard analytics (no DB access)."""
 from __future__ import annotations
 
-from datetime import datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
@@ -10,6 +10,8 @@ from rest_framework.exceptions import ValidationError
 
 SHORT_RANGE_CACHE_TIMEOUT = 3600
 LAB_CACHE_TIMEOUT = 86400
+# Longest accepted window: 731 days, e.g. date_gte=2024-01-01&date_lt=2026-01-01.
+MAX_WINDOW = timedelta(days=731)
 
 
 def _extended_hours_overlap_seconds(login_dt: datetime, logout_dt: datetime, tz: ZoneInfo) -> float:
@@ -63,11 +65,10 @@ def calculate_downtime_minutes(offline_logs: list[dict], start: datetime, end: d
 
 
 def count_weekdays(start: datetime, end: datetime) -> int:
-    """Return number of Mon–Fri days in [start.date(), end.date()] inclusive."""
+    """Return number of Mon–Fri days the half-open window [start, end) touches (``end`` is excluded)."""
+    last_day = (end - timedelta(microseconds=1)).date()
     return sum(
-        1
-        for i in range((end.date() - start.date()).days + 1)
-        if (start.date() + timedelta(days=i)).weekday() < 5
+        1 for i in range((last_day - start.date()).days + 1) if (start.date() + timedelta(days=i)).weekday() < 5
     )
 
 
@@ -85,28 +86,18 @@ def clamp(value: float) -> float:
     return max(0.0, min(1.0, value))
 
 
-def parse_date_range(request, baseline: datetime) -> tuple[datetime, datetime]:
-    """Parse start_date/end_date query params; fallback to baseline→now."""
+def parse_date_range(date_gte: date | None, date_lt: date | None, baseline: datetime) -> tuple[datetime, datetime]:
+    """Return the half-open window [start, end) for the ``date_gte`` / ``date_lt`` query days.
+
+    ``date_gte`` is midnight at the start of that day (included) and ``date_lt`` midnight at the start of that
+    day (excluded), server time zone. A missing bound falls back to ``baseline`` / now.
+    """
     local_tz = ZoneInfo(settings.TIME_ZONE)
-    start_str = request.query_params.get("start_date")
-    end_str = request.query_params.get("end_date")
-    try:
-        start = (
-            datetime.strptime(start_str, "%Y-%m-%d").replace(tzinfo=local_tz)
-            if start_str
-            else baseline
-        )
-        end = (
-            datetime.strptime(end_str, "%Y-%m-%d").replace(
-                hour=23, minute=59, second=59, tzinfo=local_tz
-            )
-            if end_str
-            else timezone.now()
-        )
-    except ValueError:
-        raise ValidationError("Invalid date format. Use YYYY-MM-DD.")
-    if (end - start).days > 730:
-        raise ValidationError("Date range must not exceed 730 days.")
+    start = datetime.combine(date_gte, time.min, tzinfo=local_tz) if date_gte else baseline
+    end = datetime.combine(date_lt, time.min, tzinfo=local_tz) if date_lt else timezone.now()
+    if end - start > MAX_WINDOW:
+        field = "date_lt" if date_lt else "date_gte"
+        raise ValidationError({field: [f"The window may cover at most {MAX_WINDOW.days} days."]})
     return start, end
 
 

@@ -75,20 +75,6 @@ class ConcurrencyConflictError(VersionConflict, ServiceDeskError):
     """Raised when optimistic lock verification fails due to concurrent modifications."""
 
 
-class TicketPreconditionRequiredError(Conflict, ServiceDeskError):
-    """Raised when a ticket write carries neither ``If-Match`` nor a body ``version`` (WRT-9)."""
-
-    code = "precondition_required"
-    status_code = 428
-
-
-class TicketPreconditionFailedError(Conflict, ServiceDeskError):
-    """Raised when ``If-Match`` does not name the ticket's current ``ETag`` (WRT-9)."""
-
-    code = "precondition_failed"
-    status_code = 412
-
-
 class CommentEditWindowExpiredError(ServiceDeskError):
     """Raised when attempting to edit or delete a comment after its edit window closed."""
 
@@ -159,34 +145,10 @@ class InvalidFieldValueError(ServiceDeskError):
     """Raised when a supplied field value is not one of the allowed choices."""
 
 
-class DuplicateConfigurationError(Conflict, ServiceDeskError):
-    """Raised when a catalog or configuration record would repeat a value that must be unique."""
+class CannedResponseTitleConflictError(Conflict, ServiceDeskError):
+    """Raised when an active canned response title is already used in the same team scope (409)."""
 
-    code = "already_exists"
-
-    @classmethod
-    def on_field(cls, field: str, message: str) -> "DuplicateConfigurationError":
-        """The 409 with ``details[].field`` naming the clashing input (VAL-7)."""
-        return cls(message, details={field: DetailMessage(message, "already_exists")})
-
-
-class RelatedRecordNotFoundError(ValidationFailed, ServiceDeskError):
-    """Raised when a relation id in the request points to nothing the caller can use (REL-10, VAL-6).
-
-    The response is ``422 validation_failed`` with ``does_not_exist`` on the named field, the same
-    whether the record is missing, inactive, or not visible to the caller.
-    """
-
-    code = "validation_failed"
-
-    def __init__(self, field: str, message: str) -> None:
-        super().__init__(message, details={field: DetailMessage(message, "does_not_exist")})
-
-
-class InactiveCatalogChoiceError(RelatedRecordNotFoundError, TicketCreationDisabledError):
-    """Raised when a ticket names a category or priority that is missing or inactive."""
-
-    code = "validation_failed"
+    code = "conflict"
 
 
 class InvalidConfigurationError(ValidationFailed, ServiceDeskError):

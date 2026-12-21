@@ -1,5 +1,5 @@
-# GlitchTip: self-hosted error tracking shared by every department backend and the frontend.
-# One instance for the company, separate from the per-department stacks in docker-compose.prod.yml.
+# GlitchTip: self-hosted error tracking shared by every workspace backend and the frontend.
+# One instance for the company, separate from the per-workspace stacks in docker-compose.prod.yml.
 # Based on the upstream v7 compose file (gitlab.com/glitchtip/glitchtip-backend, compose.yml at v7.0.1).
 # Usage and settings: scripts/deploy/glitchtip/README.md.
 #   cp .env.example .env   # then fill in the secrets; .env is never committed

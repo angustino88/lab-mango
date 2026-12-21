@@ -441,6 +441,8 @@ class KeyDeviceReportActionAPIView(KeyAPIView):
 
     authentication_classes = [DeviceSignatureAuthentication]
     permission_classes = [DeviceRequestOnly]
+    # The handler passes the raw body to the vendor adapter, so DRF's parsers never run and 415 cannot happen.
+    openapi_unreachable_problems = frozenset({"415"})
     post_contract = operation(
         "KeyDeviceReportAction", KeyDeviceReceiptSerializer, request=KeyDeviceEventBatchSerializer, forbidden=True
     )

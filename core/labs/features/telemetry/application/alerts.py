@@ -13,7 +13,9 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.users.public import LabsPermission, users_with_permission
+from core.websocket.contracts import TeamsChannel
 from core.websocket.models import Notification
+from core.websocket.public import queue_teams_message
 from core.websocket.publish_service import publish_user_notification
 
 ALERT_LIFETIME = timedelta(days=2)
@@ -32,8 +34,21 @@ def _push(notification: Notification) -> None:
     )
 
 
-def notify_operators(*, message: str, details: str, action_path: str, message_type: str = Notification.WARNING):
-    """One notification per lab operator; returns how many were written."""
+def notify_operators(
+    *,
+    message: str,
+    details: str,
+    action_path: str,
+    message_type: str = Notification.WARNING,
+    teams: dict | None = None,
+):
+    """One notification per lab operator; returns how many were written.
+
+    ``teams`` (``queue_teams_message`` arguments without ``channel``) also posts one card to the lab operations
+    channel, so a transition reaches Teams once rather than once per operator.
+    """
+    if teams is not None:
+        queue_teams_message(channel=TeamsChannel.LAB_OPERATIONS, **teams)
     recipients = list(users_with_permission(LabsPermission.LAB_OPERATIONS_MANAGE).values_list("pk", flat=True))
     expiry = timezone.now() + ALERT_LIFETIME
     written = 0

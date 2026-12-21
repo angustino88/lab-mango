@@ -31,7 +31,7 @@ All endpoints live under `/api/labs/` (slashless), require `LAB_OPERATIONS_ACCES
 
 | Method & Path | View Class | Contract |
 |---|---|---|
-| `GET /api/labs/audit-catalog` | `AuditCatalogAPIView` | Cursor-paged offline catalog v2 (`changed_since`, `page_size` max 1000, or `cursor` alone). Projects `category`, `kind`, `department`, `group`, `owner`, active placement `hierarchy`, `last_audit`, and equipment `log_label` (empty for other types) so scanners can resolve LOG-label stickers offline. Never returns `License.identifier`. |
+| `GET /api/labs/audit-catalog` | `AuditCatalogAPIView` | Cursor-paged offline catalog v2 (`changed_at_gte` = change time at or after, included; `page_size` max 1000; or `cursor` alone). Projects `category`, `kind`, `department`, `group`, `owner`, active placement `hierarchy`, `last_audit`, and equipment `log_label` (empty for other types) so scanners can resolve LOG-label stickers offline. Never returns `License.identifier`. |
 | `GET /api/labs/audit-sessions/preview` | `AuditSessionPreviewAPIView` | Dry-run scope count by resource type, sample items, cap flag (max 5,000), and overlapping `in_progress` sessions. |
 | `GET / POST /api/labs/audit-sessions` | `AuditSessionListCreateAPIView` | List sessions with live SQL counts, or create & snapshot a new session (optional `Idempotency-Key`). |
 | `GET / PATCH /api/labs/audit-sessions/{session_id}` | `AuditSessionDetailAPIView` | Retrieve session summary or edit `title` / `notes` while `in_progress`. |
@@ -41,7 +41,7 @@ All endpoints live under `/api/labs/` (slashless), require `LAB_OPERATIONS_ACCES
 | `POST /api/labs/audit-sessions/{session_id}/actions/complete` | `AuditSessionCompleteActionAPIView` | Locks session, transitions all remaining `pending` expected items to `missing`, writes `ResourceAudit(MISSING)` plus a `ResourceChangeLog` entry for each, sets `status = completed`. Idempotent if already completed. |
 | `POST /api/labs/audit-sessions/{session_id}/actions/cancel` | `AuditSessionCancelActionAPIView` | Locks session and sets `status = cancelled`; preserves all recorded `ResourceAudit` rows. |
 | `GET / POST /api/labs/resources/uid/{uid}/audits` | `ResourceAuditByUidView` | Ad-hoc single-resource audit history & idempotent create (`session=None`). |
-| `GET /api/labs/audits` | `AllResourceAuditListAPIView` | Global audit log filterable by `resource_type`, `result`, `auditor_id`, `session_id`, `date_from`, `date_to`, `q`. |
+| `GET /api/labs/audits` | `AllResourceAuditListAPIView` | Global audit log filterable by `resource_type`, `result`, `auditor_id`, `session_id`, `audited_at_gte` (included), `audited_at_lt` (excluded), `q`. |
 | `GET / PATCH / DELETE /api/labs/audits/{audit_id}` | `ResourceAuditDetailAPIView` | Retrieve, edit, or delete an audit record (`409` if belonging to a closed session; updates `AuditSessionItem` when `in_progress`). |
 
 ## 4. Concurrency & Query Performance

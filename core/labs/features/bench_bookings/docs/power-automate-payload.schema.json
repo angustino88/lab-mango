@@ -1,0 +1,283 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Lab Mango booking notification for Power Automate",
+  "description": "Body POSTed to BOOKING_NOTIFICATIONS_TEAMS_WORKFLOW_URL. booking.* events carry 'booking'; slot_watch.* events carry 'slot'. Post 'card' as is, or design your own message from the data. New optional fields may be added without a version change.",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "event_id",
+    "event_type",
+    "occurred_at",
+    "recipient",
+    "title",
+    "summary",
+    "tone",
+    "time_zone",
+    "card",
+    "recipient_tenant_id",
+    "recipient_object_id",
+    "text"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0"
+    },
+    "event_id": {
+      "type": "string",
+      "description": "UUID, the same on retries: use it to drop duplicates."
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "booking.created",
+        "booking.updated",
+        "booking.started",
+        "booking.inactive",
+        "slot_watch.slot_ending_soon",
+        "slot_watch.slot_freed",
+        "slot_watch.booking_ending_soon",
+        "slot_watch.booking_released"
+      ]
+    },
+    "occurred_at": {
+      "type": "string",
+      "description": "ISO 8601 UTC."
+    },
+    "recipient": {
+      "type": "object",
+      "required": [
+        "tenant_id",
+        "object_id"
+      ],
+      "properties": {
+        "tenant_id": {
+          "type": "string"
+        },
+        "object_id": {
+          "type": "string",
+          "description": "Microsoft Entra object id of the person; use it as the chat recipient."
+        }
+      }
+    },
+    "title": {
+      "type": "string"
+    },
+    "summary": {
+      "type": "string"
+    },
+    "tone": {
+      "type": "string",
+      "enum": [
+        "success",
+        "warning",
+        "danger",
+        "info",
+        "neutral"
+      ]
+    },
+    "time_zone": {
+      "type": "string",
+      "description": "Server time zone used in the card's times, e.g. Asia/Ho_Chi_Minh."
+    },
+    "note": {
+      "type": "string",
+      "description": "Reminder disclaimer for booking.started / booking.inactive, else empty."
+    },
+    "booking": {
+      "type": "object",
+      "required": [
+        "code",
+        "url",
+        "status",
+        "approval_status",
+        "starts_at",
+        "ends_at",
+        "bench",
+        "equipment",
+        "lab",
+        "project"
+      ],
+      "properties": {
+        "code": {
+          "type": "string"
+        },
+        "url": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "description": "My bookings page; null when BOOKING_SLOT_WATCH_APP_URL is not set."
+        },
+        "status": {
+          "type": "object",
+          "required": [
+            "value",
+            "label"
+          ],
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        },
+        "approval_status": {
+          "type": "object",
+          "required": [
+            "value",
+            "label"
+          ],
+          "properties": {
+            "value": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          }
+        },
+        "starts_at": {
+          "type": "string",
+          "description": "ISO 8601 UTC."
+        },
+        "ends_at": {
+          "type": "string",
+          "description": "ISO 8601 UTC."
+        },
+        "bench": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "equipment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lab": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "project": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "slot": {
+      "type": "object",
+      "required": [
+        "bench",
+        "free_from",
+        "free_until",
+        "watching",
+        "watched_from",
+        "watched_until",
+        "book_url",
+        "alerts_url"
+      ],
+      "properties": {
+        "bench": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "free_from": {
+          "type": "string"
+        },
+        "free_until": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "watching": {
+          "type": "string",
+          "enum": [
+            "time_range",
+            "booking"
+          ]
+        },
+        "watched_from": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "watched_until": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "book_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "alerts_url": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "details": {
+      "type": "object",
+      "properties": {
+        "last_activity_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "card": {
+      "type": "object",
+      "description": "Ready-made Adaptive Card 1.5. Post it as is with 'Post card in a chat or channel'.",
+      "required": [
+        "type",
+        "version",
+        "body"
+      ],
+      "properties": {
+        "type": {
+          "const": "AdaptiveCard"
+        },
+        "version": {
+          "type": "string"
+        },
+        "body": {
+          "type": "array"
+        },
+        "actions": {
+          "type": "array"
+        }
+      }
+    },
+    "recipient_tenant_id": {
+      "type": "string",
+      "description": "Earlier contract; same as recipient.tenant_id."
+    },
+    "recipient_object_id": {
+      "type": "string",
+      "description": "Earlier contract; same as recipient.object_id."
+    },
+    "text": {
+      "type": "string",
+      "description": "Earlier contract: the whole message as Markdown text."
+    }
+  }
+}

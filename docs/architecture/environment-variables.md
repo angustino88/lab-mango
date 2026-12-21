@@ -11,7 +11,7 @@ variable, or a template sets one, that this page does not list.
 | --- | --- | --- | --- |
 | `python manage.py ...` or `uvicorn config.asgi:application` on your machine | `config.settings.local` (default in `manage.py` and `config/asgi.py`) | `.env` in the repository root (read while `DJANGO_READ_DOT_ENV_FILE=True`), then the process environment | `.env.example` |
 | `docker-compose.dev.yml` | `config.settings.local` | `.envs/.local/.django`, `.envs/.local/.postgres` | `.envs/.local/*.example` |
-| Production (`scripts/deploy/backend.sh`) | `config.settings.production` | `.envs/.production/<department>/.django`, `.postgres`, `.backend` | `.envs/.production/*.example` |
+| Production (`scripts/deploy/backend.sh`) | `config.settings.production` | `.envs/.production/<workspace>/.django`, `.postgres`, `.backend` | `.envs/.production/*.example` |
 | Tests | `config.settings.test` | process environment | — |
 
 A value set in the process environment wins over `.env`. "Required" means startup fails when it is unset.
@@ -31,7 +31,7 @@ Where local and production defaults differ, both are given as *local / productio
 | `DJANGO_CSRF_TRUSTED_ORIGINS` | empty | Production only: frontend origins trusted for CSRF |
 | `DJANGO_CORS_ALLOWED_ORIGINS` | empty | Production only: frontend origins allowed by CORS |
 | `DJANGO_CORS_ALLOWED_ORIGIN_REGEXES` | empty | Production only: CORS origins as regular expressions |
-| `DJANGO_SECURE_SSL_REDIRECT` | `True` | Production only: redirect HTTP to HTTPS |
+| `DJANGO_SECURE_SSL_REDIRECT` | `True` | Production only: redirect HTTP to HTTPS (never `/internal/`, the routing sync API) |
 | `DJANGO_SECURE_HSTS_INCLUDE_SUBDOMAINS` | `True` | Production only: HSTS covers subdomains |
 | `DJANGO_SECURE_HSTS_PRELOAD` | `True` | Production only: HSTS preload flag |
 | `DJANGO_SECURE_CONTENT_TYPE_NOSNIFF` | `True` | Production only: `X-Content-Type-Options: nosniff` |
@@ -135,7 +135,7 @@ Rates use DRF syntax (`10/min`). Counters live in the default cache.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `BACKEND_ID` | `dept_a` (compose: `BACKEND_NAME`) | Identity of this backend, used by the router and in names |
+| `BACKEND_ID` | `workspace_a` (compose: `BACKEND_NAME`) | Identity of this backend, used by the router and in names |
 | `AGENT_REQUEST_MAX_SKEW_S` | `300` | Accepted clock skew for signed agent requests |
 | `AGENT_HEALTH_ONLINE_S` | `180` | Agent shown online if seen within this |
 | `AGENT_HEALTH_OFFLINE_S` | `900` | Agent shown offline if not seen within this |
@@ -173,15 +173,37 @@ Details: `core/labs/features/bench_bookings/docs/notifications.md`.
 | `BOOKING_NOTIFICATIONS_TEAMS_ENABLED` | `False` | Teams channel |
 | `BOOKING_NOTIFICATIONS_IN_APP_ENABLED` | `False` | Web bell, toast and desktop notification |
 | `BOOKING_NOTIFICATIONS_ENABLEMENT_CUTOFF` | empty | UTC timestamp; events before it are never sent. Required when enabled |
-| `BOOKING_NOTIFICATIONS_TEAMS_WORKFLOW_URL` | empty | Power Automate workflow URL (HTTPS) |
+| `BOOKING_NOTIFICATIONS_TEAMS_WORKFLOW_URL` | empty | Power Automate workflow URL (HTTPS) for booking notifications and slot alerts; each body carries a ready-made Adaptive Card. Contract: `core/labs/features/bench_bookings/docs/power-automate.md` |
 | `BOOKING_NOTIFICATIONS_TEAMS_ALLOWED_HOSTS` | empty | Exact hosts the workflow URL may use |
 | `BOOKING_NOTIFICATIONS_TEAMS_EXPECTED_TENANT_ID` | empty | Tenant UUID required when Teams is enabled |
 | `BOOKING_NOTIFICATIONS_QUEUE` | `booking_notifications` | Celery queue for notification tasks |
 | `BOOKING_SLOT_WATCH_LEAD_MINUTES` | `15` | Slot alert lead time (1-120 min) |
-| `BOOKING_SLOT_WATCH_APP_URL` | empty | Frontend address for "Book now" links |
+| `BOOKING_SLOT_WATCH_APP_URL` | empty | Frontend address for "Book now" links and the "View booking" button in booking Teams cards |
 | `BENCH_SLOT_WATCH_COLLECT_INTERVAL_SECONDS` | `60` | How often freed benches are collected (15-300 s) |
+
+## Service desk notifications
+
+Details: `core/service_desk/features/tickets/docs/spec.md` section 3.4.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `SERVICE_DESK_TEAMS_WORKFLOW_URL` | empty | Power Automate flow ("When a HTTP request is received") that receives service desk ticket events as JSON data with a ready-made Adaptive Card (`card`) to post. Contract: `core/service_desk/features/tickets/docs/power-automate.md`. Empty turns it off. Secret |
+| `SERVICE_DESK_TEAMS_ALLOWED_HOSTS` | empty | Exact hosts the workflow URL may use; startup fails if the URL's host is not listed |
 | `BENCH_SLOT_WATCH_DELIVER_INTERVAL_SECONDS` | `15` | How often slot alerts are sent (5-60 s) |
 | `BENCH_BOOKING_RECONCILE_INTERVAL_SECONDS` | `60` | How often booking statuses are reconciled |
+
+## Shared Teams notifications
+
+Monitoring, telemetry, licenses, license checks, procurement, equipment loans and storage quota. Details:
+`core/websocket/features/teams_delivery/docs/power-automate.md`.
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `NOTIFICATIONS_TEAMS_WORKFLOW_URL` | empty | Power Automate flow that receives these notifications, each with a ready-made Adaptive Card. Empty turns Teams off for them (nothing is queued). Secret |
+| `NOTIFICATIONS_TEAMS_ALLOWED_HOSTS` | empty | Exact hosts the workflow URL may use; startup fails if the URL's host is not listed |
+| `NOTIFICATIONS_TEAMS_EXPECTED_TENANT_ID` | empty | Microsoft Entra tenant UUID; required with the URL. Private chats go only to verified identities in it |
+| `NOTIFICATIONS_APP_URL` | empty | Lab Mango web address for card buttons; empty = cards without a button |
+| `NOTIFICATIONS_TEAMS_DELIVER_INTERVAL_SECONDS` | `30` | How often queued Teams messages are sent (10-300 s) |
 
 ## Integrations
 
@@ -249,21 +271,21 @@ Read by `docker-compose*.yml` and `compose/*/django/start`, not by Django settin
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `BACKEND_NAME` | required | Department folder name; names the containers |
+| `BACKEND_NAME` | required | Workspace folder name; names the containers |
 | `COMPOSE_PROFILES` | empty | `nginx` and/or `postgres` to run those containers |
 | `UVICORN_HOST` | `0.0.0.0` | Uvicorn bind address |
 | `UVICORN_PORT` | `9001` (local: `8000`) | Uvicorn port |
 | `WEB_CONCURRENCY` | `2` | Uvicorn worker processes |
 | `FORWARDED_ALLOW_IPS` | `*` | Proxies whose `X-Forwarded-*` headers Uvicorn trusts |
-| `REDIS_PORT` | required | Host port of the department's Redis |
-| `NGINX_HTTP_PORT` | `8081` | Host HTTP port of the department's nginx |
-| `NGINX_HTTPS_PORT` | `8443` | Host HTTPS port of the department's nginx |
+| `REDIS_PORT` | required | Host port of the workspace's Redis |
+| `NGINX_HTTP_PORT` | `8081` | Host HTTP port of the workspace's nginx |
+| `NGINX_HTTPS_PORT` | `8443` | Host HTTPS port of the workspace's nginx |
 | `POSTGRES_PORT` | `5432` | Host port of the optional PostgreSQL container |
 | `POSTGRES_IMAGE` | `postgres:18.7-alpine` | Image of the optional PostgreSQL container |
 | `POSTGRES_DB` | — | Database created by the PostgreSQL container on first start |
 | `POSTGRES_USER` | — | User created by the PostgreSQL container |
 | `POSTGRES_PASSWORD` | — | Password of that user |
-| `LABMANGO_STATE_DIR` | set by `scripts/deploy/backend.sh` | Department state folder (env files, static files, TLS) |
+| `LABMANGO_STATE_DIR` | set by `scripts/deploy/backend.sh` | Workspace state folder (env files, static files, TLS) |
 
 ## Tools and tests
 

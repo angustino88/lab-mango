@@ -13,6 +13,10 @@ from core.service_desk.models.attachment import TicketAttachment
 from core.service_desk.models.comment import TicketComment
 from core.service_desk.models.ticket import Ticket
 
+#: Default of an optional field in an update command: the request left the key out, so the value is kept.
+#: ``None`` means "clear it" (JSON Merge Patch, request standard WRT-3).
+UNSET: Any = object()
+
 
 def actor_display_name(actor: Any, default: str = "Unknown") -> str:
     """Best human-readable name for an actor (``System`` when there is none)."""

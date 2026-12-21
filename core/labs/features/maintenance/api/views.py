@@ -9,7 +9,7 @@ from django.http import FileResponse, Http404
 from drf_api_contracts import ResponseContract
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import MultiPartParser
 
 from core.common.api.api_views import AppListAPIView
 from core.common.api.pagination import PAGE_QUERY_PARAMS, with_page_query
@@ -132,7 +132,8 @@ class ServiceRecordCertificateAPIView(ServiceRecordAPIView):
 class ServiceRecordAttachCertificateAPIView(ServiceRecordAPIView):
     """Attach a certificate to a record that has none (multipart ``file``)."""
 
-    parser_classes = [MultiPartParser, FormParser]
+    # Uploads are multipart only: a form-encoded body cannot carry the file (req SAF-3, UPL).
+    parser_classes = [MultiPartParser]
     post_contract = operation(
         "ServiceRecordCertificateAttach", ServiceRecordSerializer, request=ServiceRecordCertificateUploadSerializer
     )

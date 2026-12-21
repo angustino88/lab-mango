@@ -15,7 +15,7 @@ typed tickets, impact/urgency-driven priority, SLA clocks, team queues, watchers
 | Identity | `key` (`SUP-000123`, immutable, unique), `number` (PG sequence `ticket_number_seq`), `idempotency_key` |
 | Content | `subject` (200), `description`, `external_reference` (vendor RMA / legacy Jira key), `page_path` (optional relative SPA route, query/fragment stripped, PG check constraint), `client_context` (optional allowlisted diagnostics map: `browser`, `os`, `viewport`, `theme`, `app_version`, `language`) |
 | Classification | `ticket_type` (`incident`, `service_request`, `problem`, `change`, `question`, `bug`, `feature_request`, `feedback`), `source` (`web`, `email`, `phone`, `walk_in`, `api`, `system`), `impact` / `urgency` (`1` high … `3` low, optional), `category` FK (optional on create: defaults to matching active code, `general`, or first active), `priority` FK, `labels` M2M |
-| Ownership | `requester`, `created_by`, `assignee`, `team` FK (defaults from `category.default_team`), `parent` FK (one level of sub-tickets) |
+| Ownership | `requester`, `created_by`, `assignee` (optionally picked automatically on create, see 3.8), `team` FK (defaults from `category.default_team`), `parent` FK (one level of sub-tickets) |
 | Workflow | `status` FK, `version` (optimistic lock), `due_date`, `reopen_count` |
 | Resolution | `resolution_code` (`fixed`, `workaround`, `cannot_reproduce`, `duplicate`, `wont_fix`, `user_error`, `vendor`), `resolution_summary`, `root_cause`, `resolved_by`, `resolved_at`, `closed_at` |
 | SLA | `response_due_at`, `resolution_due_at`, `sla_paused_at`, `sla_paused_seconds`, `response_breached_at`, `resolution_breached_at`, `first_response_at` (`feature_request` and `feedback` tickets bypass SLA clocks) |
@@ -25,10 +25,10 @@ typed tickets, impact/urgency-driven priority, SLA clocks, team queues, watchers
 Constraints: a ticket cannot be its own parent; sub-tickets are at most one level deep.
 
 ### 2.2 Configuration entities
-- `TicketCategory` (`name`, `code` → options `sku`, `default_team`), `TicketPriority` (`rank`, `code`, `color_hex`, `response_target_minutes`, `resolution_target_minutes`, `is_default`).
+- `TicketCategory` (`name`, `code` → options `sku`, `default_team`, `default_assignee` = category delegate), `TicketPriority` (`rank`, `code`, `color_hex`, `response_target_minutes`, `resolution_target_minutes`, `is_default`).
 - `TicketStatus` (`system_state` ∈ `open|active|waiting|done`, `color_hex`, `is_initial`, **`is_final`** = closed terminal status, **`pauses_sla`**). Validation: final ⇒ `done`; initial ⇒ `open`; `done` cannot pause SLA.
 - `TicketStatusTransition` (`allowed_roles`, `requires_reason`, `requires_resolution`) - the only way status may change.
-- `ServiceDeskTeam` (`code`, `lead`, `members`), `TicketLabel` (case-insensitively unique), `CannedResponse` (optional team scope; one active title per team and one for every agent (team empty); placeholders `{{requester_name}}`, `{{ticket_key}}`, `{{agent_name}}`).
+- `ServiceDeskTeam` (`code`, `lead`, `members`, `assignment_strategy` ∈ `manual|round_robin|load_balanced` (DB check), `max_open_tickets_per_member` (null or ≥ 1, DB check), `last_auto_assignee` = round-robin cursor, not exposed), `TicketLabel` (case-insensitively unique), `CannedResponse` (optional team scope; one active title per team and one for every agent (team empty); placeholders `{{requester_name}}`, `{{ticket_key}}`, `{{agent_name}}`).
 - `ServiceDeskSettings` singleton: reopen/auto-close windows, attachment limits, comment edit window, `requesters_can_set_priority`, `sla_enabled`, `sla_at_risk_percent`, `csat_enabled`, `csat_window_days`, `default_ticket_type`.
 - **Baseline configuration** (`defaults.py`): every `migrate` (or `provision_reference_data`) creates, for each group whose table is empty, the workflow Open → In Progress ⇄ Waiting for Customer (pauses SLA) → Resolved → Closed (final) with its transitions, priorities Critical/High/Medium (default)/Low with SLA targets, and a `General` category. Groups that already hold any row are never touched, so admin edits are kept. Statuses are also editable in the Django admin.
 
@@ -61,7 +61,12 @@ Append-only. Enforced by model `save/delete` guards **and** PostgreSQL triggers 
 - API exposes `sla` = `{state, paused, response{state,due_at,breached_at}, resolution{…}}`, `state ∈ none|ok|at_risk|breached|paused|met`.
 
 ### 3.4 Notifications (transactional outbox)
-Recipients: requester, assignee, **watchers** (never for internal notes), **team members** for new/routed tickets (all agents if no team). Outbox rows are leased (`SELECT … FOR UPDATE SKIP LOCKED` + 5-minute lease) so concurrent workers never double-send; e-mail bodies are HTML-escaped and deep links absolute (`SERVICE_DESK_BASE_URL`).
+Recipients: requester, assignee, **watchers** (never for internal notes), **team members** for new/routed tickets (all agents if no team). **New tickets that end up with no assignee** (none given, no category delegate or team strategy picked one, or the assignee cannot view the ticket) are also broadcast to lab management, never with the description text (requester, type, category, priority, team and a link only). Assigned tickets are not broadcast:
+- by e-mail to every active **lab management mailing list** (`LabManagementEmail`, managed in the Django admin under Users and read through `core.users.public.lab_management_email_addresses`); one outbox row per address (`recipient` empty, `recipient_email` set);
+
+**Power Automate / Teams:** when `SERVICE_DESK_TEAMS_WORKFLOW_URL` is set (host must be in `SERVICE_DESK_TEAMS_ALLOWED_HOSTS`), every new unassigned ticket, assignment, routing, public comment, status change, resolve, reopen and SLA breach is POSTed to the flow as JSON data plus a ready-made Adaptive Card (`card`) that the flow posts as is. Contract: [power-automate.md](power-automate.md) and [power-automate-payload.schema.json](power-automate-payload.schema.json). One outbox row per event with channel `teams` and no recipient; no descriptions or comment text are sent. Transient HTTP failures retry with backoff; permanent ones fail at once. Only a code is stored, never the URL.
+
+A DB check constraint (`outbox_user_or_address_recipient`) allows a user row (e-mail or in-app), an address row (e-mail only) or a Teams row (no recipient). Outbox rows are leased (`SELECT … FOR UPDATE SKIP LOCKED` + 5-minute lease) so concurrent workers never double-send; e-mail bodies are HTML-escaped and deep links absolute (`SERVICE_DESK_BASE_URL`).
 
 **Ticket edits** (`ticket_updated`, e-mail + in-app to requester, assignee and watchers, never the editor) are filtered by `NOTIFIED_UPDATE_FIELDS` in `application/notifications.py`: subject, priority, category, type, due date and description. The message lists only those fields as before/after rows; the description is reported as "Updated" without its text. Impact, urgency, external reference, team, labels and parent are recorded in the activity history only (a team change still sends the in-app `ticket_routed` note to the new team). E-mails use the shared `emails/email_base.html` layout via `emails/service_desk_notification.html`. **Anti-spam:** edits are not sent one by one. Each edit merges into the recipient's pending update message for the ticket (per channel); it is sent once the ticket has been quiet for 5 minutes (`UPDATE_QUIET_PERIOD`), and at the latest 15 minutes after the first edit (`UPDATE_MAX_DELAY`). Merged rows keep the first "before" and latest "now" per field, list every editor, and drop fields edited back to their original value (nothing is sent if all edits were undone). A message a worker has already claimed is never merged into: the next edit starts a new one.
 
@@ -91,42 +96,54 @@ provided, change implemented, declined, and withdrawn.
 - Reports share the same scope and filters across entries, totals, and contributor rollups. Personal reports cover the caller's entries on tickets they can still view. Ticket reports require visibility of that ticket. Cross-ticket team reports require service desk staff permissions. The team filter follows a ticket's current team. Start-time bounds are inclusive at the start and exclusive at the end.
 - Work-log writes lock the parent ticket before reading or modifying the entry. Changes and their activity record commit together. Activity records include the duration, and edit events capture changed fields. An activity record survives removal of the entry.
 
+### 3.8 Automatic assignment on create
+`application/auto_assign.py::pick_auto_assignee` runs inside `create_ticket`'s transaction when the ticket has no explicit assignee. Precedence:
+1. Explicit `assignee_id` from an agent (unchanged).
+2. The category delegate (`TicketCategory.default_assignee`), if active, still a service desk agent (`service_desk.handle`) and not the requester.
+3. The team's `assignment_strategy`: `manual` (default; nobody is picked), `round_robin` (next eligible member after `last_auto_assignee`, ordered by user id, wrapping), `load_balanced` (fewest open tickets, i.e. status not `done`; ties follow the round-robin order). Eligible members are active, hold `service_desk.handle`, are not the requester, and are below `max_open_tickets_per_member` when set. Load counts a member's open tickets across all teams; the category delegate is not subject to the cap.
+4. Nobody eligible: unassigned, and the team (or every agent) is notified as before.
+
+The chosen rule is stored in the `created` activity payload as `auto_assignment_rule` (`category_delegate`, `round_robin`, `load_balanced`). The assignee gets the usual "Ticket assigned" e-mail + in-app message. Race guard: the team row is locked (`SELECT … FOR NO KEY UPDATE`, also taken by `update_team` so a team save cannot write back a stale cursor) before reading the cursor and load counts, so concurrent creations for one team are serialized (lock order: team row, then the new ticket). Automatic assignment applies on create only; re-routing an existing ticket to another team does not reassign it.
+
+Admin API: `POST/PATCH /api/service-desk/teams` accept `assignment_strategy` and `max_open_tickets_per_member` (`null` removes the cap); `POST/PATCH /api/service-desk/categories` accept `default_assignee_id` (`null` removes the delegate; must be an active agent, else `422`). Responses add `assignment_strategy` (`{value, label}`), `max_open_tickets_per_member` and `default_assignee` (`{id, name}` user reference).
+
 ## 4. API
 Base `/api/service-desk/`. All responses use the [standard envelope](../../../../../docs/api/response-standard.md). `{key}` is the ticket key. "any" means `HasAPIKey | IsAuthenticated`; "visible" applies §3.1. Generated contract: `openapi/service-desk-tickets.yml`.
 
 | Method & Path | Access | Purpose |
 |---|---|---|
-| `GET/POST tickets` | any / any | List (scoped, filterable) / create; create takes an `Idempotency-Key` header (the body `idempotency_key` is deprecated) |
+| `GET/POST tickets` | any / any | List (scoped, filterable) / create |
 | `GET tickets/stats?days=30` | agent | Workload, SLA health, throughput, CSAT |
-| `GET/PATCH tickets/{key}` | visible (requester may edit only while `open`) | Detail (with `ETag`) / partial update with `If-Match: <etag>`: a stale tag is 412, a missing one 428 while the deprecated body `version` is not sent; `labels`/`label_ids`, `team_id`, `parent_key` are agent-only; `null` clears `team_id`, `due_date`; empty `parent_key` clears parent |
-| `POST tickets/{key}/actions/assign` | agent | Assign / reassign (`If-Match` optional; body `version` deprecated) |
+| `GET/PATCH tickets/{key}` | visible (requester may edit only while `open`) | Detail / partial update (`version` required); `label_ids`, `team_id`, `parent_key` are agent-only; labels read as `{id, name}` and are written only by `label_ids`; `null` clears `team_id`, `due_date`; empty `parent_key` clears parent |
+| `POST tickets/{key}/actions/assign` | agent | Assign / reassign (`version` optional) |
 | `POST tickets/{key}/actions/transition` | per `TicketStatusTransition.allowed_roles` | Change status; accepts `reason`, `resolution_code` as the transition requires |
-| `POST tickets/{key}/resources`, `DELETE …/resources/{type}/{id}` | link: agent, or a requester who can view the resource; unlink: agent | Link / unlink lab resources (`DELETE tickets/{key}/resources` with a body is deprecated) |
-| `POST tickets/{key}/watchers`, `DELETE …/watchers/{user_id}` | visible (self) / agent (others) | Follow / unfollow (`DELETE tickets/{key}/watchers?user_id=` is deprecated) |
+| `POST tickets/{key}/resources`, `DELETE …/resources/{type}/{id}` | link: agent, or a requester who can view the resource; unlink: agent | Link / unlink lab resources |
+| `POST tickets/{key}/watchers`, `DELETE …/watchers/{user_id}` | visible (self) / agent (others) | Follow (`user_id` optional) / unfollow by path |
 | `GET/POST tickets/{key}/links`, `GET/DELETE …/links/{id}` | read: visible; write: agent | Ticket links |
 | `POST tickets/{key}/csat` | requester | Rate 1-5 within `csat_window_days` of resolution |
-| `GET/POST tickets/{key}/comments`, `GET/PATCH/DELETE …/comments/{id}` | visible (internal notes: staff); edit/delete by author within the edit window; create takes an `Idempotency-Key` header | Public replies and agent-only internal notes |
+| `GET/POST tickets/{key}/comments`, `GET/PATCH/DELETE …/comments/{id}` | visible (internal notes: staff); edit/delete by author within the edit window | Public replies and agent-only internal notes (list paged) |
 | `GET people/options` | agent | Search active people for watchers, or service desk staff with `is_assignee=true` |
 | `GET work-logs` | scoped | Paginated entries, with links to their tickets |
 | `GET work-logs/summary` | scoped | Time, entry, distinct ticket, and contributor totals for all matching entries |
 | `GET work-logs/contributors` | scoped | Paginated contributor totals, ordered by logged time |
 | `GET/POST tickets/{key}/work-logs`, `GET/PATCH/DELETE …/work-logs/{id}` | visible; edit/delete by author or service desk staff | Track effort and audit changes (§3.7) |
-| `GET/POST tickets/{key}/attachments`, `GET/DELETE …/attachments/{id}`, `GET attachments/{id}/download` | visible (restricted files: staff) | Upload (multipart, `Idempotency-Key` header), read, remove, download (blocked until scanned clean, §3.5) |
+| `GET/POST tickets/{key}/attachments`, `GET/DELETE …/attachments/{id}`, `GET attachments/{id}/download` | visible (restricted files: staff) | Upload (multipart only), read, remove, download (blocked until scanned clean, §3.5) |
 | `GET tickets/{key}/activity` | visible | Audit trail (agent-only entries hidden from requesters) |
 | `GET resources/{type}/{id}/tickets` | any (scoped) | Resource incident history |
 | `GET {categories,priorities,statuses,teams,labels}/options` | any | Flat `{id, sku, name}` selectors; `labels/options` needs `q` or `include_ids` ([ADR 002](../../../../../docs/architecture/decisions/002-catalog-and-selector-api.md)); category/team `sku` = `code`, priority `sku` = `code` or `null`, label/status `sku` = `null` |
-| `GET {categories,priorities,statuses,teams,labels}`, `GET …/{id}` | admin | Catalog read (paged) |
+| `GET {categories,priorities,statuses,teams,labels}`, `GET …/{id}` | admin | Catalog read (paged; configuration view, other callers use the `/options` selectors above) |
 | `POST {categories,…}`, `PATCH/DELETE …/{id}` | admin | Catalog configuration |
-| `GET canned-responses[?ticket=KEY]` | agent | Usable templates, optionally rendered for a ticket |
+| `GET canned-responses[?ticket=KEY]` | agent | Usable templates (paged), with `rendered_body` filled for a ticket, else `null` |
 | `GET/POST admin/{transitions,canned-responses}`, `GET/PATCH/DELETE …/{id}` | admin | Workflow and canned-response configuration |
 | `GET/PATCH admin/settings` | admin | Singleton settings |
 
 ### Ticket list filters
-`key, status, status_id, system_state, priority_id, category_id, requester_id, assignee_id, unassigned, team_id, no_team, ticket_type, source, impact, urgency, label, parent_key, watcher_id, resolution_code, external_reference, resource_type, resource_id, created_after/before, updated_after/before, resolution_due_after/before` (date windows follow ADR 003: `_after` inclusive, `_before` exclusive, a date or an offset date-time; `_after` must be earlier than `_before`; enum filters accept only their listed values); search over `key, subject, description, external_reference`; ordering by `priority, created_at, updated_at, last_activity_at, resolution_due_at, number, id`.
+`key, status, status_id, system_state, priority_id, category_id, requester_id, assignee_id, unassigned, team_id, no_team, ticket_type, source, impact, urgency, label, parent_key, watcher_id, resolution_code, external_reference, resource_type, resource_id, created_at_gte/_lt, updated_at_gte/_lt, resolution_due_at_gte/_lt` (`_gte` included, `_lt` excluded, QRY-5; enum filters accept only their listed values, else `400`); search over `key, subject, description, external_reference`; ordering by `priority, created_at, updated_at, last_activity_at, resolution_due_at, number, id`.
 
 ## 5. Background Tasks (Celery)
 `process_notification_outbox`, `auto_close_resolved_tickets` (moves to the `is_final` status), `scan_pending_attachments`, **`flag_sla_breaches`** (schedule every 1-5 minutes).
 
 ## 6. Operational notes
 - Migrations: one squashed `0001_initial` (2026-11-12, before production) creates the schema, the `pg_trgm` label search index, the ticket number sequence and the activity immutability triggers. Existing tickets get **no retroactive SLA**. `0005` adds the `pg_trgm` label search index (ADR 002).
+- `0002_canned_response_title_unique_for_all_teams` makes the active canned-response title unique for responses without a team too (`nulls_distinct=False`, same constraint name, 5 s lock timeout). If active team-less responses already share a title it stops with a message and changes no data: rename or deactivate the extras, then migrate again. Reverse restores the old constraint.
 - Not yet implemented (deliberate follow-ups): business-hours calendars, automatic assignment (round-robin / load based), e-mail-to-ticket ingestion, automation rules.

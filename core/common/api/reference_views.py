@@ -56,7 +56,7 @@ def reference_urlpatterns(
     ``can_write`` is the owner's write rule ``(actor) -> bool`` (normally a permission check); without it every
     write is refused.
     ``read_only`` publishes list and detail only: the collection has no POST (405), and ``create`` is unused.
-    ``parser_classes`` lets the owner restrict accepted request media types; the default is DRF's parsers.
+    ``parser_classes`` lets the owner restrict accepted request media types; the default is the project's ``StandardJSONParser``.
     """
     access = list(permission_classes) if permission_classes is not None else [IsAuthenticated]
     collection_parsers = list(parser_classes) if parser_classes is not None else None

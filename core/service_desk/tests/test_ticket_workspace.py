@@ -224,8 +224,8 @@ def test_work_log_reports_respect_scope_and_aggregate_all_filtered_entries(
     team_filters = {
         "scope": "team",
         "team_id": team.id,
-        "started_after": now.isoformat(),
-        "started_before": (now + timedelta(days=1)).isoformat(),
+        "started_at_gte": now.isoformat(),
+        "started_at_lt": (now + timedelta(days=1)).isoformat(),
     }
     summary = agent_client.get(f"{WORK_LOGS}/summary", team_filters)
     assert summary.data["data"] == {
@@ -246,3 +246,85 @@ def test_work_log_reports_respect_scope_and_aggregate_all_filtered_entries(
     assert rollup.data["data"][0]["total_minutes"] == 75
     filtered = agent_client.get(f"{WORK_LOGS}/summary", {**team_filters, "author_id": requester_user.id})
     assert filtered.data["data"]["total_minutes"] == 50
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("column", ["created_at", "updated_at", "resolution_due_at"])
+def test_ticket_range_filters_include_the_start_and_exclude_the_end(service_desk_setup, agent_client, column):
+    """QRY-5: ``<column>_gte`` keeps ``column >= bound``; ``<column>_lt`` keeps ``column < bound``."""
+    bound = timezone.now().replace(microsecond=0) - timedelta(days=10)
+    tick = timedelta(microseconds=1)
+    keys = {}
+    for label, value in (("before", bound - tick), ("at", bound), ("after", bound + tick)):
+        key = _create_ticket(agent_client, service_desk_setup, subject=f"Range {label}")["key"]
+        Ticket.objects.filter(key=key).update(**{column: value})
+        keys[key] = label
+
+    def labels(param: str) -> set[str]:
+        response = agent_client.get(TICKETS, {param: bound.isoformat(), "page_size": 100})
+        assert response.status_code == 200, response.data
+        return {keys[row["key"]] for row in response.data["data"] if row["key"] in keys}
+
+    assert labels(f"{column}_gte") == {"at", "after"}
+    assert labels(f"{column}_lt") == {"before"}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "old_name",
+    [
+        "created_after",
+        "created_before",
+        "updated_after",
+        "updated_before",
+        "resolution_due_after",
+        "resolution_due_before",
+    ],
+)
+def test_removed_ticket_range_names_are_unknown_parameters(agent_client, old_name):
+    response = agent_client.get(TICKETS, {old_name: "2026-12-01T00:00:00Z"})
+    assert response.status_code == 400, response.data
+    error = response.json()["error"]
+    assert error["code"] == "invalid_query"
+    assert [detail["field"] for detail in error["details"]] == [old_name]
+
+
+@pytest.mark.django_db
+def test_work_log_started_at_window_is_half_open(service_desk_setup, agent_client, agent_user, requester_user):
+    ticket = _create_ticket(agent_client, service_desk_setup, on_behalf_of_id=requester_user.id)
+    bound = timezone.now().replace(microsecond=0) - timedelta(days=1)
+    for minutes, started_at in ((10, bound - timedelta(minutes=1)), (20, bound), (40, bound + timedelta(minutes=1))):
+        TicketWorkLog.objects.create(
+            ticket_id=ticket["id"], author=agent_user, time_spent_minutes=minutes, started_at=started_at
+        )
+
+    def total(**params) -> int:
+        response = agent_client.get(f"{WORK_LOGS}/summary", {k: v.isoformat() for k, v in params.items()})
+        assert response.status_code == 200, response.data
+        return response.data["data"]["total_minutes"]
+
+    assert total(started_at_gte=bound) == 60  # the entry started exactly at the bound is included
+    assert total(started_at_lt=bound) == 10  # ... and excluded from the window that ends there
+    assert total(started_at_gte=bound, started_at_lt=bound + timedelta(minutes=1)) == 20
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "params, field, code",
+    [
+        ({"started_after": "2026-12-01T00:00:00Z"}, "started_after", "invalid_query"),  # removed names (QRY-5)
+        ({"started_before": "2026-12-01T00:00:00Z"}, "started_before", "invalid_query"),
+        (
+            {"started_at_gte": "2026-12-02T00:00:00Z", "started_at_lt": "2026-12-01T00:00:00Z"},
+            "started_at_lt",
+            "invalid_range",
+        ),
+        ({"started_at_gte": "2026-12-02T00:00:00"}, "started_at_gte", "invalid_format"),  # no offset (QRY-3)
+    ],
+)
+def test_work_log_reports_reject_bad_or_removed_window_parameters(agent_client, params, field, code):
+    for path in (WORK_LOGS, f"{WORK_LOGS}/summary", f"{WORK_LOGS}/contributors"):
+        response = agent_client.get(path, params)
+        assert response.status_code == 400, response.data
+        details = response.json()["error"]["details"]
+        assert [(detail["field"], detail["code"]) for detail in details] == [(field, code)]

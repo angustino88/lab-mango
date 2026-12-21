@@ -5,7 +5,6 @@ from core.service_desk.models.attachment import TicketAttachment
 from core.service_desk.models.canned_response import CannedResponse
 from core.service_desk.models.category import TicketCategory
 from core.service_desk.models.comment import TicketComment
-from core.service_desk.models.create_receipt import ServiceDeskCreateReceipt
 from core.service_desk.models.label import TicketLabel
 from core.service_desk.models.outbox import NotificationOutbox
 from core.service_desk.models.priority import TicketPriority
@@ -22,7 +21,6 @@ from core.service_desk.models.work_log import TicketWorkLog, TicketWorkLogCreate
 __all__ = [
     "CannedResponse",
     "NotificationOutbox",
-    "ServiceDeskCreateReceipt",
     "TicketCategory",
     "TicketLabel",
     "TicketPriority",

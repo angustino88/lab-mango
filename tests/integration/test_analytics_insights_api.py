@@ -26,7 +26,7 @@ EQUIPMENT_AVAILABILITY = f"{BASE}/equipment-availability"
 # Fixed window so assertions are deterministic regardless of wall-clock time.
 WINDOW_END = timezone.now().replace(microsecond=0)
 WINDOW_START = WINDOW_END - timedelta(days=1)
-QUERY = urlencode({"from_date_time": WINDOW_START.isoformat(), "to_date_time": WINDOW_END.isoformat()})
+QUERY = urlencode({"ends_at_gte": WINDOW_START.isoformat(), "starts_at_lt": WINDOW_END.isoformat()})
 
 
 @pytest.fixture()
@@ -56,7 +56,7 @@ class TestInsightEndpointContract:
         assert resp.json()["error"]["code"] == "invalid_query"
 
     def test_inverted_range_returns_400(self, auth_client, url):
-        inverted = urlencode({"from_date_time": WINDOW_END.isoformat(), "to_date_time": WINDOW_START.isoformat()})
+        inverted = urlencode({"ends_at_gte": WINDOW_END.isoformat(), "starts_at_lt": WINDOW_START.isoformat()})
         resp = auth_client.get(f"{url}?{inverted}")
         assert resp.status_code == 400
 

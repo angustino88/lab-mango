@@ -13,9 +13,10 @@ from rest_framework.response import Response
 from core.common.api.pagination import PageNumberQuerySerializer, with_page_query
 from core.common.api.strict_json import StrictObjectJSONParser
 from core.common.api.summary_serializers import UserReferenceSerializer, embedded_resource, user_display_name
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.common.domain.errors import BadRequest
 from core.service_desk.exceptions import RecordNotFoundError
-from core.service_desk.features.tickets.api.base import MergePatchJSONParser, ServiceDeskAPIView, operation
+from core.service_desk.features.tickets.api.base import ServiceDeskAPIView, operation
 from core.service_desk.features.tickets.application.policies import can_manage_work_log
 from core.service_desk.features.tickets.application.shared import get_ticket_for_actor
 from core.service_desk.features.tickets.application.work_logs import (
@@ -84,6 +85,10 @@ class WorkLogRequestSerializer(serializers.Serializer):
         if not isinstance(self.initial_data["description"], str):
             raise serializers.ValidationError("Enter text.", code="invalid_type")
         return value
+
+
+class MergePatchJSONParser(StrictObjectJSONParser):
+    media_type = "application/merge-patch+json"
 
 
 IDEMPOTENCY_KEY = OpenApiParameter(
@@ -222,15 +227,26 @@ class TicketWorkLogDetailAPIView(ServiceDeskAPIView):
         return self._execute(lambda: delete_work_log(command, actor=request.user), delete=True)
 
 
-class WorkLogReportQuerySerializer(serializers.Serializer):
+class WorkLogReportQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    temporal_range_fields = ("started_at_gte", "started_at_lt")
+
     scope = serializers.ChoiceField(choices=["mine", "team", "ticket"], default="mine", required=False)
     ticket_key = serializers.CharField(required=False, max_length=32)
     team_id = serializers.IntegerField(required=False, min_value=1)
     author_id = serializers.IntegerField(required=False, min_value=1)
-    started_after = serializers.DateTimeField(required=False, help_text="Inclusive lower bound.")
-    started_before = serializers.DateTimeField(required=False, help_text="Exclusive upper bound.")
+    started_at_gte = TemporalBoundField(
+        mode="datetime",
+        required=False,
+        help_text="Entries started at or after this instant (included). RFC 3339 datetime with offset.",
+    )
+    started_at_lt = TemporalBoundField(
+        mode="datetime",
+        required=False,
+        help_text="Entries started before this instant (excluded). RFC 3339 datetime with offset.",
+    )
 
     def validate(self, attrs):
+        attrs = super().validate(attrs)  # the mixin rejects an equal or reversed started_at pair
         scope = attrs["scope"]
         if ("ticket_key" in attrs) != (scope == "ticket"):
             raise serializers.ValidationError({"ticket_key": "Supply a ticket key only for ticket reports."})
@@ -238,9 +254,6 @@ class WorkLogReportQuerySerializer(serializers.Serializer):
             raise serializers.ValidationError({"team_id": "Team filtering is available only for team reports."})
         if "author_id" in attrs and scope == "mine":
             raise serializers.ValidationError({"author_id": "Personal reports are already scoped to your entries."})
-        start, end = attrs.get("started_after"), attrs.get("started_before")
-        if start and end and start >= end:
-            raise serializers.ValidationError({"started_before": "Must be later than started_after."})
         return attrs
 
 

@@ -10,7 +10,6 @@ from core.service_desk.contracts import ActivityEventType
 from core.service_desk.exceptions import (
     ConcurrencyConflictError,
     PermissionDeniedError,
-    RelatedRecordNotFoundError,
 )
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
 from core.service_desk.features.tickets.application.policies import can_assign_ticket
@@ -41,7 +40,7 @@ def assign_ticket(command: AssignTicketInput, *, actor: Any) -> Ticket:
     if command.assignee_id is not None:
         new_assignee = User.objects.filter(pk=command.assignee_id, is_active=True).first()
         if not new_assignee:
-            raise RelatedRecordNotFoundError("assignee_id", "Select an active assignee.")
+            raise PermissionDeniedError(f"User {command.assignee_id} not found.")
 
     old_assignee_name = (
         ticket.assignee.get_full_name() or ticket.assignee.username if ticket.assignee else "Unassigned"

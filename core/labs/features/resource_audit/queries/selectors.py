@@ -122,8 +122,8 @@ def list_all_resource_audits(
     result: str | None = None,
     auditor_id: int | None = None,
     session_id: int | None = None,
-    date_from: datetime | None = None,
-    date_to: datetime | None = None,
+    audited_at_gte: datetime | None = None,
+    audited_at_lt: datetime | None = None,
     search: str | None = None,
 ) -> QuerySet[ResourceAudit]:
     """List resource audits globally with optional filtering."""
@@ -150,11 +150,11 @@ def list_all_resource_audits(
     if session_id is not None:
         qs = qs.filter(session_id=session_id)
 
-    if date_from is not None:
-        qs = qs.filter(audited_at__gte=date_from)
+    if audited_at_gte is not None:
+        qs = qs.filter(audited_at__gte=audited_at_gte)
 
-    if date_to is not None:
-        qs = qs.filter(audited_at__lte=date_to)
+    if audited_at_lt is not None:
+        qs = qs.filter(audited_at__lt=audited_at_lt)
 
     if search:
         qs = qs.filter(text_search_q(search, ("remarks", "auditor__username", "auditor__display_name")))

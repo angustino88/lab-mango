@@ -220,12 +220,8 @@ class TestResourceTraceabilityEndpoints:
         assert history_data["open_count"] >= 1
         assert any(t["key"] == key for t in history_data["tickets"])
 
-        # Unlink resource (agent allowed)
-        res_unlink = agent_client.delete(
-            f"/api/service-desk/tickets/{key}/resources",
-            {"resource_type": "bench", "resource_id": str(bench.id), "reason": "Completed testing"},
-            format="json",
-        )
+        # Unlink resource by path (agent allowed; audit F09)
+        res_unlink = agent_client.delete(f"/api/service-desk/tickets/{key}/resources/bench/{bench.id}")
         assert res_unlink.status_code == 204
 
 

@@ -11,12 +11,10 @@ from core.service_desk.exceptions import (
     InvalidTicketLinkError,
     PermissionDeniedError,
     RecordNotFoundError,
-    RelatedRecordNotFoundError,
 )
-from core.service_desk.features.tickets.application.policies import can_link_tickets, can_view_ticket
+from core.service_desk.features.tickets.application.policies import can_link_tickets
 from core.service_desk.features.tickets.application.shared import actor_display_name, get_ticket_for_actor
 from core.service_desk.models.activity import TicketActivity
-from core.service_desk.models.ticket import Ticket
 from core.service_desk.models.ticket_link import TicketLink
 
 _LINK_TYPES = {t.value for t in LinkType}
@@ -45,9 +43,7 @@ def link_tickets(command: LinkTicketsInput, *, actor: Any) -> TicketLink:
     if command.ticket_key == command.target_key:
         raise InvalidTicketLinkError("A ticket cannot be linked to itself.")
 
-    target = Ticket.objects.filter(key=command.target_key).first()
-    if target is None or not can_view_ticket(actor, target):
-        raise RelatedRecordNotFoundError("target_key", f"Ticket {command.target_key} was not found.")
+    target = get_ticket_for_actor(command.target_key, actor)
 
     # "relates to" is symmetric: refuse the mirrored duplicate.
     mirrored = (

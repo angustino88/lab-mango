@@ -16,6 +16,7 @@ from core.common.api.summary_serializers import (
     to_choice,
 )
 from core.service_desk.contracts import (
+    ASSIGNMENT_STRATEGY_CHOICES,
     IMPACT_CHOICES,
     LINK_INVERSE_LABELS,
     LINK_TYPE_CHOICES,
@@ -88,10 +89,22 @@ class TeamSummarySerializer(serializers.ModelSerializer):
 class TeamSerializer(serializers.ModelSerializer):
     lead = UserReferenceSerializer(read_only=True, allow_null=True)
     members = UserReferenceSerializer(many=True, read_only=True)
+    assignment_strategy = choice_field(ASSIGNMENT_STRATEGY_CHOICES)
 
     class Meta:
         model = ServiceDeskTeam
-        fields = ("id", "name", "code", "description", "lead", "members", "is_active", "created_at")
+        fields = (
+            "id",
+            "name",
+            "code",
+            "description",
+            "lead",
+            "members",
+            "assignment_strategy",
+            "max_open_tickets_per_member",
+            "is_active",
+            "created_at",
+        )
 
 
 class LabelSerializer(serializers.ModelSerializer):
@@ -125,10 +138,25 @@ class CannedResponseListItemSerializer(CannedResponseSerializer):
 
 class CategorySerializer(serializers.ModelSerializer):
     default_team = TeamSummarySerializer(read_only=True, allow_null=True)
+    default_assignee = UserReferenceSerializer(
+        read_only=True,
+        allow_null=True,
+        help_text="Delegate who receives new unassigned tickets in this category before the team's strategy applies.",
+    )
 
     class Meta:
         model = TicketCategory
-        fields = ("id", "name", "code", "description", "default_team", "sort_order", "is_active", "created_at")
+        fields = (
+            "id",
+            "name",
+            "code",
+            "description",
+            "default_team",
+            "default_assignee",
+            "sort_order",
+            "is_active",
+            "created_at",
+        )
 
 
 class PrioritySerializer(serializers.ModelSerializer):
@@ -521,7 +549,6 @@ class TicketDetailSerializer(serializers.ModelSerializer):
     urgency = choice_field(URGENCY_CHOICES, allow_null=True)
     resolution_code = choice_field(RESOLUTION_CODE_CHOICES, allow_null=True)
     labels = RelationSerializer(many=True, read_only=True)  # REL-9 (audit F19)
-    etag = serializers.CharField(read_only=True, help_text="Send as If-Match to change this ticket (RW-5).")
     parent = TicketRefSerializer(read_only=True, allow_null=True)
     children = TicketRefSerializer(many=True, read_only=True)
     ticket_links = serializers.SerializerMethodField()
@@ -587,7 +614,6 @@ class TicketDetailSerializer(serializers.ModelSerializer):
             "csat_submitted_at",
             "sla",
             "version",
-            "etag",
             "resource_links",
             "comments",
             "attachments",
@@ -694,38 +720,23 @@ class TicketCreateRequestSerializer(serializers.Serializer):
     )
     due_date = serializers.DateField(required=False, allow_null=True)
     team_id = serializers.IntegerField(required=False, allow_null=True)
-    labels = serializers.ListField(
-        child=serializers.CharField(max_length=50),
-        required=False,
-        default=list,
-        help_text="Deprecated: label names, created when new. Send label_ids instead.",
-    )
     label_ids = serializers.ListField(
         child=serializers.IntegerField(min_value=1),
         required=False,
+        default=list,
         max_length=50,
-        help_text="Existing label ids; replaces the ticket's labels (REL-9).",
+        help_text="Existing label ids to tag the ticket with (REL-9).",
     )
     parent_key = serializers.CharField(required=False, allow_null=True, max_length=32)
     watcher_ids = serializers.ListField(child=serializers.IntegerField(), required=False, default=list)
     linked_resources = LinkedResourceItemSerializer(many=True, required=False, default=list)
     assignee_id = serializers.IntegerField(required=False, allow_null=True)
     on_behalf_of_id = serializers.IntegerField(required=False, allow_null=True)
-    idempotency_key = serializers.CharField(
-        required=False,
-        max_length=128,
-        allow_null=True,
-        help_text="Deprecated: send the Idempotency-Key header instead.",
-    )
-
-    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        return _one_label_form(super().validate(attrs), self.initial_data)
+    idempotency_key = serializers.CharField(required=False, max_length=128, allow_null=True)
 
 
 class TicketUpdateRequestSerializer(serializers.Serializer):
-    version = serializers.IntegerField(
-        required=False, help_text="Deprecated: send If-Match with the ticket's ETag instead."
-    )
+    version = serializers.IntegerField(required=True)
     subject = serializers.CharField(max_length=200, required=False)
     description = serializers.CharField(required=False)
     category_id = serializers.IntegerField(required=False)
@@ -736,11 +747,6 @@ class TicketUpdateRequestSerializer(serializers.Serializer):
     external_reference = serializers.CharField(required=False, allow_blank=True, max_length=128)
     due_date = serializers.DateField(required=False, allow_null=True)
     team_id = serializers.IntegerField(required=False, allow_null=True)
-    labels = serializers.ListField(
-        child=serializers.CharField(max_length=50),
-        required=False,
-        help_text="Deprecated: label names, created when new. Send label_ids instead.",
-    )
     label_ids = serializers.ListField(
         child=serializers.IntegerField(min_value=1),
         required=False,
@@ -749,30 +755,15 @@ class TicketUpdateRequestSerializer(serializers.Serializer):
     )
     parent_key = serializers.CharField(required=False, allow_null=True, allow_blank=True, max_length=32)
 
-    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        return _one_label_form(super().validate(attrs), self.initial_data)
-
-
-def _one_label_form(attrs: dict[str, Any], initial: Any) -> dict[str, Any]:
-    if isinstance(initial, dict) and "labels" in initial and "label_ids" in initial:
-        raise serializers.ValidationError(
-            {"label_ids": [serializers.ErrorDetail("Send labels or label_ids, not both.", code="invalid")]}
-        )
-    return attrs
-
 
 class TicketAssignRequestSerializer(serializers.Serializer):
     assignee_id = serializers.IntegerField(allow_null=True, required=True)
-    version = serializers.IntegerField(
-        required=False, allow_null=True, help_text="Deprecated: send If-Match with the ticket's ETag instead."
-    )
+    version = serializers.IntegerField(required=False, allow_null=True)
 
 
 class TicketTransitionRequestSerializer(serializers.Serializer):
     to_status_id = serializers.IntegerField(required=True)
-    version = serializers.IntegerField(
-        required=False, help_text="Deprecated: send If-Match with the ticket's ETag instead."
-    )
+    version = serializers.IntegerField(required=True)
     reason = serializers.CharField(required=False, allow_blank=True, default="")
     resolution_summary = serializers.CharField(required=False, allow_blank=True, default="")
     root_cause = serializers.CharField(required=False, allow_blank=True, default="")
@@ -900,12 +891,6 @@ class LinkResourceRequestSerializer(serializers.Serializer):
     resource_id = serializers.CharField(max_length=64)
 
 
-class UnlinkResourceRequestSerializer(serializers.Serializer):
-    resource_type = serializers.ChoiceField(choices=ResourceType.choices())
-    resource_id = serializers.CharField(max_length=64)
-    reason = serializers.CharField(required=False, allow_blank=True, default="")
-
-
 class CommentCreateRequestSerializer(serializers.Serializer):
     body = serializers.CharField()
     visibility = serializers.ChoiceField(
@@ -958,6 +943,11 @@ class AdminCategoryCreateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=100)
     code = _OptionalCodeField(required=False, allow_blank=True, max_length=50, default="")
     default_team_id = serializers.IntegerField(required=False, allow_null=True)
+    default_assignee_id = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        help_text="Delegate (an active service desk agent) who receives new unassigned tickets in this category.",
+    )
     description = serializers.CharField(required=False, allow_blank=True, default="")
     sort_order = serializers.IntegerField(required=False, default=0)
     is_active = serializers.BooleanField(required=False, default=True)
@@ -966,8 +956,14 @@ class AdminCategoryCreateSerializer(serializers.Serializer):
 class AdminCategoryUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=100, required=False)
     code = serializers.SlugField(required=False, allow_blank=True, max_length=50)
-    default_team_id = serializers.IntegerField(required=False)
-    clear_default_team = serializers.BooleanField(required=False)
+    default_team_id = serializers.IntegerField(
+        required=False, allow_null=True, help_text="Team new tickets in this category go to; null removes it."
+    )
+    default_assignee_id = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        help_text="Delegate (an active service desk agent) for new unassigned tickets; null removes the delegate.",
+    )
     description = serializers.CharField(required=False, allow_blank=True)
     sort_order = serializers.IntegerField(required=False)
     is_active = serializers.BooleanField(required=False)
@@ -992,10 +988,12 @@ class AdminPriorityUpdateSerializer(serializers.Serializer):
     rank = serializers.IntegerField(required=False, min_value=1)
     code = serializers.SlugField(required=False, allow_blank=True, max_length=50)
     color_hex = serializers.RegexField(_HEX, required=False, allow_blank=True)
-    response_target_minutes = serializers.IntegerField(required=False, min_value=1)
-    resolution_target_minutes = serializers.IntegerField(required=False, min_value=1)
-    clear_response_target = serializers.BooleanField(required=False)
-    clear_resolution_target = serializers.BooleanField(required=False)
+    response_target_minutes = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1, help_text="Null removes the response target."
+    )
+    resolution_target_minutes = serializers.IntegerField(
+        required=False, allow_null=True, min_value=1, help_text="Null removes the resolution target."
+    )
     is_default = serializers.BooleanField(required=False)
     is_active = serializers.BooleanField(required=False)
 
@@ -1058,16 +1056,35 @@ class AdminTeamCreateSerializer(serializers.Serializer):
     lead_id = serializers.IntegerField(required=False, allow_null=True)
     member_ids = serializers.ListField(child=serializers.IntegerField(), required=False, default=list)
     is_active = serializers.BooleanField(required=False, default=True)
+    assignment_strategy = serializers.ChoiceField(
+        choices=ASSIGNMENT_STRATEGY_CHOICES,
+        required=False,
+        default="manual",
+        help_text="How new unassigned tickets routed to the team are given to its members.",
+    )
+    max_open_tickets_per_member = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1,
+        default=None,
+        help_text="Automatic assignment skips members holding this many open tickets; null means no cap.",
+    )
 
 
 class AdminTeamUpdateSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=100, required=False)
     code = serializers.SlugField(required=False, max_length=50)
     description = serializers.CharField(required=False, allow_blank=True)
-    lead_id = serializers.IntegerField(required=False)
-    clear_lead = serializers.BooleanField(required=False)
+    lead_id = serializers.IntegerField(required=False, allow_null=True, help_text="Null removes the team lead.")
     member_ids = serializers.ListField(child=serializers.IntegerField(), required=False)
     is_active = serializers.BooleanField(required=False)
+    assignment_strategy = serializers.ChoiceField(choices=ASSIGNMENT_STRATEGY_CHOICES, required=False)
+    max_open_tickets_per_member = serializers.IntegerField(
+        required=False,
+        allow_null=True,
+        min_value=1,
+        help_text="Automatic assignment skips members holding this many open tickets; null removes the cap.",
+    )
 
 
 class AdminLabelCreateSerializer(serializers.Serializer):
@@ -1090,6 +1107,7 @@ class AdminCannedResponseCreateSerializer(serializers.Serializer):
 class AdminCannedResponseUpdateSerializer(serializers.Serializer):
     title = serializers.CharField(max_length=120, required=False)
     body = serializers.CharField(required=False)
-    team_id = serializers.IntegerField(required=False)
-    clear_team = serializers.BooleanField(required=False)
+    team_id = serializers.IntegerField(
+        required=False, allow_null=True, help_text="Null makes the canned response available to every team."
+    )
     is_active = serializers.BooleanField(required=False)

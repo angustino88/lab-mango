@@ -1,17 +1,15 @@
 """Allowlisted query filters for service desk ticket collections."""
 
-from typing import Any
-
 from rest_framework import serializers
 
 from core.common.api.filtering import (
     Filter,
     FilterSpec,
     PositiveIDField,
+    QueryDateTimeField,
     StrictBooleanField,
 )
 from core.common.api.pagination import PageNumberQuerySerializer
-from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.service_desk.contracts import (
     IMPACT_CHOICES,
     RESOLUTION_CODE_CHOICES,
@@ -20,25 +18,6 @@ from core.service_desk.contracts import (
     TICKET_TYPE_CHOICES,
     URGENCY_CHOICES,
 )
-
-
-def _lower_bound(what: str) -> TemporalBoundField:
-    """Inclusive start of a half-open window (ADR 003)."""
-    return TemporalBoundField(
-        required=False,
-        help_text=f"Inclusive lower bound on {what}: YYYY-MM-DD (midnight in the server time zone) or an "
-        "offset-aware RFC 3339 datetime.",
-    )
-
-
-def _upper_bound(what: str, example: str) -> TemporalBoundField:
-    """Exclusive end of a half-open window (ADR 003); no end-of-day adjustment."""
-    return TemporalBoundField(
-        required=False,
-        help_text=f"Exclusive upper bound on {what}: YYYY-MM-DD (midnight in the server time zone) or an "
-        f"offset-aware RFC 3339 datetime. To include 2-8 Dec, send {example}_after=2026-12-02 and "
-        f"{example}_before=2026-12-09.",
-    )
 
 
 def _choice(choices: list[tuple[str, str]]) -> serializers.ChoiceField:
@@ -214,29 +193,29 @@ TICKET_FILTERS = FilterSpec(
             distinct=True,
         ),
         Filter(
-            name="created_after",
-            field=_lower_bound("the creation time"),
+            name="created_at_gte",
+            field=QueryDateTimeField(required=False, help_text="Created at or after this instant (included)."),
             lookup="created_at__gte",
             kind="range",
-            label="Created After",
+            label="Created From",
         ),
         Filter(
-            name="created_before",
-            field=_upper_bound("the creation time", "created"),
+            name="created_at_lt",
+            field=QueryDateTimeField(required=False, help_text="Created before this instant (excluded)."),
             lookup="created_at__lt",
             kind="range",
             label="Created Before",
         ),
         Filter(
-            name="resolution_due_after",
-            field=_lower_bound("the resolution due time"),
+            name="resolution_due_at_gte",
+            field=QueryDateTimeField(required=False, help_text="Resolution due at or after this instant (included)."),
             lookup="resolution_due_at__gte",
             kind="range",
-            label="Resolution Due After",
+            label="Resolution Due From",
         ),
         Filter(
-            name="resolution_due_before",
-            field=_upper_bound("the resolution due time", "resolution_due"),
+            name="resolution_due_at_lt",
+            field=QueryDateTimeField(required=False, help_text="Resolution due before this instant (excluded)."),
             lookup="resolution_due_at__lt",
             kind="range",
             label="Resolution Due Before",
@@ -249,15 +228,15 @@ TICKET_FILTERS = FilterSpec(
             label="Page Path",
         ),
         Filter(
-            name="updated_after",
-            field=_lower_bound("the last update time"),
+            name="updated_at_gte",
+            field=QueryDateTimeField(required=False, help_text="Updated at or after this instant (included)."),
             lookup="updated_at__gte",
             kind="range",
-            label="Updated After",
+            label="Updated From",
         ),
         Filter(
-            name="updated_before",
-            field=_upper_bound("the last update time", "updated"),
+            name="updated_at_lt",
+            field=QueryDateTimeField(required=False, help_text="Updated before this instant (excluded)."),
             lookup="updated_at__lt",
             kind="range",
             label="Updated Before",
@@ -276,61 +255,16 @@ TICKET_FILTERS = FilterSpec(
     },
     default_ordering=["priority", "created_at", "id"],
     ranges=[
-        ("created_after", "created_before"),
-        ("updated_after", "updated_before"),
-        ("resolution_due_after", "resolution_due_before"),
+        ("created_at_gte", "created_at_lt"),
+        ("updated_at_gte", "updated_at_lt"),
+        ("resolution_due_at_gte", "resolution_due_at_lt"),
     ],
 )
 
-_TicketListFields = type(
-    "_TicketListFields",
+TicketListQuerySerializer = type(
+    "TicketListQuerySerializer",
     (PageNumberQuerySerializer,),
     TICKET_FILTERS.serializer("TicketListFilters")._declared_fields,
 )
-
-
-class TicketListQuerySerializer(TemporalRangeQueryMixin, _TicketListFields):  # type: ignore[misc,valid-type]
-    """Ticket list query: each date pair is a half-open window [after, before) (ADR 003)."""
-
-    # The mixin checks one declared pair; the other two are checked the same way below.
-    temporal_range_fields = ("created_after", "created_before")
-    other_range_fields = (
-        ("updated_after", "updated_before"),
-        ("resolution_due_after", "resolution_due_before"),
-    )
-
-    def to_internal_value(self, data: Any) -> dict[str, Any]:
-        # DRF skips a blank optional query value; QRY-4 makes it a 400, as the mixin does for its own pair.
-        blank = {}
-        if hasattr(data, "getlist"):
-            blank = {
-                key: [serializers.ErrorDetail("This field may not be blank.", code="blank")]
-                for pair in self.other_range_fields
-                for key in pair
-                if data.getlist(key) == [""]
-            }
-        try:
-            attrs = super().to_internal_value(data)
-        except serializers.ValidationError as exc:
-            if blank and isinstance(exc.detail, dict):
-                raise serializers.ValidationError({**exc.detail, **blank}) from exc
-            raise
-        if blank:
-            raise serializers.ValidationError(blank)
-        return attrs
-
-    def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        attrs = super().validate(attrs)
-        errors = {}
-        for lower_name, upper_name in self.other_range_fields:
-            lower, upper = attrs.get(lower_name), attrs.get(upper_name)
-            if lower is not None and upper is not None and lower >= upper:
-                errors[upper_name] = [
-                    serializers.ErrorDetail(f"Must be later than {lower_name}.", code="invalid_range")
-                ]
-        if errors:
-            raise serializers.ValidationError(errors)
-        return attrs
-
 
 __all__ = ["TICKET_FILTERS", "TicketListQuerySerializer"]

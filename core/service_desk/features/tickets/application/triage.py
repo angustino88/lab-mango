@@ -12,13 +12,7 @@ from core.service_desk.contracts import (
     Impact,
     Urgency,
 )
-from core.service_desk.exceptions import (
-    InactiveCatalogChoiceError,
-    InvalidFieldValueError,
-    InvalidParentTicketError,
-    RelatedRecordNotFoundError,
-    TicketCreationDisabledError,
-)
+from core.service_desk.exceptions import InvalidFieldValueError, InvalidParentTicketError, TicketCreationDisabledError
 from core.service_desk.models.category import TicketCategory
 from core.service_desk.models.label import TicketLabel
 from core.service_desk.models.priority import TicketPriority
@@ -37,11 +31,11 @@ def validate_impact_urgency(impact: str | None, urgency: str | None) -> None:
 
 def resolve_category(*, explicit_id: int | None, ticket_type: str) -> TicketCategory:
     """Resolve an active category: explicit ID, else type-matched code, else general, else first active."""
-    qs = TicketCategory.objects.select_related("default_team").filter(is_active=True)
+    qs = TicketCategory.objects.select_related("default_team", "default_assignee").filter(is_active=True)
     if explicit_id is not None:
         category = qs.filter(pk=explicit_id).first()
         if not category:
-            raise InactiveCatalogChoiceError("category_id", "Select an active category.")
+            raise TicketCreationDisabledError(f"Category {explicit_id} is not active or does not exist.")
         return category
 
     for candidate_code in (ticket_type, "general"):
@@ -132,7 +126,7 @@ def resolve_priority(*, explicit_id: int | None, impact: str | None, urgency: st
     if explicit_id:
         priority = TicketPriority.objects.filter(pk=explicit_id, is_active=True).first()
         if not priority:
-            raise InactiveCatalogChoiceError("priority_id", "Select an active priority.")
+            raise TicketCreationDisabledError(f"Priority {explicit_id} is not active or does not exist.")
         return priority
     derived = derive_priority(impact, urgency)
     if derived:
@@ -156,11 +150,12 @@ def normalize_label_names(names: Iterable[str]) -> list[str]:
 
 
 def label_names_for_ids(ids: Iterable[int]) -> list[str]:
-    """Names of existing labels picked by id; any unknown id is a 422 on ``label_ids`` (REL-9, REL-10)."""
+    """Names of existing labels picked by id (REL-9); an unknown id is a 422, like an unknown team."""
     wanted = list(dict.fromkeys(ids))
     names = dict(TicketLabel.objects.filter(pk__in=wanted).values_list("pk", "name"))
     if len(names) != len(wanted):
-        raise RelatedRecordNotFoundError("label_ids", "Select existing labels.")
+        missing = sorted(set(wanted) - set(names))
+        raise InvalidFieldValueError(f"Labels {missing} do not exist.")
     return [names[pk] for pk in wanted]
 
 

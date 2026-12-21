@@ -221,8 +221,8 @@ def _assess(
     definitions: tuple[KpiDefinition, ...],
     row: dict[str, Any],
     previous_row: dict[str, Any] | None,
-    start_date: datetime,
-    end_date: datetime,
+    window_start: datetime,
+    window_end: datetime,
     previous_start: datetime,
     recognition: tuple[AssessmentKpi, str, float] | None = None,
 ) -> dict[str, Any]:
@@ -268,8 +268,8 @@ def _assess(
     if rating == AssessmentRating.INSUFFICIENT_DATA:
         score = None
     return {
-        "period": {"starts_at": start_date, "ends_at": end_date},
-        "previous_period": {"starts_at": previous_start, "ends_at": start_date},
+        "period": {"starts_at": window_start, "ends_at": window_end},
+        "previous_period": {"starts_at": previous_start, "ends_at": window_start},
         "rating": rating,
         "score": score,
         "previous_score": previous_score,
@@ -282,30 +282,30 @@ def _assess(
     }
 
 
-def _previous_window(start_date: datetime, end_date: datetime) -> datetime:
-    return start_date - (end_date - start_date)
+def _previous_window(window_start: datetime, window_end: datetime) -> datetime:
+    return window_start - (window_end - window_start)
 
 
-def get_user_assessment(pk: int, start_date: datetime, end_date: datetime) -> dict[str, Any]:
+def get_user_assessment(pk: int, window_start: datetime, window_end: datetime) -> dict[str, Any]:
     """KPI assessment of one active user for the window, with the previous window for the trend."""
     if not get_user_model().objects.filter(pk=pk, is_active=True).exists():
         raise ResourceNotFoundError(f"User {pk} not found")
-    previous_start = _previous_window(start_date, end_date)
-    current = next(iter(compute_leaderboard_persona(start_date, end_date, user_id=pk)), None)
-    previous = next(iter(compute_leaderboard_persona(previous_start, start_date, user_id=pk)), None)
+    previous_start = _previous_window(window_start, window_end)
+    current = next(iter(compute_leaderboard_persona(window_start, window_end, user_id=pk)), None)
+    previous = next(iter(compute_leaderboard_persona(previous_start, window_start, user_id=pk)), None)
     row = current or {"total_sessions": 0, "total_bookings": 0}
-    return _assess(PERSONA_KPIS, row, previous, start_date, end_date, previous_start, EXTENDED_HOURS_RECOGNITION)
+    return _assess(PERSONA_KPIS, row, previous, window_start, window_end, previous_start, EXTENDED_HOURS_RECOGNITION)
 
 
-def get_bench_assessment(pk: int, start_date: datetime, end_date: datetime) -> dict[str, Any]:
+def get_bench_assessment(pk: int, window_start: datetime, window_end: datetime) -> dict[str, Any]:
     """KPI assessment of one bench for the window, with the previous window for the trend."""
     if not Bench.objects.filter(pk=pk, deleted_at__isnull=True).exists():
         raise ResourceNotFoundError(f"Bench {pk} not found")
-    previous_start = _previous_window(start_date, end_date)
-    current = next(iter(compute_leaderboard_lab(start_date, end_date, bench_id=pk)), None)
-    previous = next(iter(compute_leaderboard_lab(previous_start, start_date, bench_id=pk)), None)
+    previous_start = _previous_window(window_start, window_end)
+    current = next(iter(compute_leaderboard_lab(window_start, window_end, bench_id=pk)), None)
+    previous = next(iter(compute_leaderboard_lab(previous_start, window_start, bench_id=pk)), None)
     row = current or {"total_sessions": 0, "total_bookings": 0}
-    return _assess(BENCH_KPIS, row, previous, start_date, end_date, previous_start)
+    return _assess(BENCH_KPIS, row, previous, window_start, window_end, previous_start)
 
 
 __all__ = [

@@ -57,6 +57,7 @@ SHARED_CREATE_FIELDS = frozenset(
         "weight_kg",
         "warranty_until",
         "calibration_required",
+        "calibration_interval_months",
         "lifecycle_state",
     }
 )

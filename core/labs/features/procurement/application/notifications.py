@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from core.labs.models import Requisition, RequisitionCollaborator
 from core.websocket.models import Notification
+from core.websocket.public import queue_teams_message
 from core.websocket.publish_service import publish_user_notification
 
 NOTIFICATION_LIFETIME = timedelta(days=14)
@@ -36,6 +37,50 @@ def _push(notification: Notification) -> None:
     )
 
 
+_TEAMS_TONES = {
+    Notification.SUCCESS: "success",
+    Notification.WARNING: "warning",
+    Notification.ERROR: "danger",
+    Notification.INFO: "info",
+}
+
+
+def _queue_teams(
+    requisition: Requisition, recipients: list[int], *, actor, event_type: str, message: str, message_type: str
+) -> None:
+    """The same event as a Teams card: requisition facts only, never the reason or note a user typed.
+
+    Names a user entered (the supplier, a replaced line's description) can appear.
+    """
+    amount = f"{requisition.currency} {requisition.total_amount:,.2f}"
+    status_label = str(requisition.get_status_display())
+    queue_teams_message(
+        event_type=event_type,
+        title=message,
+        summary=f"By {actor_name(actor)}.",
+        tone=_TEAMS_TONES.get(message_type, "info"),
+        facts=[
+            ("Requisition", requisition.requisition_number),
+            ("Status", status_label),
+            ("Supplier", requisition.supplier),
+            ("Total", amount),
+            ("Needed by", f"{requisition.needed_by_date:%a %d %b %Y}" if requisition.needed_by_date else ""),
+            ("By", actor_name(actor)),
+        ],
+        action=("Open requisition", requisition_path(requisition.pk)),
+        data={
+            "requisition": requisition.requisition_number,
+            "status": {"value": requisition.status, "label": status_label},
+            "supplier": requisition.supplier or None,
+            "currency": requisition.currency,
+            "total_amount": format(requisition.total_amount, ".2f"),
+            "needed_by": requisition.needed_by_date.isoformat() if requisition.needed_by_date else None,
+            "actor": actor_name(actor),
+        },
+        recipient_ids=recipients,
+    )
+
+
 def notify_users(
     user_ids: Iterable[int | None],
     *,
@@ -44,10 +89,19 @@ def notify_users(
     details: str = "",
     action_path: str = "",
     message_type: str = Notification.INFO,
+    requisition: Requisition | None = None,
+    event_type: str = "procurement.updated",
 ) -> int:
-    """One notification per distinct recipient, skipping the actor; returns how many were written."""
+    """One notification per distinct recipient, skipping the actor; returns how many were written.
+
+    With ``requisition``, the recipients also get a Teams card (``event_type``, e.g. ``procurement.approved``).
+    """
     actor_id = getattr(actor, "pk", None)
     recipients = sorted({pk for pk in user_ids if pk is not None and pk != actor_id})[:MAX_RECIPIENTS]
+    if requisition is not None and recipients:
+        _queue_teams(
+            requisition, recipients, actor=actor, event_type=event_type, message=message, message_type=message_type
+        )
     expiry = timezone.now() + NOTIFICATION_LIFETIME
     for user_id in recipients:
         notification = Notification.objects.create(
@@ -73,7 +127,13 @@ def requisition_followers(requisition: Requisition) -> set[int]:
 
 
 def notify_followers(
-    requisition: Requisition, *, actor, message: str, details: str = "", message_type: str = Notification.INFO
+    requisition: Requisition,
+    *,
+    actor,
+    message: str,
+    details: str = "",
+    message_type: str = Notification.INFO,
+    event_type: str = "procurement.updated",
 ) -> int:
     return notify_users(
         requisition_followers(requisition),
@@ -82,6 +142,8 @@ def notify_followers(
         details=details,
         action_path=requisition_path(requisition.pk),
         message_type=message_type,
+        requisition=requisition,
+        event_type=event_type,
     )
 
 

@@ -128,7 +128,7 @@ The full design and its rationale are in `docs/proposals/equipment-management-re
   Create and update refuse a typed field the category does not use (422). Moving a unit to another category is
   refused while it still holds a value the new category does not use.
 - `EquipmentCategory` flags, checked by the commands: `bookable` (lend and reserve), `placeable_on_bench`
-  (bench assignment), `calibratable` (`calibration_required` allowed), `monitored` (computing profile, agent,
+  (bench assignment), `calibratable` (`calibration_required` and `calibration_interval_months` allowed), `monitored` (computing profile, agent,
   activity). Seeded categories: all flags on except `monitored`, which is on for Computing only.
 - `ComputingProfile` (`core.labs.models`): one-to-one with `Equipment`, primary key = equipment id,
   `related_name="computing_profile"`. Columns `hostname`, `ip_address`, `os_name`, `disk_usage`, `system_info`,
@@ -224,7 +224,7 @@ Append-only history of lifecycle changes, written only by `change_lifecycle` and
 | `POST /api/labs/equipment-loans` | `EquipmentLoanListCreateAPIView` | `EquipmentLendBatchSerializer`; `Idempotency-Key` header | Lend several items to one borrower; all or nothing. |
 | `POST /api/labs/equipment-loans/actions/return` | `EquipmentLoanReturnBatchAPIView` | `EquipmentReturnBatchSerializer` | Take several items back; all or nothing. |
 | `POST /api/labs/equipment-loans/actions/extend` | `EquipmentLoanExtendBatchAPIView` | `EquipmentExtendLoansSerializer` | Move `due_at` for listed items or every open line of a slip. |
-| `GET /api/labs/equipment-reservations` | `EquipmentReservationListCreateAPIView` | Query `status` (default `reserved`), `equipment_id`, `batch_id`, `starts_before`, `ends_after`, `borrower_name` | Reservation slips with at least one matching line, by their earliest start. Each item is the slip that `GET .../equipment-reservations/{batch_id}` returns, with all its lines. |
+| `GET /api/labs/equipment-reservations` | `EquipmentReservationListCreateAPIView` | Query `status` (default `reserved`), `equipment_id`, `batch_id`, `ends_at_gte` (line `ends_at >=`, included), `starts_at_lt` (line `starts_at <`, excluded; together an overlap window), `borrower_name` | Reservation slips with at least one matching line, by their earliest start. Each item is the slip that `GET .../equipment-reservations/{batch_id}` returns, with all its lines. |
 | `POST /api/labs/equipment-reservations` | `EquipmentReservationListCreateAPIView` | `EquipmentReserveSerializer`; `Idempotency-Key` header | Reserve several items for one borrower and window; all or nothing. |
 | `GET` / `PATCH /api/labs/equipment-reservations/{batch_id}` | `EquipmentReservationDetailAPIView` | `EquipmentReservationUpdateSerializer` | The slip with its lines; move the window, add or drop items. |
 | `POST /api/labs/equipment-reservations/{batch_id}/actions/cancel` | `EquipmentReservationCancelAPIView` | `EquipmentReservationCancelSerializer` | Cancel all or listed reserved lines with a reason. |

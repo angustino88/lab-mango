@@ -10,6 +10,7 @@ from rest_framework import serializers
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.search import SearchQueryMixin
 from core.common.api.summary_serializers import UserReferenceSerializer, choice_field, embedded_resource
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.labs.features.base.serializers import NamedReferenceSerializer, UIDNamedReferenceSerializer
 from core.labs.features.lab_sessions.queries import SESSION_LOG_ORDERINGS
 from core.labs.models import BookingStatus
@@ -18,11 +19,22 @@ from core.labs.models.session.lab_session import SessionAccessType
 MAX_RANGE_DAYS = 366
 
 
-class SessionLogListQuerySerializer(SearchQueryMixin, PageNumberQuerySerializer):
-    """Filters for the session list. The date range is required and at most a year long."""
+class SessionLogListQuerySerializer(TemporalRangeQueryMixin, SearchQueryMixin, PageNumberQuerySerializer):
+    """Filters for the session list. The login day range is required and at most a year long."""
 
-    start_date = serializers.DateField(help_text="First login day, inclusive (server time zone).")
-    end_date = serializers.DateField(help_text="Last login day, inclusive (server time zone).")
+    temporal_range_fields = ("login_at_gte", "login_at_lt")
+
+    login_at_gte = TemporalBoundField(
+        mode="date",
+        help_text="Sessions logged in at or after the start of this day (included; YYYY-MM-DD, server time zone).",
+    )
+    login_at_lt = TemporalBoundField(
+        mode="date",
+        help_text=(
+            "Sessions logged in before the start of this day (excluded; YYYY-MM-DD, server time zone). "
+            "For November 10 only, send login_at_gte=2026-11-10&login_at_lt=2026-11-11."
+        ),
+    )
     bench_id = serializers.IntegerField(required=False, min_value=1)
     computer_id = serializers.IntegerField(required=False, min_value=1)
     user_id = serializers.IntegerField(required=False, min_value=1)
@@ -38,11 +50,9 @@ class SessionLogListQuerySerializer(SearchQueryMixin, PageNumberQuerySerializer)
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
         attrs = super().validate(attrs)
-        start, end = attrs["start_date"], attrs["end_date"]
-        if end < start:
-            raise serializers.ValidationError({"end_date": "The end date must not be before the start date."})
-        if (end - start).days >= MAX_RANGE_DAYS:
-            raise serializers.ValidationError({"end_date": f"The range may cover at most {MAX_RANGE_DAYS} days."})
+        start, end = attrs["login_at_gte"], attrs["login_at_lt"]
+        if (end - start).days > MAX_RANGE_DAYS:
+            raise serializers.ValidationError({"login_at_lt": f"The range may cover at most {MAX_RANGE_DAYS} days."})
         return attrs
 
 
