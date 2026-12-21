@@ -67,8 +67,67 @@ def ensure_can_delete_photo(actor: FiveSActor, *, uploader_id: int) -> None:
         raise FiveSPermissionDeniedError("Only the person who uploaded the photo can delete it.")
 
 
+def can_read_fix(actor: FiveSActor, *, auditor_id: int, target_owner_id: int | None, fix_owner_id: int) -> bool:
+    """Whoever reads the audit, plus the fix owner (who may not otherwise see the audit)."""
+    return (
+        can_read_audit(actor, auditor_id=auditor_id, target_owner_id=target_owner_id) or actor.user_id == fix_owner_id
+    )
+
+
+def ensure_can_raise_fix(actor: FiveSActor, *, auditor_id: int) -> None:
+    """The auditor, a lab operator or a 5S manager raises fixes from an answer."""
+    if not (actor.can_conduct or actor.can_manage or actor.user_id == auditor_id):
+        raise FiveSPermissionDeniedError("Only the auditor or a lab operator can raise a fix on this audit.")
+
+
+def ensure_can_edit_fix(actor: FiveSActor, *, auditor_id: int, raised_by_id: int | None) -> None:
+    if not (actor.can_manage or actor.user_id in (auditor_id, raised_by_id)):
+        raise FiveSPermissionDeniedError("Only the auditor, whoever raised the fix or a 5S manager can change it.")
+
+
+def ensure_can_complete_fix(actor: FiveSActor, *, fix_owner_id: int) -> None:
+    """I9: the fix owner or a lab operator marks it done."""
+    if not (actor.can_conduct or actor.can_manage or actor.user_id == fix_owner_id):
+        raise FiveSPermissionDeniedError("Only the fix owner or a lab operator can mark this fix done.")
+
+
+def ensure_can_verify_fix(
+    actor: FiveSActor, *, auditor_id: int, target_owner_id: int | None, completed_by_id: int | None
+) -> None:
+    """I9: the auditor, the target owner or an operator verifies, but not the person who did the fix.
+
+    Exception: a 5S manager verifies their own fix.
+    """
+    if not (actor.can_conduct or actor.can_manage or actor.user_id in (auditor_id, target_owner_id)):
+        raise FiveSPermissionDeniedError("Only the auditor, the target's owner or a lab operator can verify this fix.")
+    if actor.user_id == completed_by_id and not actor.can_manage:
+        raise FiveSPermissionDeniedError("Someone other than the person who did the fix verifies it.")
+
+
+def ensure_can_reopen_fix(actor: FiveSActor, *, auditor_id: int, target_owner_id: int | None) -> None:
+    if not (actor.can_conduct or actor.can_manage or actor.user_id in (auditor_id, target_owner_id)):
+        raise FiveSPermissionDeniedError("Only the auditor, the target's owner or a lab operator can reopen this fix.")
+
+
+def ensure_can_cancel_fix(actor: FiveSActor, *, auditor_id: int, raised_by_id: int | None) -> None:
+    if not (actor.can_manage or actor.user_id in (auditor_id, raised_by_id)):
+        raise FiveSPermissionDeniedError("Only the auditor, whoever raised the fix or a 5S manager can cancel it.")
+
+
+def ensure_can_add_after_photo(actor: FiveSActor, *, fix_owner_id: int) -> None:
+    ensure_can_complete_fix(actor, fix_owner_id=fix_owner_id)
+
+
 __all__ = [
     "FiveSActor",
+    "can_read_fix",
+    "ensure_can_add_after_photo",
+    "ensure_can_cancel_fix",
+    "ensure_can_complete_fix",
+    "ensure_can_edit_fix",
+    "ensure_can_raise_fix",
+    "ensure_can_reopen_fix",
+    "ensure_can_verify_fix",
     "can_read_audit",
     "ensure_can_cancel",
     "ensure_can_change_photo",

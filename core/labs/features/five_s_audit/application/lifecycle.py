@@ -19,6 +19,7 @@ from core.labs.features.five_s_audit.application.audits import (
     reload_audit,
     validate_conducted_date,
 )
+from core.labs.features.five_s_audit.application.notifications import notify_audit_returned, notify_audit_submitted
 from core.labs.features.five_s_audit.application.policies import (
     ensure_can_cancel,
     ensure_can_review,
@@ -165,6 +166,7 @@ def submit_audit(command: SubmitAuditInput, *, actor: Any) -> FiveSAudit:
                 "modified",
             ],
         )
+        notify_audit_submitted(audit, actor=actor, owner_id=target_owner_id(audit))
     logger.info("five_s.audit.submitted", extra={"audit_uid": str(audit.uid), "band": audit.band})
     return reload_audit(audit)
 
@@ -215,6 +217,8 @@ def review_audit(command: ReviewAuditInput, *, actor: Any) -> FiveSAudit:
                 "capped_by_critical",
             ]
         audit.save(actor=actor, update_fields=fields)
+        if command.decision == REVIEW_RETURN:
+            notify_audit_returned(audit, actor=actor)
     logger.info(
         "five_s.audit.reviewed" if command.decision == REVIEW_APPROVE else "five_s.audit.returned",
         extra={"audit_uid": str(audit.uid)},

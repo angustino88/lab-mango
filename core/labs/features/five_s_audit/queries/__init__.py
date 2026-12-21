@@ -13,11 +13,17 @@ from .audits import (
     previous_open_fixes,
     visible_audit_filter,
 )
+from .fixes import fix_queryset, get_fix, list_fixes, visible_fix_filter, with_detail
 from .overview import MAX_OVERVIEW_ROWS, OverviewRow, list_overview
 from .targets import TARGET_MODELS, get_target, get_target_by_uid, target_location
 from .templates import get_template_version, list_templates
 
 __all__ = [
+    "fix_queryset",
+    "get_fix",
+    "list_fixes",
+    "visible_fix_filter",
+    "with_detail",
     "MAX_OVERVIEW_ROWS",
     "TARGET_MODELS",
     "AuditReport",

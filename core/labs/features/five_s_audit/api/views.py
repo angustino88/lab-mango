@@ -21,11 +21,16 @@ from core.labs.features.base.access import FIVE_S_AUDIT_ACCESS
 from core.labs.features.five_s_audit import application, queries
 from core.labs.features.five_s_audit.api.serializers import (
     CancelFiveSAuditRequestSerializer,
+    CompleteFiveSFixRequestSerializer,
     EmptyFiveSActionRequestSerializer,
     FiveSAnswerSerializer,
     FiveSAuditDetailSerializer,
     FiveSAuditListQuerySerializer,
     FiveSAuditSerializer,
+    FiveSFixCommentRequestSerializer,
+    FiveSFixDetailSerializer,
+    FiveSFixListQuerySerializer,
+    FiveSFixSerializer,
     FiveSOverviewQuerySerializer,
     FiveSOverviewRowSerializer,
     FiveSPhotoSerializer,
@@ -33,11 +38,13 @@ from core.labs.features.five_s_audit.api.serializers import (
     FiveSSheetSerializer,
     FiveSTemplateSerializer,
     FiveSTemplateVersionSerializer,
+    RaiseFiveSFixRequestSerializer,
     ReviewFiveSAuditRequestSerializer,
     SaveFiveSAnswerRequestSerializer,
     StartFiveSAuditRequestSerializer,
     SubmitFiveSAuditRequestSerializer,
     UpdateFiveSAuditRequestSerializer,
+    UpdateFiveSFixRequestSerializer,
     UpdateFiveSPhotoRequestSerializer,
     UploadFiveSPhotoRequestSerializer,
 )
@@ -335,6 +342,7 @@ class FiveSAuditPhotoCreateAPIView(FiveSAuditAPIView):
             file=data["file"],
             kind=data.get("kind") or "general",
             answer_id=int(data["answer_id"]) if data.get("answer_id") else None,
+            fix_id=int(data["fix_id"]) if data.get("fix_id") else None,
             client_modified_at=data.get("client_modified_at"),
             original_filename=data.get("original_filename") or getattr(data["file"], "name", ""),
             caption=data.get("caption", ""),
@@ -497,3 +505,195 @@ class FiveSAuditCancelActionAPIView(FiveSAuditAPIView):
         assert serializer is not None
         command = application.CancelAuditInput(audit_id=audit_id, reason=serializer.validated_data.get("reason", ""))
         return self._execute(lambda: application.cancel_audit(command, actor=self.acting_user))
+
+
+# --- Fixes ---------------------------------------------------------------------------------------------------
+
+
+class FiveSFixListAPIView(FiveSAuditAPIView):
+    """Fixes the caller may see (operators: all; others: their own and those of audits they read), overdue first."""
+
+    get_contract = OperationContract(
+        query=FiveSFixListQuerySerializer,
+        success=ResponseContract.paginated("FiveSFixList", FiveSFixSerializer),
+        bad_request=ResponseContract.bad_request(),
+    )
+
+    def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        filters, error = self.validate_query()
+        if error is not None:
+            return error
+        data = self._clean_filters(filters)
+        status_filter = data.get("status")
+        return self._execute(
+            lambda: queries.list_fixes(
+                actor=self.acting_user,
+                status=[status_filter] if status_filter else None,
+                overdue=data.get("is_overdue"),
+                owner_id=data.get("owner_id"),
+                mine=bool(data.get("is_mine")),
+                room_id=data.get("room_id"),
+                audit_id=data.get("audit_id"),
+                kind=data.get("kind"),
+                q=data.get("q"),
+            )
+        )
+
+
+class FiveSAuditFixCreateAPIView(FiveSAuditAPIView):
+    """Raise a fix or red tag from one answer; its owner is told in the app and on Teams."""
+
+    post_contract = OperationContract(
+        request=RaiseFiveSFixRequestSerializer,
+        success=ResponseContract.created("FiveSFixCreate", FiveSFixDetailSerializer),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.problem(409),
+        validation_error=ResponseContract.problem(422),
+    )
+
+    def created_location_path(self, payload: Mapping[str, Any]) -> str:
+        return f"/api/labs/five-s/fixes/{payload['id']}"
+
+    def handle_post(self, request: Request, audit_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        serializer, error = self.validate_request(serializer_class=RaiseFiveSFixRequestSerializer)
+        if error is not None:
+            return error
+        assert serializer is not None
+        data = serializer.validated_data
+        command = application.RaiseFixInput(
+            audit_id=audit_id,
+            answer_id=data["answer_id"],
+            kind=data.get("kind") or "fix",
+            title=data["title"],
+            description=data.get("description", ""),
+            owner_id=data["owner_id"],
+            due_date=data["due_date"],
+            resource_uid=data.get("resource_uid"),
+        )
+        return self._execute(lambda: application.raise_fix(command, actor=self.acting_user))
+
+
+class FiveSFixDetailAPIView(FiveSAuditAPIView):
+    """Read a fix with its photos and history, or change its title, description, owner or due date while open."""
+
+    get_contract = OperationContract(
+        success=ResponseContract.success("FiveSFixDetail", FiveSFixDetailSerializer),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+    )
+    patch_contract = OperationContract(
+        request=UpdateFiveSFixRequestSerializer,
+        success=ResponseContract.success("FiveSFixDetail", FiveSFixDetailSerializer),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.problem(409),
+        validation_error=ResponseContract.problem(422),
+    )
+
+    def handle_get(self, request: Request, fix_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: queries.get_fix(fix_id, actor=self.acting_user))
+
+    def handle_patch(self, request: Request, fix_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        serializer, error = self.validate_request(serializer_class=UpdateFiveSFixRequestSerializer, partial=True)
+        if error is not None:
+            return error
+        assert serializer is not None
+        data = serializer.validated_data
+        command = application.UpdateFixInput(
+            fix_id=fix_id,
+            title=data.get("title"),
+            description=data.get("description"),
+            owner_id=data.get("owner_id"),
+            due_date=data.get("due_date"),
+        )
+        return self._execute(lambda: application.update_fix(command, actor=self.acting_user))
+
+
+def _fix_action_contract(name: str, request_serializer: Any) -> OperationContract:
+    return OperationContract(
+        request=request_serializer,
+        success=ResponseContract.success(name, FiveSFixDetailSerializer),
+        bad_request=ResponseContract.bad_request(),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.problem(409),
+        validation_error=ResponseContract.problem(422),
+    )
+
+
+class FiveSFixCompleteActionAPIView(FiveSAuditAPIView):
+    """``open -> done``: needs an after photo (I8) and, for a red tag, a decision (I10)."""
+
+    post_contract = _fix_action_contract("FiveSFixCompleteAction", CompleteFiveSFixRequestSerializer)
+
+    def handle_post(self, request: Request, fix_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        serializer, error = self.validate_request(serializer_class=CompleteFiveSFixRequestSerializer)
+        if error is not None:
+            return error
+        assert serializer is not None
+        data = serializer.validated_data
+        command = application.CompleteFixInput(
+            fix_id=fix_id, note=data.get("note", ""), red_tag_decision=data.get("red_tag_decision", "")
+        )
+        return self._execute(lambda: application.complete_fix(command, actor=self.acting_user))
+
+
+class FiveSFixVerifyActionAPIView(FiveSAuditAPIView):
+    """``done -> verified`` by someone other than whoever did the fix (I9)."""
+
+    post_contract = _fix_action_contract("FiveSFixVerifyAction", EmptyFiveSActionRequestSerializer)
+
+    def handle_post(self, request: Request, fix_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        _, error = self.validate_request(serializer_class=EmptyFiveSActionRequestSerializer)
+        if error is not None:
+            return error
+        return self._execute(lambda: application.verify_fix(fix_id, actor=self.acting_user))
+
+
+class FiveSFixReopenActionAPIView(FiveSAuditAPIView):
+    """``done | verified -> open`` with a reason; the owner is told."""
+
+    post_contract = _fix_action_contract("FiveSFixReopenAction", FiveSFixCommentRequestSerializer)
+
+    def handle_post(self, request: Request, fix_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        serializer, error = self.validate_request(serializer_class=FiveSFixCommentRequestSerializer)
+        if error is not None:
+            return error
+        assert serializer is not None
+        command = application.FixCommentInput(fix_id=fix_id, comment=serializer.validated_data["comment"])
+        return self._execute(lambda: application.reopen_fix(command, actor=self.acting_user))
+
+
+class FiveSFixCancelActionAPIView(FiveSAuditAPIView):
+    """``open -> cancelled`` with a reason."""
+
+    post_contract = _fix_action_contract("FiveSFixCancelAction", FiveSFixCommentRequestSerializer)
+
+    def handle_post(self, request: Request, fix_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        serializer, error = self.validate_request(serializer_class=FiveSFixCommentRequestSerializer)
+        if error is not None:
+            return error
+        assert serializer is not None
+        command = application.FixCommentInput(fix_id=fix_id, comment=serializer.validated_data["comment"])
+        return self._execute(lambda: application.cancel_fix(command, actor=self.acting_user))

@@ -142,7 +142,61 @@ class InvalidPhotoError(ValidationFailed, FiveSAuditError):
     default_message = "The file could not be read as a photo."
 
 
+class FiveSFixNotFoundError(NotFound, FiveSAuditError):
+    code = "not_found"
+    default_message = "The fix was not found."
+
+
+class FiveSUserNotFoundError(ValidationFailed, FiveSAuditError):
+    code = "validation_failed"
+    default_message = "Pick an active Lab Mango user as the fix owner."
+
+
+class InvalidFiveSFixTransitionError(Conflict, FiveSAuditError):
+    code = "invalid_status_transition"
+    default_message = "The fix cannot move to that status from its current status."
+
+
+class FiveSFixClosedError(Conflict, FiveSAuditError):
+    """A fix changes only while it is open."""
+
+    code = "five_s_fix_closed"
+    default_message = "This fix is not open, so it cannot be changed."
+
+
+class AfterPhotoRequiredError(ValidationFailed, FiveSAuditError):
+    """I8: completing a fix needs at least one after photo."""
+
+    code = "after_photo_required"
+    default_message = "Add a photo of the fixed place before marking the fix done."
+
+
+class RedTagDecisionRequiredError(ValidationFailed, FiveSAuditError):
+    """I10: a red tag needs a decision (dispose, move, keep, return to owner) before it is done."""
+
+    code = "red_tag_decision_required"
+    default_message = "Choose what happens to the red-tagged item before marking it done."
+
+
+class FixDueDateInvalidError(ValidationFailed, FiveSAuditError):
+    code = "validation_failed"
+    default_message = "The due date cannot be in the past."
+
+
+class FixCommentRequiredError(ValidationFailed, FiveSAuditError):
+    code = "validation_failed"
+    default_message = "Say why, so the owner knows what to do."
+
+
 __all__ = [
+    "AfterPhotoRequiredError",
+    "FiveSFixClosedError",
+    "FiveSFixNotFoundError",
+    "FiveSUserNotFoundError",
+    "FixCommentRequiredError",
+    "FixDueDateInvalidError",
+    "InvalidFiveSFixTransitionError",
+    "RedTagDecisionRequiredError",
     "AnswersMissingError",
     "ConductedOnInvalidError",
     "ConductedOnRequiredError",

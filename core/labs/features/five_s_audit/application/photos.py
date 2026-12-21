@@ -19,24 +19,36 @@ from django.utils import timezone
 
 from core.labs.features.five_s_audit.application.access import five_s_actor
 from core.labs.features.five_s_audit.application.audits import ensure_in_progress, lock_audit, photo_time_mismatch
+from core.labs.features.five_s_audit.application.fixes import lock_fix
 from core.labs.features.five_s_audit.application.photo_files import process_photo
 from core.labs.features.five_s_audit.application.policies import (
+    ensure_can_add_after_photo,
     ensure_can_change_photo,
     ensure_can_delete_photo,
     ensure_can_enter,
 )
 from core.labs.features.five_s_audit.exceptions import (
     FiveSAnswerNotFoundError,
+    FiveSFixClosedError,
+    FiveSFixNotFoundError,
     FiveSPhotoNotFoundError,
     InvalidMarkupError,
 )
-from core.labs.models.auditing.five_s import FiveSAnswer, FiveSPhoto, FiveSPhotoKind, FiveSTakenAtSource
+from core.labs.models.auditing.five_s import (
+    FiveSAnswer,
+    FiveSFixStatus,
+    FiveSPhoto,
+    FiveSPhotoKind,
+    FiveSTakenAtSource,
+)
 
 MAX_MARKUP_SHAPES = 20
 MARKUP_TYPES = frozenset({"circle", "arrow", "rect"})
 _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 _UNSAFE_FILENAME = re.compile(r"[\\/\x00-\x1f]")
-UPLOAD_KINDS = (FiveSPhotoKind.OVERVIEW, FiveSPhotoKind.BEFORE, FiveSPhotoKind.GENERAL)
+UPLOAD_KINDS = (FiveSPhotoKind.OVERVIEW, FiveSPhotoKind.BEFORE, FiveSPhotoKind.GENERAL, FiveSPhotoKind.AFTER)
+#: Kinds a photo can be switched to while the audit is entered (after photos belong to a fix).
+AUDIT_PHOTO_KINDS = (FiveSPhotoKind.OVERVIEW, FiveSPhotoKind.BEFORE, FiveSPhotoKind.GENERAL)
 _UNSET: Any = object()
 
 
@@ -46,6 +58,7 @@ class AddPhotoInput:
     file: IO[bytes]
     kind: str = FiveSPhotoKind.GENERAL
     answer_id: int | None = None
+    fix_id: int | None = None
     client_modified_at: datetime | None = None
     original_filename: str = ""
     caption: str = ""
@@ -138,7 +151,9 @@ def add_photo(command: AddPhotoInput, *, actor: Any) -> AddedPhoto:
     """
     facts = five_s_actor(actor)
     if command.kind not in UPLOAD_KINDS:
-        raise InvalidMarkupError(details={"kind": "Upload overview, before or general photos."})
+        raise InvalidMarkupError(details={"kind": "Upload overview, before, general or after photos."})
+    if (command.kind == FiveSPhotoKind.AFTER) != (command.fix_id is not None):
+        raise InvalidMarkupError(details={"fix_id": "After photos belong to a fix, and only after photos do."})
     markup = validate_markup(command.markup)
     processed = process_photo(
         command.file,
@@ -181,22 +196,31 @@ def _insert_photo(
     markup: list[dict[str, Any]],
 ) -> AddedPhoto:
     with transaction.atomic():
-        audit = lock_audit(command.audit_id, actor=facts)
-        ensure_can_enter(facts, auditor_id=audit.auditor_id)
-        ensure_in_progress(audit)
+        answer_id = command.answer_id
+        if command.fix_id is not None:
+            # After photos (I8): the fix owner adds them while the fix is open, whatever the audit's status.
+            audit, fix = lock_fix(command.fix_id, actor=facts)
+            if fix.audit_id != command.audit_id:
+                raise FiveSFixNotFoundError()
+            ensure_can_add_after_photo(facts, fix_owner_id=fix.owner_id)
+            if fix.status != FiveSFixStatus.OPEN:
+                raise FiveSFixClosedError()
+            answer_id = None
+        else:
+            audit = lock_audit(command.audit_id, actor=facts)
+            ensure_can_enter(facts, auditor_id=audit.auditor_id)
+            ensure_in_progress(audit)
         existing = FiveSPhoto.objects.filter(
             audit=audit, original_sha256=processed.original_sha256, deleted_at__isnull=True
         ).first()
         if existing is not None:
             return AddedPhoto(photo=existing, existing=True)
-        if (
-            command.answer_id is not None
-            and not FiveSAnswer.objects.filter(pk=command.answer_id, audit=audit).exists()
-        ):
+        if answer_id is not None and not FiveSAnswer.objects.filter(pk=answer_id, audit=audit).exists():
             raise FiveSAnswerNotFoundError()
         photo = FiveSPhoto(
             audit=audit,
-            answer_id=command.answer_id,
+            answer_id=answer_id,
+            fix_id=command.fix_id,
             kind=command.kind,
             storage_key=stored_name,
             original_filename=clean_filename(command.original_filename),
@@ -226,20 +250,30 @@ def _insert_photo(
                 audit=audit, original_sha256=processed.original_sha256, deleted_at__isnull=True
             )
             return AddedPhoto(photo=existing, existing=True)
-        renumber_photos(audit.pk)
+        if command.fix_id is None:
+            renumber_photos(audit.pk)
     photo.refresh_from_db()
     return AddedPhoto(photo=photo, existing=False)
 
 
 def _lock_photo(photo_id: int, *, actor: Any) -> tuple[Any, Any, FiveSPhoto]:
-    """Lock the photo's audit first (feature lock order), then the photo."""
+    """Lock the photo's audit first (feature lock order), then the photo, and check its edit window.
+
+    Audit photos change while the audit is in progress; after photos while their fix is open (by the fix owner).
+    """
     facts = five_s_actor(actor)
-    audit_id = (
-        FiveSPhoto.objects.filter(pk=photo_id, deleted_at__isnull=True).values_list("audit_id", flat=True).first()
-    )
-    if audit_id is None:
+    row = FiveSPhoto.objects.filter(pk=photo_id, deleted_at__isnull=True).values_list("audit_id", "fix_id").first()
+    if row is None:
         raise FiveSPhotoNotFoundError()
-    audit = lock_audit(audit_id, actor=facts)
+    audit_id, fix_id = row
+    if fix_id is not None:
+        audit, fix = lock_fix(fix_id, actor=facts)
+        ensure_can_add_after_photo(facts, fix_owner_id=fix.owner_id)
+        if fix.status != FiveSFixStatus.OPEN:
+            raise FiveSFixClosedError()
+    else:
+        audit = lock_audit(audit_id, actor=facts)
+        ensure_in_progress(audit)
     photo = FiveSPhoto.objects.select_for_update().filter(pk=photo_id, deleted_at__isnull=True).first()
     if photo is None:
         raise FiveSPhotoNotFoundError()
@@ -248,14 +282,17 @@ def _lock_photo(photo_id: int, *, actor: Any) -> tuple[Any, Any, FiveSPhoto]:
 
 def update_photo(command: UpdatePhotoInput, *, actor: Any) -> FiveSPhoto:
     """Assign a photo to an answer (how paper entry links P-numbers to checks), change its kind, caption or markup."""
-    if command.kind is not None and command.kind not in UPLOAD_KINDS:
+    if command.kind is not None and command.kind not in AUDIT_PHOTO_KINDS:
         raise InvalidMarkupError(details={"kind": "Use overview, before or general."})
     markup = validate_markup(command.markup) if command.markup is not None else None
     with transaction.atomic():
         facts, audit, photo = _lock_photo(command.photo_id, actor=actor)
-        ensure_in_progress(audit)
         ensure_can_change_photo(facts, uploader_id=photo.uploaded_by_id)
         fields = []
+        if photo.fix_id is not None and (command.answer_id is not _UNSET or command.kind is not None):
+            raise InvalidMarkupError(
+                details={"kind": "An after photo stays on its fix; change its caption or markup."}
+            )
         if command.answer_id is not _UNSET:
             if (
                 command.answer_id is not None
@@ -282,15 +319,16 @@ def delete_photo(photo_id: int, *, actor: Any) -> None:
     """Soft-delete (``deleted_at``) and renumber the remaining photos while the audit is in progress."""
     with transaction.atomic():
         facts, audit, photo = _lock_photo(photo_id, actor=actor)
-        ensure_in_progress(audit)
         ensure_can_delete_photo(facts, uploader_id=photo.uploaded_by_id)
         FiveSPhoto.objects.filter(pk=photo.pk).update(
             deleted_at=timezone.now(), sequence=None, modified=timezone.now()
         )
-        renumber_photos(audit.pk)
+        if photo.fix_id is None:
+            renumber_photos(audit.pk)
 
 
 __all__ = [
+    "AUDIT_PHOTO_KINDS",
     "MAX_MARKUP_SHAPES",
     "UPLOAD_KINDS",
     "AddPhotoInput",

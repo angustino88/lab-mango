@@ -52,4 +52,31 @@ urlpatterns = [
         name="five-s-audit-cancel",
     ),
     path("five-s/photos/<int:photo_id>", views.FiveSPhotoDetailAPIView.as_view(), name="five-s-photo-detail"),
+    path(
+        "five-s/audits/<int:audit_id>/fixes",
+        views.FiveSAuditFixCreateAPIView.as_view(),
+        name="five-s-audit-fixes",
+    ),
+    path("five-s/fixes", views.FiveSFixListAPIView.as_view(), name="five-s-fix-list"),
+    path("five-s/fixes/<int:fix_id>", views.FiveSFixDetailAPIView.as_view(), name="five-s-fix-detail"),
+    path(
+        "five-s/fixes/<int:fix_id>/actions/complete",
+        views.FiveSFixCompleteActionAPIView.as_view(),
+        name="five-s-fix-complete",
+    ),
+    path(
+        "five-s/fixes/<int:fix_id>/actions/verify",
+        views.FiveSFixVerifyActionAPIView.as_view(),
+        name="five-s-fix-verify",
+    ),
+    path(
+        "five-s/fixes/<int:fix_id>/actions/reopen",
+        views.FiveSFixReopenActionAPIView.as_view(),
+        name="five-s-fix-reopen",
+    ),
+    path(
+        "five-s/fixes/<int:fix_id>/actions/cancel",
+        views.FiveSFixCancelActionAPIView.as_view(),
+        name="five-s-fix-cancel",
+    ),
 ]

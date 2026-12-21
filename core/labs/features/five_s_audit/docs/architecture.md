@@ -28,6 +28,8 @@ The routes answer `404` while `FIVE_S_AUDIT_ENABLED` is off (default).
 - Reads `labs.Room`, `labs.Station`, `labs.Bench` through the ORM (`queries/targets.py`) for the target picker, QR lookup and
   overview: a same-app read edge, documented here because the locations and benches features export no target lookup yet.
 - `core.users.public` for permissions and Entra token authentication.
+- `core.websocket` (`models.Notification`, `public.queue_teams_message`, `publish_service.publish_user_notification`) for
+  in-app notifications and Teams cards, written in the command's transaction and pushed after commit, as procurement does.
 
 ## Deviations from the spec (phase 1)
 
@@ -41,3 +43,22 @@ The routes answer `404` while `FIVE_S_AUDIT_ENABLED` is off (default).
 - **Owners see their own targets** in the list and the overview (the spec gave the overview to operators only), so a
   self-auditing owner has a screen to work from.
 - Auto hints (`hint`, `hint_score`) are empty until phase 4.
+
+## Fixes (phase 2)
+
+- `application/fixes.py`: raise, edit, complete, verify, reopen and cancel. Lock order: the audit row, then the fix.
+  Every transition appends a `FiveSFixEvent`.
+- A fix owner may not otherwise read the audit, so `lock_fix` locks the audit without its read check and then allows
+  anyone who reads the audit or owns the fix. The same rule lets the owner read the fix, its check's photos and its after
+  photos (`queries/fixes.py`, `queries.get_photo`).
+- After photos are uploaded on the audit's photo route with `kind=after` and `fix_id`. They have no P-number and no
+  answer, are added while the fix is open (whatever the audit's status), and pair with the check's photos in the report.
+- `application/notifications.py`: who is told what (spec table "Notifications"). Rows and cards carry the target name,
+  score, band, fix title and dates, never remarks, comments or photo links. The actor is never told of their own action.
+- `application/reminders.py` and `tasks.py`: `labs.five_s_audit.remind_fixes`, daily at 08:00. One in-app reminder per
+  fix owner per day (the link carries the date, so a second run finds it), and on Mondays a Teams digest per owner of a
+  place with overdue fixes (keyed by ISO week). The task does nothing while `FIVE_S_AUDIT_ENABLED` is off.
+
+Deviations: the Teams card to the lab operations channel for a `poor` audit is left out (no 5S channel is configured);
+the target owner gets the in-app row. Fix raising has no `Idempotency-Key` (see above); a double tap raises two fixes,
+which the auditor can cancel.
