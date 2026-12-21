@@ -24,6 +24,10 @@ base views or sets one of the policies below. ``core/labs/tests/test_access_poli
   the signed ``/agent/...`` endpoints, so an event recorded by a person could only pose as an agent's (audit F-24).
 * ``ORGANIZATION_ACCESS``: departments and groups lookups every Labs role reads.
 * ``WORKBOOK_IMPORT_ACCESS``: the data workbook import (Lab Administrators).
+* ``FIVE_S_AUDIT_ACCESS``: 5S audits. Every Labs role reaches the endpoints because owners self-audit their own
+  room, station or bench (5S decision D2); each audit then admits operators (``five_s_audit.conduct``), its
+  auditor and the target's owner (``core/labs/features/five_s_audit/application/policies.py``). Users only: every
+  5S write is attributed to a person.
 
 API keys (``HasAPIKeyAccess``) read through the policies composed with it while ``API_KEY_ACCESS_ENABLED`` is on
 (off in production); they write only with ``API_KEY_WRITE_ACCESS_ENABLED`` (decision D4). Users without a Labs
@@ -98,6 +102,9 @@ ORGANIZATION_ACCESS: PermissionClasses = [
     HasAPIKeyAccess
     | LabsAccessPolicy.of("OrganizationAccess", read=_P.ORGANIZATION_READ, write=_P.LAB_OPERATIONS_MANAGE)
 ]
+FIVE_S_AUDIT_ACCESS: PermissionClasses = [
+    LabsAccessPolicy.of("FiveSAuditAccess", read=_P.DASHBOARD_READ, write=_P.DASHBOARD_READ)
+]
 WORKBOOK_IMPORT_ACCESS: PermissionClasses = [
     LabsAccessPolicy.of("WorkbookImportAccess", read=_P.WORKBOOK_IMPORT, write=_P.WORKBOOK_IMPORT)
 ]
@@ -115,6 +122,7 @@ __all__ = [
     "DASHBOARD_ACCESS",
     "DCIM_TOPOLOGY_ACCESS",
     "FINANCE_ACCESS",
+    "FIVE_S_AUDIT_ACCESS",
     "KEY_BOOKING_ACCESS",
     "KEY_INVENTORY_ACCESS",
     "KEY_OPERATIONS_ACCESS",

@@ -1,0 +1,55 @@
+"""Routes of the 5S audit under /api/labs/ (slashless, TRN-4)."""
+
+from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path("five-s/templates", views.FiveSTemplateListAPIView.as_view(), name="five-s-template-list"),
+    path(
+        "five-s/templates/<int:template_id>/versions/<int:version>",
+        views.FiveSTemplateVersionAPIView.as_view(),
+        name="five-s-template-version",
+    ),
+    path("five-s/overview", views.FiveSOverviewAPIView.as_view(), name="five-s-overview"),
+    path("five-s/audits", views.FiveSAuditListCreateAPIView.as_view(), name="five-s-audit-list"),
+    path("five-s/audits/<int:audit_id>", views.FiveSAuditDetailAPIView.as_view(), name="five-s-audit-detail"),
+    path("five-s/audits/<int:audit_id>/sheet", views.FiveSAuditSheetAPIView.as_view(), name="five-s-audit-sheet"),
+    path("five-s/audits/<int:audit_id>/report", views.FiveSAuditReportAPIView.as_view(), name="five-s-audit-report"),
+    path(
+        "five-s/audits/<int:audit_id>/answers/<int:answer_id>",
+        views.FiveSAnswerAPIView.as_view(),
+        name="five-s-audit-answer",
+    ),
+    path(
+        "five-s/audits/<int:audit_id>/photos",
+        views.FiveSAuditPhotoCreateAPIView.as_view(),
+        name="five-s-audit-photos",
+    ),
+    path(
+        "five-s/audits/<int:audit_id>/actions/start",
+        views.FiveSAuditStartActionAPIView.as_view(),
+        name="five-s-audit-start",
+    ),
+    path(
+        "five-s/audits/<int:audit_id>/actions/mark-printed",
+        views.FiveSAuditMarkPrintedActionAPIView.as_view(),
+        name="five-s-audit-mark-printed",
+    ),
+    path(
+        "five-s/audits/<int:audit_id>/actions/submit",
+        views.FiveSAuditSubmitActionAPIView.as_view(),
+        name="five-s-audit-submit",
+    ),
+    path(
+        "five-s/audits/<int:audit_id>/actions/review",
+        views.FiveSAuditReviewActionAPIView.as_view(),
+        name="five-s-audit-review",
+    ),
+    path(
+        "five-s/audits/<int:audit_id>/actions/cancel",
+        views.FiveSAuditCancelActionAPIView.as_view(),
+        name="five-s-audit-cancel",
+    ),
+    path("five-s/photos/<int:photo_id>", views.FiveSPhotoDetailAPIView.as_view(), name="five-s-photo-detail"),
+]

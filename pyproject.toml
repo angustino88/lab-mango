@@ -55,6 +55,10 @@ dependencies = [
     # API). MIT. Off unless SENTRY_DSN is set. Alternative considered: Loki/Grafana only (no issue grouping).
     # Design: docs/proposals/error-tracking-glitchtip.md. Owner: Platform / Operations.
     "sentry-sdk[celery,django]>=2.40,<3",
+    # iPhone HEIC/HEIF photos in 5S audits (docs/proposals/five-s-audit.md, Q4; approved by the owner 2026-12-22).
+    # BSD-3, bundles libheif. Alternative considered: refusing HEIC and asking auditors to set iPhones to "Most
+    # Compatible" (JPEG). Switch off with FIVE_S_ACCEPT_HEIF=False. Owner: 5S audit feature (Labs).
+    "pillow-heif>=1.8,<2",
 ]
 
 [tool.uv.sources]

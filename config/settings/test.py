@@ -15,6 +15,9 @@ ROUTING_SYNC_STATIC_TOKEN_HASHES = [
 # Tests create the reference rows they need; keep `migrate` from adding baseline rows to the test DB.
 REFERENCE_DATA_AUTO_PROVISION = False
 
+# The 5S audit ships behind a flag; its tests and the API probes need the routes on.
+FIVE_S_AUDIT_ENABLED = True
+
 # GENERAL
 # ------------------------------------------------------------------------------
 SECRET_KEY = env(

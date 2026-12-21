@@ -11,6 +11,8 @@
 * Admin only: the data workbook import, template download included (owner decision 2026-11-16).
 * Plain Labs user also reads the booking bench picker (benches/booking-choices), which the booking screen
   needs (owner decision 2026-11-17).
+* Plain Labs user reads and writes 5S audits: owners self-audit their own room, station or bench, enforced per
+  audit (5S decision D2, docs/proposals/five-s-audit.md).
 
 The test walks the URL configuration, so a new Labs route that is not covered fails here.
 """
@@ -29,8 +31,8 @@ from tests.factories import UserFactory
 
 pytestmark = pytest.mark.django_db
 
-MEMBER_READ_FEATURES = ("dashboard", "leaderboard", "bench_bookings")
-MEMBER_WRITE_FEATURES = ("bench_bookings",)
+MEMBER_READ_FEATURES = ("dashboard", "leaderboard", "bench_bookings", "five_s_audit")
+MEMBER_WRITE_FEATURES = ("bench_bookings", "five_s_audit")
 ADMIN_ONLY_FEATURES = ("workbook_import",)
 MEMBER_READ_ROUTES = (
     "api/labs/benches/booking-choices",
