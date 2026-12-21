@@ -35,6 +35,11 @@ class AgentPrincipal:
         # Used by UserRateThrottle as the per-caller throttle key.
         return f"agent:{self.identity.agent_uid}"
 
+    @property
+    def idempotency_credential(self) -> str:
+        """Scope of this agent's ``Idempotency-Key`` values (MECH-IDEMPOTENCY); never a user's."""
+        return f"agent:{self.identity.agent_uid}"
+
 
 class AgentSignatureAuthentication(authentication.BaseAuthentication):
     """Verify ``X-Agent-*`` headers signed with the agent's enrolled Ed25519 key.

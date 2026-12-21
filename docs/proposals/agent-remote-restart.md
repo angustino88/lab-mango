@@ -1,7 +1,8 @@
 # Design: Remote restart of lab computers through the agent
 
-- Tier: T2 · Status: Draft, owner decisions recorded 2026-12-21 (see "Owner decisions"); **pending final
-  approval** · Date: 2026-12-21
+- Tier: T2 · Status: Draft, owner decisions recorded 2026-12-21 (see "Owner decisions"); backend slice
+  implemented in `core/agents/features/commands/` (see "Implementation status"); **pending final approval** ·
+  Date: 2026-12-21
 - Depends on: the shared HTTP idempotency mechanism (MECH-IDEMPOTENCY), delivered first in its own change (D4):
   `core/common/api/idempotency.py`. `AgentPrincipal` must declare `idempotency_credential` (`agent:<agent_uid>`)
   for the agent report endpoint to use it
@@ -21,9 +22,9 @@ carries out. Later actions (profile reset, snapshot rollback) reuse the same cha
 
 | ID | Acceptance criterion |
 |---|---|
-| AC1 | An operator with permission to restart a computer's agent can queue a restart. The response is `202` and carries the command. Repeating the request with the same `Idempotency-Key` returns the same command and does not queue a second one. |
+| AC1 | An operator with permission to restart a computer's agent can queue a restart. The response is `201` with `Location` and carries the command. Repeating the request with the same `Idempotency-Key` returns the same command and does not queue a second one. |
 | AC2 | At most one open (not terminal) command exists per agent, and PostgreSQL enforces this. |
-| AC3 | The backend refuses the restart (`409 conflict`, reason `booking_in_progress`) while the computer has an `in_progress` booking, unless the request sets `override_active_session: true` and a `reason`. The refusal details carry the booking code, the booking holder's display name and the booking end time. The override and its reason are recorded. The agent does no booking or activity check of its own: a valid command is always carried out (D5). |
+| AC3 | The backend refuses the restart (`409 conflict`, reason `booking_in_progress`) while the computer has an `in_progress` booking, unless the request sets `is_booking_override: true` and a `reason`. The refusal details carry the booking code, the booking holder's display name and the booking end time. The override and its reason are recorded. The agent does no booking or activity check of its own: a valid command is always carried out (D5). |
 | AC4 | The backend refuses commands for agents that are not `active` (`409`, reason `agent_not_active`). |
 | AC5 | The agent picks up a queued command within one heartbeat interval (60 s, jittered) of coming online. |
 | AC6 | The agent does nothing unless all of these hold: the command signature verifies against a pinned backend command key; `agent_uid` and `backend_key` match its own identity; `expires_at` has not passed by server-corrected time; and it has not run this `command_id` before. Each refusal is reported with a reason. |
@@ -91,7 +92,8 @@ Invariants:
 ### Dispatch
 
 - The heartbeat response gains `pending_commands: <int>`. That is additive and doesn't break older agents.
-- When it is greater than 0, the agent calls `GET /agent/commands` (signed). The backend moves `queued` →
+- When it is greater than 0, the agent calls `POST /agent/commands/actions/claim` (signed; a POST because it
+  changes state, request standard WRT-10). The backend moves `queued` →
   `dispatched`, sets `dispatched_at` and a lease of 120 s, and returns the signed envelopes.
 - If the agent doesn't ack within the lease, a periodic task returns the command to `queued`, unless it has
   expired.
@@ -105,8 +107,10 @@ Invariants:
    Linux and macOS agents don't advertise `commands_v1`.
 4. Write a checkpoint `{command_id, action, pre_boot, initiated_at}` to
    `%PROGRAMDATA%\LabMango\agent\command_checkpoint.json` (atomic write plus fsync). Append to the journal.
-5. Report `acked`, then `reboot_pending` with `pre_boot`. Wait up to 5 s for each response; failure to get one
-   does not stop the restart.
+5. Report `acked` and **restart only after the backend accepts it** (`2xx`). A `409` means the command was
+   cancelled or expired in the meantime: stop. No response: retry the report until the envelope's
+   `expires_at`, then stop. Then report `reboot_pending` with `pre_boot`; failure to deliver that one does not
+   stop the restart.
 6. `shutdown.exe /r /t <delay_seconds> /c "<notify_message>" /d p:4:1`. `delay_seconds` is 30 by default,
    10–600 allowed (D7).
 7. On startup, if a checkpoint exists: a boot time newer than `pre_boot` reports `succeeded`; the same boot
@@ -133,12 +137,12 @@ happened before the earlier reports got through.
 
 | Method and path | Purpose | Success | Errors |
 |---|---|---|---|
-| `POST /api/agents/{id}/commands` | Queue a command. Body `{action: "restart", params: {delay_seconds?, notify_message?}, ttl_seconds?, override_active_session?, reason?}`. Requires `Idempotency-Key`. | `202 {data: command}` (replay returns the same) | `400/422` validation; `403`; `404` agent not visible; `409` `agent_not_active` · `command_already_open` · `booking_in_progress`; `428` missing `Idempotency-Key` |
-| `GET /api/agents/{id}/commands` | Command history for this agent, newest first, cursor-paginated, page cap 50 | `200` | `403/404` |
+| `POST /api/agents/{id}/commands` | Queue a command. Body `{action: "restart", params: {delay_seconds?, notify_message?}, ttl_seconds?, is_booking_override?, reason?}`. Requires `Idempotency-Key`. | `201 {data: command}` with `Location` (replay returns the same, with `Idempotency-Replayed: true`) | `400` missing or malformed `Idempotency-Key`; `422` validation or key reused with another body; `403`; `404` agent not visible; `409` `agent_not_active` · `command_already_open` · `booking_in_progress`; `429` `rate_limited`; `503` `feature_unavailable` |
+| `GET /api/agents/{id}/commands` | Command history for this agent, newest first, page-number paginated (shared pagination) | `200` | `403/404` |
 | `GET /api/agents/{id}/commands/{command_id}` | One command | `200` | `403/404` |
 | `POST /api/agents/{id}/commands/{command_id}/actions/cancel` | Cancel before ack | `200` | `409` `not_cancellable` |
 
-The command representation is `{id, action, status, params, override_active_session, reason, created_by,
+The command representation is `{id, action, status, params, is_booking_override, reason, created_by,
 created_at, expires_at, dispatched_at, acked_at, completed_at, result_code, result_detail}`. It never includes
 the signature or the signing key ID.
 
@@ -147,9 +151,9 @@ the signature or the signing key ID.
 | Method and path | Purpose |
 |---|---|
 | `POST /agent/heartbeat` | Response adds `pending_commands: int` |
-| `GET /agent/commands` | Returns `{data: [envelope]}` for this agent, at most 1 for now. Moves `queued` → `dispatched`. |
-| `POST /agent/commands/{command_id}/actions/report` | Body `{status: acked\|reboot_pending\|succeeded\|failed\|rejected_by_agent, boot_time?, result_code?, detail? (≤ 1 KiB)}`. Requires `Idempotency-Key`. A report that is not a legal transition: `409`. A report for another agent's command: `404`. |
-| `GET /agent/info` | Adds capability `commands_v1` and endpoints `commands`, `command_report` and `command_keys`. |
+| `POST /agent/commands/actions/claim` | Returns `{data: [envelope]}` for this agent (at most 1, by the one-open-command index). Moves `queued` → `dispatched`. |
+| `POST /agent/commands/{command_id}/actions/report` | Body `{status: acked\|reboot_pending\|succeeded\|failed\|rejected_by_agent, boot_time?, result_code?, detail? (≤ 1 KiB)}`. `Idempotency-Key` optional (a repeated status is already a no-op). A report that is not a legal transition: `409 invalid_transition`. A report for another agent's command: `404`. |
+| `GET /agent/info` | Adds capability `commands_v1` and endpoints `commands_claim`, `command_report` (template with `{command_id}`) and `command_keys`. |
 | `GET /agent/command-keys` | Returns `{data: [{key_id, public_key}]}`. The agent pins it only when TLS verification is on (D2). |
 | `POST /agent/enrollments` | Response adds `command_verify_keys: [{key_id, public_key}]` (see Threat notes) |
 
@@ -208,7 +212,7 @@ Constraints:
 |---|---|---|---|---|
 | Operator create | Two operators, or a double click | `agent_command_one_open_per_agent` (IntegrityError → `409 command_already_open`); `try_claim_operation(agent scope)` before the booking read | `Idempotency-Key` + request hash → same command | Two threads create → one `202`, one `409` |
 | Booking starts between check and insert | Check-in races the restart | No guard: the agent does not check bookings or activity (D5). Owner-accepted residual risk: a booking that checks in during the TTL can be restarted. | — | — |
-| Agent fetch (`GET /agent/commands`) | Two concurrent fetches (retry) | `UPDATE … SET status=dispatched WHERE status=queued AND id=…` | Already dispatched → same envelope returned while the lease is open | Parallel fetch → one transition |
+| Agent claim (`POST /agent/commands/actions/claim`) | Two concurrent fetches (retry) | `UPDATE … SET status=dispatched WHERE status=queued AND id=…` | Already dispatched → same envelope returned while the lease is open | Parallel fetch → one transition |
 | Agent report | Duplicate or out-of-order reports | Conditional `UPDATE` with the allowed predecessor set | Same `Idempotency-Key` → stored response; the same target state again → `200` no-op | Replayed `succeeded` → no-op |
 | Cancel vs. ack | Operator cancels while the agent acks | Both are conditional `UPDATE`s; the loser gets `409` | Cancel of an already-cancelled command → `200` | Race test |
 | Expiry and lease task | Task runs twice, or races an ack | Conditional `UPDATE … WHERE status IN (queued, dispatched) AND expires_at < now()` | Natural target state | Run the task twice → stable result |
@@ -219,7 +223,7 @@ Constraints:
 |---|---|---|---|---|
 | `GET /api/agents/{id}/commands` | `agents.queries.list_agent_commands` | `select_related("created_by")` | 3 | 50 |
 | `GET /api/agents/{id}/commands/{cid}` | `agents.queries.get_agent_command` | `select_related("created_by")` | 2 | — |
-| `GET /agent/commands` | `agents.queries.pending_commands_for_agent` | — | 2 + 1 update | 1 |
+| `POST /agent/commands/actions/claim` | `application.dispatch_pending_commands` (locks the rows) | — | 1 + 1 update per queued command | 1 |
 | Heartbeat `pending_commands` | Count on the partial-index predicate | — | +1 | — |
 
 ## Authorization and threat notes
@@ -282,6 +286,30 @@ Constraints:
   - G5: wider rollout.
 - **Rollback.** Unset the signing key. Queued commands then expire and nothing new is dispatched. The agent is
   unaffected.
+
+## Implementation status (backend, 2026-12-21)
+
+Implemented in `core/agents/features/commands/` with migration `agents/0002_agentcommand`. Differences from the
+text above, decided during implementation:
+
+- Create returns `201` with `Location` (HTTP-4), not `202`: the command row exists when the response is sent.
+- The agent fetch is `POST /agent/commands/actions/claim` (WRT-10: a GET never changes state).
+- The agent restarts only after its `acked` report is accepted, so a cancel that wins the race stops the
+  restart (Agent execution, step 5). This replaces "failure to get a response does not stop the restart".
+- The report endpoint takes `Idempotency-Key` as optional.
+- The API names the override flag `is_booking_override` (NAM-2: boolean keys start with `is_`); the column
+  stays `override_active_session`.
+- Reconciliation (`agents.commands.reconcile`, every 60 s) times out `acked` and `reboot_pending` commands
+  after their start + delay + 15 min as `timed_out` (`result_code` `no_report`); there is no separate
+  10-minute `acked` → `failed` rule.
+- Settings: `AGENT_COMMAND_VERIFY_KEYS` (`key_id=base64url_spki;…`), `AGENT_COMMAND_KEY_ID`,
+  `AGENT_COMMAND_SIGNING_KEY_PATH` (signing worker only) and `AGENT_COMMAND_SIGNER_QUEUE` (default
+  `agent_command_signer`). The feature is on only when the active key ID is among the verify keys.
+- Signature format: golden vector `core/agents/features/commands/tests/command_signature_vector.json`; the
+  agent repository must check the same file.
+- Not yet built: live updates (AC10; the web app polls the detail endpoint for now), the agent side (D6) and
+  the web app. A threaded concurrent-create test is not written; the database constraint is tested directly.
+- The backend tests in "Test plan" live in `core/agents/features/commands/tests/` under descriptive names.
 
 ## Observability
 

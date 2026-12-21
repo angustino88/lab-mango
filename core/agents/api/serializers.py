@@ -61,6 +61,26 @@ class AgentDetailResponseSerializer(serializers.Serializer):
     data = AgentIdentitySerializer()
 
 
+class AgentCommandVerifyKeySerializer(serializers.Serializer):
+    key_id = serializers.CharField()
+    public_key = serializers.CharField(help_text="base64url DER SubjectPublicKeyInfo, Ed25519.")
+
+
+class AgentEnrollmentDataSerializer(AgentIdentitySerializer):
+    command_verify_keys = AgentCommandVerifyKeySerializer(
+        many=True,
+        read_only=True,
+        help_text="Keys that sign this backend's commands; pin them. Empty when remote commands are not configured.",
+    )
+
+    class Meta(AgentIdentitySerializer.Meta):
+        fields = [*AgentIdentitySerializer.Meta.fields, "command_verify_keys"]
+
+
+class AgentEnrollmentResponseSerializer(serializers.Serializer):
+    data = AgentEnrollmentDataSerializer()
+
+
 class PaginationMetaSerializer(serializers.Serializer):
     count = serializers.IntegerField()
     page = serializers.IntegerField()
@@ -166,6 +186,10 @@ class AgentHeartbeatRequestSerializer(serializers.Serializer):
 class AgentHeartbeatResponseDataSerializer(serializers.Serializer):
     status = serializers.CharField()
     last_seen_at = serializers.DateTimeField()
+    pending_commands = serializers.IntegerField(
+        min_value=0,
+        help_text="Signed commands waiting for this agent; when above 0, claim them at the commands_claim endpoint.",
+    )
 
 
 class AgentHeartbeatResponseSerializer(serializers.Serializer):

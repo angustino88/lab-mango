@@ -174,7 +174,7 @@ def run_idempotent(
     *,
     mode: IdempotencyMode,
     render_error: Callable[[Exception], Response | None],
-    authorize: Callable[[], None] | None = None,
+    authorize: Callable[[], object] | None = None,
     credential: str | None = None,
 ) -> Response:
     """Run ``handler`` at most once per (credential, key) and replay its outcome for a repeat.
@@ -183,9 +183,9 @@ def run_idempotent(
     ``authorize`` raises for a caller who may not act on the target; it runs before the lookup every time.
     Without a key (optional mode) ``authorize`` and ``handler`` simply run.
     """
-    key = read_idempotency_key(request, required=mode == "required")
-    if authorize is not None:
+    if authorize is not None:  # req CHK-1: object authorization (step 3) before the idempotency check (step 4)
         authorize()
+    key = read_idempotency_key(request, required=mode == "required")
     if key is None:
         return handler()
     scope = credential or request_credential(request)

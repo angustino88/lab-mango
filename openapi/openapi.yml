@@ -12,6 +12,12 @@ paths:
     $ref: ./agents.yml#/paths/~1agent~1bookings~1actions~1extend
   /agent/bookings/actions/validate:
     $ref: ./agents.yml#/paths/~1agent~1bookings~1actions~1validate
+  /agent/command-keys:
+    $ref: ./agents.yml#/paths/~1agent~1command-keys
+  /agent/commands/{command_id}/actions/report:
+    $ref: ./agents.yml#/paths/~1agent~1commands~1{command_id}~1actions~1report
+  /agent/commands/actions/claim:
+    $ref: ./agents.yml#/paths/~1agent~1commands~1actions~1claim
   /agent/device-observations/actions/report:
     $ref: ./agents.yml#/paths/~1agent~1device-observations~1actions~1report
   /agent/enrollments:
@@ -44,6 +50,12 @@ paths:
     $ref: ./agents.yml#/paths/~1agent~1users~1actions~1check-access
   /api/agents:
     $ref: ./agents.yml#/paths/~1api~1agents
+  /api/agents/{agent_id}/commands:
+    $ref: ./agents.yml#/paths/~1api~1agents~1{agent_id}~1commands
+  /api/agents/{agent_id}/commands/{command_id}:
+    $ref: ./agents.yml#/paths/~1api~1agents~1{agent_id}~1commands~1{command_id}
+  /api/agents/{agent_id}/commands/{command_id}/actions/cancel:
+    $ref: ./agents.yml#/paths/~1api~1agents~1{agent_id}~1commands~1{command_id}~1actions~1cancel
   /api/agents/{id}:
     $ref: ./agents.yml#/paths/~1api~1agents~1{id}
   /api/agents/{id}/actions/decommission:

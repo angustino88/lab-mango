@@ -361,7 +361,7 @@ class AppAPIView(APIView):
         self,
         handler: Callable[[], Response],
         *,
-        authorize: Callable[[], None] | None = None,
+        authorize: Callable[[], object] | None = None,
         credential: str | None = None,
     ) -> Response:
         """Run a write under the ``Idempotency-Key`` its contract declares (MECH-IDEMPOTENCY, resp RW-6).

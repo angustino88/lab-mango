@@ -151,6 +151,13 @@ AGENT_REQUEST_MAX_SKEW_S = env.int("AGENT_REQUEST_MAX_SKEW_S", default=300)
 # OFFLINE_S, offline after. Display policy only; it never changes agent state or authentication.
 AGENT_HEALTH_ONLINE_S = env.int("AGENT_HEALTH_ONLINE_S", default=180)
 AGENT_HEALTH_OFFLINE_S = env.int("AGENT_HEALTH_OFFLINE_S", default=900)
+# Remote agent commands (docs/proposals/agent-remote-restart.md). Off until AGENT_COMMAND_KEY_ID names a key in
+# AGENT_COMMAND_VERIFY_KEYS ("key_id=base64url_spki;..."; public halves, published to agents). The private key
+# (AGENT_COMMAND_SIGNING_KEY_PATH, Ed25519 PEM) is set only on workers that consume AGENT_COMMAND_SIGNER_QUEUE.
+AGENT_COMMAND_VERIFY_KEYS = env("AGENT_COMMAND_VERIFY_KEYS", default="")
+AGENT_COMMAND_KEY_ID = env("AGENT_COMMAND_KEY_ID", default="")
+AGENT_COMMAND_SIGNING_KEY_PATH = env("AGENT_COMMAND_SIGNING_KEY_PATH", default="")
+AGENT_COMMAND_SIGNER_QUEUE = env("AGENT_COMMAND_SIGNER_QUEUE", default="agent_command_signer")
 ROUTING_SYNC_AUDIENCE = env("ROUTING_SYNC_AUDIENCE", default=f"api://labmango-{BACKEND_ID}")
 ROUTING_SYNC_REQUIRED_ROLE = env("ROUTING_SYNC_REQUIRED_ROLE", default="Routing.Sync.Read")
 ROUTING_SYNC_ENTRA_TENANT_IDS = env.list("ROUTING_SYNC_ENTRA_TENANT_IDS", default=[AAD_TENANT_ID])
@@ -395,6 +402,11 @@ _SLOT_WATCH_INTERVALS = slot_watch_intervals(env)
 CELERY_BEAT_SCHEDULE = {
     # Idempotency-Key records (resp RW-6, MECH-IDEMPOTENCY) are kept IDEMPOTENCY_KEY_RETENTION_HOURS; a lookup
     # already ignores expired rows, this only reclaims space. Batched and idempotent.
+    # Agent commands: expire unclaimed ones, re-queue lost dispatches, time out restarts with no report.
+    "agent-command-reconciliation": {
+        "task": "agents.commands.reconcile",
+        "schedule": 60.0,
+    },
     "common-purge-expired-idempotency-records": {
         "task": "common.purge_expired_idempotency_records",
         "schedule": crontab(minute=7),

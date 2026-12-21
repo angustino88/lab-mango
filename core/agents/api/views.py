@@ -36,6 +36,7 @@ from core.agents.exceptions import (
     AgentRequestUnauthenticated,
     EnrollmentGrantInvalid,
 )
+from core.agents.features.commands.public import command_verify_keys, commands_enabled, pending_command_count
 from core.agents.models import AgentIdentity, EnrollmentGrant
 from core.agents.queries import agent_grants, agent_list
 from core.common.api.correlation import get_request_id
@@ -94,6 +95,7 @@ from .serializers import (
     AgentComputingProfileReportSerializer,
     AgentComputingProfileResponseSerializer,
     AgentDetailResponseSerializer,
+    AgentEnrollmentResponseSerializer,
     AgentHeartbeatRequestSerializer,
     AgentHeartbeatResponseSerializer,
     AgentIdentitySerializer,
@@ -134,6 +136,15 @@ def _error_response(status_code: int, code: str, message: str, request: Request,
         },
         status=status_code,
     )
+
+
+def _command_endpoints() -> dict[str, str]:
+    claim = reverse("agent-command-claim")
+    return {
+        "commands_claim": claim,
+        "command_report": claim.removesuffix("actions/claim") + "{command_id}/actions/report",
+        "command_keys": reverse("agent-command-keys"),
+    }
 
 
 # Agents: lab operators only (agent.manage), reads included (owner decision 2026-11-20, role-based-access-redesign.md F8).
@@ -478,7 +489,7 @@ class AgentEnrollmentAPIView(APIView):
         summary="Redeem one-time grant with agent private key proof",
         request=EnrollAgentRequestSerializer,
         responses={
-            201: OpenApiResponse(response=AgentDetailResponseSerializer, description="Agent successfully enrolled"),
+            201: OpenApiResponse(response=AgentEnrollmentResponseSerializer, description="Agent successfully enrolled"),
             400: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Invalid grant or proof"),
             409: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Enrollment conflict"),
         },
@@ -515,7 +526,10 @@ class AgentEnrollmentAPIView(APIView):
             # Raised only with fixed, client-safe messages by enroll_agent's metadata checks.
             return _error_response(status.HTTP_400_BAD_REQUEST, "invalid_request", str(exc), request)
 
-        return Response({"data": AgentIdentitySerializer(identity).data}, status=status.HTTP_201_CREATED)
+        return Response(
+            {"data": {**AgentIdentitySerializer(identity).data, "command_verify_keys": command_verify_keys()}},
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class AgentHeartbeatAPIView(APIView):
@@ -561,7 +575,10 @@ class AgentHeartbeatAPIView(APIView):
             )
         except AgentRequestUnauthenticated:
             raise AuthenticationFailed("Agent request authentication failed.") from None
-        return Response({"data": {"status": "ok", "last_seen_at": seen_at}}, status=status.HTTP_200_OK)
+        return Response(
+            {"data": {"status": "ok", "last_seen_at": seen_at, "pending_commands": pending_command_count(identity)}},
+            status=status.HTTP_200_OK,
+        )
 
 
 class AgentActivityAPIView(APIView):
@@ -1357,6 +1374,7 @@ class AgentInfoAPIView(APIView):
                         "license_checks",
                         "booking_refusal_reasons",
                         "user_access",
+                        *(["commands_v1"] if commands_enabled() else []),
                     ],
                     "endpoints": {
                         "enrollments": reverse("agent-enrollment"),
@@ -1373,6 +1391,7 @@ class AgentInfoAPIView(APIView):
                         "booking_extend": reverse("agent-booking-extend"),
                         "license_checks": reverse("agent-license-checks"),
                         "user_access": reverse("agent-user-access"),
+                        **(_command_endpoints() if commands_enabled() else {}),
                     },
                 }
             },

@@ -364,6 +364,317 @@
         }
       }
     },
+    "/agent/command-keys": {
+      "get": {
+        "operationId": "agent_command_keys_retrieve",
+        "description": "Public keys that sign this backend's commands. Pin them only over a verified TLS connection.",
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "agentSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCommandKeysSerializersAgentCommandKeyListResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Agent Command Keys"
+      }
+    },
+    "/agent/commands/{command_id}/actions/report": {
+      "post": {
+        "operationId": "agent_commands_actions_report_create_by_command_id",
+        "description": "Report progress on one of this agent's commands. Repeating the current status is a no-op.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Optional. A UUID chosen by the client, kept per caller for a limited period (24 hours by default). A repeat with the same request returns the first response with `Idempotency-Replayed: true`; the same key with another request returns 422 `idempotency_key_reuse`; while the first request still runs, 409 `request_in_progress`."
+          },
+          {
+            "in": "path",
+            "name": "command_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentCommandReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "agentSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCommandReportSerializersAgentCommandReportResultDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Report Agent Commands by Command ID"
+      }
+    },
+    "/agent/commands/actions/claim": {
+      "post": {
+        "operationId": "agent_commands_actions_claim_create",
+        "description": "Claim this agent's signed, unexpired commands (POST /agent/commands/actions/claim).\n\nA queued command becomes dispatched for a 120-second lease; claiming again within the lease returns the same\nenvelope. Verify each envelope against a pinned key, then report ``acked`` and wait for it to be accepted\nbefore acting.",
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "agentSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCommandClaimSerializersAgentCommandEnvelopeListResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Claim Agent Commands"
+      }
+    },
     "/agent/device-observations/actions/report": {
       "post": {
         "operationId": "agent_device_observations_actions_report_create",
@@ -514,7 +825,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AgentDetailResponse"
+                  "$ref": "#/components/schemas/AgentEnrollmentResponse"
                 }
               }
             },
@@ -2098,6 +2409,487 @@
             "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
           }
         }
+      }
+    },
+    "/api/agents/{agent_id}/commands": {
+      "get": {
+        "operationId": "agents_commands_retrieve_by_agent_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCommandListSerializersAgentCommandPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Agents Commands by Agent ID"
+      },
+      "post": {
+        "operationId": "agents_commands_create_by_agent_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Required. A UUID chosen by the client, kept per caller for a limited period (24 hours by default). A repeat with the same request returns the first response with `Idempotency-Replayed: true`; the same key with another request returns 422 `idempotency_key_reuse`; while the first request still runs, 409 `request_in_progress`.",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "agent_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentCommandCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "URL of the created command (HTTP-4)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCommandCreateSerializersAgentCommandDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Create Agents Commands by Agent ID"
+      }
+    },
+    "/api/agents/{agent_id}/commands/{command_id}": {
+      "get": {
+        "operationId": "agents_commands_retrieve_by_agent_id_command_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "command_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCommandDetailSerializersAgentCommandDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Agents Commands by Agent ID Command ID"
+      }
+    },
+    "/api/agents/{agent_id}/commands/{command_id}/actions/cancel": {
+      "post": {
+        "operationId": "agents_commands_actions_cancel_create_by_agent_id_command_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "command_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCommandCancelSerializersAgentCommandDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Cancel Agents Commands by Agent ID Command ID"
       }
     },
     "/api/agents/{id}": {
@@ -75924,6 +76716,440 @@
           "data"
         ]
       },
+      "AgentCommand": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "is_booking_override": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "reason": {
+            "type": "string",
+            "readOnly": true
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "dispatched_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "acked_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "result_code": {
+            "type": "string",
+            "readOnly": true
+          },
+          "result_detail": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "acked_at",
+          "action",
+          "completed_at",
+          "created_at",
+          "created_by",
+          "dispatched_at",
+          "expires_at",
+          "id",
+          "is_booking_override",
+          "params",
+          "reason",
+          "result_code",
+          "result_detail",
+          "status"
+        ]
+      },
+      "AgentCommandActionEnum": {
+        "enum": [
+          "restart"
+        ],
+        "type": "string",
+        "description": "* `restart` - Restart"
+      },
+      "AgentCommandCancelSerializersAgentCommandDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentCommand"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentCommandClaimSerializersAgentCommandEnvelopeListResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentCommandEnvelope"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentCommandCreate": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/AgentCommandActionEnum"
+          },
+          "params": {
+            "$ref": "#/components/schemas/AgentRestartParams"
+          },
+          "ttl_seconds": {
+            "type": "integer",
+            "maximum": 1800,
+            "minimum": 60,
+            "default": 300,
+            "description": "How long the command waits for the agent; after that it expires and never runs."
+          },
+          "is_booking_override": {
+            "type": "boolean",
+            "default": false,
+            "description": "Restart even though a booking is in progress on this computer. Needs a reason."
+          },
+          "reason": {
+            "type": "string",
+            "default": "",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "action"
+        ]
+      },
+      "AgentCommandCreateSerializersAgentCommandDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentCommand"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentCommandDetailSerializersAgentCommandDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentCommand"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentCommandEnvelope": {
+        "type": "object",
+        "description": "The signed envelope exactly as stored; the agent verifies ``sig`` over the documented message.",
+        "properties": {
+          "v": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "backend_key": {
+            "type": "string",
+            "readOnly": true
+          },
+          "agent_uid": {
+            "type": "string",
+            "readOnly": true
+          },
+          "command_id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "action": {
+            "type": "string",
+            "readOnly": true
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "issued_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "Signed as written: UTC, whole seconds, `Z`."
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "description": "Signed as written: UTC, whole seconds, `Z`."
+          },
+          "key_id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "sig": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "action",
+          "agent_uid",
+          "backend_key",
+          "command_id",
+          "expires_at",
+          "issued_at",
+          "key_id",
+          "params",
+          "sig",
+          "v"
+        ]
+      },
+      "AgentCommandKey": {
+        "type": "object",
+        "properties": {
+          "key_id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "public_key": {
+            "type": "string",
+            "readOnly": true,
+            "description": "base64url DER SubjectPublicKeyInfo, Ed25519."
+          }
+        },
+        "required": [
+          "key_id",
+          "public_key"
+        ]
+      },
+      "AgentCommandKeysSerializersAgentCommandKeyListResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentCommandKey"
+            }
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentCommandListSerializersAgentCommandPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AgentCommandListSerializersAgentCommandPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentCommand"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "AgentCommandListSerializersAgentCommandPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AgentCommandListSerializersAgentCommandPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AgentCommandListSerializersAgentCommandPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "AgentCommandReport": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/AgentCommandReportStatusEnum"
+          },
+          "boot_time": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the computer last booted; required for reboot_pending."
+          },
+          "result_code": {
+            "type": "string",
+            "default": "",
+            "maxLength": 64
+          },
+          "detail": {
+            "type": "string",
+            "default": "",
+            "maxLength": 1024
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "AgentCommandReportResult": {
+        "type": "object",
+        "properties": {
+          "command_id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "command_id",
+          "status"
+        ]
+      },
+      "AgentCommandReportSerializersAgentCommandReportResultDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentCommandReportResult"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentCommandReportStatusEnum": {
+        "enum": [
+          "acked",
+          "reboot_pending",
+          "succeeded",
+          "failed",
+          "rejected_by_agent"
+        ],
+        "type": "string",
+        "description": "* `acked` - acked\n* `reboot_pending` - reboot_pending\n* `succeeded` - succeeded\n* `failed` - failed\n* `rejected_by_agent` - rejected_by_agent"
+      },
+      "AgentCommandVerifyKey": {
+        "type": "object",
+        "properties": {
+          "key_id": {
+            "type": "string"
+          },
+          "public_key": {
+            "type": "string",
+            "description": "base64url DER SubjectPublicKeyInfo, Ed25519."
+          }
+        },
+        "required": [
+          "key_id",
+          "public_key"
+        ]
+      },
       "AgentComputingProfileData": {
         "type": "object",
         "properties": {
@@ -76026,6 +77252,130 @@
           "used_gb"
         ]
       },
+      "AgentEnrollmentData": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "agent_uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "equipment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "health": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Liveness of an active agent from last_seen_at: online, delayed or offline (also offline before the first heartbeat). Null while pending and once revoked or decommissioned; read state then."
+          },
+          "key_algorithm": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "key_storage": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "fingerprint": {
+            "type": "string",
+            "readOnly": true
+          },
+          "agent_version": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "enrolled_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "command_verify_keys": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentCommandVerifyKey"
+            },
+            "readOnly": true,
+            "description": "Keys that sign this backend's commands; pin them. Empty when remote commands are not configured."
+          }
+        },
+        "required": [
+          "agent_uid",
+          "agent_version",
+          "command_verify_keys",
+          "created_at",
+          "enrolled_at",
+          "equipment",
+          "fingerprint",
+          "health",
+          "id",
+          "key_algorithm",
+          "key_storage",
+          "last_seen_at",
+          "state",
+          "updated_at"
+        ]
+      },
+      "AgentEnrollmentResponse": {
+        "type": "object",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentEnrollmentData"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "AgentGpuInfo": {
         "type": "object",
         "description": "Reject unknown keys on nested agent state/quota objects.",
@@ -76082,10 +77432,16 @@
           "last_seen_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "pending_commands": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Signed commands waiting for this agent; when above 0, claim them at the commands_claim endpoint."
           }
         },
         "required": [
           "last_seen_at",
+          "pending_commands",
           "status"
         ]
       },
@@ -76364,6 +77720,24 @@
             "type": "string",
             "nullable": true,
             "maxLength": 64
+          }
+        }
+      },
+      "AgentRestartParams": {
+        "type": "object",
+        "properties": {
+          "delay_seconds": {
+            "type": "integer",
+            "maximum": 600,
+            "minimum": 10,
+            "default": 30,
+            "description": "Seconds between the Windows restart warning and the restart."
+          },
+          "notify_message": {
+            "type": "string",
+            "default": "",
+            "description": "Shown to the signed-in user in the restart warning.",
+            "maxLength": 200
           }
         }
       },
