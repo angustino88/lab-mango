@@ -7,10 +7,12 @@ from rest_framework import serializers
 
 from core.common.api.options import OptionsQueryMixin
 from core.common.api.summary_serializers import (
+    ChoiceSerializer,
     RelationSerializer,
     UserReferenceSerializer,
     choice_field,
     embedded_resource,
+    to_choice,
 )
 from core.service_desk.contracts import (
     ASSIGNMENT_STRATEGY_CHOICES,
@@ -349,10 +351,23 @@ class TicketLinkSerializer(serializers.ModelSerializer):
     direction = serializers.SerializerMethodField()
     label = serializers.SerializerMethodField()
     ticket = serializers.SerializerMethodField()
+    ticket_status = serializers.SerializerMethodField(help_text="Workflow status of the linked ticket.")
+    ticket_system_state = serializers.SerializerMethodField(
+        help_text="System state of the linked ticket's status (open, active, waiting, done)."
+    )
 
     class Meta:
         model = TicketLink
-        fields = ("id", "link_type", "direction", "label", "ticket", "created_at")
+        fields = (
+            "id",
+            "link_type",
+            "direction",
+            "label",
+            "ticket",
+            "ticket_status",
+            "ticket_system_state",
+            "created_at",
+        )
 
     def _outgoing(self, obj: TicketLink) -> bool:
         ticket_id = self.context.get("ticket_id")
@@ -385,10 +400,20 @@ class TicketLinkSerializer(serializers.ModelSerializer):
             return obj.link_type.replace("_", " ")
         return LINK_INVERSE_LABELS.get(obj.link_type, obj.link_type)
 
+    def _other(self, obj: TicketLink) -> Ticket:
+        return obj.target if self._outgoing(obj) else obj.source
+
     @extend_schema_field(TicketRefSerializer)
     def get_ticket(self, obj: TicketLink) -> dict[str, Any]:
-        other = obj.target if self._outgoing(obj) else obj.source
-        return TicketRefSerializer(other).data
+        return TicketRefSerializer(self._other(obj)).data
+
+    @extend_schema_field(RelationSerializer)
+    def get_ticket_status(self, obj: TicketLink) -> dict[str, Any]:
+        return RelationSerializer(self._other(obj).status).data
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_ticket_system_state(self, obj: TicketLink) -> dict[str, str] | None:
+        return to_choice(self._other(obj).status.system_state, SystemState.choices())
 
 
 def hide_unviewable_ticket_refs(data: dict[str, Any], user: Any) -> dict[str, Any]:
@@ -588,6 +613,7 @@ class TicketDetailSerializer(serializers.ModelSerializer):
     def get_can_submit_csat(self, obj: Ticket) -> bool:
         return is_csat_submission_open(self._user(), obj, app_settings=self._settings())
 
+    @extend_schema_field(TicketLinkSerializer(many=True))
     def get_ticket_links(self, obj: Ticket) -> list[dict[str, Any]]:
         links = [*obj.outgoing_links.all(), *obj.incoming_links.all()]
         links.sort(key=lambda link: (link.created_at, link.pk))
