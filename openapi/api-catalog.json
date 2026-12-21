@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 690,
+  "total_endpoints": 689,
   "generated_at": "2026-12-21",
   "endpoints": [
     {
@@ -156289,6 +156289,32 @@
           "type": "object",
           "description": "Create (from scratch or a preset) or change a check. Admin-only: vendor, probe, extract, carrier.",
           "properties": {
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "revision": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "license_count": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "attention_count": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
             "preset_key": {
               "type": "string",
               "description": "Create from this preset; probe, extract and carrier are copied.",
@@ -156357,9 +156383,23 @@
               "description": "Licenses this check should find; one no run reports is flagged missing.",
               "maxItems": 200
             }
-          }
+          },
+          "required": [
+            "attention_count",
+            "created_at",
+            "id",
+            "license_count",
+            "revision",
+            "updated_at"
+          ]
         },
         "example_payload": {
+          "id": 1,
+          "revision": 1,
+          "license_count": 1,
+          "attention_count": 1,
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z",
           "preset_key": "string",
           "key": "string",
           "name": "string",
@@ -157604,6 +157644,32 @@
           "type": "object",
           "description": "Create (from scratch or a preset) or change a check. Admin-only: vendor, probe, extract, carrier.",
           "properties": {
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "revision": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "license_count": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "attention_count": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
             "preset_key": {
               "type": "string",
               "description": "Create from this preset; probe, extract and carrier are copied.",
@@ -157675,6 +157741,12 @@
           }
         },
         "example_payload": {
+          "id": 1,
+          "revision": 1,
+          "license_count": 1,
+          "attention_count": 1,
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z",
           "preset_key": "string",
           "key": "string",
           "name": "string",
@@ -158557,7 +158629,7 @@
       "method": "GET",
       "operation_id": "labs_license_checks_runs_retrieve_by_check_id",
       "summary": "Get License Checks Runs by Check ID",
-      "description": "The newest run of a check on each computer it reached.",
+      "description": "The newest run of a check on each computer it reached, one page at a time.",
       "tags": [
         "License Checks"
       ],
@@ -158570,6 +158642,27 @@
           "schema": {
             "type": "integer"
           }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
         }
       ],
       "request_body": null,
@@ -158581,31 +158674,170 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
-              "data": {
+              "meta": {
                 "type": "object",
                 "properties": {
-                  "items": {
-                    "type": "array",
-                    "items": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     }
                   }
                 },
                 "required": [
-                  "items"
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "Newest run of the check on one computer.",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "computing": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "revision": {
+                      "type": "integer"
+                    },
+                    "status": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "error_code": {
+                      "type": "string"
+                    },
+                    "error_message": {
+                      "type": "string"
+                    },
+                    "license_count": {
+                      "type": "integer"
+                    },
+                    "is_applied": {
+                      "type": "boolean"
+                    },
+                    "started_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "duration_ms": {
+                      "type": "integer"
+                    },
+                    "received_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "computing",
+                    "duration_ms",
+                    "error_code",
+                    "error_message",
+                    "id",
+                    "is_applied",
+                    "license_count",
+                    "received_at",
+                    "revision",
+                    "started_at",
+                    "status"
+                  ],
+                  "x-embedded-resource": true
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": 1,
+                "computing": {},
+                "revision": 1,
+                "status": {},
+                "error_code": "string",
+                "error_message": "string",
+                "license_count": 1,
+                "is_applied": true,
+                "started_at": "2026-10-20T12:00:00Z",
+                "duration_ms": 1,
+                "received_at": "2026-10-20T12:00:00Z"
+              }
+            ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
                 ]
               }
             },
             "required": [
-              "data"
+              "error"
             ]
           },
           "example_payload": {
-            "data": {
-              "items": [
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
                 {}
-              ]
+              ],
+              "request_id": "string"
             }
           }
         },
@@ -164161,13 +164393,176 @@
               "type": "string",
               "format": "date-time",
               "nullable": true
+            },
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "uid": {
+              "type": "string",
+              "format": "uuid",
+              "readOnly": true
+            },
+            "status": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "description": "Changes through the change-status action.",
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "seats_in_use": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "assigned_equipment": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Equipment that holds a license seat: its identity, SKU and name.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "uid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                  },
+                  "sku": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "name": {
+                    "type": "string",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "sku",
+                  "uid"
+                ],
+                "x-embedded-resource": true
+              },
+              "readOnly": true
+            },
+            "image_url": {
+              "type": "string",
+              "format": "uri",
+              "readOnly": true,
+              "nullable": true
+            },
+            "last_audit": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Most recent audit of a resource.",
+                  "properties": {
+                    "audited_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "result": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "audited_at",
+                    "result"
+                  ]
+                }
+              ],
+              "nullable": true,
+              "readOnly": true,
+              "description": "Most recent audit (date and result); null when the resource has never been audited.",
+              "type": "object",
+              "properties": {
+                "audited_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "readOnly": true
+                },
+                "result": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  ],
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "audited_at",
+                "result"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
             }
           },
           "required": [
+            "assigned_equipment",
             "category_id",
+            "created_at",
+            "id",
+            "image_url",
+            "last_audit",
             "product_id",
+            "seats_in_use",
             "sku",
+            "status",
             "type_id",
+            "uid",
+            "updated_at",
             "vendor_id"
           ]
         },
@@ -164187,7 +164582,29 @@
           "max_version": "string",
           "serial_number": "string",
           "identifier": "string",
-          "expires_at": "2026-10-20T12:00:00Z"
+          "expires_at": "2026-10-20T12:00:00Z",
+          "id": 1,
+          "uid": "123e4567-e89b-12d3-a456-426614174000",
+          "status": {
+            "value": "string",
+            "label": "string"
+          },
+          "seats_in_use": 1,
+          "assigned_equipment": [
+            {
+              "id": 1,
+              "uid": "123e4567-e89b-12d3-a456-426614174000",
+              "sku": "string",
+              "name": "string"
+            }
+          ],
+          "image_url": "https://example.com/resource",
+          "last_audit": {
+            "audited_at": "2026-10-20T12:00:00Z",
+            "result": {}
+          },
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z"
         }
       },
       "responses": {
@@ -172018,6 +172435,160 @@
               "type": "string",
               "format": "date-time",
               "nullable": true
+            },
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "uid": {
+              "type": "string",
+              "format": "uuid",
+              "readOnly": true
+            },
+            "status": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "description": "Changes through the change-status action.",
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "seats_in_use": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "assigned_equipment": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "description": "Equipment that holds a license seat: its identity, SKU and name.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "uid": {
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                  },
+                  "sku": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "name": {
+                    "type": "string",
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "sku",
+                  "uid"
+                ],
+                "x-embedded-resource": true
+              },
+              "readOnly": true
+            },
+            "image_url": {
+              "type": "string",
+              "format": "uri",
+              "readOnly": true,
+              "nullable": true
+            },
+            "last_audit": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Most recent audit of a resource.",
+                  "properties": {
+                    "audited_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "result": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "audited_at",
+                    "result"
+                  ]
+                }
+              ],
+              "nullable": true,
+              "readOnly": true,
+              "description": "Most recent audit (date and result); null when the resource has never been audited.",
+              "type": "object",
+              "properties": {
+                "audited_at": {
+                  "type": "string",
+                  "format": "date-time",
+                  "readOnly": true
+                },
+                "result": {
+                  "allOf": [
+                    {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  ],
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "audited_at",
+                "result"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
             }
           }
         },
@@ -172037,7 +172608,29 @@
           "max_version": "string",
           "serial_number": "string",
           "identifier": "string",
-          "expires_at": "2026-10-20T12:00:00Z"
+          "expires_at": "2026-10-20T12:00:00Z",
+          "id": 1,
+          "uid": "123e4567-e89b-12d3-a456-426614174000",
+          "status": {
+            "value": "string",
+            "label": "string"
+          },
+          "seats_in_use": 1,
+          "assigned_equipment": [
+            {
+              "id": 1,
+              "uid": "123e4567-e89b-12d3-a456-426614174000",
+              "sku": "string",
+              "name": "string"
+            }
+          ],
+          "image_url": "https://example.com/resource",
+          "last_audit": {
+            "audited_at": "2026-10-20T12:00:00Z",
+            "result": {}
+          },
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z"
         }
       },
       "responses": {
@@ -173024,7 +173617,7 @@
       "method": "POST",
       "operation_id": "labs_licenses_actions_assign_create_by_license_id",
       "summary": "Assign Licenses by License ID",
-      "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
+      "description": "Assign a license to an equipment item. Release it with ``POST .../actions/unassign``.",
       "tags": [
         "Licenses"
       ],
@@ -173398,354 +173991,6 @@
         },
         "415": {
           "description": "The request body uses a media type this operation does not accept (SAF-3).",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        },
-        "422": {
-          "description": "",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        },
-        "429": {
-          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        }
-      }
-    },
-    {
-      "endpoint": "/api/labs/licenses/{license_id}/actions/assign",
-      "method": "DELETE",
-      "operation_id": "labs_licenses_actions_assign_destroy_by_license_id",
-      "summary": "Assign Licenses by License ID",
-      "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
-      "tags": [
-        "Licenses"
-      ],
-      "parameters": [
-        {
-          "name": "license_id",
-          "in": "path",
-          "required": true,
-          "description": "",
-          "schema": {
-            "type": "integer"
-          }
-        }
-      ],
-      "request_body": null,
-      "responses": {
-        "204": {
-          "description": "No response body",
-          "content_type": null,
-          "schema": null,
-          "example_payload": null
-        },
-        "400": {
-          "description": "",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        },
-        "401": {
-          "description": "Credentials are missing, invalid, or expired (SEC-1).",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        },
-        "403": {
-          "description": "The caller is authenticated but not allowed to perform this operation (SEC-16).",
-          "content_type": "application/json",
-          "schema": {
-            "type": "object",
-            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
-            "properties": {
-              "error": {
-                "type": "object",
-                "properties": {
-                  "code": {
-                    "type": "string"
-                  },
-                  "message": {
-                    "type": "string"
-                  },
-                  "details": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    }
-                  },
-                  "request_id": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "code",
-                  "details",
-                  "message",
-                  "request_id"
-                ]
-              }
-            },
-            "required": [
-              "error"
-            ]
-          },
-          "example_payload": {
-            "error": {
-              "code": "string",
-              "message": "string",
-              "details": [
-                {}
-              ],
-              "request_id": "string"
-            }
-          }
-        },
-        "404": {
-          "description": "",
           "content_type": "application/json",
           "schema": {
             "type": "object",
@@ -174594,7 +174839,7 @@
       "method": "POST",
       "operation_id": "labs_licenses_actions_unassign_create_by_license_id",
       "summary": "Unassign Licenses by License ID",
-      "description": "Release a license from equipment.\n\nReplaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send. Answers the released\nassignment (ACT-2); releasing equipment the license is not assigned to is 409 ``invalid_state_transition``.",
+      "description": "Release a license from equipment.\n\nAnswers the released assignment (ACT-2); releasing equipment the license is not assigned to is 409\n``invalid_state_transition``.",
       "tags": [
         "Licenses"
       ],
@@ -257254,6 +257499,116 @@
         "schema": {
           "type": "object",
           "properties": {
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "metric": {
+              "type": "object",
+              "additionalProperties": {},
+              "readOnly": true,
+              "description": "Relation `{id, name}`; `id` is the metric key."
+            },
+            "unit": {
+              "type": "string",
+              "readOnly": true
+            },
+            "unit_id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "profile": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Compact `{id, name}` object representation of a related entity.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "measures": {
+              "type": "object",
+              "additionalProperties": {},
+              "readOnly": true,
+              "description": "What the channel measures now, and since when."
+            },
+            "field_device": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Compact `{id, name}` object representation of a related entity.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
             "is_enabled": {
               "type": "boolean"
             },
@@ -257264,13 +257619,70 @@
             "label": {
               "type": "string",
               "maxLength": 120
+            },
+            "source": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Compact `{id, name}` object representation of a related entity.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
             }
           }
         },
         "example_payload": {
+          "id": 1,
+          "metric": {},
+          "unit": "string",
+          "unit_id": 1,
+          "profile": {
+            "id": 1,
+            "name": "string"
+          },
+          "measures": {},
+          "field_device": {
+            "id": 1,
+            "name": "string"
+          },
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z",
           "is_enabled": true,
           "field_device_equipment_id": 1,
-          "label": "string"
+          "label": "string",
+          "source": {
+            "id": 1,
+            "name": "string"
+          }
         }
       },
       "responses": {
@@ -259463,6 +259875,171 @@
         "schema": {
           "type": "object",
           "properties": {
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "version": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "reference": {
+              "type": "string",
+              "readOnly": true
+            },
+            "status": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "approved_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "channel_count": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "created_by": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "REL-3 user relation ``{id, username, display_name}``.\n\nEvery user field (owner, creator, actor, auditor, borrower, ...) has this one shape, so a client can show the\ndisplay name and still offer the username. ``display_name`` is the display name, then the full name, then the\nusername. Duck-typed so any feature may use it without importing users.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "username": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "display_name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "display_name",
+                    "id",
+                    "username"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "username": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "display_name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "display_name",
+                "id",
+                "username"
+              ]
+            },
+            "updated_by": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "REL-3 user relation ``{id, username, display_name}``.\n\nEvery user field (owner, creator, actor, auditor, borrower, ...) has this one shape, so a client can show the\ndisplay name and still offer the username. ``display_name`` is the display name, then the full name, then the\nusername. Duck-typed so any feature may use it without importing users.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "username": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "display_name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "display_name",
+                    "id",
+                    "username"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "username": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "display_name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "display_name",
+                "id",
+                "username"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
             "key": {
               "type": "string",
               "description": "Model code; an existing key gets a new version.",
@@ -259504,12 +260081,43 @@
             }
           },
           "required": [
+            "approved_at",
+            "channel_count",
+            "created_at",
+            "created_by",
+            "id",
             "key",
             "protocol",
-            "read_map"
+            "read_map",
+            "reference",
+            "status",
+            "updated_at",
+            "updated_by",
+            "version"
           ]
         },
         "example_payload": {
+          "id": 1,
+          "version": 1,
+          "reference": "string",
+          "status": {
+            "value": "string",
+            "label": "string"
+          },
+          "approved_at": "2026-10-20T12:00:00Z",
+          "channel_count": 1,
+          "created_by": {
+            "id": 1,
+            "username": "string",
+            "display_name": "string"
+          },
+          "updated_by": {
+            "id": 1,
+            "username": "string",
+            "display_name": "string"
+          },
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z",
           "key": "string",
           "protocol": "modbus",
           "manufacturer": "",
@@ -262306,7 +262914,224 @@
         "description": "",
         "schema": {
           "type": "object",
+          "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
           "properties": {
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "role": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "state": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "description": "Changes through the device actions.",
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "connectivity": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "config_version": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "config_version_applied": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "first_seen_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "last_seen_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "last_seen_address": {
+              "type": "string",
+              "readOnly": true
+            },
+            "last_probe": {
+              "type": "object",
+              "additionalProperties": {},
+              "readOnly": true
+            },
+            "last_probe_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "scan_requested_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "channel_count": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "channels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "readOnly": true
+            },
+            "reported_by": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Compact `{id, name}` object representation of a related entity.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
             "modbus": {
               "allOf": [
                 {
@@ -262496,12 +263321,60 @@
             }
           },
           "required": [
+            "channel_count",
+            "channels",
+            "config_version",
+            "config_version_applied",
+            "connectivity",
+            "created_at",
             "equipment_id",
+            "first_seen_at",
+            "id",
             "install_location_id",
-            "install_location_type"
+            "install_location_type",
+            "last_probe",
+            "last_probe_at",
+            "last_seen_address",
+            "last_seen_at",
+            "reported_by",
+            "role",
+            "scan_requested_at",
+            "state",
+            "updated_at"
           ]
         },
         "example_payload": {
+          "id": 1,
+          "role": {
+            "value": "string",
+            "label": "string"
+          },
+          "state": {
+            "value": "string",
+            "label": "string"
+          },
+          "connectivity": {
+            "value": "string",
+            "label": "string"
+          },
+          "config_version": 1,
+          "config_version_applied": 1,
+          "first_seen_at": "2026-10-20T12:00:00Z",
+          "last_seen_at": "2026-10-20T12:00:00Z",
+          "last_seen_address": "string",
+          "last_probe": {},
+          "last_probe_at": "2026-10-20T12:00:00Z",
+          "scan_requested_at": "2026-10-20T12:00:00Z",
+          "channel_count": 1,
+          "channels": [
+            {}
+          ],
+          "reported_by": {
+            "id": 1,
+            "name": "string"
+          },
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z",
           "modbus": {
             "network_host": "string",
             "port": 502,
@@ -263808,7 +264681,224 @@
         "description": "",
         "schema": {
           "type": "object",
+          "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
           "properties": {
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "role": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "state": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "description": "Changes through the device actions.",
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "connectivity": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "config_version": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "config_version_applied": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "first_seen_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "last_seen_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "last_seen_address": {
+              "type": "string",
+              "readOnly": true
+            },
+            "last_probe": {
+              "type": "object",
+              "additionalProperties": {},
+              "readOnly": true
+            },
+            "last_probe_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "scan_requested_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "channel_count": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "channels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "readOnly": true
+            },
+            "reported_by": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Compact `{id, name}` object representation of a related entity.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
             "equipment_id": {
               "type": "integer",
               "minimum": 1,
@@ -263825,11 +264915,59 @@
             }
           },
           "required": [
+            "channel_count",
+            "channels",
+            "config_version",
+            "config_version_applied",
+            "connectivity",
+            "created_at",
             "equipment_id",
-            "kind"
+            "first_seen_at",
+            "id",
+            "kind",
+            "last_probe",
+            "last_probe_at",
+            "last_seen_address",
+            "last_seen_at",
+            "reported_by",
+            "role",
+            "scan_requested_at",
+            "state",
+            "updated_at"
           ]
         },
         "example_payload": {
+          "id": 1,
+          "role": {
+            "value": "string",
+            "label": "string"
+          },
+          "state": {
+            "value": "string",
+            "label": "string"
+          },
+          "connectivity": {
+            "value": "string",
+            "label": "string"
+          },
+          "config_version": 1,
+          "config_version_applied": 1,
+          "first_seen_at": "2026-10-20T12:00:00Z",
+          "last_seen_at": "2026-10-20T12:00:00Z",
+          "last_seen_address": "string",
+          "last_probe": {},
+          "last_probe_at": "2026-10-20T12:00:00Z",
+          "scan_requested_at": "2026-10-20T12:00:00Z",
+          "channel_count": 1,
+          "channels": [
+            {}
+          ],
+          "reported_by": {
+            "id": 1,
+            "name": "string"
+          },
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z",
           "equipment_id": 1,
           "kind": "room_host"
         }
@@ -264566,7 +265704,224 @@
         "description": "",
         "schema": {
           "type": "object",
+          "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
           "properties": {
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "role": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "state": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "description": "Changes through the device actions.",
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "connectivity": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "config_version": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "config_version_applied": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "first_seen_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "last_seen_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "last_seen_address": {
+              "type": "string",
+              "readOnly": true
+            },
+            "last_probe": {
+              "type": "object",
+              "additionalProperties": {},
+              "readOnly": true
+            },
+            "last_probe_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "scan_requested_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "channel_count": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "channels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "readOnly": true
+            },
+            "reported_by": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Compact `{id, name}` object representation of a related entity.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
             "poll_interval_s": {
               "type": "integer",
               "maximum": 3600,
@@ -264580,6 +265935,37 @@
           }
         },
         "example_payload": {
+          "id": 1,
+          "role": {
+            "value": "string",
+            "label": "string"
+          },
+          "state": {
+            "value": "string",
+            "label": "string"
+          },
+          "connectivity": {
+            "value": "string",
+            "label": "string"
+          },
+          "config_version": 1,
+          "config_version_applied": 1,
+          "first_seen_at": "2026-10-20T12:00:00Z",
+          "last_seen_at": "2026-10-20T12:00:00Z",
+          "last_seen_address": "string",
+          "last_probe": {},
+          "last_probe_at": "2026-10-20T12:00:00Z",
+          "scan_requested_at": "2026-10-20T12:00:00Z",
+          "channel_count": 1,
+          "channels": [
+            {}
+          ],
+          "reported_by": {
+            "id": 1,
+            "name": "string"
+          },
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z",
           "poll_interval_s": 1,
           "push_interval_s": 1
         }
@@ -266704,7 +268090,224 @@
         "description": "",
         "schema": {
           "type": "object",
+          "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
           "properties": {
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "role": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "state": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "description": "Changes through the device actions.",
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "connectivity": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "config_version": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "config_version_applied": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "first_seen_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "last_seen_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "last_seen_address": {
+              "type": "string",
+              "readOnly": true
+            },
+            "last_probe": {
+              "type": "object",
+              "additionalProperties": {},
+              "readOnly": true
+            },
+            "last_probe_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "scan_requested_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "channel_count": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "channels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "readOnly": true
+            },
+            "reported_by": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Compact `{id, name}` object representation of a related entity.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
             "modbus": {
               "allOf": [
                 {
@@ -266906,14 +268509,62 @@
             }
           },
           "required": [
+            "channel_count",
+            "channels",
+            "config_version",
+            "config_version_applied",
+            "connectivity",
+            "created_at",
             "device_uid",
             "equipment_id",
+            "first_seen_at",
+            "id",
             "install_location_id",
             "install_location_type",
-            "kind"
+            "kind",
+            "last_probe",
+            "last_probe_at",
+            "last_seen_address",
+            "last_seen_at",
+            "reported_by",
+            "role",
+            "scan_requested_at",
+            "state",
+            "updated_at"
           ]
         },
         "example_payload": {
+          "id": 1,
+          "role": {
+            "value": "string",
+            "label": "string"
+          },
+          "state": {
+            "value": "string",
+            "label": "string"
+          },
+          "connectivity": {
+            "value": "string",
+            "label": "string"
+          },
+          "config_version": 1,
+          "config_version_applied": 1,
+          "first_seen_at": "2026-10-20T12:00:00Z",
+          "last_seen_at": "2026-10-20T12:00:00Z",
+          "last_seen_address": "string",
+          "last_probe": {},
+          "last_probe_at": "2026-10-20T12:00:00Z",
+          "scan_requested_at": "2026-10-20T12:00:00Z",
+          "channel_count": 1,
+          "channels": [
+            {}
+          ],
+          "reported_by": {
+            "id": 1,
+            "name": "string"
+          },
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z",
           "modbus": {
             "network_host": "string",
             "port": 502,
@@ -267667,7 +269318,224 @@
         "description": "",
         "schema": {
           "type": "object",
+          "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
           "properties": {
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "role": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "state": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "description": "Changes through the device actions.",
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "connectivity": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Standard `{value, label}` representation for enum and lifecycle choices.",
+                  "properties": {
+                    "value": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "label": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "readOnly": true
+                },
+                "label": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "label",
+                "value"
+              ]
+            },
+            "config_version": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "config_version_applied": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "first_seen_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "last_seen_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "last_seen_address": {
+              "type": "string",
+              "readOnly": true
+            },
+            "last_probe": {
+              "type": "object",
+              "additionalProperties": {},
+              "readOnly": true
+            },
+            "last_probe_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "scan_requested_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "channel_count": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "channels": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              "readOnly": true
+            },
+            "reported_by": {
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Compact `{id, name}` object representation of a related entity.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "name": {
+                      "type": "string",
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name"
+                  ]
+                }
+              ],
+              "readOnly": true,
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "integer",
+                  "readOnly": true
+                },
+                "name": {
+                  "type": "string",
+                  "readOnly": true
+                }
+              },
+              "required": [
+                "id",
+                "name"
+              ]
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
             "modbus": {
               "type": "object",
               "description": "Merge patch of Modbus settings: every field is optional and a field not sent keeps its current value.",
@@ -267765,6 +269633,37 @@
           }
         },
         "example_payload": {
+          "id": 1,
+          "role": {
+            "value": "string",
+            "label": "string"
+          },
+          "state": {
+            "value": "string",
+            "label": "string"
+          },
+          "connectivity": {
+            "value": "string",
+            "label": "string"
+          },
+          "config_version": 1,
+          "config_version_applied": 1,
+          "first_seen_at": "2026-10-20T12:00:00Z",
+          "last_seen_at": "2026-10-20T12:00:00Z",
+          "last_seen_address": "string",
+          "last_probe": {},
+          "last_probe_at": "2026-10-20T12:00:00Z",
+          "scan_requested_at": "2026-10-20T12:00:00Z",
+          "channel_count": 1,
+          "channels": [
+            {}
+          ],
+          "reported_by": {
+            "id": 1,
+            "name": "string"
+          },
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z",
           "modbus": {
             "network_host": "string",
             "port": 1,
@@ -273450,6 +275349,32 @@
         "schema": {
           "type": "object",
           "properties": {
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "metric": {
+              "type": "object",
+              "additionalProperties": {},
+              "readOnly": true,
+              "description": "Relation `{id, name}`; `id` is the metric key."
+            },
+            "target": {
+              "type": "object",
+              "additionalProperties": {},
+              "readOnly": true,
+              "description": "Relation `{id, name, type}`."
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
             "relative_to": {
               "description": "Empty: absolute.\n\n* `` - Absolute (metric unit)\n* `power_capacity` - Percent of the target's power capacity",
               "oneOf": [
@@ -273521,10 +275446,20 @@
             }
           },
           "required": [
-            "metric_id"
+            "created_at",
+            "id",
+            "metric",
+            "metric_id",
+            "target",
+            "updated_at"
           ]
         },
         "example_payload": {
+          "id": 1,
+          "metric": {},
+          "target": {},
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z",
           "relative_to": "power_capacity",
           "critical_low": "string",
           "warning_low": "string",
@@ -274106,6 +276041,32 @@
         "schema": {
           "type": "object",
           "properties": {
+            "id": {
+              "type": "integer",
+              "readOnly": true
+            },
+            "metric": {
+              "type": "object",
+              "additionalProperties": {},
+              "readOnly": true,
+              "description": "Relation `{id, name}`; `id` is the metric key."
+            },
+            "target": {
+              "type": "object",
+              "additionalProperties": {},
+              "readOnly": true,
+              "description": "Relation `{id, name, type}`."
+            },
+            "created_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
+            "updated_at": {
+              "type": "string",
+              "format": "date-time",
+              "readOnly": true
+            },
             "relative_to": {
               "description": "Empty: absolute.\n\n* `` - Absolute (metric unit)\n* `power_capacity` - Percent of the target's power capacity",
               "oneOf": [
@@ -274150,15 +276111,35 @@
               "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
               "nullable": true,
               "description": "In the metric's unit, or percent of power capacity when relative to it."
+            },
+            "metric_id": {
+              "type": "string",
+              "readOnly": true
+            },
+            "target_type": {
+              "type": "string",
+              "readOnly": true
+            },
+            "target_id": {
+              "type": "integer",
+              "readOnly": true
             }
           }
         },
         "example_payload": {
+          "id": 1,
+          "metric": {},
+          "target": {},
+          "created_at": "2026-10-20T12:00:00Z",
+          "updated_at": "2026-10-20T12:00:00Z",
           "relative_to": "power_capacity",
           "critical_low": "string",
           "warning_low": "string",
           "warning_high": "string",
-          "critical_high": "string"
+          "critical_high": "string",
+          "metric_id": "string",
+          "target_type": "string",
+          "target_id": 1
         }
       },
       "responses": {

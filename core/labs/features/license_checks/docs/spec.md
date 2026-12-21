@@ -47,7 +47,7 @@ TLS to the backend is not verified, only trusted executables (presets, local set
 | `GET /api/labs/license-checks` | Paginated; `q`, `is_enabled`. Rows add `targets`, `license_count`, `attention_count` |
 | `POST /api/labs/license-checks` | **Admins.** From scratch (`key`, `name`, `probe`, `extract`, `carrier`, …) or `{preset_key, targets?, key?, name?}`. 409 `license_check_key_exists` |
 | `GET/PATCH/DELETE /api/labs/license-checks/{id}` | Coordinators may change `name`, `interval_minutes`, `is_enabled`, `is_lab_wide`, `targets` (`[{kind, target_id}]`); `vendor`, `probe`, `extract`, `carrier` and delete are admin-only (403 `license_check_admin_only`) |
-| `GET /api/labs/license-checks/{id}/runs` | Newest run per computer |
+| `GET /api/labs/license-checks/{id}/runs` | Paginated (`page`, `page_size`); newest run per computer |
 | `GET /api/labs/license-observations` | Paginated; `status`, `check_id`, `license_id`, `computing_id`, `is_attention_required`, `include_removed`, `q`. Each row has `license` and `inventory` (registered serial, expiry, version) for comparison |
 
 ## Agent API (signed, `ObservationSignatureAuthentication`)

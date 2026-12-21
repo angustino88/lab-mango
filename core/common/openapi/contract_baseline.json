@@ -89,7 +89,6 @@
     "DOC-2 GET /api/labs/license-categories/{category_id} -> 400",
     "DOC-2 GET /api/labs/license-checks/presets -> 400",
     "DOC-2 GET /api/labs/license-checks/{check_id} -> 400",
-    "DOC-2 GET /api/labs/license-checks/{check_id}/runs -> 400",
     "DOC-2 GET /api/labs/license-products/{product_id} -> 400",
     "DOC-2 GET /api/labs/license-restrictions/{restriction_id} -> 400",
     "DOC-2 GET /api/labs/license-types/{type_id} -> 400",

@@ -1325,11 +1325,7 @@ paths:
   /api/labs/licenses/{license_id}/actions/assign:
     post:
       operationId: labs_licenses_actions_assign_create_by_license_id
-      description: 'Assign a license to an equipment via action endpoint.
-
-
-        DELETE on this route still releases a license for existing callers; use ``POST
-        .../actions/unassign``.'
+      description: Assign a license to an equipment item. Release it with ``POST .../actions/unassign``.
       parameters:
       - in: path
         name: license_id
@@ -1392,66 +1388,6 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The request body uses a media type this operation does not
             accept (SAF-3).
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '429':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: The caller exceeded the rate limit; retry after `Retry-After`
-            (SEC-10).
-      summary: Assign Licenses by License ID
-    delete:
-      operationId: labs_licenses_actions_assign_destroy_by_license_id
-      description: 'Assign a license to an equipment via action endpoint.
-
-
-        DELETE on this route still releases a license for existing callers; use ``POST
-        .../actions/unassign``.'
-      parameters:
-      - in: path
-        name: license_id
-        schema:
-          type: integer
-        required: true
-      tags:
-      - Licenses
-      security:
-      - jwtAuth: []
-      - cookieAuth: []
-      responses:
-        '204':
-          description: No response body
-        '400':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
-        '401':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: Credentials are missing, invalid, or expired (SEC-1).
-        '403':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: The caller is authenticated but not allowed to perform this
-            operation (SEC-16).
-        '404':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '422':
           content:
             application/json:
@@ -1546,11 +1482,10 @@ paths:
       description: 'Release a license from equipment.
 
 
-        Replaces ``DELETE .../actions/assign``, whose JSON body generated clients
-        cannot send. Answers the released
+        Answers the released assignment (ACT-2); releasing equipment the license is
+        not assigned to is 409
 
-        assignment (ACT-2); releasing equipment the license is not assigned to is
-        409 ``invalid_state_transition``.'
+        ``invalid_state_transition``.'
       parameters:
       - in: path
         name: license_id
@@ -3662,11 +3597,60 @@ components:
           type: string
           format: date-time
           nullable: true
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Changes through the change-status action.
+        seats_in_use:
+          type: integer
+          readOnly: true
+        assigned_equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssignedEquipment'
+          readOnly: true
+        image_url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
       required:
+      - assigned_equipment
       - category_id
+      - created_at
+      - id
+      - image_url
+      - last_audit
       - product_id
+      - seats_in_use
       - sku
+      - status
       - type_id
+      - uid
+      - updated_at
       - vendor_id
     LicenseCreateSerializersLicenseDetailResponse:
       type: object
@@ -4593,6 +4577,46 @@ components:
           type: string
           format: date-time
           nullable: true
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Changes through the change-status action.
+        seats_in_use:
+          type: integer
+          readOnly: true
+        assigned_equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssignedEquipment'
+          readOnly: true
+        image_url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+        last_audit:
+          allOf:
+          - $ref: '#/components/schemas/ResourceLastAudit'
+          nullable: true
+          readOnly: true
+          description: Most recent audit (date and result); null when the resource
+            has never been audited.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
     ProblemDetail:
       type: object
       properties:

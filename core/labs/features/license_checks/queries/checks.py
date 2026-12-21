@@ -138,15 +138,15 @@ def get_license_check(*, check_id: int) -> LicenseCheck:
     return found
 
 
-def latest_runs(*, check_id: int) -> list[LicenseCheckRun]:
-    """The newest run of the check on each computer, newest first (at most 500 computers)."""
+def latest_runs(*, check_id: int) -> QuerySet[LicenseCheckRun]:
+    """The newest run of the check on each computer, ordered by computer; the view pages it."""
     if not LicenseCheck.objects.filter(pk=check_id).exists():
         raise NotFound("License check not found.")
-    return list(
+    return (
         LicenseCheckRun.objects.filter(license_check_id=check_id)
         .order_by("computing_id", "-sequence", "-pk")
         .distinct("computing_id")
-        .select_related("computing")[:500]
+        .select_related("computing")
     )
 
 

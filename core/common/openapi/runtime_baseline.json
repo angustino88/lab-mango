@@ -90,7 +90,6 @@
     "DOC-2 POST /api/labs/bench-bookings/{booking_id}/actions/approve -> 400",
     "ERR-8 GET /api/schema/ -> 401",
     "HTTP-3 POST /api/labs/visual-model-assets [unknown_query]",
-    "QRY-1 DELETE /api/labs/licenses/{license_id}/actions/assign",
     "QRY-1 DELETE /api/service-desk/admin/transitions/{transition_id}",
     "QRY-1 GET /api/agents",
     "QRY-1 GET /api/csrf-token",

@@ -332,13 +332,25 @@ paths:
   /api/labs/license-checks/{check_id}/runs:
     get:
       operationId: labs_license_checks_runs_retrieve_by_check_id
-      description: The newest run of a check on each computer it reached.
+      description: The newest run of a check on each computer it reached, one page
+        at a time.
       parameters:
       - in: path
         name: check_id
         schema:
           type: integer
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - License Checks
       security:
@@ -349,7 +361,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse'
+                $ref: '#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -836,23 +854,50 @@ components:
       - started_at
       - status
       x-embedded-resource: true
-    LicenseCheckRunList:
+    LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse:
       type: object
+      description: Base serializer for successful API responses.
       properties:
-        items:
+        meta:
+          $ref: '#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta'
+        data:
           type: array
           items:
             $ref: '#/components/schemas/LicenseCheckRun'
       required:
-      - items
-    LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse:
-      type: object
-      description: Base serializer for successful API responses.
-      properties:
-        data:
-          $ref: '#/components/schemas/LicenseCheckRunList'
-      required:
       - data
+      - meta
+    LicenseCheckRunListSerializersLicenseCheckRunPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPagination'
+      required:
+      - pagination
     LicenseCheckTarget:
       type: object
       description: One scope the check runs on; owned by the check.
@@ -913,6 +958,26 @@ components:
       description: 'Create (from scratch or a preset) or change a check. Admin-only:
         vendor, probe, extract, carrier.'
       properties:
+        id:
+          type: integer
+          readOnly: true
+        revision:
+          type: integer
+          readOnly: true
+        license_count:
+          type: integer
+          readOnly: true
+        attention_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         preset_key:
           type: string
           description: Create from this preset; probe, extract and carrier are copied.
@@ -957,6 +1022,13 @@ components:
           description: Licenses this check should find; one no run reports is flagged
             missing.
           maxItems: 200
+      required:
+      - attention_count
+      - created_at
+      - id
+      - license_count
+      - revision
+      - updated_at
     LicenseObservation:
       type: object
       description: A license an agent found, and how it compares with the inventory.
@@ -1094,6 +1166,26 @@ components:
       description: 'Create (from scratch or a preset) or change a check. Admin-only:
         vendor, probe, extract, carrier.'
       properties:
+        id:
+          type: integer
+          readOnly: true
+        revision:
+          type: integer
+          readOnly: true
+        license_count:
+          type: integer
+          readOnly: true
+        attention_count:
+          type: integer
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         preset_key:
           type: string
           description: Create from this preset; probe, extract and carrier are copied.

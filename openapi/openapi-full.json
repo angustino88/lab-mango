@@ -38565,7 +38565,7 @@
     "/api/labs/license-checks/{check_id}/runs": {
       "get": {
         "operationId": "labs_license_checks_runs_retrieve_by_check_id",
-        "description": "The newest run of a check on each computer it reached.",
+        "description": "The newest run of a check on each computer it reached, one page at a time.",
         "parameters": [
           {
             "in": "path",
@@ -38574,6 +38574,23 @@
               "type": "integer"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -38592,7 +38609,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse"
+                  "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -40612,7 +40639,7 @@
     "/api/labs/licenses/{license_id}/actions/assign": {
       "post": {
         "operationId": "labs_licenses_actions_assign_create_by_license_id",
-        "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
+        "description": "Assign a license to an equipment item. Release it with ``POST .../actions/unassign``.",
         "parameters": [
           {
             "in": "path",
@@ -40714,97 +40741,6 @@
               }
             },
             "description": "The request body uses a media type this operation does not accept (SAF-3)."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
-          }
-        },
-        "summary": "Assign Licenses by License ID"
-      },
-      "delete": {
-        "operationId": "labs_licenses_actions_assign_destroy_by_license_id",
-        "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "license_id",
-            "schema": {
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Licenses"
-        ],
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No response body"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": "Credentials are missing, invalid, or expired (SEC-1)."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
           },
           "422": {
             "content": {
@@ -40953,7 +40889,7 @@
     "/api/labs/licenses/{license_id}/actions/unassign": {
       "post": {
         "operationId": "labs_licenses_actions_unassign_create_by_license_id",
-        "description": "Release a license from equipment.\n\nReplaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send. Answers the released\nassignment (ACT-2); releasing equipment the license is not assigned to is 409 ``invalid_state_transition``.",
+        "description": "Release a license from equipment.\n\nAnswers the released assignment (ACT-2); releasing equipment the license is not assigned to is 409\n``invalid_state_transition``.",
         "parameters": [
           {
             "in": "path",
@@ -91078,6 +91014,61 @@
       "DeviceProfileCreate": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "reference": {
+            "type": "string",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "updated_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "key": {
             "type": "string",
             "description": "Model code; an existing key gets a new version.",
@@ -91115,9 +91106,19 @@
           }
         },
         "required": [
+          "approved_at",
+          "channel_count",
+          "created_at",
+          "created_by",
+          "id",
           "key",
           "protocol",
-          "read_map"
+          "read_map",
+          "reference",
+          "status",
+          "updated_at",
+          "updated_by",
+          "version"
         ]
       },
       "DigestResponse": {
@@ -99139,7 +99140,104 @@
       },
       "GatewayCreate": {
         "type": "object",
+        "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the device actions."
+          },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "config_version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "config_version_applied": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_address": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
+          },
+          "reported_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "equipment_id": {
             "type": "integer",
             "minimum": 1,
@@ -99150,8 +99248,25 @@
           }
         },
         "required": [
+          "channel_count",
+          "channels",
+          "config_version",
+          "config_version_applied",
+          "connectivity",
+          "created_at",
           "equipment_id",
-          "kind"
+          "first_seen_at",
+          "id",
+          "kind",
+          "last_probe",
+          "last_probe_at",
+          "last_seen_address",
+          "last_seen_at",
+          "reported_by",
+          "role",
+          "scan_requested_at",
+          "state",
+          "updated_at"
         ]
       },
       "GatewayCreateKindEnum": {
@@ -104294,10 +104409,14 @@
           "sequence"
         ]
       },
-      "LicenseCheckRunList": {
+      "LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse": {
         "type": "object",
+        "description": "Base serializer for successful API responses.",
         "properties": {
-          "items": {
+          "meta": {
+            "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta"
+          },
+          "data": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LicenseCheckRun"
@@ -104305,19 +104424,51 @@
           }
         },
         "required": [
-          "items"
+          "data",
+          "meta"
         ]
       },
-      "LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse": {
+      "LicenseCheckRunListSerializersLicenseCheckRunPagination": {
         "type": "object",
-        "description": "Base serializer for successful API responses.",
         "properties": {
-          "data": {
-            "$ref": "#/components/schemas/LicenseCheckRunList"
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
-          "data"
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "LicenseCheckRunReport": {
@@ -104455,6 +104606,32 @@
         "type": "object",
         "description": "Create (from scratch or a preset) or change a check. Admin-only: vendor, probe, extract, carrier.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "revision": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "license_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "attention_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "preset_key": {
             "type": "string",
             "description": "Create from this preset; probe, extract and carrier are copied.",
@@ -104508,7 +104685,15 @@
             "description": "Licenses this check should find; one no run reports is flagged missing.",
             "maxItems": 200
           }
-        }
+        },
+        "required": [
+          "attention_count",
+          "created_at",
+          "id",
+          "license_count",
+          "revision",
+          "updated_at"
+        ]
       },
       "LicenseCreate": {
         "type": "object",
@@ -104584,13 +104769,77 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the change-status action."
+          },
+          "seats_in_use": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "assigned_equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignedEquipment"
+            },
+            "readOnly": true
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri",
+            "readOnly": true,
+            "nullable": true
+          },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLastAudit"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Most recent audit (date and result); null when the resource has never been audited."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
           }
         },
         "required": [
+          "assigned_equipment",
           "category_id",
+          "created_at",
+          "id",
+          "image_url",
+          "last_audit",
           "product_id",
+          "seats_in_use",
           "sku",
+          "status",
           "type_id",
+          "uid",
+          "updated_at",
           "vendor_id"
         ]
       },
@@ -108968,6 +109217,56 @@
       "PatchedChannelUpdate": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "metric": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Relation `{id, name}`; `id` is the metric key."
+          },
+          "unit": {
+            "type": "string",
+            "readOnly": true
+          },
+          "unit_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "profile": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "measures": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "What the channel measures now, and since when."
+          },
+          "field_device": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "is_enabled": {
             "type": "boolean"
           },
@@ -108978,6 +109277,14 @@
           "label": {
             "type": "string",
             "maxLength": 120
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
           }
         }
       },
@@ -109432,7 +109739,104 @@
       },
       "PatchedGatewayUpdate": {
         "type": "object",
+        "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the device actions."
+          },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "config_version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "config_version_applied": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_address": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
+          },
+          "reported_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "poll_interval_s": {
             "type": "integer",
             "maximum": 3600,
@@ -109470,6 +109874,32 @@
         "type": "object",
         "description": "Create (from scratch or a preset) or change a check. Admin-only: vendor, probe, extract, carrier.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "revision": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "license_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "attention_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "preset_key": {
             "type": "string",
             "description": "Create from this preset; probe, extract and carrier are copied.",
@@ -109599,6 +110029,61 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the change-status action."
+          },
+          "seats_in_use": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "assigned_equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignedEquipment"
+            },
+            "readOnly": true
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri",
+            "readOnly": true,
+            "nullable": true
+          },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLastAudit"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Most recent audit (date and result); null when the resource has never been audited."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
           }
         }
       },
@@ -109823,7 +110308,104 @@
       },
       "PatchedSourceUpdate": {
         "type": "object",
+        "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the device actions."
+          },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "config_version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "config_version_applied": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_address": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
+          },
+          "reported_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "modbus": {
             "$ref": "#/components/schemas/TelemetryModbusSettingsPatch"
           },
@@ -110118,6 +110700,32 @@
       "PatchedThresholdUpdate": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "metric": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Relation `{id, name}`; `id` is the metric key."
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Relation `{id, name, type}`."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "relative_to": {
             "description": "Empty: absolute.\n\n* `` - Absolute (metric unit)\n* `power_capacity` - Percent of the target's power capacity",
             "oneOf": [
@@ -110156,6 +110764,18 @@
             "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
             "nullable": true,
             "description": "In the metric's unit, or percent of power capacity when relative to it."
+          },
+          "metric_id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "target_type": {
+            "type": "string",
+            "readOnly": true
+          },
+          "target_id": {
+            "type": "integer",
+            "readOnly": true
           }
         }
       },
@@ -118042,7 +118662,104 @@
       },
       "SourceClaim": {
         "type": "object",
+        "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the device actions."
+          },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "config_version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "config_version_applied": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_address": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
+          },
+          "reported_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "modbus": {
             "allOf": [
               {
@@ -118080,14 +118797,128 @@
           }
         },
         "required": [
+          "channel_count",
+          "channels",
+          "config_version",
+          "config_version_applied",
+          "connectivity",
+          "created_at",
           "equipment_id",
+          "first_seen_at",
+          "id",
           "install_location_id",
-          "install_location_type"
+          "install_location_type",
+          "last_probe",
+          "last_probe_at",
+          "last_seen_address",
+          "last_seen_at",
+          "reported_by",
+          "role",
+          "scan_requested_at",
+          "state",
+          "updated_at"
         ]
       },
       "SourceCreate": {
         "type": "object",
+        "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the device actions."
+          },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "config_version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "config_version_applied": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_address": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
+          },
+          "reported_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "modbus": {
             "allOf": [
               {
@@ -118133,11 +118964,28 @@
           }
         },
         "required": [
+          "channel_count",
+          "channels",
+          "config_version",
+          "config_version_applied",
+          "connectivity",
+          "created_at",
           "device_uid",
           "equipment_id",
+          "first_seen_at",
+          "id",
           "install_location_id",
           "install_location_type",
-          "kind"
+          "kind",
+          "last_probe",
+          "last_probe_at",
+          "last_seen_address",
+          "last_seen_at",
+          "reported_by",
+          "role",
+          "scan_requested_at",
+          "state",
+          "updated_at"
         ]
       },
       "SourceCreateKindEnum": {
@@ -122962,6 +123810,32 @@
       "ThresholdCreate": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "metric": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Relation `{id, name}`; `id` is the metric key."
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Relation `{id, name, type}`."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "relative_to": {
             "description": "Empty: absolute.\n\n* `` - Absolute (metric unit)\n* `power_capacity` - Percent of the target's power capacity",
             "oneOf": [
@@ -123020,7 +123894,12 @@
           }
         },
         "required": [
-          "metric_id"
+          "created_at",
+          "id",
+          "metric",
+          "metric_id",
+          "target",
+          "updated_at"
         ]
       },
       "TicketActivity": {
