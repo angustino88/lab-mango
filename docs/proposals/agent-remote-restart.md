@@ -1,0 +1,330 @@
+# Design: Remote restart of lab computers through the agent
+
+- Tier: T2 · Status: Draft, **pending owner approval** · Date: 2026-12-21
+- Repositories: `lab-mango` (backend), `agent` (endpoint), `beauty` (web app)
+- Why T2: a new model and migration, new public operator and agent API contracts, a new permission, a
+  background job, and a security-sensitive integration (the backend makes a privileged process act on a
+  computer).
+
+## Problem and acceptance criteria
+
+Today a lab operator who wants to restart a lab computer has to walk to it or use an RDP session. The agent
+already runs on every computer as a privileged service, but the backend has no way to ask it to do anything:
+every agent route is agent → backend.
+
+This change adds one **typed** action, `restart`, which a lab operator starts from the web app and the agent
+carries out. Later actions (profile reset, snapshot rollback) reuse the same channel. They are out of scope here.
+
+| ID | Acceptance criterion |
+|---|---|
+| AC1 | An operator with permission to restart a computer's agent can queue a restart. The response is `202` and carries the command. Repeating the request with the same `Idempotency-Key` returns the same command and does not queue a second one. |
+| AC2 | At most one open (not terminal) command exists per agent, and PostgreSQL enforces this. |
+| AC3 | The backend refuses the restart (`409 conflict`, reason `booking_in_progress`) while the computer has an `in_progress` booking, unless the request sets `override_active_session: true` and a `reason`. The override and its reason are recorded. |
+| AC4 | The backend refuses commands for agents that are not `active` (`409`, reason `agent_not_active`). |
+| AC5 | The agent picks up a queued command within one heartbeat interval (60 s, jittered) of coming online. |
+| AC6 | The agent does nothing unless all of these hold: the command signature verifies against a pinned backend command key; `agent_uid` and `backend_key` match its own identity; `expires_at` has not passed by server-corrected time; and it has not run this `command_id` before. Each refusal is reported with a reason. |
+| AC7 | The restart reaches `succeeded` only when the agent reports a boot time later than the one it recorded before restarting. The same boot time after the window gives `failed`. No report within the SLA gives `timed_out`. |
+| AC8 | A command that is still `queued` at `expires_at` becomes `expired` and is never handed to the agent. |
+| AC9 | A queued command can be cancelled until the agent has acknowledged it. |
+| AC10 | Every state change is visible live on the computer's page in the web app and is kept in the command record (actor, override reason, timestamps, result). |
+
+## Current state (from repository evidence)
+
+- **Agent identity and auth.** `core/agents/models/agent_identity.py` defines `AgentIdentity`, with states
+  `pending / active / revoked / decommissioned`. Agent requests are signed with the device's Ed25519 key
+  (`core/agents/api/authentication.py`; agent `src/core/agent_api/signing.py`). The signature covers a
+  `labmango-agent-request-v1` domain string, `backend_key`, `agent_uid`, method, path, timestamp, nonce and the
+  body hash.
+- **No server → agent authenticity.** Nothing the backend returns is signed. `GET /agent/info` is `AllowAny`
+  (`core/agents/api/views.py:1320`).
+- **TLS.** Certificate checking is off by default on the agent, because the gateway has no certificate yet
+  (agent `docs/agent-backend-integration.md` § TLS).
+- **Heartbeat.** `POST /agent/heartbeat` every 60 s returns `{status, last_seen_at}`
+  (`core/agents/api/serializers.py:166`). The agent loop and its intervals are in agent
+  `src/core/runtime/runner.py:103`.
+- **Agent privilege.** On Windows, `sc.exe create` is run without `obj=`, so the service runs as LocalSystem
+  (agent `src/core/runtime/service.py:330`).
+- **Permissions.** `LabsPermission.AGENT_MANAGE` ("read, register, grant, revoke and decommission agents") is
+  held by the coordinator role and above (`core/users/permissions.py:64,118`). The operator agent routes use
+  `AGENT_ACCESS` (`core/agents/api/views.py:140`).
+- **Bookings.** `BookingStatus.IN_PROGRESS` is defined in `core/labs/models/booking/base.py:16`.
+- **Idempotency.** `core/common/db/idempotency.py` `try_claim_operation` exists. The HTTP-layer mechanism
+  (MECH-IDEMPOTENCY) is marked **missing** in `docs/api/mechanisms.md:44`, so this change must not add one
+  more local copy of it (see Open questions, OQ5).
+- **Live updates.** Django Channels with Redis; one folder per feature under `core/websocket/features/`
+  (e.g. `computing_activity/handler.py`).
+- **Not built.** Service ↔ tray-app IPC (agent doc, "Not done yet"), so a custom countdown UI isn't possible yet.
+
+## Proposed behavior and invariants
+
+### Command state machine (new, separate from booking, activity and lifecycle status: AGENTS.md rule 2)
+
+```
+queued ──► dispatched ──► acked ──► reboot_pending ──► succeeded
+  │  │          │           │  │           │
+  │  │          │           │  └──► failed  └──► failed | timed_out
+  │  │          │           └──► succeeded (agent came back before reporting reboot_pending)
+  │  │          └──► queued  (no ack within dispatch lease; redelivered, same command_id)
+  │  │          └──► rejected_by_agent (signature, identity or expiry check failed)
+  │  └──► cancelled  (operator, before acked)
+  └──► expired      (expires_at passed while queued or dispatched)
+```
+
+Terminal states: `succeeded, failed, timed_out, expired, cancelled, rejected_by_agent`.
+
+Invariants:
+
+- **I1.** One non-terminal command per agent, enforced by a partial unique index.
+- **I2.** `status` and its timestamps agree, enforced by check constraints. For example, `acked_at` is set iff
+  the status is `acked` or later; `completed_at` is set iff the status is terminal.
+- **I3.** Status only moves forward along the arrows above. Each transition is a conditional
+  `UPDATE … WHERE status IN (allowed predecessors)`; zero rows updated means a lost race, answered `409`.
+- **I4.** The signed envelope is immutable once created. Redelivery sends the same bytes.
+- **I5.** `expires_at` = `created_at` + TTL. The default TTL is 5 min, the maximum 30 min, and the server
+  clamps it. A restart that waited too long is not run later.
+
+### Dispatch
+
+- The heartbeat response gains `pending_commands: <int>`. That is additive and doesn't break older agents.
+- When it is greater than 0, the agent calls `GET /agent/commands` (signed). The backend moves `queued` →
+  `dispatched`, sets `dispatched_at` and a lease of 120 s, and returns the signed envelopes.
+- If the agent doesn't ack within the lease, a periodic task returns the command to `queued`, unless it has
+  expired.
+
+### Agent execution (restart)
+
+1. Verify per AC6. On failure, report `rejected_by_agent` with a reason code and stop.
+2. If the `command_id` is already in the local executed-ID journal, re-report its last known state and stop.
+   The journal keeps IDs for at least 2 × the maximum TTL (60 min).
+3. Read the boot time (Windows `Win32_OperatingSystem.LastBootUpTime`; Linux
+   `/proc/sys/kernel/random/boot_id` plus `btime`).
+4. Write a checkpoint `{command_id, action, pre_boot, initiated_at}` to
+   `%PROGRAMDATA%\LabMango\agent\command_checkpoint.json` (atomic write plus fsync). Append to the journal.
+5. Report `acked`, then `reboot_pending` with `pre_boot`. Wait up to 5 s for each response; failure to get one
+   does not stop the restart.
+6. Windows: `shutdown.exe /r /t <delay_seconds> /c "<notify_message>" /d p:4:1`. Linux: `systemctl reboot`
+   after the delay. `delay_seconds` is 30 by default, 10–600 allowed.
+7. On startup, if a checkpoint exists: a boot time newer than `pre_boot` reports `succeeded`; the same boot
+   time with the delay plus 5 min passed reports `failed` (`restart_did_not_happen`). Remove the checkpoint
+   once the backend acknowledges.
+
+The backend accepts `succeeded` from `dispatched`, `acked` or `reboot_pending`. That covers a restart that
+happened before the earlier reports got through.
+
+## Module ownership and allowed dependencies
+
+- `core/agents` owns the `AgentCommand` model, the use cases, both APIs, signing and the Celery tasks.
+- It reads the booking state through `core.labs` **`public.py`**: a new or existing query along the lines of
+  "is there an in-progress booking for this computing equipment", owned by the bench-bookings feature. No
+  model imports across features.
+- The live update is a new `core/websocket/features/agent_commands/` handler. It is fed by
+  `core.websocket.public` publish after commit.
+- Signing lives in `core/agents/signing.py`. It reads the key from a setting or file path only. No business
+  app imports it.
+
+## API contract (all additive, none breaking)
+
+### Operator (session auth, JSON envelopes per `docs/api/response-standard.md`)
+
+| Method and path | Purpose | Success | Errors |
+|---|---|---|---|
+| `POST /api/agents/{id}/commands` | Queue a command. Body `{action: "restart", params: {delay_seconds?, notify_message?}, ttl_seconds?, override_active_session?, reason?}`. Requires `Idempotency-Key`. | `202 {data: command}` (replay returns the same) | `400/422` validation; `403`; `404` agent not visible; `409` `agent_not_active` · `command_already_open` · `booking_in_progress`; `428` missing `Idempotency-Key` |
+| `GET /api/agents/{id}/commands` | Command history for this agent, newest first, cursor-paginated, page cap 50 | `200` | `403/404` |
+| `GET /api/agents/{id}/commands/{command_id}` | One command | `200` | `403/404` |
+| `POST /api/agents/{id}/commands/{command_id}/actions/cancel` | Cancel before ack | `200` | `409` `not_cancellable` |
+
+The command representation is `{id, action, status, params, override_active_session, reason, created_by,
+created_at, expires_at, dispatched_at, acked_at, completed_at, result_code, result_detail}`. It never includes
+the signature or the signing key ID.
+
+### Agent (signed like every `/agent/...` route)
+
+| Method and path | Purpose |
+|---|---|
+| `POST /agent/heartbeat` | Response adds `pending_commands: int` |
+| `GET /agent/commands` | Returns `{data: [envelope]}` for this agent, at most 1 for now. Moves `queued` → `dispatched`. |
+| `POST /agent/commands/{command_id}/actions/report` | Body `{status: acked\|reboot_pending\|succeeded\|failed\|rejected_by_agent, boot_time?, result_code?, detail? (≤ 1 KiB)}`. Requires `Idempotency-Key`. A report that is not a legal transition: `409`. A report for another agent's command: `404`. |
+| `GET /agent/info` | Adds capability `commands_v1` and endpoints `commands` and `command_report`. |
+| `POST /agent/enrollments` | Response adds `command_verify_keys: [{key_id, public_key}]` (see Threat notes) |
+
+### Envelope (signed bytes)
+
+```json
+{
+  "v": 1,
+  "command_id": "uuid",
+  "backend_key": "<BACKEND_ID>",
+  "agent_uid": "uuid",
+  "action": "restart",
+  "params": {"delay_seconds": 30, "notify_message": "…"},
+  "issued_at": "2026-12-21T10:00:00Z",
+  "expires_at": "2026-12-21T10:05:00Z",
+  "key_id": "cmd-2026-01",
+  "sig": "<base64url Ed25519>"
+}
+```
+
+The signature covers the NUL-joined
+`labmango-agent-command-v1, backend_key, agent_uid, command_id, action, sha256_hex(canonical_json(params)), issued_at, expires_at`.
+This follows the request-signing scheme, and the domain string keeps a request signature from being replayed
+as a command.
+
+## Data model, constraints, concurrency
+
+`core/agents/models/agent_command.py`, table `agents_agentcommand`:
+
+| Field | Type | Notes |
+|---|---|---|
+| `id` | UUID PK | The `command_id` |
+| `agent` | FK `AgentIdentity`, `PROTECT` | |
+| `action` | `CharField` choices `restart` | |
+| `params` | `JSONField` | Validated per action by the serializer and use case |
+| `status` | `CharField` choices (state machine above) | Indexed with `agent` |
+| `override_active_session` | bool | |
+| `reason` | text ≤ 500 | Required when overriding |
+| `envelope` | `JSONField` | Immutable signed envelope (I4) |
+| `expires_at`, `dispatched_at`, `lease_expires_at`, `acked_at`, `reboot_pending_at`, `completed_at` | datetime, null | |
+| `pre_boot_at`, `post_boot_at` | datetime, null | From agent reports |
+| `result_code` | short `CharField` | e.g. `restart_did_not_happen`, `signature_invalid`, `expired_on_agent` |
+| `result_detail` | text ≤ 1 KiB | Agent-provided, redacted, shown as text |
+| `idempotency_key`, `request_hash` | | For operator replay |
+| `created_by` + timestamps | `TimeStampedModel`, `UserStampedModel` | |
+
+Constraints:
+
+- `agent_command_one_open_per_agent`: unique `(agent)` where status is not terminal (I1).
+- `agent_command_status_timestamps`: check constraint (I2).
+- `agent_command_override_needs_reason`: check `NOT override_active_session OR reason <> ''`.
+- `agent_command_idem_unique`: unique `(created_by, idempotency_key)`.
+- `agent_command_expiry_after_create`: check `expires_at > created_at`.
+
+| Write path | Race | Guard | Idempotency | Concurrency test |
+|---|---|---|---|---|
+| Operator create | Two operators, or a double click | `agent_command_one_open_per_agent` (IntegrityError → `409 command_already_open`); `try_claim_operation(agent scope)` before the booking read | `Idempotency-Key` + request hash → same command | Two threads create → one `202`, one `409` |
+| Booking starts between check and insert | Check-in races the restart | Accepted window: the agent also refuses when the local activity is `active` and the command has no override (defense in depth). Documented residual risk. | — | Agent unit test |
+| Agent fetch (`GET /agent/commands`) | Two concurrent fetches (retry) | `UPDATE … SET status=dispatched WHERE status=queued AND id=…` | Already dispatched → same envelope returned while the lease is open | Parallel fetch → one transition |
+| Agent report | Duplicate or out-of-order reports | Conditional `UPDATE` with the allowed predecessor set | Same `Idempotency-Key` → stored response; the same target state again → `200` no-op | Replayed `succeeded` → no-op |
+| Cancel vs. ack | Operator cancels while the agent acks | Both are conditional `UPDATE`s; the loser gets `409` | Cancel of an already-cancelled command → `200` | Race test |
+| Expiry and lease task | Task runs twice, or races an ack | Conditional `UPDATE … WHERE status IN (queued, dispatched) AND expires_at < now()` | Natural target state | Run the task twice → stable result |
+
+## Read paths and query budget
+
+| Endpoint | Query function | Loading | Budget | Page cap |
+|---|---|---|---|---|
+| `GET /api/agents/{id}/commands` | `agents.queries.list_agent_commands` | `select_related("created_by")` | 3 | 50 |
+| `GET /api/agents/{id}/commands/{cid}` | `agents.queries.get_agent_command` | `select_related("created_by")` | 2 | — |
+| `GET /agent/commands` | `agents.queries.pending_commands_for_agent` | — | 2 + 1 update | 1 |
+| Heartbeat `pending_commands` | Count on the partial-index predicate | — | +1 | — |
+
+## Authorization and threat notes
+
+- **Who may restart.** Proposed: a new permission `LabsPermission.AGENT_COMMAND_RESTART`, granted to
+  coordinator and admin, object-scoped to the agents the actor can already see. It is separate from
+  `AGENT_MANAGE` so the owner can grant one without the other. Changing the access model needs owner
+  approval (AGENTS.md rule 9; OQ1).
+- **Agent scope.** An agent sees and reports only its own commands. Another agent's `command_id` gives `404`.
+- **T1: on-path attacker (TLS currently off).** Without server signatures, anyone who can intercept lab
+  network traffic could make a LocalSystem service restart computers, and later wipe them. Mitigations:
+  signed envelopes (AC6), keys pinned at enrollment, and **turning TLS verification on before rollout**
+  (rollout gate G1).
+- **T2: key distribution.** Command keys are sent in the enrollment response. A one-time grant protects
+  enrollment, and that response is the only one the agent can tie to its new identity. Already enrolled agents
+  have no trusted way to get the key. `/agent/info` is unauthenticated and must **not** be used to pin it.
+  Options are in OQ2.
+- **T3: backend compromise.** If the web process holds the signing key, signing protects against an attacker
+  on the network or in the proxy, but not against a compromised backend. Proposed: only a dedicated Celery
+  queue/worker (`agent-command-signer`) has the private key and signs commands the API has accepted. The web
+  process stores `status=queued` with a null `envelope` until the worker has signed it, so the agent fetch
+  skips unsigned rows. This is not a substitute for a KMS (OQ3).
+- **T4: blast radius.** A per-actor rate limit of 20 restarts in 10 minutes. No bulk endpoint in this change.
+- **T5: stale replay.** Expiry is checked on both sides. The agent uses server-corrected time (the offset from
+  the `Date` header / `server_time`, which `doctor` already measures). If the offset is unknown, or larger than
+  60 s, the agent refuses with `clock_untrusted`.
+- **T6: agent-supplied text.** `result_detail` is length-limited, stored as plain text and HTML-escaped by the
+  frontend. It is never interpreted.
+- **Not in scope:** arbitrary shell, PTY sessions, factory wipe. None of these may be added as `action`
+  values without a separate design and approval.
+
+## Async/integration behavior
+
+- **Celery beat `agents.expire_commands` (every 60 s).** Expires `queued` and `dispatched` commands past
+  `expires_at`; returns `dispatched` commands whose lease ran out to `queued`; marks `reboot_pending` commands
+  older than delay + 15 min as `timed_out`; marks `acked` commands older than 10 min as `failed`
+  (`no_progress`). Each is a conditional bulk `UPDATE`, safe to run twice.
+- **Signing worker** (T3) on its own queue. It is retried, and an unsigned command simply expires.
+- **Live updates.** `transaction.on_commit` → publish `agent_command.updated` to the group for the agent's
+  equipment.
+
+## Migration, rollout, rollback
+
+- **Migration.** `agents/0002_agentcommand.py` only creates a table and its constraints, with no data
+  migration. Rollback is a reverse migration, safe while the table is empty or disposable.
+- **Settings.** `AGENT_COMMAND_SIGNING_KEY_PATH` and `AGENT_COMMAND_KEY_ID`. Both are absent by default, and
+  then the feature is off: `/agent/info` doesn't advertise `commands_v1`, and the create endpoint returns
+  `503 feature_unavailable`.
+- **Order:**
+  - G1: TLS verification on for the lab network.
+  - G2: backend deployed with the feature off.
+  - G3: agent release with `commands_v1` support. It ignores `pending_commands` until it holds a pinned key.
+  - G4: keys provisioned and the feature turned on for one lab.
+  - G5: wider rollout.
+- **Rollback.** Unset the signing key. Queued commands then expire and nothing new is dispatched. The agent is
+  unaffected.
+
+## Observability
+
+- Structured log lines per transition (command_id, agent_uid, from → to, actor, result_code). No envelope
+  signature in the logs.
+- Metrics: commands by final state, time to `succeeded`, rejections by agent with reason, expired before dispatch.
+- On the agent: the `doctor` output shows the pinned key IDs, clock offset, and the last command and its state.
+
+## Test plan (criterion → test)
+
+| AC | Backend test (`core/agents/tests/…`) | Agent test (`agent/tests/…`) |
+|---|---|---|
+| AC1 | `api/test_agent_commands.py::test_create_restart_202`, `::test_idempotent_replay`, `::test_same_key_different_body_422` | — |
+| AC2 | `test_agent_command_constraints.py::test_one_open_per_agent` (DB-level), plus the concurrent-create test | — |
+| AC3 | `::test_refused_during_in_progress_booking`, `::test_override_requires_reason` (constraint + API) | `test_commands.py::test_refuse_when_active_without_override` |
+| AC4 | `::test_revoked_agent_409` | — |
+| AC5 | `::test_heartbeat_reports_pending_count`, `::test_fetch_dispatches_once` | `::test_runner_fetches_when_pending` |
+| AC6 | — | `::test_bad_signature`, `::test_wrong_agent_uid`, `::test_expired`, `::test_replayed_command_id`, `::test_unknown_key_id`, `::test_clock_untrusted` |
+| AC7 | `::test_succeeded_from_dispatched_accepted`, `::test_illegal_transition_409` | `::test_checkpoint_newer_boot_succeeds`, `::test_same_boot_fails`, `::test_report_lost_then_resent` |
+| AC8 | `test_tasks.py::test_expire_queued`, `::test_task_idempotent`, `::test_lease_requeue` | — |
+| AC9 | `::test_cancel_before_ack`, `::test_cancel_after_ack_409`, cancel vs. ack race | — |
+| AC10 | `test_agent_command_ws.py::test_publish_on_commit` | — |
+| Authz | `::test_requires_restart_permission`, `::test_object_scope_404`, `::test_agent_cannot_report_other_agents_command_404` | — |
+| Signing | `test_signing.py::test_golden_vector` (shared vector file in both repos) | `test_command_signature.py::test_golden_vector` |
+
+Gates: the commands in `docs/ai-team/quality-gates.md` for the touched paths, plus OpenAPI regenerated
+(`openapi/`) in the same change.
+
+## Alternatives considered
+
+| Option | Why not now |
+|---|---|
+| WebSocket or NATS persistent channel (research doc's default) | New infrastructure and dependency (rule 7). A 60 s heartbeat is fast enough for a restart. A Channels WebSocket "wake up" hint can be added later without changing the command model. |
+| mTLS instead of request signing | The existing Ed25519 request signing already proves device identity. mTLS would need a CA and certificate lifecycle, and doesn't by itself make server → agent payloads authentic. |
+| No server signature, rely on TLS | TLS is off today. Even with it on, signatures keep proxies and Redis out of the trust chain at little cost. |
+| Generic "run script" command | A remote root shell on every lab computer. Out of scope, and it would need its own Tier-0 design. |
+| Reuse `AGENT_MANAGE` for restart | Simpler, but it ties a disruptive action to everyone who can register agents. The owner decides (OQ1). |
+
+## Open questions / decisions needed from the owner
+
+- **OQ1.** Use a new permission `AGENT_COMMAND_RESTART` (proposed) or reuse `AGENT_MANAGE`? Which roles get it?
+- **OQ2.** How do already-enrolled agents get the command key? Options:
+  - (a) Re-enroll every computer. Safest, but costs operator time.
+  - (b) A new signed agent request that returns the key, trusted only when TLS verification is on with a
+    pinned CA. This is trust on first use over a verified channel.
+  - (c) Ship the public key inside the signed agent installer.
+
+  Recommendation: (c) for new installs, plus (b) after G1.
+- **OQ3.** Is a separate signing worker enough, or is a KMS/HSM available for production? (not verified)
+- **OQ4.** Is it acceptable that the backend refuses, rather than warns, while a booking is in progress?
+  Should the operator see the booking owner's name in the refusal?
+- **OQ5.** The HTTP idempotency layer is **missing** as a shared mechanism (`docs/api/mechanisms.md:44`).
+  Should this change build MECH-IDEMPOTENCY first (larger, benefits everyone), or wait for it?
+- **OQ6.** Is Linux and macOS support needed in the first release, or Windows only?
+- **OQ7.** Are 30 s (default delay) and 5 min (TTL) the right defaults for lab use?
+
+Inputs: the uploaded research "Remote PC Control Architecture Research" (generic RMM survey). Claims from it
+that aren't checked against this repository or vendor documentation are not relied on here.
