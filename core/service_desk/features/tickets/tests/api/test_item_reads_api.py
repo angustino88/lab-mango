@@ -8,6 +8,10 @@ from urllib.parse import urlsplit
 
 import pytest
 from django.core.files.uploadedfile import SimpleUploadedFile
+from rest_framework.test import APIClient
+
+from core.service_desk.models import TicketWatcher
+from tests.factories import UserFactory
 
 API = "/api/service-desk"
 TICKETS = f"{API}/tickets"
@@ -64,6 +68,39 @@ class TestTicketChildReads:
         assert agent_client.get(f"{TICKETS}/{key}/comments/{internal['id']}").status_code == 200
         assert requester_client.get(f"{TICKETS}/{key}/comments/{internal['id']}").status_code == 404
         assert requester_client.get(f"{TICKETS}/{key}/attachments/{restricted['id']}").status_code == 404
+
+    def test_children_of_another_requesters_ticket_are_404(self, service_desk_setup, requester_client):
+        key = _ticket(requester_client, service_desk_setup)
+        comment = requester_client.post(f"{TICKETS}/{key}/comments", {"body": "Mine"}, format="json").json()["data"]
+        upload = SimpleUploadedFile("mine.txt", b"x", content_type="text/plain")
+        attachment = requester_client.post(
+            f"{TICKETS}/{key}/attachments", {"file": upload}, format="multipart"
+        ).json()["data"]
+
+        stranger = APIClient()
+        stranger.force_authenticate(user=UserFactory(username="requester2", email="requester2@example.com"))
+        assert stranger.get(f"{TICKETS}/{key}/comments/{comment['id']}").status_code == 404
+        assert stranger.get(f"{TICKETS}/{key}/attachments/{attachment['id']}").status_code == 404
+
+    def test_link_to_a_hidden_ticket_is_404(self, service_desk_setup, requester_client, agent_client):
+        key = _ticket(requester_client, service_desk_setup)
+        hidden = _ticket(agent_client, service_desk_setup, "Not the requester's")
+        link = agent_client.post(
+            f"{TICKETS}/{key}/links", {"target_key": hidden, "link_type": "relates_to"}, format="json"
+        ).json()["data"]
+
+        assert agent_client.get(f"{TICKETS}/{key}/links/{link['id']}").status_code == 200
+        assert requester_client.get(f"{TICKETS}/{key}/links/{link['id']}").status_code == 404
+
+    @pytest.mark.parametrize("target", ["agent", "zero"])
+    def test_requester_cannot_remove_another_watcher(self, target, service_desk_setup, requester_client, agent_user):
+        """A requester manages only their own subscription; ``0`` is not a shorthand for "me"."""
+        key = _ticket(requester_client, service_desk_setup)
+        user_id = agent_user.pk if target == "agent" else 0
+        watchers_before = set(TicketWatcher.objects.filter(ticket__key=key).values_list("user_id", flat=True))
+        res = requester_client.delete(f"{TICKETS}/{key}/watchers/{user_id}")
+        assert res.status_code == 403, res.content
+        assert set(TicketWatcher.objects.filter(ticket__key=key).values_list("user_id", flat=True)) == watchers_before
 
     def test_deleted_comment_and_wrong_ticket_are_404(self, service_desk_setup, agent_client):
         key = _ticket(agent_client, service_desk_setup)

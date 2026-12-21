@@ -48,7 +48,7 @@ def add_watcher(command: WatcherInput, *, actor: Any) -> TicketWatcher:
 
 def remove_watcher(command: WatcherInput, *, actor: Any) -> None:
     ticket = get_ticket_for_actor(command.ticket_key, actor)
-    target_id = command.user_id or actor.pk
+    target_id = actor.pk if command.user_id is None else command.user_id
     if not can_manage_watchers(actor, ticket, target_id):
         raise PermissionDeniedError("You can only manage your own subscription to this ticket.")
 
