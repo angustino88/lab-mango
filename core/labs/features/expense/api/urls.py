@@ -5,8 +5,10 @@ from .views import (
     ExpenseListCreateAPIView,
     ExpensePaymentListCreateAPIView,
     FinancialReportAPIView,
+    FinancialReportItemsAPIView,
     RoomExpenseListCreateAPIView,
     RoomFinancialReportAPIView,
+    RoomFinancialReportItemsAPIView,
 )
 
 urlpatterns = [
@@ -26,6 +28,11 @@ urlpatterns = [
         name="room-financial-report",
     ),
     path(
+        "rooms/<int:room_id>/expenses/report/items",
+        RoomFinancialReportItemsAPIView.as_view(),
+        name="room-financial-report-items",
+    ),
+    path(
         "expenses/<int:expense_id>/payments",
         ExpensePaymentListCreateAPIView.as_view(),
         name="expense-payment-list",
@@ -34,5 +41,10 @@ urlpatterns = [
         "expenses/report",
         FinancialReportAPIView.as_view(),
         name="expense-financial-report",
+    ),
+    path(
+        "expenses/report/items",
+        FinancialReportItemsAPIView.as_view(),
+        name="expense-financial-report-items",
     ),
 ]

@@ -33351,26 +33351,46 @@
             "in": "query",
             "name": "billing_period",
             "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
           },
           {
             "in": "query",
             "name": "currency",
             "schema": {
               "type": "string",
+              "pattern": "^[A-Z]{3}$",
               "minLength": 1
             },
-            "description": "ISO 4217 code; defaults to the default currency."
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
           },
           {
             "in": "query",
             "name": "expense_type",
             "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
           },
           {
             "in": "query",
@@ -33424,9 +33444,16 @@
             "in": "query",
             "name": "status",
             "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
           }
         ],
         "tags": [
@@ -33505,6 +33532,213 @@
         "summary": "Get Expenses Report"
       }
     },
+    "/api/labs/expenses/report/items": {
+      "get": {
+        "operationId": "labs_expenses_report_items_retrieve",
+        "description": "The expense rows of the financial report, a page at a time, newest start date first (audit E-08).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "billing_period",
+            "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "minLength": 1
+            },
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
+          },
+          {
+            "in": "query",
+            "name": "expense_type",
+            "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_kind",
+            "schema": {
+              "enum": [
+                "room",
+                "station",
+                "bench",
+                "equipment",
+                "license"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License"
+          },
+          {
+            "in": "query",
+            "name": "room_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day."
+          },
+          {
+            "in": "query",
+            "name": "start_date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
+          }
+        ],
+        "tags": [
+          "Expenses"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Expenses Report Items"
+      }
+    },
     "/api/labs/goods-receipts": {
       "get": {
         "operationId": "labs_goods_receipts_retrieve",
@@ -33532,8 +33766,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
-            }
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Free-text search term."
           },
           {
             "in": "query",
@@ -45193,8 +45429,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
-            }
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Free-text search term."
           },
           {
             "in": "query",
@@ -45452,9 +45690,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
-            "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description."
+            "description": "Free-text search term."
           },
           {
             "in": "query",
@@ -47328,9 +47567,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
-            "description": "Matches username, name or email."
+            "description": "Free-text search term."
           },
           {
             "in": "path",
@@ -47420,8 +47660,25 @@
     "/api/labs/requisitions/{requisition_id}/audit-events": {
       "get": {
         "operationId": "labs_requisitions_audit_events_retrieve_by_requisition_id",
-        "description": "Hash-chained audit trail of every change to the requisition, oldest first.",
+        "description": "Hash-chained audit trail of every change to the requisition, newest first and paged (audit E-07).\n\n``audit-integrity`` verifies the whole chain in order; this list is for reading it.",
         "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -47447,7 +47704,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventListResponse"
+                  "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -47587,9 +47854,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
-            "description": "Matches username, name or email."
+            "description": "Free-text search term."
           },
           {
             "in": "path",
@@ -47996,6 +48264,23 @@
         "description": "List (including voided) and upload evidence documents of a requisition.",
         "parameters": [
           {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
             "in": "path",
             "name": "requisition_id",
             "schema": {
@@ -48020,7 +48305,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentListResponse"
+                  "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -49550,6 +49845,23 @@
         "description": "List goods receipts (GRN) and record a delivery against the requisition.",
         "parameters": [
           {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
             "in": "path",
             "name": "requisition_id",
             "schema": {
@@ -49574,7 +49886,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptListResponse"
+                  "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -50383,9 +50705,11 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 100,
+              "minLength": 2
             },
-            "description": "Name, username or email."
+            "description": "Name or username, at least 2 characters (email is not searched).",
+            "required": true
           }
         ],
         "tags": [
@@ -50540,9 +50864,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
-            "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description."
+            "description": "Free-text search term."
           },
           {
             "in": "query",
@@ -53437,26 +53762,46 @@
             "in": "query",
             "name": "billing_period",
             "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
           },
           {
             "in": "query",
             "name": "currency",
             "schema": {
               "type": "string",
+              "pattern": "^[A-Z]{3}$",
               "minLength": 1
             },
-            "description": "ISO 4217 code; defaults to the default currency."
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
           },
           {
             "in": "query",
             "name": "expense_type",
             "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
           },
           {
             "in": "query",
@@ -53518,9 +53863,16 @@
             "in": "query",
             "name": "status",
             "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
           }
         ],
         "tags": [
@@ -53597,6 +53949,221 @@
           }
         },
         "summary": "Get Rooms Expenses Report by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/expenses/report/items": {
+      "get": {
+        "operationId": "labs_rooms_expenses_report_items_retrieve_by_room_id",
+        "description": "The expense rows of a room's financial report, a page at a time (audit E-08).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "billing_period",
+            "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "minLength": 1
+            },
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
+          },
+          {
+            "in": "query",
+            "name": "expense_type",
+            "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_kind",
+            "schema": {
+              "enum": [
+                "room",
+                "station",
+                "bench",
+                "equipment",
+                "license"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License"
+          },
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "room_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day."
+          },
+          {
+            "in": "query",
+            "name": "start_date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
+          }
+        ],
+        "tags": [
+          "Expenses"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Rooms Expenses Report Items by Room ID"
       }
     },
     "/api/labs/rooms/{room_id}/history": {
@@ -90979,6 +91546,22 @@
           "pagination"
         ]
       },
+      "DocumentChecksum": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "description": "Digest algorithm; always `sha256`."
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "value"
+        ]
+      },
       "Downtime": {
         "type": "object",
         "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
@@ -96949,18 +97532,10 @@
             "type": "integer",
             "readOnly": true
           },
-          "resource_kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Choice"
-              }
-            ],
-            "readOnly": true
-          },
           "resource": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LabsNamedReference"
+                "$ref": "#/components/schemas/ExpenseResourceReference"
               }
             ],
             "readOnly": true
@@ -97047,7 +97622,6 @@
           "notes",
           "reference",
           "resource",
-          "resource_kind",
           "room",
           "start_date",
           "supplier",
@@ -97319,7 +97893,12 @@
         "description": "Write shape for payments (RW-1). The expense is taken from the URL, never the body.",
         "properties": {
           "transaction_type": {
-            "$ref": "#/components/schemas/TransactionTypeEnum"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionTypeEnum"
+              }
+            ],
+            "default": "payment"
           },
           "total": {
             "allOf": [
@@ -97345,6 +97924,37 @@
           "paid_date",
           "total"
         ]
+      },
+      "ExpenseResourceReference": {
+        "type": "object",
+        "description": "The resource an expense belongs to: ``{id, name, type}`` (REL-13).",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ExpenseResourceReferenceTypeEnum"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
+      "ExpenseResourceReferenceTypeEnum": {
+        "enum": [
+          "room",
+          "station",
+          "bench",
+          "equipment",
+          "license"
+        ],
+        "type": "string",
+        "description": "* `room` - room\n* `station` - station\n* `bench` - bench\n* `equipment` - equipment\n* `license` - license"
       },
       "ExpenseSerializersExpenseDetailResponse": {
         "type": "object",
@@ -97813,7 +98423,7 @@
       },
       "FinancialReportItem": {
         "type": "object",
-        "description": "One expense row of the report (REL-15).",
+        "description": "One expense row of the report (REL-15), from ``list_financial_report_items``.",
         "properties": {
           "id": {
             "type": "integer"
@@ -97884,18 +98494,10 @@
             "format": "date",
             "nullable": true
           },
-          "resource_kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Choice"
-              }
-            ],
-            "readOnly": true
-          },
           "resource": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LabsNamedReference"
+                "$ref": "#/components/schemas/ExpenseResourceReference"
               }
             ],
             "readOnly": true
@@ -97922,12 +98524,73 @@
           "pending",
           "reference",
           "resource",
-          "resource_kind",
           "room",
           "start_date",
           "supplier"
         ],
         "x-embedded-resource": true
+      },
+      "FinancialReportItemListSerializersFinancialReportItemPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialReportItem"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "FinancialReportItemListSerializersFinancialReportItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "FinancialReportItemListSerializersFinancialReportItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
       },
       "FinancialReportPeriodBreakdown": {
         "type": "object",
@@ -97999,12 +98662,6 @@
             "items": {
               "$ref": "#/components/schemas/FinancialReportPeriodBreakdown"
             }
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FinancialReportItem"
-            }
           }
         },
         "required": [
@@ -98013,7 +98670,6 @@
           "by_room",
           "by_status",
           "currency",
-          "items",
           "summary"
         ]
       },
@@ -98653,7 +99309,8 @@
         "properties": {
           "received_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused."
           },
           "received_by_name": {
             "type": "string",
@@ -98815,10 +99472,13 @@
           "quantity_accepted"
         ]
       },
-      "GoodsReceiptListSerializersGoodsReceiptListResponse": {
+      "GoodsReceiptListSerializersGoodsReceiptPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -98827,7 +99487,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "GoodsReceiptListSerializersGoodsReceiptPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "GoodsReceiptListSerializersGoodsReceiptPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "GoodsReceiptRegister": {
@@ -105504,7 +106208,8 @@
         "properties": {
           "returned_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused."
           },
           "document_ids": {
             "type": "array",
@@ -110978,6 +111683,26 @@
           "role"
         ]
       },
+      "RequisitionAllocationResource": {
+        "type": "object",
+        "description": "A relation to one of several resource kinds: ``{id, name, type}`` (REL-13).",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RequisitionItemResourceCreateResourceKindEnum"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
       "RequisitionApprovalSummary": {
         "type": "object",
         "description": "Approval of the requisition before it is committed (segregation of duties).",
@@ -111192,10 +111917,13 @@
           "request_id"
         ]
       },
-      "RequisitionAuditEventListSerializersRequisitionAuditEventListResponse": {
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -111204,7 +111932,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "RequisitionAuditIntegrity": {
@@ -111309,14 +112081,9 @@
           "username": {
             "type": "string",
             "readOnly": true
-          },
-          "email": {
-            "type": "string",
-            "readOnly": true
           }
         },
         "required": [
-          "email",
           "id",
           "name",
           "username"
@@ -111789,7 +112556,7 @@
             "type": "string",
             "readOnly": true
           },
-          "original_filename": {
+          "name": {
             "type": "string",
             "readOnly": true
           },
@@ -111797,12 +112564,24 @@
             "type": "string",
             "readOnly": true
           },
-          "size": {
+          "size_bytes": {
             "type": "integer",
             "readOnly": true
           },
-          "sha256": {
-            "type": "string",
+          "checksum": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentChecksum"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
             "readOnly": true
           },
           "receipt": {
@@ -111836,10 +112615,6 @@
             "format": "date-time",
             "readOnly": true
           },
-          "is_voided": {
-            "type": "boolean",
-            "readOnly": true
-          },
           "voided_at": {
             "type": "string",
             "format": "date-time",
@@ -111865,18 +112640,18 @@
           }
         },
         "required": [
+          "checksum",
           "content_type",
           "description",
           "document_date",
           "document_type",
           "download_url",
           "id",
-          "is_voided",
-          "original_filename",
+          "name",
           "receipt",
           "reference_number",
-          "sha256",
-          "size",
+          "size_bytes",
+          "status",
           "uploaded_at",
           "uploaded_by",
           "void_reason",
@@ -111884,10 +112659,13 @@
           "voided_by"
         ]
       },
-      "RequisitionDocumentListSerializersRequisitionDocumentListResponse": {
+      "RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -111896,7 +112674,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "RequisitionDocumentListSerializersRequisitionDocumentPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "RequisitionDocumentSerializersRequisitionDocumentDetailResponse": {
@@ -112331,17 +113153,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -112368,9 +113184,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -112544,17 +113364,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -112581,9 +113395,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -112664,26 +113482,12 @@
             "readOnly": true
           },
           "resource": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "nullable": true,
-            "readOnly": true
-          },
-          "resource_kind": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/Choice"
+                "$ref": "#/components/schemas/RequisitionAllocationResource"
               }
             ],
+            "nullable": true,
             "readOnly": true
           },
           "acquisition_price": {
@@ -112716,8 +113520,7 @@
           "created_at",
           "id",
           "requisition_item",
-          "resource",
-          "resource_kind"
+          "resource"
         ]
       },
       "RequisitionItemResourceCreate": {
@@ -113255,17 +114058,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -113292,9 +114089,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -113605,7 +114406,8 @@
           },
           "settled_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused (audit E-20)."
           },
           "reference": {
             "type": "string",
@@ -114832,6 +115634,68 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialReportItem"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "RoomFinancialReportSerializersFinancialReportResponseDetailResponse": {

@@ -194,7 +194,7 @@ def _require_manager(requisition: Requisition, actor) -> None:
 
 
 def list_collaborator_candidates(*, requisition_id: int, actor, search: str = "", limit: int = 20):
-    """People the actor may invite (names and emails), for those who manage sharing only (audit E-01).
+    """People the actor may invite (names only, no emails), for those who manage sharing only (audit E-01).
 
     Everyone else who can read the requisition (viewers, approvers, storekeepers, auditors, API keys) gets 403:
     they cannot invite, so they have no need for the list of coordinators and administrators.

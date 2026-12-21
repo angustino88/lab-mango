@@ -166,7 +166,6 @@ def list_approver_candidates(*, requisition_id: int, actor, search: str = "", li
             | Q(display_name__icontains=term)
             | Q(first_name__icontains=term)
             | Q(last_name__icontains=term)
-            | Q(email__icontains=term)
         )
     return list(candidates.order_by("display_name", "username")[:limit])
 

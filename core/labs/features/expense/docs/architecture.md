@@ -26,7 +26,7 @@ Models owned by this feature (link to authoritative docs; do not copy definition
 
 **Verified.**
 
-- `public.py` exports the read selectors (`list_expenses`, `list_room_expenses`, `list_expense_payments`, `get_financial_report`, `aggregate_expense_cash_flow`), the command inputs (`CreateExpenseInput`, `CreateExpensePaymentInput`), the commands, and `ExpenseConflict`.
+- `public.py` exports the read selectors (`list_expenses`, `list_room_expenses`, `list_expense_payments`, `get_financial_report`, `list_financial_report_items`, `aggregate_expense_cash_flow`), the command inputs (`CreateExpenseInput`, `CreateExpensePaymentInput`), the commands, and `ExpenseConflict`.
 - `exceptions.py` defines `ExpenseConflict(ValueError)` with code `expense_conflict`. It has no HTTP concepts.
 - Commands are frozen dataclasses with keyword-only `actor`.
 - Routes in `api/urls.py`, included under `labs/` in `core/labs/api_urls.py`:
@@ -94,9 +94,13 @@ sequenceDiagram
 - `overdue`: `net_paid < expense.amount` and `valid_until < today`
 - `unpaid`: `net_paid <= 0` and (`valid_until` is None or `valid_until >= today`)
 
+The status and every total are worked out in SQL (`report_expenses`), so the report never loads the expenses (audit E-08).
+
 Financial report endpoints:
-- `GET /api/labs/expenses/report`
-- `GET /api/labs/rooms/<room_id>/expenses/report`
+- `GET /api/labs/expenses/report` and `GET /api/labs/rooms/<room_id>/expenses/report`: summary and breakdowns, no rows.
+- `GET /api/labs/expenses/report/items` and `GET /api/labs/rooms/<room_id>/expenses/report/items`: the rows, paged, newest start date first.
+
+Both take the same filters. An unknown expense type, billing period, status or currency is a 400. The start-date window follows request standard QRY-5: `start_date_gte` is the first start date kept and `start_date_lt` the first one left out.
 
 ## 7. Invariants, concurrency, failure handling
 

@@ -49,7 +49,6 @@
       "core/labs/features/locations/rooms/api/views.py": 1,
       "core/labs/features/locations/stations/api/storage_layout.py": 2,
       "core/labs/features/locations/stations/api/views.py": 1,
-      "core/labs/features/procurement/api/views.py": 2,
       "core/labs/features/resource_audit/api/views.py": 1,
       "core/labs/features/resource_mappings/api/views.py": 9,
       "core/labs/features/visual_models/api/views.py": 2,

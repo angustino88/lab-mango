@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 688,
+  "total_endpoints": 690,
   "generated_at": "2026-12-21",
   "endpoints": [
     {
@@ -135355,15 +135355,6 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "resource_kind": {
-                      "allOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ],
-                      "readOnly": true
-                    },
                     "resource": {
                       "allOf": [
                         {
@@ -135459,7 +135450,6 @@
                     "notes",
                     "reference",
                     "resource",
-                    "resource_kind",
                     "room",
                     "start_date",
                     "supplier",
@@ -135483,7 +135473,6 @@
             "data": [
               {
                 "id": 1,
-                "resource_kind": {},
                 "resource": {},
                 "room": {},
                 "name": "string",
@@ -135944,15 +135933,6 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "resource_kind": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "readOnly": true
-                  },
                   "resource": {
                     "allOf": [
                       {
@@ -136048,7 +136028,6 @@
                   "notes",
                   "reference",
                   "resource",
-                  "resource_kind",
                   "room",
                   "start_date",
                   "supplier",
@@ -136063,7 +136042,6 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "resource_kind": {},
               "resource": {},
               "room": {},
               "name": "string",
@@ -136467,8 +136445,14 @@
           "name": "billing_period",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual",
           "schema": {
+            "enum": [
+              "one_time",
+              "monthly",
+              "quarterly",
+              "annual"
+            ],
             "type": "string",
             "minLength": 1
           }
@@ -136477,9 +136461,10 @@
           "name": "currency",
           "in": "query",
           "required": false,
-          "description": "ISO 4217 code; defaults to the default currency.",
+          "description": "ISO 4217 code in upper case; defaults to the default currency.",
           "schema": {
             "type": "string",
+            "pattern": "^[A-Z]{3}$",
             "minLength": 1
           }
         },
@@ -136487,8 +136472,19 @@
           "name": "expense_type",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other",
           "schema": {
+            "enum": [
+              "rent",
+              "utilities",
+              "maintenance",
+              "calibration",
+              "repair",
+              "service_contract",
+              "license_fee",
+              "insurance",
+              "other"
+            ],
             "type": "string",
             "minLength": 1
           }
@@ -136552,8 +136548,14 @@
           "name": "status",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid",
           "schema": {
+            "enum": [
+              "paid",
+              "partially_paid",
+              "overdue",
+              "unpaid"
+            ],
             "type": "string",
             "minLength": 1
           }
@@ -136612,13 +136614,6 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     }
-                  },
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "description": "(max nesting depth reached)"
-                    }
                   }
                 },
                 "required": [
@@ -136627,7 +136622,6 @@
                   "by_room",
                   "by_status",
                   "currency",
-                  "items",
                   "summary"
                 ]
               }
@@ -136654,11 +136648,607 @@
               ],
               "by_billing_period": [
                 {}
-              ],
-              "items": [
-                {}
               ]
             }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "The caller is authenticated but not allowed to perform this operation (SEC-16).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/expenses/report/items",
+      "method": "GET",
+      "operation_id": "labs_expenses_report_items_retrieve",
+      "summary": "Get Expenses Report Items",
+      "description": "The expense rows of the financial report, a page at a time, newest start date first (audit E-08).",
+      "tags": [
+        "Expenses"
+      ],
+      "parameters": [
+        {
+          "name": "billing_period",
+          "in": "query",
+          "required": false,
+          "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual",
+          "schema": {
+            "enum": [
+              "one_time",
+              "monthly",
+              "quarterly",
+              "annual"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "currency",
+          "in": "query",
+          "required": false,
+          "description": "ISO 4217 code in upper case; defaults to the default currency.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "expense_type",
+          "in": "query",
+          "required": false,
+          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other",
+          "schema": {
+            "enum": [
+              "rent",
+              "utilities",
+              "maintenance",
+              "calibration",
+              "repair",
+              "service_contract",
+              "license_fee",
+              "insurance",
+              "other"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
+          "name": "resource_id",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "resource_kind",
+          "in": "query",
+          "required": false,
+          "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License",
+          "schema": {
+            "enum": [
+              "room",
+              "station",
+              "bench",
+              "equipment",
+              "license"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "room_id",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "start_date_gte",
+          "in": "query",
+          "required": false,
+          "description": "Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "start_date_lt",
+          "in": "query",
+          "required": false,
+          "description": "Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid",
+          "schema": {
+            "enum": [
+              "paid",
+              "partially_paid",
+              "overdue",
+              "unpaid"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "One expense row of the report (REL-15), from ``list_financial_report_items``.",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "expense_type": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "cost": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "paid": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "pending": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "payment_status": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "billing_period": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "supplier": {
+                      "type": "string"
+                    },
+                    "reference": {
+                      "type": "string"
+                    },
+                    "start_date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "end_date": {
+                      "type": "string",
+                      "format": "date",
+                      "nullable": true
+                    },
+                    "resource": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "room": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "billing_period",
+                    "cost",
+                    "end_date",
+                    "expense_type",
+                    "id",
+                    "name",
+                    "paid",
+                    "payment_status",
+                    "pending",
+                    "reference",
+                    "resource",
+                    "room",
+                    "start_date",
+                    "supplier"
+                  ],
+                  "x-embedded-resource": true
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": 1,
+                "name": "string",
+                "expense_type": {},
+                "cost": {},
+                "paid": {},
+                "pending": {},
+                "payment_status": {},
+                "billing_period": {},
+                "supplier": "string",
+                "reference": "string",
+                "start_date": "2026-10-20",
+                "end_date": "2026-10-20",
+                "resource": {},
+                "room": {}
+              }
+            ]
           }
         },
         "400": {
@@ -137387,12 +137977,17 @@
           "description": "Write shape for payments (RW-1). The expense is taken from the URL, never the body.",
           "properties": {
             "transaction_type": {
-              "enum": [
-                "payment",
-                "refund"
+              "allOf": [
+                {
+                  "enum": [
+                    "payment",
+                    "refund"
+                  ],
+                  "type": "string",
+                  "description": "* `payment` - Payment\n* `refund` - Refund"
+                }
               ],
-              "type": "string",
-              "description": "* `payment` - Payment\n* `refund` - Refund"
+              "default": "payment"
             },
             "total": {
               "allOf": [
@@ -137454,7 +138049,7 @@
           ]
         },
         "example_payload": {
-          "transaction_type": "payment",
+          "transaction_type": {},
           "total": {
             "amount": "string",
             "currency": "string"
@@ -137959,10 +138554,11 @@
           "name": "q",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Free-text search term.",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -182689,21 +183285,13 @@
                       "readOnly": true
                     },
                     "resource": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
-                      "nullable": true,
-                      "readOnly": true
-                    },
-                    "resource_kind": {
                       "allOf": [
                         {
                           "type": "object",
                           "description": "(max nesting depth reached)"
                         }
                       ],
+                      "nullable": true,
                       "readOnly": true
                     },
                     "acquisition_price": {
@@ -182730,8 +183318,7 @@
                     "created_at",
                     "id",
                     "requisition_item",
-                    "resource",
-                    "resource_kind"
+                    "resource"
                   ]
                 }
               }
@@ -182753,7 +183340,6 @@
                 "id": 1,
                 "requisition_item": {},
                 "resource": {},
-                "resource_kind": {},
                 "acquisition_price": {
                   "type": null,
                   "description": null
@@ -183172,29 +183758,13 @@
                     "readOnly": true
                   },
                   "resource": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
-                    "nullable": true,
-                    "readOnly": true
-                  },
-                  "resource_kind": {
                     "allOf": [
                       {
                         "type": "object",
                         "description": "(max nesting depth reached)"
                       }
                     ],
+                    "nullable": true,
                     "readOnly": true
                   },
                   "acquisition_price": {
@@ -183233,8 +183803,7 @@
                   "created_at",
                   "id",
                   "requisition_item",
-                  "resource",
-                  "resource_kind"
+                  "resource"
                 ]
               }
             },
@@ -183247,7 +183816,6 @@
               "id": 1,
               "requisition_item": {},
               "resource": {},
-              "resource_kind": {},
               "acquisition_price": {
                 "amount": {},
                 "currency": {}
@@ -184211,10 +184779,11 @@
           "name": "q",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Free-text search term.",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -185052,10 +185621,11 @@
           "name": "q",
           "in": "query",
           "required": false,
-          "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description.",
+          "description": "Free-text search term.",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -186772,11 +187342,12 @@
         {
           "name": "q",
           "in": "query",
-          "required": false,
-          "description": "Name, username or email.",
+          "required": true,
+          "description": "Name or username, at least 2 characters (email is not searched).",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 100,
+            "minLength": 2
           }
         }
       ],
@@ -187303,10 +187874,11 @@
           "name": "q",
           "in": "query",
           "required": false,
-          "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description.",
+          "description": "Free-text search term.",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -193252,7 +193824,8 @@
           "properties": {
             "returned_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "RFC 3339 with a UTC offset; a naive time is refused."
             },
             "document_ids": {
               "type": "array",
@@ -198101,10 +198674,11 @@
           "name": "q",
           "in": "query",
           "required": false,
-          "description": "Matches username, name or email.",
+          "description": "Free-text search term.",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -198439,11 +199013,32 @@
       "method": "GET",
       "operation_id": "labs_requisitions_audit_events_retrieve_by_requisition_id",
       "summary": "Get Requisitions Audit Events by Requisition ID",
-      "description": "Hash-chained audit trail of every change to the requisition, oldest first.",
+      "description": "Hash-chained audit trail of every change to the requisition, newest first and paged (audit E-07).\n\n``audit-integrity`` verifies the whole chain in order; this list is for reading it.",
       "tags": [
         "Procurement"
       ],
       "parameters": [
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
         {
           "name": "requisition_id",
           "in": "path",
@@ -198463,6 +199058,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -198560,10 +199174,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -198582,6 +199203,59 @@
                 "event_hash": "string"
               }
             ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
           }
         },
         "401": {
@@ -199097,10 +199771,11 @@
           "name": "q",
           "in": "query",
           "required": false,
-          "description": "Matches username, name or email.",
+          "description": "Free-text search term.",
           "schema": {
             "type": "string",
-            "maxLength": 100
+            "maxLength": 200,
+            "minLength": 1
           }
         },
         {
@@ -199139,14 +199814,9 @@
                     "username": {
                       "type": "string",
                       "readOnly": true
-                    },
-                    "email": {
-                      "type": "string",
-                      "readOnly": true
                     }
                   },
                   "required": [
-                    "email",
                     "id",
                     "name",
                     "username"
@@ -199163,8 +199833,7 @@
               {
                 "id": 1,
                 "name": "string",
-                "username": "string",
-                "email": "string"
+                "username": "string"
               }
             ]
           }
@@ -200616,6 +201285,27 @@
       ],
       "parameters": [
         {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
           "name": "requisition_id",
           "in": "path",
           "required": true,
@@ -200634,6 +201324,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -200667,7 +201376,7 @@
                       "type": "string",
                       "readOnly": true
                     },
-                    "original_filename": {
+                    "name": {
                       "type": "string",
                       "readOnly": true
                     },
@@ -200675,12 +201384,26 @@
                       "type": "string",
                       "readOnly": true
                     },
-                    "size": {
+                    "size_bytes": {
                       "type": "integer",
                       "readOnly": true
                     },
-                    "sha256": {
-                      "type": "string",
+                    "checksum": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "status": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "readOnly": true
                     },
                     "receipt": {
@@ -200711,10 +201434,6 @@
                       "format": "date-time",
                       "readOnly": true
                     },
-                    "is_voided": {
-                      "type": "boolean",
-                      "readOnly": true
-                    },
                     "voided_at": {
                       "type": "string",
                       "format": "date-time",
@@ -200741,18 +201460,18 @@
                     }
                   },
                   "required": [
+                    "checksum",
                     "content_type",
                     "description",
                     "document_date",
                     "document_type",
                     "download_url",
                     "id",
-                    "is_voided",
-                    "original_filename",
+                    "name",
                     "receipt",
                     "reference_number",
-                    "sha256",
-                    "size",
+                    "size_bytes",
+                    "status",
                     "uploaded_at",
                     "uploaded_by",
                     "void_reason",
@@ -200763,10 +201482,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -200774,23 +201500,76 @@
                 "reference_number": "string",
                 "document_date": "2026-10-20",
                 "description": "string",
-                "original_filename": "string",
+                "name": "string",
                 "content_type": "string",
-                "size": 1,
-                "sha256": "string",
+                "size_bytes": 1,
+                "checksum": {},
+                "status": {},
                 "receipt": {
                   "type": null,
                   "description": null
                 },
                 "uploaded_by": {},
                 "uploaded_at": "2026-10-20T12:00:00Z",
-                "is_voided": true,
                 "voided_at": "2026-10-20T12:00:00Z",
                 "voided_by": {},
                 "void_reason": "string",
                 "download_url": "string"
               }
             ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
           }
         },
         "401": {
@@ -201145,7 +201924,7 @@
                     "type": "string",
                     "readOnly": true
                   },
-                  "original_filename": {
+                  "name": {
                     "type": "string",
                     "readOnly": true
                   },
@@ -201153,12 +201932,26 @@
                     "type": "string",
                     "readOnly": true
                   },
-                  "size": {
+                  "size_bytes": {
                     "type": "integer",
                     "readOnly": true
                   },
-                  "sha256": {
-                    "type": "string",
+                  "checksum": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "readOnly": true
                   },
                   "receipt": {
@@ -201201,10 +201994,6 @@
                     "format": "date-time",
                     "readOnly": true
                   },
-                  "is_voided": {
-                    "type": "boolean",
-                    "readOnly": true
-                  },
                   "voided_at": {
                     "type": "string",
                     "format": "date-time",
@@ -201231,18 +202020,18 @@
                   }
                 },
                 "required": [
+                  "checksum",
                   "content_type",
                   "description",
                   "document_date",
                   "document_type",
                   "download_url",
                   "id",
-                  "is_voided",
-                  "original_filename",
+                  "name",
                   "receipt",
                   "reference_number",
-                  "sha256",
-                  "size",
+                  "size_bytes",
+                  "status",
                   "uploaded_at",
                   "uploaded_by",
                   "void_reason",
@@ -201262,17 +202051,17 @@
               "reference_number": "string",
               "document_date": "2026-10-20",
               "description": "string",
-              "original_filename": "string",
+              "name": "string",
               "content_type": "string",
-              "size": 1,
-              "sha256": "string",
+              "size_bytes": 1,
+              "checksum": {},
+              "status": {},
               "receipt": {
                 "id": {},
                 "name": {}
               },
               "uploaded_by": {},
               "uploaded_at": "2026-10-20T12:00:00Z",
-              "is_voided": true,
               "voided_at": "2026-10-20T12:00:00Z",
               "voided_by": {},
               "void_reason": "string",
@@ -201812,7 +202601,7 @@
                     "type": "string",
                     "readOnly": true
                   },
-                  "original_filename": {
+                  "name": {
                     "type": "string",
                     "readOnly": true
                   },
@@ -201820,12 +202609,26 @@
                     "type": "string",
                     "readOnly": true
                   },
-                  "size": {
+                  "size_bytes": {
                     "type": "integer",
                     "readOnly": true
                   },
-                  "sha256": {
-                    "type": "string",
+                  "checksum": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "readOnly": true
                   },
                   "receipt": {
@@ -201868,10 +202671,6 @@
                     "format": "date-time",
                     "readOnly": true
                   },
-                  "is_voided": {
-                    "type": "boolean",
-                    "readOnly": true
-                  },
                   "voided_at": {
                     "type": "string",
                     "format": "date-time",
@@ -201898,18 +202697,18 @@
                   }
                 },
                 "required": [
+                  "checksum",
                   "content_type",
                   "description",
                   "document_date",
                   "document_type",
                   "download_url",
                   "id",
-                  "is_voided",
-                  "original_filename",
+                  "name",
                   "receipt",
                   "reference_number",
-                  "sha256",
-                  "size",
+                  "size_bytes",
+                  "status",
                   "uploaded_at",
                   "uploaded_by",
                   "void_reason",
@@ -201929,17 +202728,17 @@
               "reference_number": "string",
               "document_date": "2026-10-20",
               "description": "string",
-              "original_filename": "string",
+              "name": "string",
               "content_type": "string",
-              "size": 1,
-              "sha256": "string",
+              "size_bytes": 1,
+              "checksum": {},
+              "status": {},
               "receipt": {
                 "id": {},
                 "name": {}
               },
               "uploaded_by": {},
               "uploaded_at": "2026-10-20T12:00:00Z",
-              "is_voided": true,
               "voided_at": "2026-10-20T12:00:00Z",
               "voided_by": {},
               "void_reason": "string",
@@ -203531,11 +204330,12 @@
                       "readOnly": true
                     },
                     "priority": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
                       "readOnly": true
                     },
@@ -203562,9 +204362,14 @@
                       "description": "Units closed as never coming."
                     },
                     "close_reason": {
-                      "type": "string",
-                      "readOnly": true,
-                      "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
                     },
                     "replaces_id": {
                       "type": "integer",
@@ -203655,7 +204460,7 @@
                 "quantity_accepted": 1,
                 "quantity_rejected": 1,
                 "quantity_closed": 1,
-                "close_reason": "string",
+                "close_reason": {},
                 "replaces_id": 1,
                 "replaced_by": [
                   {}
@@ -204136,19 +204941,12 @@
                     "readOnly": true
                   },
                   "priority": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "nullable": true,
                     "readOnly": true
                   },
@@ -204175,9 +204973,14 @@
                     "description": "Units closed as never coming."
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "replaces_id": {
                     "type": "integer",
@@ -204258,7 +205061,7 @@
               "quantity_accepted": 1,
               "quantity_rejected": 1,
               "quantity_closed": 1,
-              "close_reason": "string",
+              "close_reason": {},
               "replaces_id": 1,
               "replaced_by": [
                 1
@@ -204726,11 +205529,12 @@
                       "readOnly": true
                     },
                     "priority": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
                       "nullable": true,
                       "readOnly": true
                     },
@@ -204757,9 +205561,14 @@
                       "description": "Units closed as never coming."
                     },
                     "close_reason": {
-                      "type": "string",
-                      "readOnly": true,
-                      "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
                     },
                     "replaces_id": {
                       "type": "integer",
@@ -204843,7 +205652,7 @@
                 "quantity_accepted": 1,
                 "quantity_rejected": 1,
                 "quantity_closed": 1,
-                "close_reason": "string",
+                "close_reason": {},
                 "replaces_id": 1,
                 "replaced_by": [
                   {}
@@ -205237,19 +206046,12 @@
                     "readOnly": true
                   },
                   "priority": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "nullable": true,
                     "readOnly": true
                   },
@@ -205276,9 +206078,14 @@
                     "description": "Units closed as never coming."
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "replaces_id": {
                     "type": "integer",
@@ -205359,7 +206166,7 @@
               "quantity_accepted": 1,
               "quantity_rejected": 1,
               "quantity_closed": 1,
-              "close_reason": "string",
+              "close_reason": {},
               "replaces_id": 1,
               "replaced_by": [
                 1
@@ -205896,19 +206703,12 @@
                     "readOnly": true
                   },
                   "priority": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "nullable": true,
                     "readOnly": true
                   },
@@ -205935,9 +206735,14 @@
                     "description": "Units closed as never coming."
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "replaces_id": {
                     "type": "integer",
@@ -206018,7 +206823,7 @@
               "quantity_accepted": 1,
               "quantity_rejected": 1,
               "quantity_closed": 1,
-              "close_reason": "string",
+              "close_reason": {},
               "replaces_id": 1,
               "replaced_by": [
                 1
@@ -206415,19 +207220,12 @@
                     "readOnly": true
                   },
                   "priority": {
-                    "type": "object",
-                    "additionalProperties": {
-                      "oneOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        },
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ]
-                    },
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
                     "nullable": true,
                     "readOnly": true
                   },
@@ -206454,9 +207252,14 @@
                     "description": "Units closed as never coming."
                   },
                   "close_reason": {
-                    "type": "string",
-                    "readOnly": true,
-                    "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
                   },
                   "replaces_id": {
                     "type": "integer",
@@ -206537,7 +207340,7 @@
               "quantity_accepted": 1,
               "quantity_rejected": 1,
               "quantity_closed": 1,
-              "close_reason": "string",
+              "close_reason": {},
               "replaces_id": 1,
               "replaced_by": [
                 1
@@ -208655,6 +209458,27 @@
       ],
       "parameters": [
         {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
           "name": "requisition_id",
           "in": "path",
           "required": true,
@@ -208673,6 +209497,25 @@
             "type": "object",
             "description": "Base serializer for successful API responses.",
             "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
               "data": {
                 "type": "array",
                 "items": {
@@ -208808,10 +209651,17 @@
               }
             },
             "required": [
-              "data"
+              "data",
+              "meta"
             ]
           },
           "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
             "data": [
               {
                 "id": 1,
@@ -208839,6 +209689,59 @@
                 "record_url": "string"
               }
             ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
           }
         },
         "401": {
@@ -209087,7 +209990,8 @@
           "properties": {
             "received_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "RFC 3339 with a UTC offset; a naive time is refused."
             },
             "received_by_name": {
               "type": "string",
@@ -211892,7 +212796,8 @@
             },
             "settled_at": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "description": "RFC 3339 with a UTC offset; a naive time is refused (audit E-20)."
             },
             "reference": {
               "type": "string",
@@ -226419,15 +227324,6 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "resource_kind": {
-                      "allOf": [
-                        {
-                          "type": "object",
-                          "description": "(max nesting depth reached)"
-                        }
-                      ],
-                      "readOnly": true
-                    },
                     "resource": {
                       "allOf": [
                         {
@@ -226523,7 +227419,6 @@
                     "notes",
                     "reference",
                     "resource",
-                    "resource_kind",
                     "room",
                     "start_date",
                     "supplier",
@@ -226547,7 +227442,6 @@
             "data": [
               {
                 "id": 1,
-                "resource_kind": {},
                 "resource": {},
                 "room": {},
                 "name": "string",
@@ -226993,15 +227887,6 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "resource_kind": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "readOnly": true
-                  },
                   "resource": {
                     "allOf": [
                       {
@@ -227097,7 +227982,6 @@
                   "notes",
                   "reference",
                   "resource",
-                  "resource_kind",
                   "room",
                   "start_date",
                   "supplier",
@@ -227112,7 +227996,6 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "resource_kind": {},
               "resource": {},
               "room": {},
               "name": "string",
@@ -227516,8 +228399,14 @@
           "name": "billing_period",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual",
           "schema": {
+            "enum": [
+              "one_time",
+              "monthly",
+              "quarterly",
+              "annual"
+            ],
             "type": "string",
             "minLength": 1
           }
@@ -227526,9 +228415,10 @@
           "name": "currency",
           "in": "query",
           "required": false,
-          "description": "ISO 4217 code; defaults to the default currency.",
+          "description": "ISO 4217 code in upper case; defaults to the default currency.",
           "schema": {
             "type": "string",
+            "pattern": "^[A-Z]{3}$",
             "minLength": 1
           }
         },
@@ -227536,8 +228426,19 @@
           "name": "expense_type",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other",
           "schema": {
+            "enum": [
+              "rent",
+              "utilities",
+              "maintenance",
+              "calibration",
+              "repair",
+              "service_contract",
+              "license_fee",
+              "insurance",
+              "other"
+            ],
             "type": "string",
             "minLength": 1
           }
@@ -227610,8 +228511,14 @@
           "name": "status",
           "in": "query",
           "required": false,
-          "description": "",
+          "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid",
           "schema": {
+            "enum": [
+              "paid",
+              "partially_paid",
+              "overdue",
+              "unpaid"
+            ],
             "type": "string",
             "minLength": 1
           }
@@ -227670,13 +228577,6 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     }
-                  },
-                  "items": {
-                    "type": "array",
-                    "items": {
-                      "type": "object",
-                      "description": "(max nesting depth reached)"
-                    }
                   }
                 },
                 "required": [
@@ -227685,7 +228585,6 @@
                   "by_room",
                   "by_status",
                   "currency",
-                  "items",
                   "summary"
                 ]
               }
@@ -227712,11 +228611,616 @@
               ],
               "by_billing_period": [
                 {}
-              ],
-              "items": [
-                {}
               ]
             }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "The caller is authenticated but not allowed to perform this operation (SEC-16).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/rooms/{room_id}/expenses/report/items",
+      "method": "GET",
+      "operation_id": "labs_rooms_expenses_report_items_retrieve_by_room_id",
+      "summary": "Get Rooms Expenses Report Items by Room ID",
+      "description": "The expense rows of a room's financial report, a page at a time (audit E-08).",
+      "tags": [
+        "Expenses"
+      ],
+      "parameters": [
+        {
+          "name": "billing_period",
+          "in": "query",
+          "required": false,
+          "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual",
+          "schema": {
+            "enum": [
+              "one_time",
+              "monthly",
+              "quarterly",
+              "annual"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "currency",
+          "in": "query",
+          "required": false,
+          "description": "ISO 4217 code in upper case; defaults to the default currency.",
+          "schema": {
+            "type": "string",
+            "pattern": "^[A-Z]{3}$",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "expense_type",
+          "in": "query",
+          "required": false,
+          "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other",
+          "schema": {
+            "enum": [
+              "rent",
+              "utilities",
+              "maintenance",
+              "calibration",
+              "repair",
+              "service_contract",
+              "license_fee",
+              "insurance",
+              "other"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
+          "name": "resource_id",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "resource_kind",
+          "in": "query",
+          "required": false,
+          "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License",
+          "schema": {
+            "enum": [
+              "room",
+              "station",
+              "bench",
+              "equipment",
+              "license"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "room_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "room_id",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "start_date_gte",
+          "in": "query",
+          "required": false,
+          "description": "Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "start_date_lt",
+          "in": "query",
+          "required": false,
+          "description": "Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01.",
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "status",
+          "in": "query",
+          "required": false,
+          "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid",
+          "schema": {
+            "enum": [
+              "paid",
+              "partially_paid",
+              "overdue",
+              "unpaid"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "One expense row of the report (REL-15), from ``list_financial_report_items``.",
+                  "properties": {
+                    "id": {
+                      "type": "integer"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "expense_type": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "cost": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "paid": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "pending": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "payment_status": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "billing_period": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "supplier": {
+                      "type": "string"
+                    },
+                    "reference": {
+                      "type": "string"
+                    },
+                    "start_date": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "end_date": {
+                      "type": "string",
+                      "format": "date",
+                      "nullable": true
+                    },
+                    "resource": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "room": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
+                    }
+                  },
+                  "required": [
+                    "billing_period",
+                    "cost",
+                    "end_date",
+                    "expense_type",
+                    "id",
+                    "name",
+                    "paid",
+                    "payment_status",
+                    "pending",
+                    "reference",
+                    "resource",
+                    "room",
+                    "start_date",
+                    "supplier"
+                  ],
+                  "x-embedded-resource": true
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": 1,
+                "name": "string",
+                "expense_type": {},
+                "cost": {},
+                "paid": {},
+                "pending": {},
+                "payment_status": {},
+                "billing_period": {},
+                "supplier": "string",
+                "reference": "string",
+                "start_date": "2026-10-20",
+                "end_date": "2026-10-20",
+                "resource": {},
+                "room": {}
+              }
+            ]
           }
         },
         "400": {
