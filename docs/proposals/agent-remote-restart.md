@@ -315,8 +315,12 @@ text above, decided during implementation:
   `agent_command_signer`). The feature is on only when the active key ID is among the verify keys.
 - Signature format: golden vector `core/agents/features/commands/tests/command_signature_vector.json`; the
   agent repository must check the same file.
-- Not yet built: live updates (AC10; the web app polls the detail endpoint for now), the agent side (D6) and
-  the web app. A threaded concurrent-create test is not written; the database constraint is tested directly.
+- Agent side: built in `angustino88/agent` `src/core/commands/` (Windows service only). It checks the same
+  golden vector (`tests/commands/command_signature_vector.json`, a copy). Its keys are pinned only from the
+  installer, the enrollment response or one `GET /agent/command-keys`, network sources only with TLS
+  verification on. The installer does not ship a key yet: until it does, existing agents need TLS on to pin.
+- Not yet built: live updates (AC10; the web app polls the detail endpoint for now) and the web app. A
+  threaded concurrent-create test is not written; the database constraint is tested directly.
 - The backend tests in "Test plan" live in `core/agents/features/commands/tests/` under descriptive names.
 
 ## Observability
