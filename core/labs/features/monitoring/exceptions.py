@@ -23,6 +23,13 @@ class MonitoringEventConflict(Conflict):
     code = "monitoring_event_conflict"
 
 
+class MonitoringExportTooLarge(ValidationFailed):
+    """Raised when an export would hold more events than the export limit (never truncated silently)."""
+
+    code = "monitoring_export_too_large"
+    default_message = "This export holds too many events. Narrow the period, computer or bench."
+
+
 class ObservationConflict(Conflict):
     """Raised when a sequence number is reused by a different batch."""
 

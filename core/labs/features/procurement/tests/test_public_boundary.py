@@ -87,6 +87,8 @@ COLLABORATION = {
     "RequisitionAccess",
     "SetCollaboratorInput",
     "draft_owner",
+    # Manager-only candidate search; the unguarded selector stays in queries.
+    "list_collaborator_candidates",
     "remove_requisition_collaborator",
     "requisition_access",
     "require_requisition_capability",

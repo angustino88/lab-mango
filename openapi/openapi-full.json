@@ -16233,7 +16233,7 @@
     "/api/labs/buildings/options": {
       "get": {
         "operationId": "labs_buildings_options_retrieve",
-        "description": "Shared base view for dropdown selector endpoints (ADR 002).\n\nValidates query parameters, enforces the size class and result cap,\ncalls the feature's query selector, handles ETag generation / 304 Not Modified,\nand returns {\"data\": [{\"id\": ..., \"sku\": ..., \"name\": ...}]}.",
+        "description": "Large building selector: send q or at least one parent filter (city_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -16556,7 +16556,7 @@
     "/api/labs/cities/options": {
       "get": {
         "operationId": "labs_cities_options_retrieve",
-        "description": "Shared base view for dropdown selector endpoints (ADR 002).\n\nValidates query parameters, enforces the size class and result cap,\ncalls the feature's query selector, handles ETag generation / 304 Not Modified,\nand returns {\"data\": [{\"id\": ..., \"sku\": ..., \"name\": ...}]}.",
+        "description": "Large city selector: send q or at least one parent filter (country_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -40376,7 +40376,7 @@
     "/api/labs/licenses/{license_id}/actions/assign": {
       "post": {
         "operationId": "labs_licenses_actions_assign_create_by_license_id",
-        "description": "Assign a license to an equipment via action endpoint (or DELETE to unassign).",
+        "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
         "parameters": [
           {
             "in": "path",
@@ -40504,7 +40504,7 @@
       },
       "delete": {
         "operationId": "labs_licenses_actions_assign_destroy_by_license_id",
-        "description": "Assign a license to an equipment via action endpoint (or DELETE to unassign).",
+        "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
         "parameters": [
           {
             "in": "path",
@@ -40712,6 +40712,136 @@
           }
         },
         "summary": "Change Status Licenses by License ID"
+      }
+    },
+    "/api/labs/licenses/{license_id}/actions/unassign": {
+      "post": {
+        "operationId": "labs_licenses_actions_unassign_create_by_license_id",
+        "description": "Release a license from equipment.\n\nReplaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send. Answers the released\nassignment (ACT-2); releasing equipment the license is not assigned to is 409 ``invalid_state_transition``.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "license_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Licenses"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicenseAssignmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Unassign Licenses by License ID"
       }
     },
     "/api/labs/licenses/{license_id}/history": {
@@ -44157,7 +44287,7 @@
     "/api/labs/monitoring-events": {
       "get": {
         "operationId": "labs_monitoring_events_retrieve",
-        "description": "List monitoring events with pagination or record a new event.",
+        "description": "List monitoring events with pagination.\n\nPOST is closed to users: agents report events through the signed agent endpoints, and an event recorded\nby a person could pose as an agent's. Only an API key in an environment with API-key writes enabled\n(never production) can record one, and never an inventory snapshot.",
         "parameters": [
           {
             "in": "query",
@@ -44310,7 +44440,7 @@
       },
       "post": {
         "operationId": "labs_monitoring_events_create",
-        "description": "List monitoring events with pagination or record a new event.",
+        "description": "List monitoring events with pagination.\n\nPOST is closed to users: agents report events through the signed agent endpoints, and an event recorded\nby a person could pose as an agent's. Only an API key in an environment with API-key writes enabled\n(never production) can record one, and never an inventory snapshot.",
         "tags": [
           "Monitoring"
         ],
@@ -44509,7 +44639,7 @@
     "/api/labs/monitoring-events/export": {
       "get": {
         "operationId": "labs_monitoring_events_export_retrieve",
-        "description": "Export non-paginated monitoring event list for reporting and spreadsheet download.",
+        "description": "Export the matching events for a spreadsheet, unpaginated.\n\nAt most 10,000 events; a larger match is refused with 422 ``monitoring_export_too_large`` instead of being\ncut short, so narrow the period, computer or bench.",
         "parameters": [
           {
             "in": "query",
@@ -44619,6 +44749,16 @@
               }
             },
             "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           },
           "429": {
             "content": {
@@ -47440,7 +47580,7 @@
     "/api/labs/requisitions/{requisition_id}/collaborator-candidates": {
       "get": {
         "operationId": "labs_requisitions_collaborator_candidates_retrieve_by_requisition_id",
-        "description": "Coordinators and administrators who can be invited (at most 20 matches).",
+        "description": "Coordinators and administrators who can be invited (at most 20 matches). Only the people who manage the\nrequisition's sharing (its owner; auditors when it has no owner; superusers) may list them, others get 403.",
         "parameters": [
           {
             "in": "query",
@@ -50381,12 +50521,44 @@
         "parameters": [
           {
             "in": "query",
+            "name": "needed_by_date_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions needed on or after this day."
+          },
+          {
+            "in": "query",
+            "name": "needed_by_date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions needed before this day. Requisitions without a needed-by date are left out when either bound is set."
+          },
+          {
+            "in": "query",
             "name": "q",
             "schema": {
               "type": "string",
               "maxLength": 100
             },
             "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description."
+          },
+          {
+            "in": "query",
+            "name": "request_date_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound, YYYY-MM-DD: only requisitions requested on or after this day."
+          },
+          {
+            "in": "query",
+            "name": "request_date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound, YYYY-MM-DD: only requisitions requested before this day. To include 2–8 Dec, send request_date_gte=2026-12-02 and request_date_lt=2026-12-09."
           },
           {
             "in": "query",
@@ -54608,7 +54780,7 @@
     "/api/labs/rooms/options": {
       "get": {
         "operationId": "labs_rooms_options_retrieve",
-        "description": "Selector options for rooms (ADR 002).",
+        "description": "Large room selector: send q or at least one parent filter (building_id, city_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -59366,7 +59538,7 @@
     "/api/labs/stations/options": {
       "get": {
         "operationId": "labs_stations_options_retrieve",
-        "description": "Selector options for stations (ADR 002).",
+        "description": "Large station selector: send q or at least one parent filter (room_id, station_type_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -104864,6 +105036,18 @@
           "pagination"
         ]
       },
+      "LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LicenseAssignmentResult"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "LicenseUpdateSerializersLicenseDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -105463,8 +105647,12 @@
             "type": "integer"
           },
           "rack_face": {
-            "type": "string",
-            "description": "front or rear."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           }
         },
         "required": [
@@ -105760,16 +105948,29 @@
             "type": "integer"
           },
           "rack_face": {
-            "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "mount_type": {
-            "type": "string",
-            "description": "rails, shelf, ears or zero_u."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "zero_u_side": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
             "nullable": true,
-            "description": "left or right for a 0U unit, else null."
+            "readOnly": true
           },
           "depth_mm": {
             "type": "integer",
@@ -105916,12 +106117,20 @@
             "type": "integer"
           },
           "slot_type": {
-            "type": "string",
-            "description": "station, storage, aisle, safety, utility or reserved."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "status": {
-            "type": "string",
-            "description": "usable, blocked or retired."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "reserved_for": {
             "type": "string",
@@ -105942,6 +106151,8 @@
           "room_id",
           "row_index",
           "slot_code",
+          "slot_type",
+          "status",
           "width_mm",
           "x_mm",
           "y_mm"
@@ -106143,8 +106354,12 @@
             "type": "string"
           },
           "kind": {
-            "type": "string",
-            "description": "rack, table, cabinet, shelf or generic. Only rack stations have rack units."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "default_rack_units": {
             "type": "integer",
@@ -106153,6 +106368,7 @@
         },
         "required": [
           "id",
+          "kind",
           "name"
         ],
         "x-embedded-resource": true
@@ -108904,7 +109120,7 @@
         "type": "object",
         "properties": {
           "modbus": {
-            "$ref": "#/components/schemas/TelemetryModbusSettingsInput"
+            "$ref": "#/components/schemas/TelemetryModbusSettingsPatch"
           },
           "manufacturer": {
             "type": "string",
@@ -114863,7 +115079,7 @@
             "type": "integer",
             "readOnly": true
           },
-          "room": {
+          "room_id": {
             "type": "integer",
             "readOnly": true
           },
@@ -114907,7 +115123,7 @@
           "id",
           "observed_at",
           "power_usage_w",
-          "room",
+          "room_id",
           "source",
           "temperature_c"
         ]
@@ -115470,7 +115686,7 @@
             "type": "integer",
             "readOnly": true
           },
-          "room": {
+          "room_id": {
             "type": "integer",
             "readOnly": true
           },
@@ -115505,7 +115721,7 @@
           "created_at",
           "id",
           "metadata",
-          "room",
+          "room_id",
           "status"
         ]
       },
@@ -118564,7 +118780,7 @@
             "type": "integer",
             "readOnly": true
           },
-          "station": {
+          "station_id": {
             "type": "integer",
             "readOnly": true
           },
@@ -118599,7 +118815,7 @@
           "created_at",
           "id",
           "metadata",
-          "station",
+          "station_id",
           "status"
         ]
       },
@@ -118659,8 +118875,12 @@
             "nullable": true
           },
           "spec_source": {
-            "type": "string",
-            "description": "Origin of the compartment spec: visual_model or fallback."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "compartments": {
             "type": "array",
@@ -119330,8 +119550,12 @@
             "type": "string"
           },
           "kind": {
-            "type": "string",
-            "description": "Actuator motion kind: slide or hinge."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "axis": {
             "type": "string",
@@ -119369,8 +119593,12 @@
             "type": "string"
           },
           "kind": {
-            "type": "string",
-            "description": "Compartment kind: drawer, shelf, locker, or tray."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "width_mm": {
             "type": "integer"
@@ -121186,6 +121414,64 @@
           "network_host"
         ]
       },
+      "TelemetryModbusSettingsPatch": {
+        "type": "object",
+        "description": "Merge patch of Modbus settings: every field is optional and a field not sent keeps its current value.",
+        "properties": {
+          "network_host": {
+            "type": "string",
+            "description": "IP address or host name.",
+            "maxLength": 253
+          },
+          "port": {
+            "type": "integer",
+            "maximum": 65535,
+            "minimum": 1
+          },
+          "framing": {
+            "$ref": "#/components/schemas/FramingEnum"
+          },
+          "serial_interface": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SerialInterfaceEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
+          "baud_rate": {
+            "type": "integer",
+            "nullable": true
+          },
+          "parity": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ParityEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
+          "data_bits": {
+            "type": "integer",
+            "nullable": true
+          },
+          "stop_bits": {
+            "type": "integer",
+            "nullable": true
+          },
+          "request_timeout_ms": {
+            "type": "integer"
+          },
+          "has_shared_bus": {
+            "type": "boolean",
+            "description": "A half-duplex bus is behind the device: one request at a time."
+          }
+        }
+      },
       "TelemetryOperation": {
         "type": "object",
         "properties": {
@@ -122547,8 +122833,7 @@
           "ticket_links": {
             "type": "array",
             "items": {
-              "type": "object",
-              "additionalProperties": {}
+              "$ref": "#/components/schemas/TicketLink"
             },
             "readOnly": true
           },
@@ -122786,6 +123071,24 @@
             ],
             "readOnly": true
           },
+          "ticket_status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true,
+            "description": "Workflow status of the linked ticket."
+          },
+          "ticket_system_state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true,
+            "description": "System state of the linked ticket's status (open, active, waiting, done)."
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -122798,7 +123101,9 @@
           "id",
           "label",
           "link_type",
-          "ticket"
+          "ticket",
+          "ticket_status",
+          "ticket_system_state"
         ],
         "x-embedded-resource": true
       },

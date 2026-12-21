@@ -20,6 +20,8 @@ base views or sets one of the policies below. ``core/labs/tests/test_access_poli
 * ``REQUISITION_CREATE_ACCESS``: the requisition register; everyone above reads it, requesters create, and
   someone who only receives would create internal transfers only (the channel rule is the procurement command's;
   storekeepers are coordinators or administrators today, so they also request).
+* ``MONITORING_EVENT_ACCESS``: lab operators read monitoring events; no user records one. Agents report through
+  the signed ``/agent/...`` endpoints, so an event recorded by a person could only pose as an agent's (audit F-24).
 * ``ORGANIZATION_ACCESS``: departments and groups lookups every Labs role reads.
 * ``WORKBOOK_IMPORT_ACCESS``: the data workbook import (Lab Administrators).
 
@@ -89,6 +91,9 @@ REQUISITION_CREATE_ACCESS: PermissionClasses = [
     )
     | LabsAccessPolicy.of("ProcurementAuditAccess", read=_P.PROCUREMENT_VIEW_ALL, write=None)
 ]
+MONITORING_EVENT_ACCESS: PermissionClasses = [
+    HasAPIKeyAccess | LabsAccessPolicy.of("MonitoringEventAccess", read=_P.LAB_OPERATIONS_MANAGE, write=None)
+]
 ORGANIZATION_ACCESS: PermissionClasses = [
     HasAPIKeyAccess
     | LabsAccessPolicy.of("OrganizationAccess", read=_P.ORGANIZATION_READ, write=_P.LAB_OPERATIONS_MANAGE)
@@ -115,6 +120,7 @@ __all__ = [
     "KEY_OPERATIONS_ACCESS",
     "LAB_OPERATIONS_ACCESS",
     "LEADERBOARD_ACCESS",
+    "MONITORING_EVENT_ACCESS",
     "ORGANIZATION_ACCESS",
     "PROCUREMENT_ACCESS",
     "REQUISITION_CREATE_ACCESS",

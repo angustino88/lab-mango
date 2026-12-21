@@ -142,14 +142,8 @@ paths:
   /api/labs/buildings/options:
     get:
       operationId: labs_buildings_options_retrieve
-      description: 'Shared base view for dropdown selector endpoints (ADR 002).
-
-
-        Validates query parameters, enforces the size class and result cap,
-
-        calls the feature''s query selector, handles ETag generation / 304 Not Modified,
-
-        and returns {"data": [{"id": ..., "sku": ..., "name": ...}]}.'
+      description: 'Large building selector: send q or at least one parent filter
+        (city_id). include_ids alone does not satisfy this requirement.'
       parameters:
       - in: query
         name: city_id
@@ -357,14 +351,8 @@ paths:
   /api/labs/cities/options:
     get:
       operationId: labs_cities_options_retrieve
-      description: 'Shared base view for dropdown selector endpoints (ADR 002).
-
-
-        Validates query parameters, enforces the size class and result cap,
-
-        calls the feature''s query selector, handles ETag generation / 304 Not Modified,
-
-        and returns {"data": [{"id": ..., "sku": ..., "name": ...}]}.'
+      description: 'Large city selector: send q or at least one parent filter (country_id).
+        include_ids alone does not satisfy this requirement.'
       parameters:
       - in: query
         name: country_id
@@ -2922,7 +2910,8 @@ paths:
   /api/labs/rooms/options:
     get:
       operationId: labs_rooms_options_retrieve
-      description: Selector options for rooms (ADR 002).
+      description: 'Large room selector: send q or at least one parent filter (building_id,
+        city_id). include_ids alone does not satisfy this requirement.'
       parameters:
       - in: query
         name: building_id
@@ -5048,7 +5037,8 @@ paths:
   /api/labs/stations/options:
     get:
       operationId: labs_stations_options_retrieve
-      description: Selector options for stations (ADR 002).
+      description: 'Large station selector: send q or at least one parent filter (room_id,
+        station_type_id). include_ids alone does not satisfy this requirement.'
       parameters:
       - in: query
         name: include_ids
@@ -7018,7 +7008,7 @@ components:
         id:
           type: integer
           readOnly: true
-        room:
+        room_id:
           type: integer
           readOnly: true
         observed_at:
@@ -7054,7 +7044,7 @@ components:
       - id
       - observed_at
       - power_usage_w
-      - room
+      - room_id
       - source
       - temperature_c
     RoomObservationCreateSerializersRoomObservationDetailResponse:
@@ -7474,7 +7464,7 @@ components:
         id:
           type: integer
           readOnly: true
-        room:
+        room_id:
           type: integer
           readOnly: true
         status:
@@ -7497,7 +7487,7 @@ components:
       - created_at
       - id
       - metadata
-      - room
+      - room_id
       - status
     RoomStatusSummary:
       type: object
@@ -8590,7 +8580,7 @@ components:
         id:
           type: integer
           readOnly: true
-        station:
+        station_id:
           type: integer
           readOnly: true
         status:
@@ -8613,7 +8603,7 @@ components:
       - created_at
       - id
       - metadata
-      - station
+      - station_id
       - status
     StationStatusSummary:
       type: object
@@ -8658,8 +8648,9 @@ components:
           type: integer
           nullable: true
         spec_source:
-          type: string
-          description: 'Origin of the compartment spec: visual_model or fallback.'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         compartments:
           type: array
           items:
@@ -9089,8 +9080,9 @@ components:
         node:
           type: string
         kind:
-          type: string
-          description: 'Actuator motion kind: slide or hinge.'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         axis:
           type: string
           description: 'Local motion axis: x, y, or z.'
@@ -9117,8 +9109,9 @@ components:
         id:
           type: string
         kind:
-          type: string
-          description: 'Compartment kind: drawer, shelf, locker, or tray.'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         width_mm:
           type: integer
         depth_mm:
