@@ -1,0 +1,3151 @@
+openapi: 3.0.3
+info:
+  title: Lab Mango API
+  version: 1.0.0
+  description: Lab Mango Backend REST API
+paths:
+  /api/labs/five-s/audits:
+    get:
+      operationId: labs_five_s_audits_retrieve
+      description: List the audits the caller may see, or start one (AC1).
+      parameters:
+      - in: query
+        name: auditor_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: band
+        schema:
+          enum:
+          - good
+          - needs_work
+          - poor
+          type: string
+          minLength: 1
+        description: '* `good` - Good
+
+          * `needs_work` - Needs work
+
+          * `poor` - Poor'
+      - in: query
+        name: bench_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: entry_mode
+        schema:
+          enum:
+          - live
+          - paper
+          type: string
+          minLength: 1
+        description: '* `live` - Direct entry
+
+          * `paper` - Print and enter later'
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 200
+          minLength: 1
+        description: Free-text search term.
+      - in: query
+        name: room_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: station_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: status
+        schema:
+          enum:
+          - scheduled
+          - in_progress
+          - submitted
+          - reviewed
+          - cancelled
+          type: string
+          minLength: 1
+        description: '* `scheduled` - Scheduled
+
+          * `in_progress` - In progress
+
+          * `submitted` - Submitted
+
+          * `reviewed` - Reviewed
+
+          * `cancelled` - Cancelled'
+      - in: query
+        name: target_type
+        schema:
+          enum:
+          - room
+          - station
+          - bench
+          type: string
+          minLength: 1
+        description: '* `room` - Room
+
+          * `station` - Station
+
+          * `bench` - Bench'
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAuditListSerializersFiveSAuditPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Five S Audits
+    post:
+      operationId: labs_five_s_audits_create
+      description: List the audits the caller may see, or start one (AC1).
+      tags:
+      - 5s Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartFiveSAuditRequest'
+        required: true
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAuditCreateSerializersFiveSAuditDetailDetailResponse'
+          description: ''
+          headers:
+            Location:
+              description: URL of the created resource.
+              schema:
+                type: string
+                format: uri
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Create Five S Audits
+  /api/labs/five-s/audits/{audit_id}:
+    get:
+      operationId: labs_five_s_audits_retrieve_by_audit_id
+      description: Read an audit, or change its notes, walk date or entry mode while
+        it is in progress (I13).
+      parameters:
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAuditDetailSerializersFiveSAuditDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Five S Audits by Audit ID
+    patch:
+      operationId: labs_five_s_audits_partial_update_by_audit_id
+      description: Read an audit, or change its notes, walk date or entry mode while
+        it is in progress (I13).
+      parameters:
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateFiveSAuditRequest'
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAuditDetailSerializersFiveSAuditDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Update Five S Audits by Audit ID
+  /api/labs/five-s/audits/{audit_id}/actions/cancel:
+    post:
+      operationId: labs_five_s_audits_actions_cancel_create_by_audit_id
+      description: Cancel a scheduled or in-progress audit; answers and photos are
+        kept (I6).
+      parameters:
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelFiveSAuditRequest'
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAuditCancelActionSerializersFiveSAuditDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Cancel Five S Audits by Audit ID
+  /api/labs/five-s/audits/{audit_id}/actions/mark-printed:
+    post:
+      operationId: labs_five_s_audits_actions_mark_printed_create_by_audit_id
+      description: Record the first print of the sheet; a reprint changes nothing.
+      parameters:
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAuditMarkPrintedActionSerializersFiveSAuditDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Mark Printed Five S Audits by Audit ID
+  /api/labs/five-s/audits/{audit_id}/actions/review:
+    post:
+      operationId: labs_five_s_audits_actions_review_create_by_audit_id
+      description: Approve, or send back once with a comment (AC5).
+      parameters:
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewFiveSAuditRequest'
+        required: true
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAuditReviewActionSerializersFiveSAuditDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Review Five S Audits by Audit ID
+  /api/labs/five-s/audits/{audit_id}/actions/start:
+    post:
+      operationId: labs_five_s_audits_actions_start_create_by_audit_id
+      description: '``scheduled -> in_progress`` (an audit created by a schedule).
+        Already in progress changes nothing.'
+      parameters:
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAuditStartActionSerializersFiveSAuditDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Start Five S Audits by Audit ID
+  /api/labs/five-s/audits/{audit_id}/actions/submit:
+    post:
+      operationId: labs_five_s_audits_actions_submit_create_by_audit_id
+      description: 'Submit: checks every answer, the photo rule and the walk date,
+        then freezes the scores (AC4).'
+      parameters:
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitFiveSAuditRequest'
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAuditSubmitActionSerializersFiveSAuditDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Submit Five S Audits by Audit ID
+  /api/labs/five-s/audits/{audit_id}/answers/{answer_id}:
+    put:
+      operationId: labs_five_s_audits_answers_update_by_audit_id_answer_id
+      description: 'Set one answer (PUT: the whole state; repeating it changes nothing).
+        ``409`` once the audit is closed.'
+      parameters:
+      - in: path
+        name: answer_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveFiveSAnswerRequest'
+        required: true
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAnswerDetailSerializersFiveSAnswerDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Update Five S Audits Answers by Audit ID Answer ID
+  /api/labs/five-s/audits/{audit_id}/photos:
+    post:
+      operationId: labs_five_s_audits_photos_create_by_audit_id
+      description: 'Upload one photo as multipart/form-data with one ``file`` part
+        (UPL-1).
+
+
+        The server reads the capture time from EXIF before re-encoding to JPEG (metadata
+        and GPS dropped), numbers the
+
+        audit''s photos P1, P2 by capture time, and attaches the same file once per
+        audit (a repeated upload returns
+
+        the stored photo).'
+      parameters:
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadFiveSPhotoRequest'
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadFiveSPhotoRequest'
+        required: true
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSPhotoCreateSerializersFiveSPhotoDetailResponse'
+          description: ''
+          headers:
+            Location:
+              description: URL of the created resource.
+              schema:
+                type: string
+                format: uri
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '413':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Create Five S Audits Photos by Audit ID
+  /api/labs/five-s/audits/{audit_id}/report:
+    get:
+      operationId: labs_five_s_audits_report_retrieve_by_audit_id
+      description: 'The report of an audit (AC11): answers with photos, before and
+        after pairs, previous audit.'
+      parameters:
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAuditReportSerializersFiveSReportDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Five S Audits Report by Audit ID
+  /api/labs/five-s/audits/{audit_id}/sheet:
+    get:
+      operationId: labs_five_s_audits_sheet_retrieve_by_audit_id
+      description: The printable A4 audit sheet (AC12). Reading it changes nothing;
+        the print view calls mark-printed.
+      parameters:
+      - in: path
+        name: audit_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSAuditSheetSerializersFiveSSheetDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Five S Audits Sheet by Audit ID
+  /api/labs/five-s/overview:
+    get:
+      operationId: labs_five_s_overview_retrieve
+      description: One row per audited target the caller may see, worst latest band
+        first (AC9).
+      parameters:
+      - in: query
+        name: band
+        schema:
+          enum:
+          - good
+          - needs_work
+          - poor
+          type: string
+          minLength: 1
+        description: '* `good` - Good
+
+          * `needs_work` - Needs work
+
+          * `poor` - Poor'
+      - in: query
+        name: owner_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: q
+        schema:
+          type: string
+          maxLength: 200
+          minLength: 1
+        description: Free-text search term.
+      - in: query
+        name: target_type
+        schema:
+          enum:
+          - room
+          - station
+          - bench
+          type: string
+          minLength: 1
+        description: '* `room` - Room
+
+          * `station` - Station
+
+          * `bench` - Bench'
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSOverviewSerializersFiveSOverviewRowPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Five S Overview
+  /api/labs/five-s/photos/{photo_id}:
+    get:
+      operationId: labs_five_s_photos_retrieve_by_photo_id
+      description: Read a photo, assign it to an answer (paper entry), change its
+        kind, caption or markup, or delete it.
+      parameters:
+      - in: path
+        name: photo_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSPhotoDetailSerializersFiveSPhotoDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Five S Photos by Photo ID
+    patch:
+      operationId: labs_five_s_photos_partial_update_by_photo_id
+      description: Read a photo, assign it to an answer (paper entry), change its
+        kind, caption or markup, or delete it.
+      parameters:
+      - in: path
+        name: photo_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedUpdateFiveSPhotoRequest'
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSPhotoDetailSerializersFiveSPhotoDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Update Five S Photos by Photo ID
+    delete:
+      operationId: labs_five_s_photos_destroy_by_photo_id
+      description: Read a photo, assign it to an answer (paper entry), change its
+        kind, caption or markup, or delete it.
+      parameters:
+      - in: path
+        name: photo_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Delete Five S Photos by Photo ID
+  /api/labs/five-s/templates:
+    get:
+      operationId: labs_five_s_templates_retrieve
+      description: Active 5S templates with their published version (the start dialog
+        picks one).
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSTemplateListSerializersFiveSTemplatePaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The requested page does not exist (page beyond the last page).
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Five S Templates
+  /api/labs/five-s/templates/{template_id}/versions/{version}:
+    get:
+      operationId: labs_five_s_templates_versions_retrieve_by_template_id_version
+      description: One template version with its checks in pillar order.
+      parameters:
+      - in: path
+        name: template_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: version
+        schema:
+          type: integer
+        required: true
+      tags:
+      - 5s Audit
+      security:
+      - entraAccessToken: []
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiveSTemplateVersionDetailSerializersFiveSTemplateVersionDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Five S Templates Versions by Template ID Version
+components:
+  schemas:
+    CancelFiveSAuditRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          default: ''
+          maxLength: 255
+    Choice:
+      type: object
+      description: ENU-1 ``{value, label}``.
+      properties:
+        value:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+      required:
+      - label
+      - value
+    FiveSAnswer:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        check_id:
+          type: integer
+          readOnly: true
+        pillar:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+        prompt:
+          type: string
+          readOnly: true
+        guidance:
+          type: string
+          readOnly: true
+        weight:
+          type: integer
+          readOnly: true
+        photo_rule:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_critical:
+          type: boolean
+          readOnly: true
+        score:
+          type: integer
+          maximum: 5
+          minimum: 0
+          readOnly: true
+          nullable: true
+        is_not_applicable:
+          type: boolean
+          readOnly: true
+        remark:
+          type: string
+          readOnly: true
+        hint:
+          type: string
+          readOnly: true
+        hint_score:
+          type: integer
+          readOnly: true
+          nullable: true
+        answered_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        answered_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - answered_at
+      - answered_by
+      - check_id
+      - guidance
+      - hint
+      - hint_score
+      - id
+      - is_critical
+      - is_not_applicable
+      - photo_rule
+      - pillar
+      - position
+      - prompt
+      - remark
+      - score
+      - weight
+      x-embedded-resource: true
+    FiveSAnswerDetailSerializersFiveSAnswerDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSAnswer'
+      required:
+      - data
+    FiveSAudit:
+      type: object
+      description: 'An audit in lists: target, status, walk date, score and band.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          description: Short audit code printed on the sheet.
+        target:
+          allOf:
+          - $ref: '#/components/schemas/FiveSTarget'
+          readOnly: true
+        target_location:
+          type: string
+          readOnly: true
+          description: Where the target is (room, station).
+        template_version:
+          allOf:
+          - $ref: '#/components/schemas/FiveSNamedRelation'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        entry_mode:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        conducted_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: The day the target was walked.
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        auditor:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        total_pct:
+          type: integer
+          readOnly: true
+          nullable: true
+        band:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        open_fix_count:
+          type: integer
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - auditor
+      - band
+      - code
+      - conducted_date
+      - created_at
+      - due_date
+      - entry_mode
+      - id
+      - open_fix_count
+      - started_at
+      - status
+      - submitted_at
+      - target
+      - target_location
+      - template_version
+      - total_pct
+      - uid
+      - updated_at
+    FiveSAuditCancelActionSerializersFiveSAuditDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSAuditDetail'
+      required:
+      - data
+    FiveSAuditCapabilities:
+      type: object
+      description: What the caller may do on this audit now; the server still decides
+        on every request.
+      properties:
+        can_enter:
+          type: boolean
+          readOnly: true
+        can_review:
+          type: boolean
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+      required:
+      - can_cancel
+      - can_enter
+      - can_review
+    FiveSAuditCreateSerializersFiveSAuditDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSAuditDetail'
+      required:
+      - data
+    FiveSAuditDetail:
+      type: object
+      description: 'The whole audit: answers in pillar order, live photos, fixes,
+        scores once submitted.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          description: Short audit code printed on the sheet.
+        target:
+          allOf:
+          - $ref: '#/components/schemas/FiveSTarget'
+          readOnly: true
+        target_location:
+          type: string
+          readOnly: true
+          description: Where the target is (room, station).
+        template_version:
+          allOf:
+          - $ref: '#/components/schemas/FiveSNamedRelation'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        entry_mode:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        conducted_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: The day the target was walked.
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        auditor:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        total_pct:
+          type: integer
+          readOnly: true
+          nullable: true
+        band:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        open_fix_count:
+          type: integer
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        template_rules:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPublishedVersion'
+          readOnly: true
+        pillar_pct:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPillarPercent'
+          nullable: true
+          readOnly: true
+        is_capped_by_critical:
+          type: boolean
+          readOnly: true
+        submitted_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        reviewer:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        review_comment:
+          type: string
+          readOnly: true
+        returned_count:
+          type: integer
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancel_reason:
+          type: string
+          readOnly: true
+        sheet_printed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        previous_audit_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        capabilities:
+          allOf:
+          - $ref: '#/components/schemas/FiveSAuditCapabilities'
+          readOnly: true
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSAnswer'
+          readOnly: true
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSPhoto'
+          readOnly: true
+        fixes:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSFixSummary'
+          readOnly: true
+      required:
+      - answers
+      - auditor
+      - band
+      - cancel_reason
+      - cancelled_at
+      - capabilities
+      - code
+      - conducted_date
+      - created_at
+      - due_date
+      - entry_mode
+      - fixes
+      - id
+      - is_capped_by_critical
+      - notes
+      - open_fix_count
+      - photos
+      - pillar_pct
+      - previous_audit_id
+      - returned_count
+      - review_comment
+      - reviewed_at
+      - reviewer
+      - sheet_printed_at
+      - started_at
+      - status
+      - submitted_at
+      - submitted_by
+      - target
+      - target_location
+      - template_rules
+      - template_version
+      - total_pct
+      - uid
+      - updated_at
+    FiveSAuditDetailSerializersFiveSAuditDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSAuditDetail'
+      required:
+      - data
+    FiveSAuditListSerializersFiveSAuditPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/FiveSAuditListSerializersFiveSAuditPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSAudit'
+      required:
+      - data
+      - meta
+    FiveSAuditListSerializersFiveSAuditPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    FiveSAuditListSerializersFiveSAuditPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/FiveSAuditListSerializersFiveSAuditPagination'
+      required:
+      - pagination
+    FiveSAuditMarkPrintedActionSerializersFiveSAuditDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSAuditDetail'
+      required:
+      - data
+    FiveSAuditReportSerializersFiveSReportDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSReport'
+      required:
+      - data
+    FiveSAuditReviewActionSerializersFiveSAuditDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSAuditDetail'
+      required:
+      - data
+    FiveSAuditSheetSerializersFiveSSheetDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSSheet'
+      required:
+      - data
+    FiveSAuditStartActionSerializersFiveSAuditDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSAuditDetail'
+      required:
+      - data
+    FiveSAuditSubmitActionSerializersFiveSAuditDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSAuditDetail'
+      required:
+      - data
+    FiveSBeforeAfter:
+      type: object
+      properties:
+        fix:
+          allOf:
+          - $ref: '#/components/schemas/FiveSFixSummary'
+          readOnly: true
+        before_photo_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+        after_photo_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+      required:
+      - after_photo_ids
+      - before_photo_ids
+      - fix
+    FiveSCheck:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        pillar:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        position:
+          type: integer
+          readOnly: true
+        prompt:
+          type: string
+          readOnly: true
+        guidance:
+          type: string
+          readOnly: true
+        weight:
+          type: integer
+          readOnly: true
+        photo_rule:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_critical:
+          type: boolean
+          readOnly: true
+        auto_source:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+      required:
+      - auto_source
+      - guidance
+      - id
+      - is_critical
+      - photo_rule
+      - pillar
+      - position
+      - prompt
+      - weight
+      x-embedded-resource: true
+    FiveSEmbeddedAudit:
+      type: object
+      description: The audit inside the sheet and report projections.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+          description: Short audit code printed on the sheet.
+        target:
+          allOf:
+          - $ref: '#/components/schemas/FiveSTarget'
+          readOnly: true
+        target_location:
+          type: string
+          readOnly: true
+          description: Where the target is (room, station).
+        template_version:
+          allOf:
+          - $ref: '#/components/schemas/FiveSNamedRelation'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        entry_mode:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        conducted_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+          description: The day the target was walked.
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        auditor:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        total_pct:
+          type: integer
+          readOnly: true
+          nullable: true
+        band:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        open_fix_count:
+          type: integer
+          readOnly: true
+        started_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        notes:
+          type: string
+          readOnly: true
+        template_rules:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPublishedVersion'
+          readOnly: true
+        pillar_pct:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPillarPercent'
+          nullable: true
+          readOnly: true
+        is_capped_by_critical:
+          type: boolean
+          readOnly: true
+        submitted_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        reviewer:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        review_comment:
+          type: string
+          readOnly: true
+        returned_count:
+          type: integer
+          readOnly: true
+        cancelled_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        cancel_reason:
+          type: string
+          readOnly: true
+        sheet_printed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        previous_audit_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        capabilities:
+          allOf:
+          - $ref: '#/components/schemas/FiveSAuditCapabilities'
+          readOnly: true
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSAnswer'
+          readOnly: true
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSPhoto'
+          readOnly: true
+        fixes:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSFixSummary'
+          readOnly: true
+      required:
+      - answers
+      - auditor
+      - band
+      - cancel_reason
+      - cancelled_at
+      - capabilities
+      - code
+      - conducted_date
+      - created_at
+      - due_date
+      - entry_mode
+      - fixes
+      - id
+      - is_capped_by_critical
+      - notes
+      - open_fix_count
+      - photos
+      - pillar_pct
+      - previous_audit_id
+      - returned_count
+      - review_comment
+      - reviewed_at
+      - reviewer
+      - sheet_printed_at
+      - started_at
+      - status
+      - submitted_at
+      - submitted_by
+      - target
+      - target_location
+      - template_rules
+      - template_version
+      - total_pct
+      - uid
+      - updated_at
+      x-embedded-resource: true
+    FiveSEntryModeEnum:
+      enum:
+      - live
+      - paper
+      type: string
+      description: '* `live` - Direct entry
+
+        * `paper` - Print and enter later'
+    FiveSFixSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        answer_id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        owner:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        due_date:
+          type: string
+          format: date
+          readOnly: true
+      required:
+      - answer_id
+      - due_date
+      - id
+      - kind
+      - owner
+      - status
+      - title
+      - uid
+      x-embedded-resource: true
+    FiveSMarkupShape:
+      type: object
+      properties:
+        type:
+          type: string
+          description: 'Shape: circle, arrow or rect.'
+          maxLength: 8
+        x:
+          type: number
+          format: double
+          maximum: 1
+          minimum: 0
+        y:
+          type: number
+          format: double
+          maximum: 1
+          minimum: 0
+        w:
+          type: number
+          format: double
+          maximum: 1
+          minimum: 0
+        h:
+          type: number
+          format: double
+          maximum: 1
+          minimum: 0
+        color:
+          type: string
+          pattern: ^#[0-9a-fA-F]{6}$
+      required:
+      - h
+      - type
+      - w
+      - x
+      - y
+    FiveSNamedRelation:
+      type: object
+      description: REL-3 relation ``{id, name}``.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
+    FiveSOverviewRow:
+      type: object
+      description: 'One audited target: latest score and band, the score before it,
+        its open audit and fixes.'
+      properties:
+        target:
+          allOf:
+          - $ref: '#/components/schemas/FiveSTarget'
+          readOnly: true
+        target_location:
+          type: string
+          readOnly: true
+        latest_audit_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        latest_conducted_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        latest_total_pct:
+          type: integer
+          readOnly: true
+          nullable: true
+        latest_band:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        previous_total_pct:
+          type: integer
+          readOnly: true
+          nullable: true
+        open_audit_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        open_audit_status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        open_audit_entry_mode:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        open_fix_count:
+          type: integer
+          readOnly: true
+        overdue_fix_count:
+          type: integer
+          readOnly: true
+        audit_count:
+          type: integer
+          readOnly: true
+          description: Submitted or reviewed audits of the target.
+      required:
+      - audit_count
+      - latest_audit_id
+      - latest_band
+      - latest_conducted_date
+      - latest_total_pct
+      - open_audit_entry_mode
+      - open_audit_id
+      - open_audit_status
+      - open_fix_count
+      - overdue_fix_count
+      - previous_total_pct
+      - target
+      - target_location
+    FiveSOverviewSerializersFiveSOverviewRowPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/FiveSOverviewSerializersFiveSOverviewRowPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSOverviewRow'
+      required:
+      - data
+      - meta
+    FiveSOverviewSerializersFiveSOverviewRowPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    FiveSOverviewSerializersFiveSOverviewRowPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/FiveSOverviewSerializersFiveSOverviewRowPagination'
+      required:
+      - pagination
+    FiveSPhoto:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        audit_id:
+          type: integer
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        sequence:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: P-number on the paper sheet.
+        answer_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        fix_id:
+          type: integer
+          readOnly: true
+          nullable: true
+        file_url:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+        width:
+          type: integer
+          readOnly: true
+        height:
+          type: integer
+          readOnly: true
+        size_bytes:
+          type: integer
+          readOnly: true
+        original_filename:
+          type: string
+          readOnly: true
+        original_format:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        taken_at:
+          type: string
+          format: date-time
+          readOnly: true
+        taken_at_source:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_time_mismatch:
+          type: boolean
+          readOnly: true
+        caption:
+          type: string
+          readOnly: true
+        markup:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSMarkupShape'
+          readOnly: true
+        uploaded_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - answer_id
+      - audit_id
+      - caption
+      - created_at
+      - file_url
+      - fix_id
+      - height
+      - id
+      - is_time_mismatch
+      - kind
+      - markup
+      - original_filename
+      - original_format
+      - sequence
+      - size_bytes
+      - taken_at
+      - taken_at_source
+      - uid
+      - uploaded_by
+      - width
+      x-embedded-resource: true
+    FiveSPhotoCreateSerializersFiveSPhotoDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSPhoto'
+      required:
+      - data
+    FiveSPhotoDetailSerializersFiveSPhotoDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSPhoto'
+      required:
+      - data
+    FiveSPhotoUploadKindEnum:
+      enum:
+      - overview
+      - before
+      - general
+      type: string
+      description: '* `overview` - Overview
+
+        * `before` - Before
+
+        * `general` - General'
+    FiveSPillarPercent:
+      type: object
+      description: Per-pillar percent; ``null`` when every answer of the pillar was
+        N/A.
+      properties:
+        sort:
+          type: integer
+          readOnly: true
+          nullable: true
+        set_in_order:
+          type: integer
+          readOnly: true
+          nullable: true
+        shine:
+          type: integer
+          readOnly: true
+          nullable: true
+        standardize:
+          type: integer
+          readOnly: true
+          nullable: true
+        sustain:
+          type: integer
+          readOnly: true
+          nullable: true
+      required:
+      - set_in_order
+      - shine
+      - sort
+      - standardize
+      - sustain
+    FiveSPreviousAudit:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        conducted_date:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        total_pct:
+          type: integer
+          readOnly: true
+          nullable: true
+        band:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        pillar_pct:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPillarPercent'
+          nullable: true
+          readOnly: true
+      required:
+      - band
+      - conducted_date
+      - id
+      - pillar_pct
+      - submitted_at
+      - total_pct
+      - uid
+      x-embedded-resource: true
+    FiveSPublishedVersion:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        check_count:
+          type: integer
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+        good_from:
+          type: integer
+          readOnly: true
+          description: Total percent from which the band is good.
+        poor_below:
+          type: integer
+          readOnly: true
+          description: Total percent below which the band is poor.
+        photo_threshold:
+          type: integer
+          readOnly: true
+          description: Answers scoring at or below this need a photo when the rule
+            is on_low.
+        is_overview_photo_required:
+          type: boolean
+          readOnly: true
+      required:
+      - check_count
+      - good_from
+      - id
+      - is_overview_photo_required
+      - photo_threshold
+      - poor_below
+      - published_at
+      - version
+      x-embedded-resource: true
+    FiveSReport:
+      type: object
+      description: Report projection (AC11).
+      properties:
+        audit:
+          allOf:
+          - $ref: '#/components/schemas/FiveSEmbeddedAudit'
+          readOnly: true
+        previous_audit:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPreviousAudit'
+          readOnly: true
+          nullable: true
+        before_after:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSBeforeAfter'
+          readOnly: true
+      required:
+      - audit
+      - before_after
+      - previous_audit
+    FiveSReviewDecisionEnum:
+      enum:
+      - approve
+      - return
+      type: string
+      description: '* `approve` - Approve
+
+        * `return` - Send back'
+    FiveSSheet:
+      type: object
+      description: 'Print projection (AC12): the audit, the previous audit''s open
+        fixes, and the lab''s photo rule.'
+      properties:
+        audit:
+          allOf:
+          - $ref: '#/components/schemas/FiveSEmbeddedAudit'
+          readOnly: true
+        previous_open_fixes:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSFixSummary'
+          readOnly: true
+        photo_notice:
+          type: string
+          readOnly: true
+          description: The lab's photo rule, printed on the sheet.
+      required:
+      - audit
+      - photo_notice
+      - previous_open_fixes
+    FiveSTarget:
+      type: object
+      description: REL-13 polymorphic relation ``{id, uid, name, type}`` to the audited
+        room, station or bench.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/FiveSTargetTypeEnum'
+          readOnly: true
+      required:
+      - id
+      - name
+      - type
+      - uid
+    FiveSTargetTypeEnum:
+      enum:
+      - room
+      - station
+      - bench
+      type: string
+      description: '* `room` - Room
+
+        * `station` - Station
+
+        * `bench` - Bench'
+    FiveSTemplate:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        code:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        description:
+          type: string
+          readOnly: true
+        target_types:
+          type: array
+          items:
+            $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_active:
+          type: boolean
+          readOnly: true
+        published_version:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPublishedVersion'
+          nullable: true
+          readOnly: true
+      required:
+      - code
+      - description
+      - id
+      - is_active
+      - name
+      - published_version
+      - target_types
+    FiveSTemplateListSerializersFiveSTemplatePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/FiveSTemplateListSerializersFiveSTemplatePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSTemplate'
+      required:
+      - data
+      - meta
+    FiveSTemplateListSerializersFiveSTemplatePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    FiveSTemplateListSerializersFiveSTemplatePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/FiveSTemplateListSerializersFiveSTemplatePagination'
+      required:
+      - pagination
+    FiveSTemplateVersion:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        template:
+          allOf:
+          - $ref: '#/components/schemas/FiveSNamedRelation'
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        good_from:
+          type: integer
+          readOnly: true
+          description: Total percent from which the band is good.
+        poor_below:
+          type: integer
+          readOnly: true
+          description: Total percent below which the band is poor.
+        photo_threshold:
+          type: integer
+          readOnly: true
+          description: Answers scoring at or below this need a photo when the rule
+            is on_low.
+        is_overview_photo_required:
+          type: boolean
+          readOnly: true
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSCheck'
+          readOnly: true
+      required:
+      - checks
+      - good_from
+      - id
+      - is_overview_photo_required
+      - photo_threshold
+      - poor_below
+      - published_at
+      - status
+      - template
+      - version
+    FiveSTemplateVersionDetailSerializersFiveSTemplateVersionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/FiveSTemplateVersion'
+      required:
+      - data
+    PatchedUpdateFiveSAuditRequest:
+      type: object
+      properties:
+        notes:
+          type: string
+          maxLength: 2000
+        conducted_date:
+          type: string
+          format: date
+          description: The day the target was walked.
+        entry_mode:
+          $ref: '#/components/schemas/FiveSEntryModeEnum'
+    PatchedUpdateFiveSPhotoRequest:
+      type: object
+      properties:
+        answer_id:
+          type: integer
+          minimum: 1
+          nullable: true
+        kind:
+          $ref: '#/components/schemas/FiveSPhotoUploadKindEnum'
+        caption:
+          type: string
+          maxLength: 255
+        markup:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSMarkupShape'
+    ProblemDetail:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+        request_id:
+          type: string
+      required:
+      - code
+      - details
+      - message
+      - request_id
+    ProblemResponseEnvelope:
+      type: object
+      description: Document the envelope emitted by ResponseContract.respond_problem().
+      properties:
+        error:
+          $ref: '#/components/schemas/ProblemDetail'
+      required:
+      - error
+    ReviewFiveSAuditRequest:
+      type: object
+      properties:
+        decision:
+          $ref: '#/components/schemas/FiveSReviewDecisionEnum'
+        comment:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - decision
+    SaveFiveSAnswerRequest:
+      type: object
+      description: 'The whole answer state (PUT): a score 0 to 5, or ``is_not_applicable``,
+        and a remark.'
+      properties:
+        score:
+          type: integer
+          maximum: 5
+          minimum: 0
+          nullable: true
+        is_not_applicable:
+          type: boolean
+          default: false
+        remark:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - score
+    StartFiveSAuditRequest:
+      type: object
+      description: 'Start an audit of one target: ``target_type`` + ``target_id``
+        from a picker, or ``target_uid`` from a QR.'
+      properties:
+        template_id:
+          type: integer
+          minimum: 1
+        entry_mode:
+          $ref: '#/components/schemas/FiveSEntryModeEnum'
+        target_type:
+          $ref: '#/components/schemas/FiveSTargetTypeEnum'
+        target_id:
+          type: integer
+          minimum: 1
+        target_uid:
+          type: string
+          format: uuid
+          description: The resource uid read from its QR label.
+        notes:
+          type: string
+          default: ''
+          maxLength: 2000
+      required:
+      - entry_mode
+      - template_id
+    SubmitFiveSAuditRequest:
+      type: object
+      properties:
+        conducted_date:
+          type: string
+          format: date
+          description: Set or correct the walk date when submitting.
+    UploadFiveSPhotoRequest:
+      type: object
+      properties:
+        file:
+          type: string
+          description: JPEG, PNG, WebP or HEIC camera original, at most 15 MB.
+          format: binary
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/FiveSPhotoUploadKindEnum'
+          default: general
+        answer_id:
+          type: string
+          description: Id of the answer this photo is evidence for.
+          pattern: ^[1-9][0-9]{0,17}$
+        client_modified_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: The file's last-modified time; used when the photo has no EXIF
+            time.
+        original_filename:
+          type: string
+          default: ''
+          maxLength: 255
+        caption:
+          type: string
+          default: ''
+          maxLength: 255
+        markup:
+          type: array
+          items:
+            $ref: '#/components/schemas/FiveSMarkupShape'
+      required:
+      - file
+    UserReference:
+      type: object
+      description: 'REL-3 user relation ``{id, username, display_name}``.
+
+
+        Every user field (owner, creator, actor, auditor, borrower, ...) has this
+        one shape, so a client can show the
+
+        display name and still offer the username. ``display_name`` is the display
+        name, then the full name, then the
+
+        username. Duck-typed so any feature may use it without importing users.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        username:
+          type: string
+          readOnly: true
+        display_name:
+          type: string
+          readOnly: true
+      required:
+      - display_name
+      - id
+      - username
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: sessionid
+    entraAccessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Microsoft Entra delegated access token for the Lab Mango API scope
+        (api://<client-id>/LabMango.Audit), used by the desktop audit tool.
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+servers:
+- url: ''
+  description: Local Development Server
+tags:
+- name: 5s Audit
+  description: 5s Audit endpoints

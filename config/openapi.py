@@ -26,6 +26,12 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     # Downtime window state (core.labs.features.downtime.queries.STATES); keeps the agents StateEnum name.
     "DowntimeStateEnum": ["scheduled", "current", "ended", "cancelled"],
     "EquipmentConditionEnum": "core.labs.models.EquipmentCondition",
+    # 5S audit (core/labs/features/five_s_audit): pinned so generic ``entry_mode``, ``decision`` and ``kind``
+    # fields keep stable names and never rename another feature's enum.
+    "FiveSEntryModeEnum": "core.labs.models.auditing.five_s.FiveSEntryMode",
+    "FiveSPhotoUploadKindEnum": "core.labs.features.five_s_audit.api.serializers.FiveSPhotoUploadKind",
+    "FiveSTargetTypeEnum": "core.labs.models.auditing.five_s.FiveSTargetKind",
+    "FiveSReviewDecisionEnum": "core.labs.features.five_s_audit.api.serializers.FiveSReviewDecision",
     "EquipmentDisplayStatusEnum": "core.labs.models.EquipmentDisplayStatus",
     # Hardware ID kinds (equipment and agent observations): pinned so ``kind`` does not rename KindEnum.
     "EquipmentHardwareIdKindEnum": "core.labs.models.EquipmentHardwareIdKind",

@@ -1,0 +1,81 @@
+"""Pure access rules of the 5S audit (spec "Authorization and threat notes"). Commands gather the facts."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+from core.labs.features.five_s_audit.exceptions import FiveSPermissionDeniedError, ReviewerIsAuditorError
+
+
+@dataclass(frozen=True, slots=True)
+class FiveSActor:
+    """What the acting user may do in 5S: ``five_s_audit.conduct`` and ``five_s_audit.manage``."""
+
+    user_id: int
+    can_conduct: bool
+    can_manage: bool
+
+
+def can_read_audit(actor: FiveSActor, *, auditor_id: int, target_owner_id: int | None) -> bool:
+    """Operators read every audit; the auditor and the target's owner read theirs (D2, D5)."""
+    return actor.can_conduct or actor.user_id in (auditor_id, target_owner_id)
+
+
+def ensure_can_start(actor: FiveSActor, *, target_owner_id: int | None) -> None:
+    """Operators start audits of any target; owners self-audit their own target (D2)."""
+    if not (actor.can_conduct or actor.user_id == target_owner_id):
+        raise FiveSPermissionDeniedError("Only lab operators and the target's owner can start a 5S audit of it.")
+
+
+def ensure_can_enter(actor: FiveSActor, *, auditor_id: int) -> None:
+    """The auditor enters results; an operator may enter them on the auditor's behalf (paper sheets)."""
+    if not (actor.can_conduct or actor.user_id == auditor_id):
+        raise FiveSPermissionDeniedError("Only the auditor or a lab operator can enter results for this audit.")
+
+
+def ensure_can_submit(actor: FiveSActor, *, auditor_id: int) -> None:
+    ensure_can_enter(actor, auditor_id=auditor_id)
+
+
+def ensure_can_review(actor: FiveSActor, *, auditor_id: int, target_owner_id: int | None) -> None:
+    """I5: the target owner or an operator reviews, never the auditor.
+
+    Exception: a lab administrator reviews their own audit when the target has no other owner.
+    """
+    if not (actor.can_conduct or actor.user_id == target_owner_id):
+        raise FiveSPermissionDeniedError("Only the target's owner or a lab operator can review this audit.")
+    if actor.user_id == auditor_id and not (actor.can_manage and target_owner_id in (None, actor.user_id)):
+        raise ReviewerIsAuditorError()
+
+
+def reviews_own_audit(actor: FiveSActor, *, auditor_id: int) -> bool:
+    return actor.user_id == auditor_id
+
+
+def ensure_can_cancel(actor: FiveSActor, *, auditor_id: int) -> None:
+    if not (actor.can_manage or actor.user_id == auditor_id):
+        raise FiveSPermissionDeniedError("Only the auditor or a 5S manager can cancel this audit.")
+
+
+def ensure_can_change_photo(actor: FiveSActor, *, uploader_id: int) -> None:
+    if not (actor.can_conduct or actor.user_id == uploader_id):
+        raise FiveSPermissionDeniedError("Only the person who uploaded the photo or a lab operator can change it.")
+
+
+def ensure_can_delete_photo(actor: FiveSActor, *, uploader_id: int) -> None:
+    if actor.user_id != uploader_id:
+        raise FiveSPermissionDeniedError("Only the person who uploaded the photo can delete it.")
+
+
+__all__ = [
+    "FiveSActor",
+    "can_read_audit",
+    "ensure_can_cancel",
+    "ensure_can_change_photo",
+    "ensure_can_delete_photo",
+    "ensure_can_enter",
+    "ensure_can_review",
+    "ensure_can_start",
+    "ensure_can_submit",
+    "reviews_own_audit",
+]
