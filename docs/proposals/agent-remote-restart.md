@@ -320,7 +320,9 @@ text above, decided during implementation:
   golden vector (`tests/commands/command_signature_vector.json`, a copy). Its keys are pinned only from the
   installer, the enrollment response or one `GET /agent/command-keys`, network sources only with TLS
   verification on. The installer does not ship a key yet: until it does, existing agents need TLS on to pin.
-- Not yet built: live updates (AC10; the web app polls the detail endpoint for now) and the web app. A
+- Web app: built in `angustino88/beauty` (`src/features/lab-equipment/agents/AgentRestarts.tsx`,
+  `RestartAgentDialog.tsx`), in the computer's agent dialog, for `agent.manage` only.
+- Not yet built: live updates (AC10; the web app polls the command list every 3 s while one runs). A
   threaded concurrent-create test is not written; the database constraint is tested directly.
 - The backend tests in "Test plan" live in `core/agents/features/commands/tests/` under descriptive names.
 
