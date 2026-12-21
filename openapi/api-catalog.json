@@ -137387,12 +137387,17 @@
           "description": "Write shape for payments (RW-1). The expense is taken from the URL, never the body.",
           "properties": {
             "transaction_type": {
-              "enum": [
-                "payment",
-                "refund"
+              "allOf": [
+                {
+                  "enum": [
+                    "payment",
+                    "refund"
+                  ],
+                  "type": "string",
+                  "description": "* `payment` - Payment\n* `refund` - Refund"
+                }
               ],
-              "type": "string",
-              "description": "* `payment` - Payment\n* `refund` - Refund"
+              "default": "payment"
             },
             "total": {
               "allOf": [
@@ -137454,7 +137459,7 @@
           ]
         },
         "example_payload": {
-          "transaction_type": "payment",
+          "transaction_type": {},
           "total": {
             "amount": "string",
             "currency": "string"

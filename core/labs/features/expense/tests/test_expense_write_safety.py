@@ -62,3 +62,54 @@ def test_an_omitted_transaction_type_records_a_payment(api_client, user):
     response = _pay(client, expense, "10.00", kind=None)
     assert response.status_code == 201, response.content
     assert response.json()["data"]["transaction_type"]["value"] == "payment"
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_payments_cannot_overpay_a_one_time_expense(user, monkeypatch):
+    """The expense row lock serializes payments: without it both 60.00 payments read 0.00 paid and both pass."""
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from django.db import close_old_connections
+
+    from core.common.domain.money import SettlementExceedsBalance
+    from core.labs.features.expense import public
+    from core.labs.features.expense.application import commands as settlement_commands
+    from core.labs.models import ExpensePayment
+
+    checked = settlement_commands.check_settlement
+
+    def slow_check(**kwargs):
+        # Widen the window between reading the sums and inserting, so an unlocked read would race.
+        time.sleep(0.3)
+        return checked(**kwargs)
+
+    monkeypatch.setattr(settlement_commands, "check_settlement", slow_check)
+    expense = _expense(amount="100.00")
+    barrier = threading.Barrier(2)
+
+    def pay(_: int) -> str:
+        close_old_connections()
+        try:
+            barrier.wait(timeout=10)
+            command = public.CreateExpensePaymentInput(
+                expense_id=expense.pk,
+                transaction_type="payment",
+                amount=Decimal("60.00"),
+                paid_at=date(2026, 2, 1),
+                currency="EUR",
+            )
+            try:
+                public.create_expense_payment(command, actor=user)
+            except SettlementExceedsBalance:
+                return "refused"
+            return "recorded"
+        finally:
+            close_old_connections()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = sorted(pool.map(pay, range(2)))
+
+    assert outcomes == ["recorded", "refused"]
+    assert ExpensePayment.objects.filter(expense=expense).count() == 1

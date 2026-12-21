@@ -22,7 +22,6 @@ from core.labs.features.expense.public import (
     CreateExpenseInput,
     CreateExpensePaymentInput,
 )
-from core.labs.models.finance import PaymentTransactionType
 
 
 class ExpenseAPIView(AppListAPIView, CommandAPIView):
@@ -136,9 +135,7 @@ class ExpensePaymentListCreateAPIView(ExpenseAPIView):
         serializer, error = self.validate_request(serializer_class=ExpensePaymentWriteSerializer)
         if error is not None:
             return error
-        # ``transaction_type`` is optional on the wire and defaults to a payment, as the schema says.
-        values = {"transaction_type": PaymentTransactionType.PAYMENT, **serializer.validated_data}
-        command = CreateExpensePaymentInput(expense_id=expense_id, **values)
+        command = CreateExpensePaymentInput(expense_id=expense_id, **serializer.validated_data)
         return self._execute(lambda: public.create_expense_payment(command, actor=self.acting_user))
 
 

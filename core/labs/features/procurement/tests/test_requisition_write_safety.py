@@ -77,6 +77,24 @@ class TestCollaboratorCandidates:
         response = api(person("cand-missing")).get(f"{ROOT}/999999/collaborator-candidates")
         assert response.status_code == 404, response.content
 
+    def test_an_api_key_is_refused(self):
+        from unittest.mock import patch
+
+        rid = create(api(person("cand-key-owner"))).json()["data"]["id"]
+        with patch("rest_framework_api_key.permissions.HasAPIKey.has_permission", return_value=True):
+            response = APIClient().get(f"{ROOT}/{rid}/collaborator-candidates")
+        assert response.status_code == 403, response.content
+
+    def test_an_auditor_manages_a_requisition_whose_creator_left(self):
+        owner, auditor = person("cand-leaver"), person("cand-auditor", "admin")
+        rid = create(api(owner)).json()["data"]["id"]
+        owner.is_active = False
+        owner.save(update_fields=["is_active"])
+
+        response = api(auditor).get(f"{ROOT}/{rid}/collaborator-candidates")
+        assert response.status_code == 200, response.content
+        assert response["Cache-Control"] == "private, no-store"
+
 
 class TestRegisterSummaryWindows:
     def test_summary_counts_match_a_date_filtered_list(self):
@@ -122,3 +140,56 @@ class TestRegisterQueryBudget:
             line = {"description": "Trays", "quantity": 1, "unit_price": {"amount": "1.00", "currency": "EUR"}}
             assert client.post(f"{ROOT}/{rid}/items/draft", line, format="json").status_code == 201
         assert count() == one
+
+
+@pytest.mark.django_db(transaction=True)
+def test_concurrent_payments_cannot_overpay_a_requisition(monkeypatch):
+    """The requisition row lock serializes settlements: without it both 3.00 payments read 0.00 paid and pass."""
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    from datetime import UTC, datetime
+    from decimal import Decimal
+
+    from django.db import close_old_connections
+
+    from core.common.domain.money import SettlementExceedsBalance
+    from core.labs.features.procurement import public
+    from core.labs.features.procurement.application import commands as settlement_commands
+
+    checked = settlement_commands.check_settlement
+
+    def slow_check(**kwargs):
+        # Widen the window between reading the sums and inserting, so an unlocked read would race.
+        time.sleep(0.3)
+        return checked(**kwargs)
+
+    monkeypatch.setattr(settlement_commands, "check_settlement", slow_check)
+    owner = person("race-owner")
+    rid = create(api(owner)).json()["data"]["id"]  # total 5.00 EUR
+    barrier = threading.Barrier(2)
+
+    def pay(_: int) -> str:
+        close_old_connections()
+        try:
+            barrier.wait(timeout=10)
+            command = public.CreateRequisitionTransactionInput(
+                requisition_id=rid,
+                transaction_type="payment",
+                amount=Decimal("3.00"),
+                settled_at=datetime(2026, 12, 2, tzinfo=UTC),
+                currency="EUR",
+            )
+            try:
+                public.create_requisition_transaction(command, actor=owner)
+            except SettlementExceedsBalance:
+                return "refused"
+            return "recorded"
+        finally:
+            close_old_connections()
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        outcomes = sorted(pool.map(pay, range(2)))
+
+    assert outcomes == ["recorded", "refused"]
+    assert RequisitionTransaction.objects.filter(requisition_id=rid).count() == 1
