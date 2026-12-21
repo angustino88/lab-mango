@@ -13,25 +13,29 @@ from django.test import override_settings
 from django.urls import path
 from django.utils import timezone
 from freezegun import freeze_time
-from rest_framework import serializers
+from rest_framework import exceptions, serializers
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.test import APIClient
 
 from core.common.api.command_views import CommandAPIView
 from core.common.api.idempotency import (
+    IdempotencyKeyUnsupported,
     contract_idempotency_mode,
     purge_expired_idempotency_records,
+    request_credential,
+    retention,
     run_idempotent,
 )
 from core.common.api.operations import operation
 from core.common.db.idempotency import try_claim_operation
-from core.common.domain.errors import Conflict
+from core.common.domain.errors import Conflict, NotFound
 from core.common.models import IdempotencyRecord
 
 pytestmark = pytest.mark.django_db
 
 CALLS: list[str] = []
+DENIED: set[str] = set()
 
 
 class _GroupSerializer(serializers.Serializer):
@@ -46,7 +50,16 @@ def _create_group(*, actor, name: str) -> Group:
         raise Conflict("Synthetic conflict.", code="synthetic_conflict")
     if name.startswith("crash"):
         raise RuntimeError("synthetic crash")
+    if name.startswith("missing"):
+        raise Group.DoesNotExist("synthetic lookup miss")
+    if name.startswith("throttled"):
+        raise exceptions.Throttled(wait=5)
     return group
+
+
+def _authorize(request) -> None:
+    if request.user.username in DENIED:
+        raise NotFound("Synthetic target not visible.")
 
 
 class _RequiredKeyView(CommandAPIView):
@@ -56,7 +69,11 @@ class _RequiredKeyView(CommandAPIView):
     )
 
     def handle_post(self, request):
-        return self.idempotent(lambda: self._write(_create_group))
+        return self.idempotent(lambda: self._write(_create_group), authorize=lambda: _authorize(request))
+
+
+class _NoKeyContractView(_RequiredKeyView):
+    post_contract = operation("SyntheticGroupCreateNoKey", _GroupSerializer, request=_GroupSerializer, created=True)
 
 
 class _OptionalKeyView(_RequiredKeyView):
@@ -72,12 +89,14 @@ class _OptionalKeyView(_RequiredKeyView):
 urlpatterns = [
     path("synthetic/groups", _RequiredKeyView.as_view()),
     path("synthetic/optional-groups", _OptionalKeyView.as_view()),
+    path("synthetic/no-key-groups", _NoKeyContractView.as_view()),
 ]
 
 
 @pytest.fixture(autouse=True)
 def _urls():
     CALLS.clear()
+    DENIED.clear()
     with override_settings(ROOT_URLCONF=__name__):
         yield
 
@@ -172,7 +191,10 @@ def test_missing_required_key_is_400(client):
     assert CALLS == []
 
 
-@pytest.mark.parametrize("key", ["not-a-uuid", "a" * 65, f"{uuid.uuid4()},{uuid.uuid4()}"])
+@pytest.mark.parametrize(
+    "key",
+    ["not-a-uuid", "a" * 65, f"{uuid.uuid4()},{uuid.uuid4()}", f"urn:uuid:{uuid.uuid4()}", uuid.uuid4().hex],
+)
 def test_invalid_key_is_400(client, key):
     response = _post(client, {"name": "a"}, key)
 
@@ -273,8 +295,6 @@ def test_caller_without_credential_is_400():
         META = {"HTTP_IDEMPOTENCY_KEY": str(uuid.uuid4())}
         user = _Anonymous()
 
-    from core.common.api.idempotency import IdempotencyKeyUnsupported
-
     with pytest.raises(IdempotencyKeyUnsupported):
         run_idempotent(_Request(), Response, mode="required", render_error=lambda error: None)
 
@@ -326,6 +346,7 @@ def test_concurrent_same_key_runs_the_write_once(user):
     key = str(uuid.uuid4())
     barrier = threading.Barrier(2)
     statuses: list[int] = []
+    replayed: list[bool] = []
 
     def send():
         close_old_connections()
@@ -333,7 +354,9 @@ def test_concurrent_same_key_runs_the_write_once(user):
             api = APIClient()
             api.force_authenticate(user)
             barrier.wait(timeout=10)
-            statuses.append(_post(api, {"name": "a"}, key).status_code)
+            response = _post(api, {"name": "a"}, key)
+            statuses.append(response.status_code)
+            replayed.append(response.get("Idempotency-Replayed") == "true")
         finally:
             connection.close()
 
@@ -344,6 +367,8 @@ def test_concurrent_same_key_runs_the_write_once(user):
         thread.join(timeout=20)
 
     assert sorted(statuses) in ([201, 201], [201, 409])
+    if statuses == [201, 201]:
+        assert sorted(replayed) == [False, True]
     assert Group.objects.count() == 1
     assert IdempotencyRecord.objects.count() == 1
 
@@ -378,3 +403,145 @@ def test_database_refuses_a_server_error_record(user):
             status_code=500,
             expires_at=timezone.now() + timedelta(hours=1),
         )
+
+
+def test_authorize_runs_before_the_lookup_and_on_replay(client, user):
+    key = str(uuid.uuid4())
+    assert _post(client, {"name": "a"}, key).status_code == 201
+    DENIED.add(user.username)
+
+    replay = _post(client, {"name": "a"}, key)
+
+    assert replay.status_code == 404
+    assert "Idempotency-Replayed" not in replay
+    assert CALLS == ["a"]
+
+
+def test_refused_authorization_is_not_stored(client, user):
+    key = str(uuid.uuid4())
+    DENIED.add(user.username)
+    assert _post(client, {"name": "a"}, key).status_code == 404
+    DENIED.clear()
+
+    response = _post(client, {"name": "a"}, key)
+
+    assert response.status_code == 201
+    assert "Idempotency-Replayed" not in response
+
+
+def test_lookup_miss_raised_by_the_write_is_stored_and_replayed(client):
+    key = str(uuid.uuid4())
+    first = _post(client, {"name": "missing"}, key)
+    second = _post(client, {"name": "missing"}, key)
+
+    assert first.status_code == 404
+    assert second.status_code == 404
+    assert second["Idempotency-Replayed"] == "true"
+    assert Group.objects.count() == 0
+    assert CALLS == ["missing"]
+
+
+def test_rate_limited_outcome_is_not_stored(client):
+    key = str(uuid.uuid4())
+    first = _post(client, {"name": "throttled"}, key)
+    second = _post(client, {"name": "throttled"}, key)
+
+    assert first.status_code == 429
+    assert "Idempotency-Replayed" not in second
+    assert CALLS == ["throttled", "throttled"]
+    assert not IdempotencyRecord.objects.exists()
+
+
+def test_query_string_is_part_of_the_request(client):
+    key = str(uuid.uuid4())
+    _post(client, {"name": "a"}, key, path="/synthetic/groups?x=1")
+    response = _post(client, {"name": "a"}, key, path="/synthetic/groups?x=2")
+
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "idempotency_key_reuse"
+
+
+def test_idempotent_on_a_contract_without_the_header_is_a_configuration_error(client):
+    response = _post(client, {"name": "a"}, str(uuid.uuid4()), path="/synthetic/no-key-groups")
+
+    assert response.status_code == 500
+    assert CALLS == []
+
+
+def test_principal_declared_credential_and_override():
+    class _Principal:
+        is_authenticated = True
+        idempotency_credential = "agent:1234"
+
+    class _NotAUser:
+        is_authenticated = True
+        pk = 7
+
+    class _Request:
+        def __init__(self, principal):
+            self.user = principal
+
+    assert request_credential(_Request(_Principal())) == "agent:1234"
+    assert request_credential(_Request(_NotAUser())) is None
+
+
+def test_credential_override_scopes_the_key(client, user):
+    key = str(uuid.uuid4())
+    response = client.post("/synthetic/groups", {"name": "a"}, format="json", HTTP_IDEMPOTENCY_KEY=key)
+    assert response.status_code == 201
+
+    class _Request:
+        META = {"HTTP_IDEMPOTENCY_KEY": key}
+        method = "POST"
+        path = "/synthetic/groups"
+        data = {"name": "a"}
+        user = user
+
+        def get_full_path(self):
+            return self.path
+
+    calls: list[int] = []
+
+    def handler() -> Response:
+        calls.append(1)
+        return Response({"ok": True}, status=200)
+
+    outcome = run_idempotent(
+        _Request(),
+        handler,
+        mode="required",
+        render_error=lambda error: None,
+        credential="agent:override",
+    )
+
+    assert outcome.status_code == 200
+    assert calls == [1]
+    assert set(IdempotencyRecord.objects.values_list("credential", flat=True)) == {f"user:{user.pk}", "agent:override"}
+
+
+def test_retention_must_be_positive(settings):
+    from django.core.exceptions import ImproperlyConfigured
+
+    settings.IDEMPOTENCY_KEY_RETENTION_HOURS = 0
+    with pytest.raises(ImproperlyConfigured):
+        retention()
+
+
+def test_parameter_is_documented_with_its_required_flag():
+    required = [p for p in _RequiredKeyView.post_contract.parameters if p.name == "Idempotency-Key"]
+    optional = [p for p in _OptionalKeyView.post_contract.parameters if p.name == "Idempotency-Key"]
+
+    assert [p.required for p in required] == [True]
+    assert [p.required for p in optional] == [False]
+    assert required[0].location == "header"
+
+
+def test_purge_is_scheduled_and_registered():
+    from django.conf import settings as django_settings
+
+    from config.celery_app import app
+
+    entry = django_settings.CELERY_BEAT_SCHEDULE["common-purge-expired-idempotency-records"]
+    assert entry["task"] == "common.purge_expired_idempotency_records"
+    app.loader.import_default_modules()
+    assert "common.purge_expired_idempotency_records" in app.tasks

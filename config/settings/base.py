@@ -371,9 +371,6 @@ CELERY_TASK_SOFT_TIME_LIMIT = 4 * 60
 CELERY_TASK_DEFAULT_QUEUE = env("CELERY_TASK_DEFAULT_QUEUE", default="labmango_backend")
 CELERY_TASK_DEFAULT_EXCHANGE = env("CELERY_TASK_DEFAULT_EXCHANGE", default="labmango_backend")
 CELERY_TASK_DEFAULT_ROUTING_KEY = env("CELERY_TASK_DEFAULT_ROUTING_KEY", default="labmango_backend")
-# How long an Idempotency-Key and its stored response are kept (resp RW-6 "documented period", req WRT-8).
-IDEMPOTENCY_KEY_RETENTION_HOURS = env.float("IDEMPOTENCY_KEY_RETENTION_HOURS", default=24.0)
-
 CELERY_BEAT_SCHEDULER = env(
     "CELERY_BEAT_SCHEDULER",
     default="django_celery_beat.schedulers:DatabaseScheduler",
@@ -527,6 +524,10 @@ API_KEY_WRITE_ACCESS_ENABLED = env.bool("API_KEY_WRITE_ACCESS_ENABLED", default=
 # Key locker devices: webhook signing secret per device, keyed "<vendor>:<external_id>"
 # (core/labs/features/keys/docs/locker-integration.md). JSON object in the environment; never in the database.
 KEY_DEVICE_WEBHOOK_SECRETS = env.json("KEY_DEVICE_WEBHOOK_SECRETS", default={})
+
+# How long an Idempotency-Key and its stored response are kept (resp RW-6 "documented period", req WRT-8).
+# Must be greater than 0 (core.common.api.idempotency.retention).
+IDEMPOTENCY_KEY_RETENTION_HOURS = env.float("IDEMPOTENCY_KEY_RETENTION_HOURS", default=24.0)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
