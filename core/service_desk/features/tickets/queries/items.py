@@ -59,7 +59,8 @@ def get_ticket_attachment(ticket_key: str, attachment_id: int, *, viewer: Any) -
 def get_ticket_link(ticket_key: str, link_id: int, *, viewer: Any) -> TicketLink:
     """A link that has the ticket at one end, when the viewer may see both tickets."""
     ticket = _visible_ticket(ticket_key, viewer)
-    link = TicketLink.objects.select_related("source", "target").filter(pk=link_id).first()
+    # Either end can be "the other ticket", whose status the link shows (ticket_status, ticket_system_state).
+    link = TicketLink.objects.select_related("source__status", "target__status").filter(pk=link_id).first()
     if link is None or ticket.pk not in (link.source_id, link.target_id):
         raise RecordNotFoundError(f"Ticket link {link_id} not found.")
     ends = {link.source_id, link.target_id}
