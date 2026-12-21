@@ -15007,7 +15007,9 @@ components:
         URL, never the body.
       properties:
         transaction_type:
-          $ref: '#/components/schemas/TransactionTypeEnum'
+          allOf:
+          - $ref: '#/components/schemas/TransactionTypeEnum'
+          default: payment
         total:
           allOf:
           - $ref: '#/components/schemas/Money'

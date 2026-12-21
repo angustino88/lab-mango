@@ -133,7 +133,9 @@ class ExpenseSerializer(AppModelSerializer):
 class ExpensePaymentWriteSerializer(serializers.ModelSerializer):
     """Write shape for payments (RW-1). The expense is taken from the URL, never the body."""
 
-    transaction_type = serializers.ChoiceField(choices=PaymentTransactionType.choices, required=False)
+    transaction_type = serializers.ChoiceField(
+        choices=PaymentTransactionType.choices, required=False, default=PaymentTransactionType.PAYMENT
+    )
     paid_date = serializers.DateField(source="paid_at")
     total = MoneyField(currency="expense.currency", min_value=0, help_text="In the expense's currency.")
 
