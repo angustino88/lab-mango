@@ -27,6 +27,7 @@ from core.service_desk.features.tickets.application.triage import (
     get_or_create_labels,
     label_names,
     label_names_for_ids,
+    lock_labels_for_ids,
     normalize_label_names,
     validate_impact_urgency,
     validate_parent,
@@ -257,7 +258,10 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
             )
 
         if new_labels is not None:
-            ticket.labels.set(get_or_create_labels(new_labels))
+            if command.label_ids is not None:
+                ticket.labels.set(lock_labels_for_ids(command.label_ids))
+            else:
+                ticket.labels.set(get_or_create_labels(new_labels))
 
         ticket.refresh_from_db()
 

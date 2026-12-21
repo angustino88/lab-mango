@@ -105,6 +105,40 @@ class TestLabels:
         assert res.status_code == 422, res.content
         assert res.json()["error"]["code"] == "invalid_field_value"
 
+    @pytest.mark.parametrize("module", ["create_ticket", "update_ticket"])
+    def test_label_deleted_before_the_write_is_422_and_not_recreated(
+        self, module, service_desk_setup, agent_client, monkeypatch
+    ):
+        """Race guard: the ids are locked inside the write, so a label deleted after the pre-check is not recreated."""
+        import importlib
+
+        triage = importlib.import_module("core.service_desk.features.tickets.application.triage")
+
+        data = _ticket(agent_client, service_desk_setup)
+        vpn = TicketLabel.objects.create(name="vpn")
+        real = triage.label_names_for_ids
+
+        def names_then_delete(ids):
+            names = real(ids)
+            TicketLabel.objects.filter(pk=vpn.pk).delete()
+            return names
+
+        monkeypatch.setattr(
+            importlib.import_module(f"core.service_desk.features.tickets.application.{module}"),
+            "label_names_for_ids",
+            names_then_delete,
+        )
+        if module == "create_ticket":
+            body = {"subject": "x", "description": "y", "category_id": service_desk_setup["category"].id}
+            res = agent_client.post(TICKETS, {**body, "label_ids": [vpn.pk]}, format="json")
+        else:
+            res = agent_client.patch(
+                f"{TICKETS}/{data['key']}", {"label_ids": [vpn.pk], "version": data["version"]}, format="json"
+            )
+        assert res.status_code == 422, res.content
+        assert res.json()["error"]["code"] == "invalid_field_value"
+        assert not TicketLabel.objects.filter(name__iexact="vpn").exists()
+
 
 @pytest.mark.django_db
 class TestAttachmentNames:

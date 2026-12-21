@@ -36,6 +36,7 @@ from core.service_desk.features.tickets.application.sla import compute_deadlines
 from core.service_desk.features.tickets.application.triage import (
     get_or_create_labels,
     label_names_for_ids,
+    lock_labels_for_ids,
     resolve_category,
     resolve_priority,
     sanitize_client_context,
@@ -245,7 +246,9 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
             if any(deadlines.values()):
                 ticket.save(update_fields=list(deadlines))
 
-            if wanted_labels:
+            if command.label_ids:
+                ticket.labels.set(lock_labels_for_ids(command.label_ids) + get_or_create_labels(command.labels))
+            elif wanted_labels:
                 ticket.labels.set(get_or_create_labels(wanted_labels))
 
             TicketWatcher.objects.bulk_create(

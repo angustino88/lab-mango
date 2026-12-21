@@ -159,6 +159,22 @@ def label_names_for_ids(ids: Iterable[int]) -> list[str]:
     return [names[pk] for pk in wanted]
 
 
+def lock_labels_for_ids(ids: Iterable[int]) -> list[TicketLabel]:
+    """Existing labels picked by id, row-locked; call inside the write's transaction.
+
+    Race guard: the row lock makes a concurrent label delete or rename wait, and a label deleted before the
+    lock is a 422 (REL-9). A write by id never creates a label.
+    """
+    wanted = list(dict.fromkeys(ids))
+    labels = {
+        label.pk: label for label in TicketLabel.objects.select_for_update().filter(pk__in=wanted).order_by("pk")
+    }
+    if len(labels) != len(wanted):
+        missing = sorted(set(wanted) - set(labels))
+        raise InvalidFieldValueError(f"Labels {missing} do not exist.")
+    return [labels[pk] for pk in wanted]
+
+
 def get_or_create_labels(names: Iterable[str]) -> list[TicketLabel]:
     labels = []
     for name in normalize_label_names(names):
