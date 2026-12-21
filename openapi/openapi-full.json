@@ -110447,26 +110447,6 @@
           "value"
         ]
       },
-      "PolymorphicReference": {
-        "type": "object",
-        "description": "A relation to one of several resource kinds: ``{id, name, type}`` (REL-13).",
-        "properties": {
-          "id": {
-            "type": "integer"
-          },
-          "name": {
-            "type": "string"
-          },
-          "type": {
-            "$ref": "#/components/schemas/RequisitionItemResourceCreateResourceKindEnum"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "type"
-        ]
-      },
       "PowerFeedEnum": {
         "enum": [
           "none",
@@ -111701,6 +111681,26 @@
           "can_read",
           "can_receive",
           "role"
+        ]
+      },
+      "RequisitionAllocationResource": {
+        "type": "object",
+        "description": "A relation to one of several resource kinds: ``{id, name, type}`` (REL-13).",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RequisitionItemResourceCreateResourceKindEnum"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
         ]
       },
       "RequisitionApprovalSummary": {
@@ -113484,7 +113484,7 @@
           "resource": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/PolymorphicReference"
+                "$ref": "#/components/schemas/RequisitionAllocationResource"
               }
             ],
             "nullable": true,

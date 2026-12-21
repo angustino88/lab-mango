@@ -814,6 +814,7 @@ class RequisitionItemResourceCreateSerializer(AppModelSerializer):
         return attrs
 
 
+@extend_schema_serializer(component_name="RequisitionAllocationResource")
 class PolymorphicReferenceSerializer(serializers.Serializer):
     """A relation to one of several resource kinds: ``{id, name, type}`` (REL-13)."""
 

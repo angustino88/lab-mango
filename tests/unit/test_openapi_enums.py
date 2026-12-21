@@ -35,6 +35,7 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
         "ff5970c909e77bf2": "ModeEnum",  # routing sync: delta, reset
         "3fe8f10cd5e5cd70": "OpEnum",  # routing sync change op: upsert, delete
         "1c69976e95ab1399": "RequisitionCollaboratorRoleEnum",  # editor, viewer
+        "97a4e000e0a9174d": "RequisitionItemResourceCreateResourceKindEnum",  # bench, equipment, license, station
         "78b67d9b17c01d9e": "RequisitionStatusEnum",  # draft, submitted (sent to company), ordered, received, returned, cancelled
         "5e6901926c14a85f": "ResourceAuditResultEnum",  # PASS, FAIL, MISSING, NOT_ASSESSED
         "241789807f273812": "ResourceTypeEnum",

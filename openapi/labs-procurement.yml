@@ -5221,21 +5221,6 @@ components:
         notes:
           type: string
           maxLength: 2000
-    PolymorphicReference:
-      type: object
-      description: 'A relation to one of several resource kinds: ``{id, name, type}``
-        (REL-13).'
-      properties:
-        id:
-          type: integer
-        name:
-          type: string
-        type:
-          $ref: '#/components/schemas/RequisitionItemResourceCreateResourceKindEnum'
-      required:
-      - id
-      - name
-      - type
     ProblemDetail:
       type: object
       properties:
@@ -5590,6 +5575,21 @@ components:
       - can_read
       - can_receive
       - role
+    RequisitionAllocationResource:
+      type: object
+      description: 'A relation to one of several resource kinds: ``{id, name, type}``
+        (REL-13).'
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/RequisitionItemResourceCreateResourceKindEnum'
+      required:
+      - id
+      - name
+      - type
     RequisitionApprovalSummary:
       type: object
       description: Approval of the requisition before it is committed (segregation
@@ -6950,7 +6950,7 @@ components:
           readOnly: true
         resource:
           allOf:
-          - $ref: '#/components/schemas/PolymorphicReference'
+          - $ref: '#/components/schemas/RequisitionAllocationResource'
           nullable: true
           readOnly: true
         acquisition_price:
