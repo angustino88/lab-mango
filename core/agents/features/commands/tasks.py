@@ -28,3 +28,11 @@ def reconcile_commands_task() -> dict[str, int]:
     from .application import reconcile_commands
 
     return reconcile_commands()
+
+
+@shared_task(name="agents.commands.purge_results", soft_time_limit=280, time_limit=300)
+def purge_command_results_task() -> dict[str, int]:
+    """Clear command results older than ``AGENT_COMMAND_RESULT_RETENTION_DAYS``. Bounded batches; idempotent."""
+    from .application import purge_command_results
+
+    return {"cleared": purge_command_results()}

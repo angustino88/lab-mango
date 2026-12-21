@@ -93,7 +93,8 @@ predecessors; reconciliation uses conditional bulk updates.
 
 ## 9. Observability and operations
 - Log `agent_command.transition` per transition (command, agent, from → to, actor, result code; never the
-  envelope) and `agent_command.reconciled` with counts.
+  envelope), `agent_command.reconciled` with counts, `agent_command.signing_refused` (warning: a row the
+  signer would not sign) and `agent_command.results_purged` with the count.
 - Settings, rollout and rollback: spec "Configuration" and "Rollout".
 
 ## 10. Tests and enforcement
@@ -101,6 +102,8 @@ predecessors; reconciliation uses conditional bulk updates.
   time, reconcile, query budgets; `tests/test_discovery.py`: info, enrollment, beat; `tests/test_signature_vector.py`.
 - `tests/test_typed_actions.py`: per-action parameters, reason and booking rules, results and their bounds,
   shutdown confirmation by silence, timeouts of actions without a delay.
+- `tests/test_run_command.py`; `tests/test_signing_checks.py` (rows written past the API are never signed);
+  `tests/test_result_retention.py`.
 - `bench_bookings/tests/application/test_in_progress_booking_on_computer.py`.
 - Gates: contract rules, runtime probes, `tests/architecture` (idempotency contracts, mechanisms).
 
@@ -109,5 +112,7 @@ predecessors; reconciliation uses conditional bulk updates.
 - Typed actions; shutdown always needs a reason (owner, 2026-12-21).
 - D13 replaces "no free-form shell": `run_command` runs one cmd or PowerShell command line as SYSTEM, with
   `agent.manage`, a reason always, no booking check (owner, 2026-12-21).
-- Open: retention of `result` (process lists name signed-in users); final approval of the design; installer-shipped key; live updates (AC10); a late
+- The signer checks every row again before signing; results are cleared after
+  `AGENT_COMMAND_RESULT_RETENTION_DAYS`, 30 by default (owner, 2026-12-21).
+- Open: final approval of the design; installer-shipped key; live updates (AC10); a late
   `succeeded` after `timed_out` is refused (kept strict).

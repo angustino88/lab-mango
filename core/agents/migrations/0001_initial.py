@@ -373,6 +373,11 @@ class Migration(migrations.Migration):
                         fields=["created_by", "created_at"],
                         name="agent_command_actor_idx",
                     ),
+                    models.Index(
+                        condition=models.Q(("result__isnull", False)),
+                        fields=["completed_at"],
+                        name="agent_command_result_age_idx",
+                    ),
                 ],
                 "constraints": [
                     models.UniqueConstraint(

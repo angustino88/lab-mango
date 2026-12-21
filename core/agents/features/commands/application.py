@@ -35,6 +35,7 @@ from core.agents.models.agent_command import MAX_RESULT_CHARS
 from core.common.db.transactions import atomic_command
 from core.common.domain.errors import NotFound, ValidationFailed
 from core.labs.features.bench_bookings.public import in_progress_booking_on_computer
+from core.users.public import LabsPermission, has_permission
 
 from . import signing
 from .contracts import (
@@ -78,6 +79,7 @@ RATE_LIMIT_WINDOW = timedelta(minutes=10)
 DISPATCH_LEASE = timedelta(seconds=120)
 REBOOT_SLA = timedelta(minutes=15)
 RECONCILE_BATCH = 500
+PURGE_BATCH = 500
 # A shutdown is confirmed by silence: no heartbeat this long after the warning ran out.
 SHUTDOWN_CONFIRM_AFTER = timedelta(minutes=3)
 # Windows may let one last heartbeat through while it shuts down.
@@ -206,6 +208,25 @@ def sign_command(command_id: UUID | str) -> bool:
         .first()
     )
     if command is None:
+        return False
+    refusal = _signing_refusal(command)
+    if refusal is not None:
+        # Fail closed: a row the API could not have written is never signed, so no agent ever runs it.
+        logger.warning(
+            "agent_command.signing_refused",
+            extra={
+                "command_id": str(command.pk),
+                "agent_id": command.agent_id,
+                "action": command.action,
+                "reason": refusal,
+            },
+        )
+        command.status = S.CANCELLED
+        command.completed_at = timezone.now()
+        command.result_code = "refused_at_signing"
+        command.result_detail = refusal
+        command.save(update_fields=["status", "completed_at", "result_code", "result_detail", "updated_at"])
+        _log_transition(command, S.QUEUED)
         return False
     fields = {
         "backend_key": settings.BACKEND_ID,
@@ -372,6 +393,35 @@ def reconcile_commands(*, now: datetime | None = None) -> dict[str, int]:
     return counts
 
 
+def purge_command_results(*, now: datetime | None = None, batch_size: int = PURGE_BATCH) -> int:
+    """Clear ``result`` (process lists, logs, command output) on commands finished more than
+    ``AGENT_COMMAND_RESULT_RETENTION_DAYS`` ago; the row and its audit fields stay. Returns how many were cleared.
+
+    Bounded batches on ``agent_command_result_age_idx``; a cleared row no longer matches, so it is safe to run twice
+    or concurrently. A retention of 0 or less turns the purge off.
+    """
+    days = settings.AGENT_COMMAND_RESULT_RETENTION_DAYS
+    if days <= 0:
+        return 0
+    now = now or timezone.now()
+    cutoff = now - timedelta(days=days)
+    cleared = 0
+    while True:
+        ids = list(
+            AgentCommand.objects.filter(result__isnull=False, completed_at__lt=cutoff)
+            .order_by("completed_at")
+            .values_list("pk", flat=True)[:batch_size]
+        )
+        if not ids:
+            break
+        cleared += AgentCommand.objects.filter(pk__in=ids, result__isnull=False).update(result=None, updated_at=now)
+        if len(ids) < batch_size:
+            break
+    if cleared:
+        logger.info("agent_command.results_purged", extra={"cleared": cleared, "retention_days": days})
+    return cleared
+
+
 def _delay_seconds():
     """The command's warning delay in SQL; 0 for actions without one."""
     return Coalesce(Cast(KeyTextTransform("delay_seconds", "params"), IntegerField()), Value(0))
@@ -485,6 +535,47 @@ _RESULT_SHAPE: dict[str, dict[str, tuple[type, ...]]] = {
     A.LIST_PROCESSES: {"processes": (list,)},
     A.RUN_COMMAND: {"stdout": (str,), "stderr": (str,), "exit_code": (int, type(None))},
 }
+
+
+def _signing_refusal(command: AgentCommand) -> str | None:
+    """Why the signer must not sign this row, or None. Re-checks what the API checked when it was queued.
+
+    The signer trusts nothing in the row: a row written past the API (a bug, an injection, a hand edit) must
+    still satisfy the action's rules, and its author must still hold ``agent.manage``. This does not stop
+    someone who can also grant roles in the database.
+    """
+    rule = ACTION_RULES.get(command.action)
+    if rule is None:
+        return "unknown action"
+    params = command.params if isinstance(command.params, dict) else None
+    if params is None or set(params) - rule.params:
+        return "parameters the action does not take"
+    try:
+        _, expected = _validate_command(
+            QueueCommandInput(
+                agent_id=command.agent_id,
+                action=command.action,
+                delay_seconds=params.get("delay_seconds"),
+                notify_message=params.get("notify_message"),
+                lines=params.get("lines"),
+                shell=params.get("shell"),
+                command_line=params.get("command_line"),
+                timeout_seconds=params.get("timeout_seconds"),
+                ttl_seconds=round((command.expires_at - command.created_at).total_seconds()),
+                override_active_session=command.override_active_session,
+                reason=command.reason,
+            )
+        )
+    except ValidationFailed:
+        return "parameters or reason fail the action's rules"
+    if expected != params:
+        return "parameters differ from what the API would sign"
+    if command.agent.state != AgentIdentity.State.ACTIVE:
+        return "agent is not active"
+    author = command.created_by
+    if author is None or not author.is_active or not has_permission(author, LabsPermission.AGENT_MANAGE):
+        return "author does not hold agent.manage"
+    return None
 
 
 def _validate_result(rule: ActionRule, action: str, target: str, result: dict[str, Any] | None) -> None:

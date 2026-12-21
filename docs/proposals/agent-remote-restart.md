@@ -250,6 +250,12 @@ Constraints:
   queue/worker (`agent-command-signer`) has the private key and signs commands the API has accepted. The web
   process stores `status=queued` with a null `envelope` until the worker has signed it, so the agent fetch
   skips unsigned rows. This is not a substitute for a KMS; the owner chose it for now (D3).
+  Implemented: the signer does not trust the row. It checks it again as the API would (action, parameters,
+  reason, agent active, author active with `agent.manage`) and cancels a row that fails
+  (`refused_at_signing`). This stops a row written past the API by a bug, an SQL injection or a database
+  account limited to that table. It does not stop an attacker who can also grant `agent.manage` or create an
+  active user in the same database: that is still full control, and only a key held outside the database
+  (KMS/HSM with its own approval) would change it.
 - **T4: blast radius.** A per-actor rate limit of 20 restarts in 10 minutes (D9). No bulk endpoint in this
   change (D8).
 - **T5: stale replay.** Expiry is checked on both sides. The agent uses server-corrected time (the offset from
@@ -398,7 +404,8 @@ Rules per action live in `ACTION_RULES` (feature spec "Actions"). Points that di
 - `restart_agent` and the read actions do not affect the signed-in user, so they skip the booking check.
 - The rate limit counts all actions together. An older agent rejects an action it does not know
   (`unsupported_action`).
-- Open: how long to keep `result`.
+- `result` is cleared after `AGENT_COMMAND_RESULT_RETENTION_DAYS` (default 30) by a daily task; the command row
+  and its audit fields are kept. Database backups keep older results for as long as the backups are kept.
 
 ### Command line (D13)
 
@@ -415,7 +422,8 @@ What this changes in the threat model, accepted by the owner:
   active lab computer, one at a time per computer, 20 commands per 10 minutes per operator. Mitigation: reason
   always kept with the command text, the actor and the output; structured transition logs. Not mitigated:
   no second approver, no separate permission, no per-computer opt-in (all were offered and declined).
-- Output is stored as returned and can contain secrets the command printed. The command text is stored and
+- Output is stored as returned and can contain secrets the command printed (cleared after the result
+  retention period, 30 days by default). The command text is stored and
   signed, so a password typed into a command line is kept in the database. Operators must not type secrets.
 - A command line runs even during a booking and can disturb the user.
 

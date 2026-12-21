@@ -160,6 +160,10 @@ class AgentCommand(models.Model):
             models.Index(fields=("agent", "-created_at"), name="agent_command_agent_idx"),
             models.Index(fields=("status", "expires_at"), name="agent_command_status_exp_idx"),
             models.Index(fields=("created_by", "created_at"), name="agent_command_actor_idx"),
+            # Only rows still holding a result: the daily retention purge reads this, nothing else.
+            models.Index(
+                fields=("completed_at",), condition=Q(result__isnull=False), name="agent_command_result_age_idx"
+            ),
         ]
 
     def __str__(self) -> str:

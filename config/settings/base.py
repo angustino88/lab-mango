@@ -158,6 +158,9 @@ AGENT_COMMAND_VERIFY_KEYS = env("AGENT_COMMAND_VERIFY_KEYS", default="")
 AGENT_COMMAND_KEY_ID = env("AGENT_COMMAND_KEY_ID", default="")
 AGENT_COMMAND_SIGNING_KEY_PATH = env("AGENT_COMMAND_SIGNING_KEY_PATH", default="")
 AGENT_COMMAND_SIGNER_QUEUE = env("AGENT_COMMAND_SIGNER_QUEUE", default="agent_command_signer")
+# Days a finished command keeps its result (process list, agent log, command output, which can hold secrets);
+# the command row itself is kept. 0 keeps results forever.
+AGENT_COMMAND_RESULT_RETENTION_DAYS = env.int("AGENT_COMMAND_RESULT_RETENTION_DAYS", default=30)
 ROUTING_SYNC_AUDIENCE = env("ROUTING_SYNC_AUDIENCE", default=f"api://labmango-{BACKEND_ID}")
 ROUTING_SYNC_REQUIRED_ROLE = env("ROUTING_SYNC_REQUIRED_ROLE", default="Routing.Sync.Read")
 ROUTING_SYNC_ENTRA_TENANT_IDS = env.list("ROUTING_SYNC_ENTRA_TENANT_IDS", default=[AAD_TENANT_ID])
@@ -406,6 +409,11 @@ CELERY_BEAT_SCHEDULE = {
     "agent-command-reconciliation": {
         "task": "agents.commands.reconcile",
         "schedule": 60.0,
+    },
+    # Agent commands: clear results older than AGENT_COMMAND_RESULT_RETENTION_DAYS. Batched and idempotent.
+    "agent-command-result-retention": {
+        "task": "agents.commands.purge_results",
+        "schedule": crontab(hour=3, minute=17),
     },
     "common-purge-expired-idempotency-records": {
         "task": "common.purge_expired_idempotency_records",

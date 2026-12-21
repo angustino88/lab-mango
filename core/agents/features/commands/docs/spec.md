@@ -123,12 +123,14 @@ seconds, `Z`). Golden vector: `tests/command_signature_vector.json`, copied byte
 | `AGENT_COMMAND_KEY_ID` | Key that signs; the feature is on only when it is listed in `AGENT_COMMAND_VERIFY_KEYS` |
 | `AGENT_COMMAND_SIGNING_KEY_PATH` | Ed25519 PEM private key; **set only on workers consuming the signer queue**, never on the web process |
 | `AGENT_COMMAND_SIGNER_QUEUE` | Celery queue of `agents.commands.sign` (default `agent_command_signer`) |
+| `AGENT_COMMAND_RESULT_RETENTION_DAYS` | Days a finished command keeps its `result` (default 30; 0 keeps it forever) |
 
 ## Scheduled jobs and tasks (`tasks.py`)
 
 | Task | When | What |
 |---|---|---|
-| `agents.commands.sign` | after commit of a create; retried 3 times | Signs a queued, unsigned command; safe to run twice |
+| `agents.commands.sign` | after commit of a create; retried 3 times | Signs a queued, unsigned command; safe to run twice. Before signing it checks the row again as the API would: known action, only that action's parameters, parameters and reason pass the action's rules and equal what the API would have stored, agent `active`, author active and holding `agent.manage`. A row that fails is never signed: it becomes `cancelled` with `result_code` `refused_at_signing` and the reason in `result_detail`, and a warning `agent_command.signing_refused` is logged |
+| `agents.commands.purge_results` | daily 03:17 (`agent-command-result-retention`) | Clears `result` on commands finished more than `AGENT_COMMAND_RESULT_RETENTION_DAYS` ago (default 30; 0 keeps results). The row, its reason and its audit fields stay. Batches of 500 on the partial index `agent_command_result_age_idx`; safe to run twice |
 | `agents.commands.reconcile` | every 60 s (`agent-command-reconciliation`) | Expires queued/dispatched past `expires_at`; re-queues dispatched whose lease ran out; re-enqueues signing for commands unsigned after 30 s; confirms quiet shutdowns (`went_offline`); times out `acked`/`reboot_pending` after start + delay + 15 min (`no_report`). Batches of 500, conditional updates, safe to run twice |
 
 ## Rollout
