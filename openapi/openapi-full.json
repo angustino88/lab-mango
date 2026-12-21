@@ -95076,12 +95076,7 @@
         "description": "Write shape for payments (RW-1). The expense is taken from the URL, never the body.",
         "properties": {
           "transaction_type": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/TransactionTypeEnum"
-              }
-            ],
-            "default": "payment"
+            "$ref": "#/components/schemas/TransactionTypeEnum"
           },
           "total": {
             "allOf": [

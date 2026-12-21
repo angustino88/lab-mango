@@ -129,15 +129,19 @@ class ExpenseSerializer(AppModelSerializer):
 class ExpensePaymentWriteSerializer(serializers.ModelSerializer):
     """Write shape for payments (RW-1). The expense is taken from the URL, never the body."""
 
-    transaction_type = serializers.ChoiceField(
-        choices=PaymentTransactionType.choices, required=False, default=PaymentTransactionType.PAYMENT
-    )
+    transaction_type = serializers.ChoiceField(choices=PaymentTransactionType.choices, required=False)
     paid_date = serializers.DateField(source="paid_at")
     total = MoneyField(currency="expense.currency", min_value=0, help_text="In the expense's currency.")
 
     class Meta:
         model = ExpensePayment
         fields = ("transaction_type", "total", "paid_date", "reference", "notes")
+
+    def validate(self, attrs):
+        # An omitted ``transaction_type`` records a payment. Set here, not as a field default, so the published
+        # request schema stays as it is.
+        attrs.setdefault("transaction_type", PaymentTransactionType.PAYMENT)
+        return super().validate(attrs)
 
 
 class ExpensePaymentSerializer(AppModelSerializer):
