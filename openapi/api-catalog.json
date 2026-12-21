@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 677,
-  "generated_at": "2026-12-20",
+  "generated_at": "2026-12-21",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -300228,10 +300228,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -301665,10 +301662,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -302550,10 +302544,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -303501,10 +303492,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -304453,10 +304441,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -305448,10 +305433,7 @@
                     "type": "array",
                     "items": {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
+                      "description": "(max nesting depth reached)"
                     },
                     "readOnly": true
                   },
@@ -309226,6 +309208,26 @@
                       ],
                       "readOnly": true
                     },
+                    "ticket_status": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "Workflow status of the linked ticket."
+                    },
+                    "ticket_system_state": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "System state of the linked ticket's status (open, active, waiting, done)."
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time",
@@ -309238,7 +309240,9 @@
                     "id",
                     "label",
                     "link_type",
-                    "ticket"
+                    "ticket",
+                    "ticket_status",
+                    "ticket_system_state"
                   ],
                   "x-embedded-resource": true
                 }
@@ -309256,6 +309260,8 @@
                 "direction": "string",
                 "label": "string",
                 "ticket": {},
+                "ticket_status": {},
+                "ticket_system_state": {},
                 "created_at": "2026-10-20T12:00:00Z"
               }
             ]
@@ -309625,6 +309631,26 @@
                     ],
                     "readOnly": true
                   },
+                  "ticket_status": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "Workflow status of the linked ticket."
+                  },
+                  "ticket_system_state": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "System state of the linked ticket's status (open, active, waiting, done)."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -309637,7 +309663,9 @@
                   "id",
                   "label",
                   "link_type",
-                  "ticket"
+                  "ticket",
+                  "ticket_status",
+                  "ticket_system_state"
                 ],
                 "x-embedded-resource": true
               }
@@ -309653,6 +309681,8 @@
               "direction": "string",
               "label": "string",
               "ticket": {},
+              "ticket_status": {},
+              "ticket_system_state": {},
               "created_at": "2026-10-20T12:00:00Z"
             }
           }
