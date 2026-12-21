@@ -49,6 +49,7 @@ def update_comment(command: UpdateCommentInput, *, actor: Any) -> TicketComment:
             actor_name=actor_name,
             payload={
                 "comment_id": comment.pk,
+                "visibility": comment.visibility,
                 "old_body": old_body,
                 "new_body": comment.body,
             },

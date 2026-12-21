@@ -285848,10 +285848,6 @@
                       ],
                       "readOnly": true
                     },
-                    "from_status_id": {
-                      "type": "integer",
-                      "writeOnly": true
-                    },
                     "to_status": {
                       "allOf": [
                         {
@@ -285860,10 +285856,6 @@
                         }
                       ],
                       "readOnly": true
-                    },
-                    "to_status_id": {
-                      "type": "integer",
-                      "writeOnly": true
                     },
                     "allowed_roles": {
                       "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
@@ -285885,12 +285877,10 @@
                   "required": [
                     "created_at",
                     "from_status",
-                    "from_status_id",
                     "id",
                     "is_reason_required",
                     "is_resolution_required",
-                    "to_status",
-                    "to_status_id"
+                    "to_status"
                   ]
                 }
               }
@@ -285904,9 +285894,7 @@
               {
                 "id": 1,
                 "from_status": {},
-                "from_status_id": 1,
                 "to_status": {},
-                "to_status_id": 1,
                 "allowed_roles": null,
                 "is_reason_required": true,
                 "is_resolution_required": true,
@@ -286262,10 +286250,6 @@
                     ],
                     "readOnly": true
                   },
-                  "from_status_id": {
-                    "type": "integer",
-                    "writeOnly": true
-                  },
                   "to_status": {
                     "allOf": [
                       {
@@ -286274,10 +286258,6 @@
                       }
                     ],
                     "readOnly": true
-                  },
-                  "to_status_id": {
-                    "type": "integer",
-                    "writeOnly": true
                   },
                   "allowed_roles": {
                     "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
@@ -286299,12 +286279,10 @@
                 "required": [
                   "created_at",
                   "from_status",
-                  "from_status_id",
                   "id",
                   "is_reason_required",
                   "is_resolution_required",
-                  "to_status",
-                  "to_status_id"
+                  "to_status"
                 ]
               }
             },
@@ -286316,9 +286294,7 @@
             "data": {
               "id": 1,
               "from_status": {},
-              "from_status_id": 1,
               "to_status": {},
-              "to_status_id": 1,
               "allowed_roles": null,
               "is_reason_required": true,
               "is_resolution_required": true,
@@ -286828,10 +286804,6 @@
                     ],
                     "readOnly": true
                   },
-                  "from_status_id": {
-                    "type": "integer",
-                    "writeOnly": true
-                  },
                   "to_status": {
                     "allOf": [
                       {
@@ -286840,10 +286812,6 @@
                       }
                     ],
                     "readOnly": true
-                  },
-                  "to_status_id": {
-                    "type": "integer",
-                    "writeOnly": true
                   },
                   "allowed_roles": {
                     "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
@@ -286865,12 +286833,10 @@
                 "required": [
                   "created_at",
                   "from_status",
-                  "from_status_id",
                   "id",
                   "is_reason_required",
                   "is_resolution_required",
-                  "to_status",
-                  "to_status_id"
+                  "to_status"
                 ]
               }
             },
@@ -286882,9 +286848,7 @@
             "data": {
               "id": 1,
               "from_status": {},
-              "from_status_id": 1,
               "to_status": {},
-              "to_status_id": 1,
               "allowed_roles": null,
               "is_reason_required": true,
               "is_resolution_required": true,

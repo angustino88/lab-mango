@@ -48,6 +48,7 @@ def delete_attachment(command: DeleteAttachmentInput, *, actor: Any) -> TicketAt
             payload={
                 "attachment_id": attachment.pk,
                 "filename": attachment.filename,
+                "is_restricted": attachment.is_restricted,
             },
         )
 

@@ -48,6 +48,7 @@ def delete_comment(command: DeleteCommentInput, *, actor: Any) -> TicketComment:
             actor_name=actor_name,
             payload={
                 "comment_id": comment.pk,
+                "visibility": comment.visibility,
                 "deleted_body": comment.body,
             },
         )
