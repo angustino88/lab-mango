@@ -371,6 +371,9 @@ CELERY_TASK_SOFT_TIME_LIMIT = 4 * 60
 CELERY_TASK_DEFAULT_QUEUE = env("CELERY_TASK_DEFAULT_QUEUE", default="labmango_backend")
 CELERY_TASK_DEFAULT_EXCHANGE = env("CELERY_TASK_DEFAULT_EXCHANGE", default="labmango_backend")
 CELERY_TASK_DEFAULT_ROUTING_KEY = env("CELERY_TASK_DEFAULT_ROUTING_KEY", default="labmango_backend")
+# How long an Idempotency-Key and its stored response are kept (resp RW-6 "documented period", req WRT-8).
+IDEMPOTENCY_KEY_RETENTION_HOURS = env.float("IDEMPOTENCY_KEY_RETENTION_HOURS", default=24.0)
+
 CELERY_BEAT_SCHEDULER = env(
     "CELERY_BEAT_SCHEDULER",
     default="django_celery_beat.schedulers:DatabaseScheduler",
@@ -393,6 +396,12 @@ from .booking_notifications import slot_watch_intervals  # noqa: E402
 
 _SLOT_WATCH_INTERVALS = slot_watch_intervals(env)
 CELERY_BEAT_SCHEDULE = {
+    # Idempotency-Key records (resp RW-6, MECH-IDEMPOTENCY) are kept IDEMPOTENCY_KEY_RETENTION_HOURS; a lookup
+    # already ignores expired rows, this only reclaims space. Batched and idempotent.
+    "common-purge-expired-idempotency-records": {
+        "task": "common.purge_expired_idempotency_records",
+        "schedule": crontab(minute=7),
+    },
     # Expire reservations nobody checked in to and complete bookings whose end time has passed
     # (owner decision O26). Idempotent and batched, safe to run every minute.
     "bench-booking-status-reconciliation": {

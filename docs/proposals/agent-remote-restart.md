@@ -2,7 +2,9 @@
 
 - Tier: T2 · Status: Draft, owner decisions recorded 2026-12-21 (see "Owner decisions"); **pending final
   approval** · Date: 2026-12-21
-- Depends on: the shared HTTP idempotency mechanism (MECH-IDEMPOTENCY), delivered first in its own change (D4)
+- Depends on: the shared HTTP idempotency mechanism (MECH-IDEMPOTENCY), delivered first in its own change (D4):
+  `core/common/api/idempotency.py`. `AgentPrincipal` must declare `idempotency_credential` (`agent:<agent_uid>`)
+  for the agent report endpoint to use it
 - Repositories: `lab-mango` (backend), `agent` (endpoint), `beauty` (web app)
 - Why T2: a new model and migration, new public operator and agent API contracts, a new permission, a
   background job, and a security-sensitive integration (the backend makes a privileged process act on a

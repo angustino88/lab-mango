@@ -45,7 +45,7 @@ Rules:
 |---|---|---|
 | Set to a target state (assign to the same bench, add favorite) | already in the target state → return the existing row, no new write | `assign_equipment` returns `current`; `add_favorite` uses `get_or_create` |
 | State transition | same target → no-op; terminal or disallowed → conflict (ACT-3) | `ensure_booking_status_transition` |
-| Client-initiated create or non-idempotent action | `Idempotency-Key` (RW-6), stored with a unique constraint covering the scope (actor + operation) and the key, plus a hash of the request body | target; no compliant implementation yet |
+| Client-initiated create or non-idempotent action | `Idempotency-Key` (RW-6), stored with a unique constraint covering the scope (actor + operation) and the key, plus a hash of the request body | the shared mechanism: `operation(idempotency=...)` + `AppAPIView.idempotent` (`core/common/api/idempotency.py`, `docs/api/mechanisms.md`) |
 | Task or handler | write keyed on a natural key (`update_or_create`) or a deterministic event id | analytics `update_or_create`; `record_notification` uses `uuid5` |
 | Outbox insert | unique (event id, recipient, channel) + `get_or_create` | `service_desk/models/outbox.py` |
 

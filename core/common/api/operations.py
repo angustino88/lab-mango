@@ -9,6 +9,8 @@ from typing import Any
 from drf_api_contracts import OperationContract, ResponseContract
 from drf_spectacular.utils import OpenApiParameter
 
+from core.common.api.idempotency import IdempotencyMode, idempotency_key_parameter
+
 
 def operation(
     name: str = "",
@@ -24,12 +26,15 @@ def operation(
     validation_error: bool = True,
     forbidden: bool = False,
     parameters: tuple[OpenApiParameter, ...] | list[OpenApiParameter] | None = None,
+    idempotency: IdempotencyMode | None = None,
 ) -> OperationContract:
     """Declare one operation's success and problem responses.
 
     ``paginated=None`` keeps the Labs rule: a list is paginated when it has a query serializer or no
     request body. Pass ``paginated`` explicitly when a list must be (or must not be) paginated
     regardless. ``forbidden`` additionally documents a 403 for role-gated operations.
+    ``idempotency`` declares the ``Idempotency-Key`` header (``"optional"`` or ``"required"``) and the 400 and 422
+    it can answer; the view runs the write through ``AppAPIView.idempotent`` (MECH-IDEMPOTENCY).
     """
     if paginated is None:
         paginated = many and not created and not delete and (query is not None or request is None)
@@ -58,6 +63,10 @@ def operation(
             responses["bad_request"] = ResponseContract.bad_request()
         if validation_error:
             responses["validation_error"] = ResponseContract.problem(422)
+    if idempotency is not None:
+        responses["bad_request"] = ResponseContract.bad_request()
+        responses.setdefault("validation_error", ResponseContract.problem(422))
+        parameters = [*(parameters or ()), idempotency_key_parameter(idempotency)]
     return OperationContract(
         request=request,
         query=query,
