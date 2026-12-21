@@ -7,6 +7,7 @@ Requests name polymorphic targets with flat `<role>_type` / `<role>_id` pairs.
 
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
+from rest_framework.fields import empty
 
 from core.common.api.summary_serializers import UserReferenceSerializer, embedded_resource
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
@@ -326,6 +327,21 @@ class ModbusSettingsInputSerializer(serializers.Serializer):
         return values
 
 
+class ModbusSettingsPatchSerializer(ModbusSettingsInputSerializer):
+    """Merge patch of Modbus settings: every field is optional and a field not sent keeps its current value."""
+
+    class Meta:
+        ref_name = "TelemetryModbusSettingsPatch"
+
+    def get_fields(self):
+        fields = super().get_fields()
+        for field in fields.values():
+            # No defaults: a default would overwrite a stored value the client did not send.
+            field.required = False
+            field.default = empty
+        return fields
+
+
 class ModbusSettingsSerializer(serializers.Serializer):
     network_host = serializers.CharField()
     port = serializers.IntegerField()
@@ -509,7 +525,7 @@ class SourceClaimSerializer(_SourceWriteSerializer):
 
 
 class SourceUpdateSerializer(serializers.Serializer):
-    modbus = ModbusSettingsInputSerializer(
+    modbus = ModbusSettingsPatchSerializer(
         required=False,
         help_text="Merge patch: only the fields sent change; the others keep their current values.",
     )

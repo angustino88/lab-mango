@@ -102,6 +102,18 @@ class TestClosedWrites:
     def test_lab_operators_still_read(self, coordinator, two_computers):
         assert coordinator.get(URL).status_code == 200
 
+    def test_an_unknown_query_key_is_refused(self, settings):
+        settings.API_KEY_ACCESS_ENABLED = True
+        settings.API_KEY_WRITE_ACCESS_ENABLED = True
+        _, key = APIKey.objects.create_key(name="monitoring query test")
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Api-Key {key}")
+        computer = ComputingEquipmentFactory(sku="F-WRITE-3")
+        response = client.post(f"{URL}?zz=1", {"computer_sku": computer.sku, "action": "heartbeat"}, format="json")
+        assert response.status_code == 400, response.content
+        assert response.json()["error"]["code"] == "invalid_query"
+        assert not MonitoringEvent.objects.exists()
+
     def test_inventory_snapshots_are_never_recorded_here(self, settings):
         settings.API_KEY_ACCESS_ENABLED = True
         settings.API_KEY_WRITE_ACCESS_ENABLED = True
@@ -114,5 +126,7 @@ class TestClosedWrites:
             {"computer_sku": computer.sku, "action": "inventory_snapshot", "payload": {"devices": []}},
             format="json",
         )
-        assert response.status_code in (400, 422)
+        assert response.status_code == 422, response.content
+        fields = {detail["field"] for detail in response.json()["error"]["details"]}
+        assert "action" in fields
         assert not MonitoringEvent.objects.exists()

@@ -1547,7 +1547,10 @@ paths:
 
 
         Replaces ``DELETE .../actions/assign``, whose JSON body generated clients
-        cannot send.'
+        cannot send. Answers the released
+
+        assignment (ACT-2); releasing equipment the license is not assigned to is
+        409 ``invalid_state_transition``.'
       parameters:
       - in: path
         name: license_id
@@ -1566,8 +1569,12 @@ paths:
       - jwtAuth: []
       - cookieAuth: []
       responses:
-        '204':
-          description: No response body
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponse'
+          description: ''
         '400':
           content:
             application/json:
@@ -1588,6 +1595,12 @@ paths:
           description: The caller is authenticated but not allowed to perform this
             operation (SEC-16).
         '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
           content:
             application/json:
               schema:
@@ -4347,6 +4360,14 @@ components:
           $ref: '#/components/schemas/LicenseTypeReferenceListSerializersLicenseTypeCatalogRecordPagination'
       required:
       - pagination
+    LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/LicenseAssignmentResult'
+      required:
+      - data
     LicenseUpdateSerializersLicenseDetailResponse:
       type: object
       description: Base serializer for successful API responses.

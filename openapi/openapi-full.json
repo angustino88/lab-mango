@@ -40717,7 +40717,7 @@
     "/api/labs/licenses/{license_id}/actions/unassign": {
       "post": {
         "operationId": "labs_licenses_actions_unassign_create_by_license_id",
-        "description": "Release a license from equipment.\n\nReplaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send.",
+        "description": "Release a license from equipment.\n\nReplaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send. Answers the released\nassignment (ACT-2); releasing equipment the license is not assigned to is 409 ``invalid_state_transition``.",
         "parameters": [
           {
             "in": "path",
@@ -40750,8 +40750,15 @@
           }
         ],
         "responses": {
-          "204": {
-            "description": "No response body"
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponse"
+                }
+              }
+            },
+            "description": ""
           },
           "400": {
             "content": {
@@ -40784,6 +40791,16 @@
             "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -102884,6 +102901,18 @@
           "pagination"
         ]
       },
+      "LicenseUnassignActionSerializersLicenseAssignmentResultDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/LicenseAssignmentResult"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "LicenseUpdateSerializersLicenseDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -106926,7 +106955,7 @@
           "modbus": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/TelemetryModbusSettingsInput"
+                "$ref": "#/components/schemas/TelemetryModbusSettingsPatch"
               }
             ],
             "description": "Merge patch: only the fields sent change; the others keep their current values."
@@ -119138,6 +119167,64 @@
         "required": [
           "network_host"
         ]
+      },
+      "TelemetryModbusSettingsPatch": {
+        "type": "object",
+        "description": "Merge patch of Modbus settings: every field is optional and a field not sent keeps its current value.",
+        "properties": {
+          "network_host": {
+            "type": "string",
+            "description": "IP address or host name.",
+            "maxLength": 253
+          },
+          "port": {
+            "type": "integer",
+            "maximum": 65535,
+            "minimum": 1
+          },
+          "framing": {
+            "$ref": "#/components/schemas/FramingEnum"
+          },
+          "serial_interface": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SerialInterfaceEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
+          "baud_rate": {
+            "type": "integer",
+            "nullable": true
+          },
+          "parity": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ParityEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          },
+          "data_bits": {
+            "type": "integer",
+            "nullable": true
+          },
+          "stop_bits": {
+            "type": "integer",
+            "nullable": true
+          },
+          "request_timeout_ms": {
+            "type": "integer"
+          },
+          "has_shared_bus": {
+            "type": "boolean",
+            "description": "A half-duplex bus is behind the device: one request at a time."
+          }
+        }
       },
       "TelemetryOperation": {
         "type": "object",

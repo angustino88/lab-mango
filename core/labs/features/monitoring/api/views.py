@@ -65,6 +65,9 @@ class MonitoringEventListCreateAPIView(AppListAPIView, CommandAPIView):
         return self._execute(lambda: public.list_monitoring_events(**_event_filters(query)))
 
     def handle_post(self, request: Request, *args, **kwargs) -> Response:
+        _, error = self.validate_query()  # unknown query keys are 400 before the body is read (QRY-1)
+        if error is not None:
+            return error
         serializer, error = self.validate_request(serializer_class=MonitoringEventCreateSerializer)
         if error is not None:
             return error

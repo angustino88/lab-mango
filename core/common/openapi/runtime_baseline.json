@@ -165,7 +165,6 @@
     "QRY-1 POST /api/labs/licenses",
     "QRY-1 POST /api/labs/licenses/{license_id}/actions/assign",
     "QRY-1 POST /api/labs/licenses/{license_id}/actions/change-status",
-    "QRY-1 POST /api/labs/monitoring-events",
     "QRY-1 POST /api/labs/requisitions",
     "QRY-1 POST /api/labs/resources/uid/{uid}/audits",
     "QRY-1 POST /api/labs/rooms",
