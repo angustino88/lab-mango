@@ -1064,9 +1064,7 @@ class RequisitionAuditEventListAPIView(ProcurementAPIView):
         _, error = self.validate_query()
         if error is not None:
             return error
-        return self._execute(
-            lambda: public.list_requisition_audit_events(requisition_id=requisition_id).order_by("-id")
-        )
+        return self._execute(lambda: public.list_requisition_audit_events(requisition_id=requisition_id))
 
 
 class RequisitionLineCellChangeListAPIView(ProcurementAPIView):

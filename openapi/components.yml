@@ -10687,6 +10687,17 @@ components:
           $ref: '#/components/schemas/DisplaySizeReferenceListSerializersDisplaySizeCatalogRecordPagination'
       required:
       - pagination
+    DocumentChecksum:
+      type: object
+      properties:
+        algorithm:
+          type: string
+          description: Digest algorithm; always `sha256`.
+        value:
+          type: string
+      required:
+      - algorithm
+      - value
     Downtime:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -24634,7 +24645,7 @@ components:
         name:
           type: string
         type:
-          $ref: '#/components/schemas/Type97aEnum'
+          $ref: '#/components/schemas/RequisitionItemResourceCreateResourceKindEnum'
       required:
       - id
       - name
@@ -26263,7 +26274,7 @@ components:
           readOnly: true
         checksum:
           allOf:
-          - $ref: '#/components/schemas/_Checksum'
+          - $ref: '#/components/schemas/DocumentChecksum'
           readOnly: true
         status:
           allOf:
@@ -27014,7 +27025,7 @@ components:
       properties:
         resource_kind:
           allOf:
-          - $ref: '#/components/schemas/ResourceKind97aEnum'
+          - $ref: '#/components/schemas/RequisitionItemResourceCreateResourceKindEnum'
           writeOnly: true
           description: 'Stable resource kind (bench, equipment, license, or station).
 
@@ -27037,6 +27048,20 @@ components:
       - acquisition_price
       - resource_id
       - resource_kind
+    RequisitionItemResourceCreateResourceKindEnum:
+      enum:
+      - bench
+      - equipment
+      - license
+      - station
+      type: string
+      description: '* `bench` - bench
+
+        * `equipment` - equipment
+
+        * `license` - license
+
+        * `station` - station'
     RequisitionItemResourceListSerializersRequisitionItemResourcePaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -27881,20 +27906,6 @@ components:
           format: binary
       required:
       - file
-    ResourceKind97aEnum:
-      enum:
-      - bench
-      - equipment
-      - license
-      - station
-      type: string
-      description: '* `bench` - bench
-
-        * `equipment` - equipment
-
-        * `license` - license
-
-        * `station` - station'
     ResourceLastAudit:
       type: object
       description: Most recent audit of a resource.
@@ -35265,20 +35276,6 @@ components:
       description: '* `payment` - Payment
 
         * `refund` - Refund'
-    Type97aEnum:
-      enum:
-      - bench
-      - equipment
-      - license
-      - station
-      type: string
-      description: '* `bench` - bench
-
-        * `equipment` - equipment
-
-        * `license` - license
-
-        * `station` - station'
     UnreadCount:
       type: object
       properties:
@@ -36178,17 +36175,6 @@ components:
         * `hot_aisle` - Hot aisle containment
 
         * `ambient` - Ambient room zone'
-    _Checksum:
-      type: object
-      properties:
-        algorithm:
-          type: string
-          description: Digest algorithm; always `sha256`.
-        value:
-          type: string
-      required:
-      - algorithm
-      - value
   securitySchemes:
     agentSignatureAuth:
       type: apiKey

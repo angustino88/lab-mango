@@ -91546,6 +91546,22 @@
           "pagination"
         ]
       },
+      "DocumentChecksum": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "description": "Digest algorithm; always `sha256`."
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "value"
+        ]
+      },
       "Downtime": {
         "type": "object",
         "description": "Base model serializer that automatically exposes created_at and updated_at from TimeStampedModel.",
@@ -110442,7 +110458,7 @@
             "type": "string"
           },
           "type": {
-            "$ref": "#/components/schemas/Type97aEnum"
+            "$ref": "#/components/schemas/RequisitionItemResourceCreateResourceKindEnum"
           }
         },
         "required": [
@@ -112555,7 +112571,7 @@
           "checksum": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/_Checksum"
+                "$ref": "#/components/schemas/DocumentChecksum"
               }
             ],
             "readOnly": true
@@ -113514,7 +113530,7 @@
           "resource_kind": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/ResourceKind97aEnum"
+                "$ref": "#/components/schemas/RequisitionItemResourceCreateResourceKindEnum"
               }
             ],
             "writeOnly": true,
@@ -113538,6 +113554,16 @@
           "resource_id",
           "resource_kind"
         ]
+      },
+      "RequisitionItemResourceCreateResourceKindEnum": {
+        "enum": [
+          "bench",
+          "equipment",
+          "license",
+          "station"
+        ],
+        "type": "string",
+        "description": "* `bench` - bench\n* `equipment` - equipment\n* `license` - license\n* `station` - station"
       },
       "RequisitionItemResourceListSerializersRequisitionItemResourcePaginatedResponse": {
         "type": "object",
@@ -114641,16 +114667,6 @@
         "required": [
           "file"
         ]
-      },
-      "ResourceKind97aEnum": {
-        "enum": [
-          "bench",
-          "equipment",
-          "license",
-          "station"
-        ],
-        "type": "string",
-        "description": "* `bench` - bench\n* `equipment` - equipment\n* `license` - license\n* `station` - station"
       },
       "ResourceLastAudit": {
         "type": "object",
@@ -124667,16 +124683,6 @@
         "type": "string",
         "description": "* `payment` - Payment\n* `refund` - Refund"
       },
-      "Type97aEnum": {
-        "enum": [
-          "bench",
-          "equipment",
-          "license",
-          "station"
-        ],
-        "type": "string",
-        "description": "* `bench` - bench\n* `equipment` - equipment\n* `license` - license\n* `station` - station"
-      },
       "UnreadCount": {
         "type": "object",
         "properties": {
@@ -125892,22 +125898,6 @@
         ],
         "type": "string",
         "description": "* `cold_aisle` - Cold aisle containment\n* `hot_aisle` - Hot aisle containment\n* `ambient` - Ambient room zone"
-      },
-      "_Checksum": {
-        "type": "object",
-        "properties": {
-          "algorithm": {
-            "type": "string",
-            "description": "Digest algorithm; always `sha256`."
-          },
-          "value": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "algorithm",
-          "value"
-        ]
       }
     },
     "securitySchemes": {

@@ -771,6 +771,11 @@ def test_only_the_chosen_approvers_are_asked_and_may_decide(owner, approver, adm
     listed = owner_client.get(f"{BASE}/{requisition_id}/approver-candidates")
     assert listed.status_code == 200, listed.content
     assert {row["id"] for row in listed.json()["data"]} == {approver.pk, other.pk}
+    # Searching for part of an email finds nobody; the name still finds them (audit E-01).
+    User.objects.filter(pk=other.pk).update(email="zq-private-mailbox@example.org")
+    search = f"{BASE}/{requisition_id}/approver-candidates"
+    assert owner_client.get(search, {"q": "private-mailbox"}).json()["data"] == []
+    assert [row["id"] for row in owner_client.get(search, {"q": "Other Approver"}).json()["data"]] == [other.pk]
     assert _client(viewer).get(f"{BASE}/{requisition_id}/approver-candidates").status_code == 403
 
     # An approver must be chosen, and must be eligible (the editor admin is not).

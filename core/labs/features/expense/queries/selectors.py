@@ -1,4 +1,5 @@
 """Read-only expense collection and financial reporting queries."""
+
 from __future__ import annotations
 
 from datetime import date as Date
@@ -89,8 +90,6 @@ def list_expense_payments(*, expense_id: int) -> QuerySet[ExpensePayment]:
     return ExpensePayment.objects.filter(expense_id=expense_id).select_related("expense").order_by("-paid_at", "pk")
 
 
-PAYMENT_STATUSES = ("paid", "partially_paid", "overdue", "unpaid")
-
 _MONEY = DecimalField(max_digits=16, decimal_places=2)
 _ZERO = Value(Decimal("0.00"), output_field=_MONEY)
 
@@ -147,8 +146,9 @@ def report_expenses(
     if effective_kind is not None:
         model = _RESOURCE_MODELS.get(effective_kind)
         if model is None:
-            return Expense.objects.none()
-        if effective_resource_id is not None:
+            # Unknown kind: no rows, but still annotated so the totals and the rows can be read (audit E-08).
+            expenses = Expense.objects.none()
+        elif effective_resource_id is not None:
             # Raises <Model>.DoesNotExist (mapped to 404) when missing or soft-deleted.
             model.objects.get(pk=effective_resource_id, deleted_at__isnull=True)
             expenses = expenses.filter(resource_id=effective_resource_id)
@@ -280,7 +280,6 @@ def get_financial_report(**filters) -> dict:
 
 
 __all__ = [
-    "PAYMENT_STATUSES",
     "get_financial_report",
     "list_expense_payments",
     "list_expenses",

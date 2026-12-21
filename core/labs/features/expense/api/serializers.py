@@ -7,7 +7,7 @@ from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.labs.features.base.serializers import NamedReferenceSerializer
-from core.labs.features.currencies.public import get_default_currency
+from core.labs.features.currencies.public import get_default_currency, list_currencies
 from core.labs.models import Expense, ExpensePayment, PaymentTransactionType
 
 EXPENSE_TYPE_CHOICES = Expense._meta.get_field("expense_type").choices
@@ -170,7 +170,7 @@ class FinancialReportQuerySerializer(TemporalRangeQueryMixin, serializers.Serial
     """Filters of the financial report and of its rows (audit E-08).
 
     Every filter value is checked: an unknown expense type, billing period or status, or a currency that is not
-    an upper-case ISO 4217 code, is a 400, not an empty report.
+    on the currency list (switched-off ones included, for older expenses), is a 400, not an empty report.
     """
 
     temporal_range_fields = ("start_date_gte", "start_date_lt")
@@ -201,6 +201,11 @@ class FinancialReportQuerySerializer(TemporalRangeQueryMixin, serializers.Serial
         help_text="ISO 4217 code in upper case; defaults to the default currency.",
         error_messages={"invalid": 'Enter an ISO 4217 currency code in uppercase, for example "EUR".'},
     )
+
+    def validate_currency(self, value: str) -> str:
+        if value not in {currency.code for currency in list_currencies(include_inactive=True)}:
+            raise serializers.ValidationError(f"Unknown currency {value}.", code="invalid_choice")
+        return value
 
     def validate(self, attrs):
         attrs = super().validate(attrs)

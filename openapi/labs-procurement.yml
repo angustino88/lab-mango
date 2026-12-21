@@ -4270,6 +4270,17 @@ components:
         * `over_delivery` - Delivered more than ordered
 
         * `other` - Other deviation'
+    DocumentChecksum:
+      type: object
+      properties:
+        algorithm:
+          type: string
+          description: Digest algorithm; always `sha256`.
+        value:
+          type: string
+      required:
+      - algorithm
+      - value
     DraftLineChangeInput:
       type: object
       properties:
@@ -5220,7 +5231,7 @@ components:
         name:
           type: string
         type:
-          $ref: '#/components/schemas/Type97aEnum'
+          $ref: '#/components/schemas/RequisitionItemResourceCreateResourceKindEnum'
       required:
       - id
       - name
@@ -6222,7 +6233,7 @@ components:
           readOnly: true
         checksum:
           allOf:
-          - $ref: '#/components/schemas/_Checksum'
+          - $ref: '#/components/schemas/DocumentChecksum'
           readOnly: true
         status:
           allOf:
@@ -6973,7 +6984,7 @@ components:
       properties:
         resource_kind:
           allOf:
-          - $ref: '#/components/schemas/ResourceKind97aEnum'
+          - $ref: '#/components/schemas/RequisitionItemResourceCreateResourceKindEnum'
           writeOnly: true
           description: 'Stable resource kind (bench, equipment, license, or station).
 
@@ -6996,6 +7007,20 @@ components:
       - acquisition_price
       - resource_id
       - resource_kind
+    RequisitionItemResourceCreateResourceKindEnum:
+      enum:
+      - bench
+      - equipment
+      - license
+      - station
+      type: string
+      description: '* `bench` - bench
+
+        * `equipment` - equipment
+
+        * `license` - license
+
+        * `station` - station'
     RequisitionItemResourceListSerializersRequisitionItemResourcePaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -7654,20 +7679,6 @@ components:
       required:
       - document_ids
       - reason
-    ResourceKind97aEnum:
-      enum:
-      - bench
-      - equipment
-      - license
-      - station
-      type: string
-      description: '* `bench` - bench
-
-        * `equipment` - equipment
-
-        * `license` - license
-
-        * `station` - station'
     SourceUnitOption:
       type: object
       description: An active department an internal transfer can come from, with its
@@ -7727,20 +7738,6 @@ components:
       description: '* `payment` - Payment
 
         * `refund` - Refund'
-    Type97aEnum:
-      enum:
-      - bench
-      - equipment
-      - license
-      - station
-      type: string
-      description: '* `bench` - bench
-
-        * `equipment` - equipment
-
-        * `license` - license
-
-        * `station` - station'
     UserReference:
       type: object
       description: 'REL-3 user relation ``{id, username, display_name}``.
@@ -7767,17 +7764,6 @@ components:
       - display_name
       - id
       - username
-    _Checksum:
-      type: object
-      properties:
-        algorithm:
-          type: string
-          description: Digest algorithm; always `sha256`.
-        value:
-          type: string
-      required:
-      - algorithm
-      - value
   securitySchemes:
     cookieAuth:
       type: apiKey

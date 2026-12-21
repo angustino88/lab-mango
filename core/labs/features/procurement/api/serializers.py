@@ -987,13 +987,13 @@ class RequisitionDocumentUploadSerializer(serializers.Serializer):
 _DOCUMENT_STATUS_CHOICES = (("active", "Active"), ("voided", "Voided"))
 
 
-class _ChecksumSerializer(serializers.Serializer):
+class DocumentChecksumSerializer(serializers.Serializer):
     # A plain string from the allowlist (UPL-5), as FIL-1 and UPL-4 write it, not an ENU-1 choice.
     algorithm = serializers.CharField(help_text="Digest algorithm; always `sha256`.")
     value = serializers.CharField()
 
 
-_CHECKSUM_SCHEMA = _ChecksumSerializer()
+_CHECKSUM_SCHEMA = DocumentChecksumSerializer()
 
 
 class RequisitionDocumentSerializer(serializers.ModelSerializer):

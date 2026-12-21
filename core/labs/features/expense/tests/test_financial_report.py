@@ -365,6 +365,7 @@ class TestFinancialReportFiltersAndPaging:
             {"billing_period": "fortnightly"},
             {"status": "settled"},
             {"currency": "eur"},
+            {"currency": "XYZ"},
             {"colour": "red"},
         ],
     )
@@ -408,3 +409,47 @@ class TestFinancialReportFiltersAndPaging:
         for n in range(10):
             self._expense(room if n % 2 else room2, f"More {n}", timezone.now().date())
         assert count_queries() == few
+
+    def test_unknown_resource_kind_is_an_empty_report_not_an_error(self, room):
+        self._expense(room, "Rent", timezone.now().date())
+        report = public.get_financial_report(resource_kind="foo", currency="EUR")
+        assert report["summary"]["expense_count"] == 0
+        assert report["summary"]["total_paid"] == Decimal("0.00")
+        assert public.list_financial_report_items(resource_kind="foo").count() == 0
+
+    def test_status_filter_also_scopes_refunds_and_payment_count(self, room):
+        """Breaking semantic change (E-08): every summary figure covers only the expenses the filter keeps."""
+        today = timezone.now().date()
+        paid = self._expense(room, "Paid", today)
+        ExpensePayment.objects.create(
+            expense=paid, amount=Decimal("100.00"), transaction_type=PaymentTransactionType.PAYMENT, paid_at=today
+        )
+        partly = self._expense(room, "Partly", today)
+        ExpensePayment.objects.create(
+            expense=partly, amount=Decimal("60.00"), transaction_type=PaymentTransactionType.PAYMENT, paid_at=today
+        )
+        ExpensePayment.objects.create(
+            expense=partly, amount=Decimal("10.00"), transaction_type=PaymentTransactionType.REFUND, paid_at=today
+        )
+        everything = public.get_financial_report(currency="EUR")["summary"]
+        assert (everything["total_refunded"], everything["payment_count"]) == (Decimal("10.00"), 3)
+        only_paid = public.get_financial_report(currency="EUR", status="paid")["summary"]
+        assert (only_paid["total_refunded"], only_paid["payment_count"]) == (Decimal("0.00"), 1)
+
+    def test_other_currencies_stay_out_of_the_totals_and_rows(self, admin_client, room):
+        today = timezone.now().date()
+        self._expense(room, "In euros", today, amount="100.00")
+        Expense.objects.create(
+            name="In dollars",
+            expense_type=ExpenseType.RENT,
+            amount=Decimal("900.00"),
+            currency="USD",
+            valid_from=today,
+            resource=room,
+        )
+        report = admin_client.get("/api/labs/expenses/report", {"currency": "EUR"})
+        assert report.status_code == 200, report.content
+        assert report.json()["data"]["summary"]["expense_count"] == 1
+        assert report.json()["data"]["summary"]["budgeted"]["amount"] == "100.00"
+        rows = admin_client.get("/api/labs/expenses/report/items", {"currency": "EUR"}).json()["data"]
+        assert [row["name"] for row in rows] == ["In euros"]

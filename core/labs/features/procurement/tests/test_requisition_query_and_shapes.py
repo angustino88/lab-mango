@@ -49,11 +49,33 @@ def test_paging_parameters_are_accepted_on_paged_lists(client):
     assert "pagination" in response.json()["meta"]
 
 
-def test_a_time_without_an_offset_is_refused(client):
-    requisition = client.post(ROOT, BODY, format="json").json()["data"]
-    body = {"transaction_type": "payment", "total": {"amount": "1.00", "currency": "EUR"}}
+@pytest.mark.parametrize(
+    ("path", "field", "extra"),
+    [
+        (
+            "{root}/{id}/transactions",
+            "settled_at",
+            {"transaction_type": "payment", "total": {"amount": "1.00", "currency": "EUR"}},
+        ),
+        (
+            "{root}/{id}/receipts",
+            "received_at",
+            {"lines": [{"item_id": 1, "quantity_accepted": 1}], "document_ids": [1]},
+        ),
+        ("/api/labs/goods-receipts/actions/record-delivery", "received_at", {}),
+        ("{root}/{id}/actions/record-return", "returned_at", {"document_ids": [1]}),
+    ],
+)
+def test_a_time_without_an_offset_is_refused(client, path, field, extra):
+    """TYP-7: a date-time without a UTC offset is a 422 naming the field, on every write that takes one (E-20)."""
+    created = client.post(ROOT, BODY, format="json")
+    requisition_id = created.json()["data"]["id"]
+    url = path.format(root=ROOT, id=requisition_id)
     naive = client.post(
-        f"{ROOT}/{requisition['id']}/transactions", {**body, "settled_at": "2026-12-02T09:00:00"}, format="json"
+        url,
+        {**extra, field: "2026-12-02T09:00:00"},
+        format="multipart" if "record-delivery" in path else "json",
+        HTTP_IF_MATCH=client.get(f"{ROOT}/{requisition_id}")["ETag"],
     )
-    assert naive.status_code in (400, 422), naive.content
-    assert "settled_at" in _fields(naive)
+    assert naive.status_code == 422, naive.content
+    assert field in _fields(naive)

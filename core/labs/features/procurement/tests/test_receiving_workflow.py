@@ -7,6 +7,7 @@ import pytest
 from django.contrib.contenttypes.models import ContentType
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import DatabaseError, connection, transaction
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -1057,3 +1058,29 @@ def test_channel_can_change_while_draft_and_is_audited(client):
         "company_procurement",
         "internal_transfer",
     )
+
+
+def _queries(client, url) -> int:
+    with CaptureQueriesContext(connection) as captured:
+        response = client.get(url)
+    assert response.status_code == 200, response.content
+    return len(captured)
+
+
+def test_paged_evidence_lists_read_a_constant_number_of_queries(client):
+    """Documents, receipts and audit events cost the same with one row as with several (PRF-1, PRF-2)."""
+    requisition_id, item_id, document_id = _ordered_with_evidence(client, quantity=4)
+    first = _receive(client, requisition_id, [{"item_id": item_id, "quantity_accepted": 1}], [document_id])
+    assert first.status_code == 201, first.content
+    urls = [f"{BASE}/{requisition_id}/{path}" for path in ("documents", "receipts", "audit-events")]
+    before = [_queries(client, url) for url in urls]
+
+    for number in range(3):
+        extra = _upload(client, requisition_id, content=PDF + f"note {number}\n".encode(), name=f"note-{number}.pdf")
+        assert extra.status_code == 201, extra.content
+        received = _receive(
+            client, requisition_id, [{"item_id": item_id, "quantity_accepted": 1}], [extra.json()["data"]["id"]]
+        )
+        assert received.status_code == 201, received.content
+
+    assert [_queries(client, url) for url in urls] == before
