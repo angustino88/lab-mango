@@ -292,4 +292,13 @@ def test_ticket_detail_ticket_links_schema_is_typed():
     links = schema["properties"]["ticket_links"]
     assert links["type"] == "array" and links["readOnly"] is True
     item = resolve(document, links["items"])
-    assert set(item["properties"]) == {"id", "link_type", "direction", "label", "ticket", "created_at"}
+    assert set(item["properties"]) == {
+        "id",
+        "link_type",
+        "direction",
+        "label",
+        "ticket",
+        "ticket_status",
+        "ticket_system_state",
+        "created_at",
+    }
