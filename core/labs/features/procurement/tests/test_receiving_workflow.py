@@ -278,12 +278,26 @@ def test_document_download_verifies_its_fingerprint(client):
     assert ok.status_code == 200
     assert b"".join(ok.streaming_content) == PDF
     assert ok["X-Content-SHA256"] == document["sha256"]
+    # Served as an opaque, uncached attachment (E-04).
+    assert ok["Content-Type"] == "application/octet-stream"
+    assert ok["Cache-Control"] == "private, no-store"
 
     stored = RequisitionDocument.objects.get(pk=document["id"])
     with stored.file.storage.open(str(stored.file.name), "wb") as handle:
         handle.write(b"%PDF-1.7 tampered")
     tampered = client.get(document["download_url"])
     assert tampered.status_code == 409, tampered.content
+
+
+def test_document_media_type_comes_from_its_checked_extension_not_the_client(client):
+    requisition_id = _create_requisition(client)
+    response = client.post(
+        f"{BASE}/{requisition_id}/documents",
+        {"file": SimpleUploadedFile("note.pdf", PDF, content_type="text/html"), "document_type": "delivery_note"},
+        format="multipart",
+    )
+    assert response.status_code == 201, response.content
+    assert RequisitionDocument.objects.get(pk=response.json()["data"]["id"]).content_type == "application/pdf"
 
 
 def test_void_document_requires_reason_and_protects_sole_receipt_evidence(client):
