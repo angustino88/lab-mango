@@ -61,9 +61,7 @@ class OnboardingDetailAPIView(OnboardingAPIView):
 class OnboardingTrackStepCompleteActionAPIView(OnboardingAPIView):
     """Record one finished module of a track. Running it again changes nothing."""
 
-    post_contract = operation(
-        "OnboardingTrack", OnboardingTrackSerializer, request=OnboardingStepCompleteSerializer
-    )
+    post_contract = operation("OnboardingTrack", OnboardingTrackSerializer, request=OnboardingStepCompleteSerializer)
 
     def handle_post(self, request: Request, track_key: str, **kwargs) -> Response:
         _, error = self.validate_query()
