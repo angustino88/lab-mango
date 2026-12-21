@@ -1,5 +1,8 @@
 """A typed command an operator queues for one agent (design: docs/proposals/agent-remote-restart.md).
 
+The agent runs only actions built into it; the server sends an action name and checked parameters, never a
+command line.
+
 Command status is its own state machine. It is never booking, activity or lifecycle status (AGENTS.md rule 2).
 """
 
@@ -7,13 +10,21 @@ import uuid
 
 from django.conf import settings
 from django.db import models
-from django.db.models import F, Q
+from django.db.models import F, Q, TextField
+from django.db.models.functions import Cast, Length
+from django.db.models.lookups import LessThanOrEqual
 
 from .agent_identity import AgentIdentity
 
 
 class AgentCommandAction(models.TextChoices):
     RESTART = "restart", "Restart"
+    SHUTDOWN = "shutdown", "Shut down"
+    LOGOFF = "logoff", "Log off user"
+    LOCK = "lock", "Lock screen"
+    RESTART_AGENT = "restart_agent", "Restart agent"
+    COLLECT_LOGS = "collect_logs", "Get agent log"
+    LIST_PROCESSES = "list_processes", "List processes"
 
 
 class AgentCommandStatus(models.TextChoices):
@@ -35,6 +46,8 @@ OPEN_COMMAND_STATUSES = (
     AgentCommandStatus.ACKED,
     AgentCommandStatus.REBOOT_PENDING,
 )
+# Upper bound of a stored result (characters of its JSON text): a log tail or a process list.
+MAX_RESULT_CHARS = 262_144
 TERMINAL_COMMAND_STATUSES = tuple(status for status in AgentCommandStatus if status not in OPEN_COMMAND_STATUSES)
 _ACKED_OR_LATER = (
     AgentCommandStatus.ACKED,
@@ -76,6 +89,7 @@ class AgentCommand(models.Model):
     post_boot_at = models.DateTimeField(null=True, blank=True)
     result_code = models.CharField(max_length=64, blank=True, default="")
     result_detail = models.CharField(max_length=1024, blank=True, default="")
+    result = models.JSONField(null=True, blank=True)  # what a read action returned (log tail, process list)
 
     class Meta:
         db_table = "agents_agentcommand"
@@ -95,6 +109,11 @@ class AgentCommand(models.Model):
             models.CheckConstraint(
                 condition=Q(override_active_session=False) | ~Q(reason=""),
                 name="agent_command_override_needs_reason",
+            ),
+            models.CheckConstraint(
+                # Nobody can power the computer on again remotely, so a shutdown always says why.
+                condition=~Q(action=AgentCommandAction.SHUTDOWN) | ~Q(reason=""),
+                name="agent_command_shutdown_needs_reason",
             ),
             models.CheckConstraint(
                 condition=Q(expires_at__gt=F("created_at")), name="agent_command_expiry_after_create"
@@ -123,6 +142,15 @@ class AgentCommand(models.Model):
                 condition=~Q(status=AgentCommandStatus.DISPATCHED) | Q(envelope__isnull=False),
                 name="agent_command_dispatched_is_signed",
             ),
+            models.CheckConstraint(
+                condition=Q(result__isnull=True) | Q(status=AgentCommandStatus.SUCCEEDED),
+                name="agent_command_result_only_succeeded",
+            ),
+            models.CheckConstraint(
+                condition=Q(result__isnull=True)
+                | Q(LessThanOrEqual(Length(Cast("result", output_field=TextField())), MAX_RESULT_CHARS)),
+                name="agent_command_result_bounded",
+            ),
         ]
         indexes = [
             models.Index(fields=("agent", "-created_at"), name="agent_command_agent_idx"),
@@ -135,6 +163,7 @@ class AgentCommand(models.Model):
 
 
 __all__ = [
+    "MAX_RESULT_CHARS",
     "OPEN_COMMAND_STATUSES",
     "TERMINAL_COMMAND_STATUSES",
     "AgentCommand",

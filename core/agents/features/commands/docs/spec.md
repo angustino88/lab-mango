@@ -1,13 +1,30 @@
-# Agent commands (remote restart)
+# Agent commands (remote restart and other typed actions)
 
 **Status:** implemented: backend (this feature) and agent (`agent/src/core/commands/`); web app (`beauty`, `src/features/lab-equipment/agents/AgentRestarts.tsx`, `RestartAgentDialog.tsx`) in the agent dialog: Restart button, booking refusal with override and reason, recent restarts with Cancel, polled every 3 s while one runs.
 Design, owner decisions D1–D10 and the threat model: `docs/proposals/agent-remote-restart.md` (pending final
 approval). **Owner of the wire contract with the agent:** this feature; schemas in `openapi/agents.yml`.
 
-A lab operator queues a **restart** of one lab computer in the web app. A separate signing worker signs the
-command; the computer's agent claims it, checks the signature against a key it pinned, acknowledges it,
-restarts with a Windows warning dialog and reports the result after the reboot. `restart` is the only action.
-Arbitrary shell, PTY sessions or wipes are out of scope and need their own design.
+A lab operator queues a **typed action** for one lab computer in the web app. A separate signing worker signs
+the command; the computer's agent claims it, checks the signature against a key it pinned, acknowledges it,
+carries the action out and reports the result. The agent runs only code built into it: the server sends an
+action name and checked parameters, never a command line. Free-form cmd/PowerShell, PTY sessions and wipes
+("Reset this PC") are out of scope and need their own design (owner decision, 2026-12-21).
+
+## Actions (`application.ACTION_RULES`)
+
+| Action | On the computer (Windows) | Params | Booking refusal (D5) | Reason | Confirmed by |
+|---|---|---|---|---|---|
+| `restart` | `shutdown /r` after a warning | `delay_seconds`, `notify_message` | yes, unless overridden | with an override | `succeeded` with a boot time after `pre_boot_at` |
+| `shutdown` | `shutdown /s` after a warning | `delay_seconds`, `notify_message` | yes, unless overridden | **always** (`agent_command_shutdown_needs_reason`) | silence: reconcile marks it `succeeded` (`went_offline`) once no heartbeat arrived 3 min after the warning ran out |
+| `logoff` | warning, then the console session is logged off | `delay_seconds`, `notify_message` | yes, unless overridden | with an override | agent `succeeded` once the console session has no user |
+| `lock` | console session disconnected (lock screen); programs keep running | — | yes, unless overridden | with an override | agent `succeeded` once the session is disconnected |
+| `restart_agent` | the agent service exits and Windows restarts it (service recovery) | — | no | — | agent `succeeded` from its new process |
+| `collect_logs` | last `lines` of the agent's own, already redacted log | `lines` 1–5000 (default 500) | no | — | `succeeded` with `result: {lines, is_truncated}` |
+| `list_processes` | running processes: PID, name, user, CPU %, memory MB, start time; no command lines | — | no | — | `succeeded` with `result: {processes, is_truncated}` |
+
+A parameter an action does not take is refused (422). `is_booking_override` on an action that does not affect
+the user is refused (422). An agent that does not know an action reports `rejected_by_agent`
+(`unsupported_action`).
 
 ## Model (`core/agents/models/agent_command.py`)
 
@@ -15,16 +32,17 @@ Arbitrary shell, PTY sessions or wipes are out of scope and need their own desig
 |---|---|
 | `id` | UUID; also the envelope's `command_id` |
 | `agent` | `AgentIdentity` (PROTECT) |
-| `action`, `params` | `restart`; `{delay_seconds, notify_message?}` |
+| `action`, `params` | One of the actions above; its parameters with defaults filled in (these are signed) |
 | `status` | Command status (below). Separate from booking, activity and agent lifecycle status |
-| `override_active_session`, `reason` | Restart during an in-progress booking; the reason is then required. API name `is_booking_override` |
+| `override_active_session`, `reason` | Run a user-facing action during an in-progress booking; the reason is then required. API name `is_booking_override`. `shutdown` needs a reason always |
 | `envelope` | The signed envelope, set once by the signing worker; immutable afterwards |
 | `created_by`, `cancelled_by` | Operator who queued it; operator who cancelled it (only on `cancelled`) |
 | `created_at`, `expires_at` | `expires_at` = creation (whole seconds) + TTL |
 | `dispatched_at`, `lease_expires_at` | First claim; the 120 s claim lease |
 | `acked_at`, `reboot_pending_at`, `completed_at` | Progress times; `completed_at` set exactly on terminal statuses |
 | `pre_boot_at`, `post_boot_at` | Boot time the agent reported before and after the restart |
-| `result_code`, `result_detail` | Agent or system reason (`expired`, `no_report`, `cancelled_by_operator`, `bad_signature`, …); detail ≤ 1 KiB, plain text |
+| `result_code`, `result_detail` | Agent or system reason (`expired`, `no_report`, `went_offline`, `cancelled_by_operator`, `bad_signature`, …); detail ≤ 1 KiB, plain text |
+| `result` | What a read action returned; only on `succeeded` (`agent_command_result_only_succeeded`), at most 262 144 characters of JSON (`agent_command_result_bounded`). A process list names signed-in users: readable only with `agent.manage` |
 
 ## Status
 
@@ -38,7 +56,8 @@ Arbitrary shell, PTY sessions or wipes are out of scope and need their own desig
 | `dispatched` | `rejected_by_agent` | agent report (bad signature, expired, unsupported, …) |
 | `dispatched`, `acked` | `reboot_pending` | agent report |
 | `dispatched`, `acked`, `reboot_pending` | `succeeded`, `failed` | agent report |
-| `acked`, `reboot_pending` | `timed_out` | reconcile, start + delay + 15 min passed |
+| `reboot_pending` (`shutdown`) | `succeeded` | reconcile, no heartbeat 3 min after the warning ran out |
+| `acked`, `reboot_pending` | `timed_out` | reconcile, start + delay (0 for actions without one) + 15 min passed |
 
 Terminal: `succeeded`, `failed`, `timed_out`, `expired`, `cancelled`, `rejected_by_agent`. Repeating the
 current status is a no-op; any other report that is not an arrow above is `409 invalid_transition`.
@@ -47,22 +66,23 @@ current status is a no-op; any other report that is not an arrow above is `409 i
 
 | Rule | Where |
 |---|---|
-| Only an `active` agent can be restarted (`409 agent_not_active`) | `application.queue_restart` |
+| Only an `active` agent takes commands (`409 agent_not_active`) | `application.queue_command` |
 | One open command per agent (`409 command_already_open`) | partial unique index `agent_command_one_open_per_agent` |
-| An in-progress booking on the computer's bench refuses the restart (`409 booking_in_progress`, details `booking_code`, `holder`, `ends_at`) unless `is_booking_override` with a `reason` | `bench_bookings.public.in_progress_booking_on_computer`; reason also `agent_command_override_needs_reason` |
-| 20 restarts per operator per 10 minutes (`429 rate_limited`; soft limit) | `application.queue_restart` |
+| An in-progress booking on the computer's bench refuses `restart`, `shutdown`, `logoff` and `lock` (`409 booking_in_progress`, details `booking_code`, `holder`, `ends_at`) unless `is_booking_override` with a `reason` | `bench_bookings.public.in_progress_booking_on_computer`; reason also `agent_command_override_needs_reason` |
+| 20 commands per operator per 10 minutes, all actions together (`429 rate_limited`; soft limit) | `application.queue_command` |
 | `delay_seconds` 10–600 (default 30), `ttl_seconds` 60–1800 (default 300), `notify_message` ≤ 200 | `contracts.py`, serializers |
 | Cancel only `queued` or `dispatched` (`409 not_cancellable`) | `application.cancel_command` |
 | An unacknowledged command past `expires_at` refuses `acked`, `reboot_pending` and `succeeded`; `rejected_by_agent` is still accepted | `application.report_command` |
 | `succeeded` needs a boot time after the reported `pre_boot_at` | `application.report_command` |
-| `reboot_pending` and `succeeded` need `boot_time` (422) | `application.report_command` |
+| `reboot_pending` needs `boot_time`; `succeeded` of a `restart` too (422) | `application.report_command` |
+| `succeeded` of `collect_logs` / `list_processes` needs `result` with a `lines` / `processes` list; any other report with a `result` is refused (422) | `application.report_command` |
 | The agent does no booking or activity check of its own (D5) | agent |
 
 ## Operator API (`agent.manage`, session or JWT)
 
 | Endpoint | Meaning |
 |---|---|
-| `POST /api/agents/{agent_id}/commands` | Body `{action: "restart", params?: {delay_seconds?, notify_message?}, ttl_seconds?, is_booking_override?, reason?}`. **`Idempotency-Key` required.** `201` + `Location`; a replay returns the first response with `Idempotency-Replayed: true`. `503 feature_unavailable` while keys are not configured |
+| `POST /api/agents/{agent_id}/commands` | Body `{action, params?: {delay_seconds?, notify_message?, lines?}, ttl_seconds?, is_booking_override?, reason?}`. **`Idempotency-Key` required.** `201` + `Location`; a replay returns the first response with `Idempotency-Replayed: true`. `503 feature_unavailable` while keys are not configured |
 | `GET /api/agents/{agent_id}/commands` | History, newest first, page-number paginated |
 | `GET /api/agents/{agent_id}/commands/{command_id}` | One command. The web app polls it (no live updates yet) |
 | `POST /api/agents/{agent_id}/commands/{command_id}/actions/cancel` | Cancel; repeating it on a cancelled command is a no-op |
@@ -75,7 +95,7 @@ The representation never includes the envelope, the signature or the key ID.
 |---|---|
 | `POST /agent/heartbeat` | Response adds `pending_commands` (signed, unexpired, queued or dispatched) |
 | `POST /agent/commands/actions/claim` | `{"data": [envelope]}`; queued → dispatched with a 120 s lease; the same envelope again within the lease |
-| `POST /agent/commands/{command_id}/actions/report` | `{status, boot_time?, result_code?, detail?}`; `Idempotency-Key` optional. The agent restarts only after `acked` is accepted, so a cancel that wins stops it |
+| `POST /agent/commands/{command_id}/actions/report` | `{status, boot_time?, result_code?, detail?, result?}`; `Idempotency-Key` optional. The agent acts only after `acked` is accepted, so a cancel that wins stops it |
 | `GET /agent/command-keys` | `[{key_id, public_key}]`; the agent pins it only over verified TLS and never replaces a pin |
 | `POST /agent/enrollments` | Response adds `command_verify_keys` |
 | `GET /agent/info` | Capability `commands_v1` and endpoints `commands_claim`, `command_report` (`{command_id}` template), `command_keys`, only while the feature is on |
@@ -107,7 +127,7 @@ seconds, `Z`). Golden vector: `tests/command_signature_vector.json`, copied byte
 | Task | When | What |
 |---|---|---|
 | `agents.commands.sign` | after commit of a create; retried 3 times | Signs a queued, unsigned command; safe to run twice |
-| `agents.commands.reconcile` | every 60 s (`agent-command-reconciliation`) | Expires queued/dispatched past `expires_at`; re-queues dispatched whose lease ran out; re-enqueues signing for commands unsigned after 30 s; times out `acked`/`reboot_pending` after start + delay + 15 min (`no_report`). Batches of 500, conditional updates, safe to run twice |
+| `agents.commands.reconcile` | every 60 s (`agent-command-reconciliation`) | Expires queued/dispatched past `expires_at`; re-queues dispatched whose lease ran out; re-enqueues signing for commands unsigned after 30 s; confirms quiet shutdowns (`went_offline`); times out `acked`/`reboot_pending` after start + delay + 15 min (`no_report`). Batches of 500, conditional updates, safe to run twice |
 
 ## Rollout
 

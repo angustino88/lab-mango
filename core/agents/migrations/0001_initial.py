@@ -1,6 +1,9 @@
 import uuid
 
 import django.db.models.deletion
+import django.db.models.functions.comparison
+import django.db.models.functions.text
+import django.db.models.lookups
 import django.utils.timezone
 import model_utils.fields
 from django.conf import settings
@@ -272,7 +275,18 @@ class Migration(migrations.Migration):
                 ),
                 (
                     "action",
-                    models.CharField(choices=[("restart", "Restart")], max_length=16),
+                    models.CharField(
+                        choices=[
+                            ("restart", "Restart"),
+                            ("shutdown", "Shut down"),
+                            ("logoff", "Log off user"),
+                            ("lock", "Lock screen"),
+                            ("restart_agent", "Restart agent"),
+                            ("collect_logs", "Get agent log"),
+                            ("list_processes", "List processes"),
+                        ],
+                        max_length=16,
+                    ),
                 ),
                 ("params", models.JSONField(default=dict)),
                 (
@@ -315,6 +329,7 @@ class Migration(migrations.Migration):
                     "result_detail",
                     models.CharField(blank=True, default="", max_length=1024),
                 ),
+                ("result", models.JSONField(blank=True, null=True)),
                 (
                     "agent",
                     models.ForeignKey(
@@ -390,7 +405,20 @@ class Migration(migrations.Migration):
                         name="agent_command_status_valid",
                     ),
                     models.CheckConstraint(
-                        condition=models.Q(("action__in", ["restart"])),
+                        condition=models.Q(
+                            (
+                                "action__in",
+                                [
+                                    "restart",
+                                    "shutdown",
+                                    "logoff",
+                                    "lock",
+                                    "restart_agent",
+                                    "collect_logs",
+                                    "list_processes",
+                                ],
+                            )
+                        ),
                         name="agent_command_action_valid",
                     ),
                     models.CheckConstraint(
@@ -400,6 +428,14 @@ class Migration(migrations.Migration):
                             _connector="OR",
                         ),
                         name="agent_command_override_needs_reason",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(("action", "shutdown"), _negated=True),
+                            models.Q(("reason", ""), _negated=True),
+                            _connector="OR",
+                        ),
+                        name="agent_command_shutdown_needs_reason",
                     ),
                     models.CheckConstraint(
                         condition=models.Q(("expires_at__gt", models.F("created_at"))),
@@ -476,6 +512,29 @@ class Migration(migrations.Migration):
                             _connector="OR",
                         ),
                         name="agent_command_dispatched_is_signed",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            ("result__isnull", True),
+                            ("status", "succeeded"),
+                            _connector="OR",
+                        ),
+                        name="agent_command_result_only_succeeded",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            ("result__isnull", True),
+                            django.db.models.lookups.LessThanOrEqual(
+                                django.db.models.functions.text.Length(
+                                    django.db.models.functions.comparison.Cast(
+                                        "result", output_field=models.TextField()
+                                    )
+                                ),
+                                262144,
+                            ),
+                            _connector="OR",
+                        ),
+                        name="agent_command_result_bounded",
                     ),
                 ],
             },

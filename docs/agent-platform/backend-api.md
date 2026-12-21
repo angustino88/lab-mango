@@ -228,12 +228,13 @@ issuer, timestamps); the clear grant is returned only by the call that issues it
 through `revoke_enrollment_grant`; it is idempotent, a redeemed grant is `409 grant_redeemed`, and a pending
 agent left without a usable grant becomes revoked so the computer can be enrolled again.
 
-### 4.3a Remote commands (restart)
+### 4.3a Remote commands (restart and other typed actions)
 
 Operator routes `/api/agents/{agent_id}/commands[/{command_id}[/actions/cancel]]` and signed agent routes
 `POST /agent/commands/actions/claim`, `POST /agent/commands/{command_id}/actions/report` and
 `GET /agent/command-keys`, advertised through `/agent/info` capability `commands_v1`. Behavior, signing format
-and state machine: `docs/proposals/agent-remote-restart.md`; schemas: `openapi/agents.yml`.
+and state machine: `core/agents/features/commands/docs/spec.md`; schemas: `openapi/agents.yml`. Actions:
+`restart`, `shutdown`, `logoff`, `lock`, `restart_agent`, `collect_logs`, `list_processes`.
 
 ### 4.4 Booking capability (design scope; implementation still gated)
 

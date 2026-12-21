@@ -379,6 +379,23 @@ Gates: the commands in `docs/ai-team/quality-gates.md` for the touched paths, pl
 | D8 | Bulk restart | Not in the first release. One computer at a time. |
 | D9 | Rate limit | 20 restarts per operator per 10 minutes. |
 | D10 | Cancel | Anyone with `AGENT_MANAGE` on the agent. |
+| D11 | More actions (2026-12-21) | Typed actions only, no free-form cmd/PowerShell: `shutdown`, `logoff`, `lock`, `restart_agent`, `collect_logs`, `list_processes`. "Reset" means power off, not a wipe. |
+| D12 | Shutdown guard | Stricter than restart: always needs a reason, besides the booking refusal and override. |
+
+### Typed actions (D11, D12)
+
+Same table, same signing, same state machine and race guards; the action name and its parameters are signed.
+Rules per action live in `ACTION_RULES` (feature spec "Actions"). Points that differ from restart:
+- `shutdown` cannot report from a powered-off computer. The backend confirms it by silence: no heartbeat 3 min
+  after the warning ran out (30 s tolerance for one last heartbeat). An agent still running after the warning
+  reports `failed` itself; otherwise the 15 min timeout applies.
+- `collect_logs` and `list_processes` return data in `result` (≤ 262 144 characters, only on `succeeded`). A
+  process list names signed-in users, and a log may hold host names: readable only with `AGENT_MANAGE`. The
+  agent sends no command lines (they can carry secrets) and only its own log, which it already redacts.
+- `restart_agent` and the read actions do not affect the signed-in user, so they skip the booking check.
+- The rate limit counts all actions together. An older agent rejects an action it does not know
+  (`unsupported_action`).
+- Open: how long to keep `result`.
 
 No open questions remain. Before merge this still needs the T2 process: security and QA review, an independent
 review, and owner approval of the implementation.

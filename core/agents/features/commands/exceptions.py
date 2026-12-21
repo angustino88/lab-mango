@@ -44,7 +44,7 @@ class IllegalCommandReport(Conflict):
 class RestartRateLimited(DomainError):
     code = "rate_limited"
     status_code = 429
-    default_message = "Too many restarts in the last 10 minutes. Try again later."
+    default_message = "Too many commands in the last 10 minutes. Try again later."
 
 
 __all__ = [

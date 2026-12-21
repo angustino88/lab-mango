@@ -8,39 +8,49 @@ Race guards (write-safety section 2):
   conditional on the current status, so a lost race is a ``409`` or a no-op, never a double transition.
 
 The agent carries out a command only after the backend has accepted its ``acked`` report; a cancel that wins the
-race therefore stops the restart (the ``acked`` report gets ``409``).
+race therefore stops it (the ``acked`` report gets ``409``).
+
+Actions are typed (``ACTION_RULES``): the agent runs only code built into it, with the parameters checked here.
 """
 
 from __future__ import annotations
 
+import json
 import logging
+from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import DateTimeField, ExpressionWrapper, IntegerField, Q
+from django.db.models import DateTimeField, ExpressionWrapper, F, IntegerField, Q, Value
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 from rest_framework.exceptions import ErrorDetail
 
 from core.agents.models import AgentCommand, AgentCommandAction, AgentCommandStatus, AgentIdentity
+from core.agents.models.agent_command import MAX_RESULT_CHARS
 from core.common.db.transactions import atomic_command
 from core.common.domain.errors import NotFound, ValidationFailed
 from core.labs.features.bench_bookings.public import in_progress_booking_on_computer
 
 from . import signing
 from .contracts import (
+    DEFAULT_DELAY_SECONDS,
+    DEFAULT_LOG_LINES,
     MAX_DELAY_SECONDS,
+    MAX_LOG_LINES,
     MAX_NOTIFY_MESSAGE,
+    MAX_REASON,
     MAX_RESULT_DETAIL,
     MAX_TTL_SECONDS,
     MIN_DELAY_SECONDS,
+    MIN_LOG_LINES,
     MIN_TTL_SECONDS,
     CommandReportInput,
-    QueueRestartInput,
+    QueueCommandInput,
 )
 from .exceptions import (
     AgentCommandNotFound,
@@ -62,6 +72,41 @@ RATE_LIMIT_WINDOW = timedelta(minutes=10)
 DISPATCH_LEASE = timedelta(seconds=120)
 REBOOT_SLA = timedelta(minutes=15)
 RECONCILE_BATCH = 500
+# A shutdown is confirmed by silence: no heartbeat this long after the warning ran out.
+SHUTDOWN_CONFIRM_AFTER = timedelta(minutes=3)
+# Windows may let one last heartbeat through while it shuts down.
+SHUTDOWN_HEARTBEAT_TOLERANCE = timedelta(seconds=30)
+
+A = AgentCommandAction
+
+
+@dataclass(frozen=True, slots=True)
+class ActionRule:
+    """What one action takes and how it is guarded and confirmed."""
+
+    params: frozenset[str]
+    affects_user: bool  # refused during an in-progress booking unless overridden with a reason (D5)
+    reason_required: bool = False
+    returns_result: bool = False  # succeeded carries ``result`` (and only then)
+    boot_time_on_success: bool = False  # succeeded carries the new boot time, after the one reported before
+
+
+_WARNED = frozenset({"delay_seconds", "notify_message"})
+ACTION_RULES: dict[str, ActionRule] = {
+    A.RESTART: ActionRule(_WARNED, affects_user=True, boot_time_on_success=True),
+    A.SHUTDOWN: ActionRule(_WARNED, affects_user=True, reason_required=True),
+    A.LOGOFF: ActionRule(_WARNED, affects_user=True),
+    A.LOCK: ActionRule(frozenset(), affects_user=True),
+    A.RESTART_AGENT: ActionRule(frozenset(), affects_user=False),
+    A.COLLECT_LOGS: ActionRule(frozenset({"lines"}), affects_user=False, returns_result=True),
+    A.LIST_PROCESSES: ActionRule(frozenset(), affects_user=False, returns_result=True),
+}
+_VERB: dict[str, str] = {
+    A.RESTART: "restart",
+    A.SHUTDOWN: "shut down",
+    A.LOGOFF: "log off",
+    A.LOCK: "lock",
+}
 
 # Agent reports: target status -> statuses it may follow. A repeat of the current status is a no-op.
 _REPORT_PREDECESSORS: dict[str, frozenset[str]] = {
@@ -93,11 +138,11 @@ def _log_transition(command: AgentCommand, previous: str, *, actor: Any = None) 
 
 
 @atomic_command(CommandAlreadyOpen, constraints={"agent_command_one_open_per_agent"})
-def queue_restart(command: QueueRestartInput, *, actor: Any) -> AgentCommand:
-    """Queue a restart for one active agent; the signing worker signs it after commit."""
+def queue_command(command: QueueCommandInput, *, actor: Any) -> AgentCommand:
+    """Queue one typed action for one active agent; the signing worker signs it after commit."""
     if not signing.commands_enabled():
         raise CommandsUnavailable()
-    _validate_restart(command)
+    rule, params = _validate_command(command)
     agent = AgentIdentity.objects.select_for_update().filter(pk=command.agent_id).first()
     if agent is None:
         raise NotFound("No such agent.")
@@ -107,26 +152,25 @@ def queue_restart(command: QueueRestartInput, *, actor: Any) -> AgentCommand:
     recent = AgentCommand.objects.filter(created_by=actor, created_at__gte=now - RATE_LIMIT_WINDOW).count()
     if recent >= RATE_LIMIT_COUNT:
         raise RestartRateLimited()
-    booking = in_progress_booking_on_computer(computing_id=agent.equipment_id)
-    if booking is not None and not command.override_active_session:
-        raise BookingInProgress(
-            f"Booking {booking.booking_code} by {booking.holder_display_name or 'a user'} is in progress until "
-            f"{signing.wire_time(booking.ends_at)}. Send is_booking_override with a reason to restart anyway.",
-            details={
-                "booking_code": [ErrorDetail(booking.booking_code, code="booking_in_progress")],
-                "holder": [ErrorDetail(booking.holder_display_name, code="booking_in_progress")],
-                "ends_at": [ErrorDetail(signing.wire_time(booking.ends_at), code="booking_in_progress")],
-            },
-        )
-    params: dict[str, Any] = {"delay_seconds": command.delay_seconds}
-    if command.notify_message:
-        params["notify_message"] = command.notify_message
+    if rule.affects_user:
+        booking = in_progress_booking_on_computer(computing_id=agent.equipment_id)
+        if booking is not None and not command.override_active_session:
+            verb = _VERB.get(command.action, "run this on")
+            raise BookingInProgress(
+                f"Booking {booking.booking_code} by {booking.holder_display_name or 'a user'} is in progress until "
+                f"{signing.wire_time(booking.ends_at)}. Send is_booking_override with a reason to {verb} anyway.",
+                details={
+                    "booking_code": [ErrorDetail(booking.booking_code, code="booking_in_progress")],
+                    "holder": [ErrorDetail(booking.holder_display_name, code="booking_in_progress")],
+                    "ends_at": [ErrorDetail(signing.wire_time(booking.ends_at), code="booking_in_progress")],
+                },
+            )
     created = AgentCommand.objects.create(
         agent=agent,
-        action=AgentCommandAction.RESTART,
+        action=command.action,
         params=params,
         override_active_session=command.override_active_session,
-        reason=command.reason,
+        reason=command.reason.strip(),
         created_by=actor,
         # Whole seconds: the signed envelope carries seconds, so the agent and the backend expire it together.
         expires_at=now.replace(microsecond=0) + timedelta(seconds=command.ttl_seconds),
@@ -198,8 +242,11 @@ def report_command(identity: AgentIdentity, report: CommandReportInput) -> Agent
         return command
     if command.status not in _REPORT_PREDECESSORS[target]:
         raise IllegalCommandReport(f"A command that is {command.status} cannot become {target}.")
-    if target in (S.REBOOT_PENDING, S.SUCCEEDED) and report.boot_time is None:
+    rule = ACTION_RULES[command.action]
+    needs_boot_time = target == S.REBOOT_PENDING or (target == S.SUCCEEDED and rule.boot_time_on_success)
+    if needs_boot_time and report.boot_time is None:
         raise ValidationFailed("boot_time is required for this report.", code="validation_failed")
+    _validate_result(rule, target, report.result)
     now = timezone.now()
     if command.status == S.DISPATCHED and target in _STARTING and command.expires_at <= now:
         # Not yet acknowledged and past its signed expiry: the agent must not start it (reconcile expires it).
@@ -221,6 +268,7 @@ def report_command(identity: AgentIdentity, report: CommandReportInput) -> Agent
         command.pre_boot_at = report.boot_time
     if target == S.SUCCEEDED:
         command.post_boot_at = report.boot_time
+        command.result = report.result if rule.returns_result else None
     if target in _TERMINAL:
         command.completed_at = now
     command.lease_expires_at = None
@@ -276,15 +324,14 @@ def reconcile_commands(*, now: datetime | None = None) -> dict[str, int]:
     )
     for command_id in unsigned:
         _enqueue_signing(str(command_id))
+    shut_down = _confirm_shutdowns(now)
     # Due time (start + the command's own delay + SLA) is computed in SQL, so the batch holds only due rows and
     # never stalls behind open rows that are not yet due.
     due = (
         AgentCommand.objects.filter(status__in=(S.ACKED, S.REBOOT_PENDING))
         .annotate(
             due_at=ExpressionWrapper(
-                Coalesce("reboot_pending_at", "acked_at")
-                + Cast(KeyTextTransform("delay_seconds", "params"), IntegerField()) * timedelta(seconds=1)
-                + REBOOT_SLA,
+                Coalesce("reboot_pending_at", "acked_at") + _delay_seconds() * timedelta(seconds=1) + REBOOT_SLA,
                 output_field=DateTimeField(),
             )
         )
@@ -297,30 +344,116 @@ def reconcile_commands(*, now: datetime | None = None) -> dict[str, int]:
         timed_out += AgentCommand.objects.filter(pk=pk, status=status).update(
             status=S.TIMED_OUT, completed_at=now, result_code="no_report", updated_at=now
         )
-    counts = {"expired": expired, "requeued": requeued, "resigned": len(unsigned), "timed_out": timed_out}
+    counts = {
+        "expired": expired,
+        "requeued": requeued,
+        "resigned": len(unsigned),
+        "shut_down": shut_down,
+        "timed_out": timed_out,
+    }
     if any(counts.values()):
         logger.info("agent_command.reconciled", extra=counts)
     return counts
+
+
+def _delay_seconds():
+    """The command's warning delay in SQL; 0 for actions without one."""
+    return Coalesce(Cast(KeyTextTransform("delay_seconds", "params"), IntegerField()), Value(0))
+
+
+def _confirm_shutdowns(now: datetime) -> int:
+    """Shutdowns whose agent went quiet after the warning ran out: the computer is off, so they succeeded.
+
+    A computer that keeps sending heartbeats is left to the agent's own ``failed`` report or the timeout.
+    """
+    deadline = ExpressionWrapper(
+        F("reboot_pending_at") + _delay_seconds() * timedelta(seconds=1), output_field=DateTimeField()
+    )
+    due = list(
+        AgentCommand.objects.filter(action=A.SHUTDOWN, status=S.REBOOT_PENDING)
+        .annotate(deadline=deadline)
+        .filter(deadline__lte=now - SHUTDOWN_CONFIRM_AFTER)
+        .filter(
+            Q(agent__last_seen_at__isnull=True)
+            | Q(agent__last_seen_at__lte=F("deadline") + SHUTDOWN_HEARTBEAT_TOLERANCE)
+        )
+        .order_by("deadline", "pk")
+        .values_list("pk", flat=True)[:RECONCILE_BATCH]
+    )
+    confirmed = 0
+    for pk in due:
+        confirmed += AgentCommand.objects.filter(pk=pk, status=S.REBOOT_PENDING).update(
+            status=S.SUCCEEDED, completed_at=now, result_code="went_offline", updated_at=now
+        )
+    return confirmed
 
 
 def _batch(condition: Q) -> list[UUID]:
     return list(AgentCommand.objects.filter(condition).order_by("pk").values_list("pk", flat=True)[:RECONCILE_BATCH])
 
 
-def _validate_restart(command: QueueRestartInput) -> None:
+def _validate_command(command: QueueCommandInput) -> tuple[ActionRule, dict[str, Any]]:
+    """Check the action and its parameters; return its rule and the parameters to sign (defaults filled in)."""
+    rule = ACTION_RULES.get(command.action)
+    if rule is None:
+        raise ValidationFailed("One or more fields are invalid.", details={"action": "Unknown action."})
     errors: dict[str, str] = {}
-    if not MIN_DELAY_SECONDS <= command.delay_seconds <= MAX_DELAY_SECONDS:
-        errors["delay_seconds"] = f"Must be between {MIN_DELAY_SECONDS} and {MAX_DELAY_SECONDS}."
+    given = {
+        name
+        for name, value in (
+            ("delay_seconds", command.delay_seconds),
+            ("notify_message", command.notify_message),
+            ("lines", command.lines),
+        )
+        if value is not None
+    }
+    for name in sorted(given - rule.params):
+        errors[name] = f"Not a parameter of {command.action}."
+    params: dict[str, Any] = {}
+    if "delay_seconds" in rule.params:
+        delay = DEFAULT_DELAY_SECONDS if command.delay_seconds is None else command.delay_seconds
+        if not MIN_DELAY_SECONDS <= delay <= MAX_DELAY_SECONDS:
+            errors["delay_seconds"] = f"Must be between {MIN_DELAY_SECONDS} and {MAX_DELAY_SECONDS}."
+        params["delay_seconds"] = delay
+    if "notify_message" in rule.params and command.notify_message:
+        if len(command.notify_message) > MAX_NOTIFY_MESSAGE:
+            errors["notify_message"] = f"At most {MAX_NOTIFY_MESSAGE} characters."
+        params["notify_message"] = command.notify_message
+    if "lines" in rule.params:
+        lines = DEFAULT_LOG_LINES if command.lines is None else command.lines
+        if not MIN_LOG_LINES <= lines <= MAX_LOG_LINES:
+            errors["lines"] = f"Must be between {MIN_LOG_LINES} and {MAX_LOG_LINES}."
+        params["lines"] = lines
     if not MIN_TTL_SECONDS <= command.ttl_seconds <= MAX_TTL_SECONDS:
         errors["ttl_seconds"] = f"Must be between {MIN_TTL_SECONDS} and {MAX_TTL_SECONDS}."
-    if len(command.notify_message) > MAX_NOTIFY_MESSAGE:
-        errors["notify_message"] = f"At most {MAX_NOTIFY_MESSAGE} characters."
-    if command.override_active_session and not command.reason.strip():
+    reason = command.reason.strip()
+    if command.override_active_session and not rule.affects_user:
+        errors["is_booking_override"] = f"{command.action} does not affect the signed-in user; no override needed."
+    elif command.override_active_session and not reason:
         errors["reason"] = "Required when is_booking_override is true."
-    if len(command.reason) > 500:
-        errors["reason"] = "At most 500 characters."
+    if rule.reason_required and not reason:
+        errors["reason"] = f"Required for {command.action}."
+    if len(command.reason) > MAX_REASON:
+        errors["reason"] = f"At most {MAX_REASON} characters."
     if errors:
         raise ValidationFailed("One or more fields are invalid.", details=errors)
+    return rule, params
+
+
+def _validate_result(rule: ActionRule, target: str, result: dict[str, Any] | None) -> None:
+    """A read action's ``succeeded`` carries its result; no other report does. Shape checks only, size bounded."""
+    if target != S.SUCCEEDED or not rule.returns_result:
+        if result is not None:
+            raise ValidationFailed("Only a succeeded read action carries a result.", code="validation_failed")
+        return
+    if not isinstance(result, dict):
+        raise ValidationFailed("result is required for this report.", code="validation_failed")
+    if len(json.dumps(result, separators=(",", ":"), ensure_ascii=False)) > MAX_RESULT_CHARS:
+        raise ValidationFailed(f"result is larger than {MAX_RESULT_CHARS} characters.", code="validation_failed")
+    expected = {"lines": list} if "lines" in rule.params else {"processes": list}
+    for key, kind in expected.items():
+        if not isinstance(result.get(key), kind):
+            raise ValidationFailed(f"result.{key} must be a list.", code="validation_failed")
 
 
 def _enqueue_signing(command_id: str) -> None:
@@ -333,7 +466,8 @@ __all__ = [
     "REPORTABLE_STATUSES",
     "cancel_command",
     "dispatch_pending_commands",
-    "queue_restart",
+    "ACTION_RULES",
+    "queue_command",
     "reconcile_commands",
     "report_command",
     "sign_command",

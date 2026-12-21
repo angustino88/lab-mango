@@ -465,8 +465,8 @@ def test_reconcile_expires_requeues_and_times_out(signing_key, operator):
     first = application.reconcile_commands(now=now)
     second = application.reconcile_commands(now=now)
 
-    assert first == {"expired": 1, "requeued": 1, "resigned": 0, "timed_out": 1}
-    assert second == {"expired": 0, "requeued": 0, "resigned": 0, "timed_out": 0}
+    assert first == {"expired": 1, "requeued": 1, "resigned": 0, "shut_down": 0, "timed_out": 1}
+    assert second == {"expired": 0, "requeued": 0, "resigned": 0, "shut_down": 0, "timed_out": 0}
     statuses = {c.pk: c.status for c in AgentCommand.objects.all()}
     assert statuses[expired.pk] == S.EXPIRED
     assert statuses[stale.pk] == S.QUEUED

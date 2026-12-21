@@ -8,37 +8,59 @@ from core.common.api.summary_serializers import UserReferenceSerializer, choice_
 from ..application import REPORTABLE_STATUSES
 from ..contracts import (
     DEFAULT_DELAY_SECONDS,
+    DEFAULT_LOG_LINES,
     DEFAULT_TTL_SECONDS,
     MAX_DELAY_SECONDS,
+    MAX_LOG_LINES,
     MAX_NOTIFY_MESSAGE,
+    MAX_REASON,
     MAX_RESULT_DETAIL,
     MAX_TTL_SECONDS,
     MIN_DELAY_SECONDS,
+    MIN_LOG_LINES,
     MIN_TTL_SECONDS,
 )
 
 
-class RestartParamsSerializer(serializers.Serializer):
+class AgentCommandParamsSerializer(serializers.Serializer):
+    """Parameters of the typed actions. Each action takes only its own; any other is refused with 400."""
+
     delay_seconds = serializers.IntegerField(
         min_value=MIN_DELAY_SECONDS,
         max_value=MAX_DELAY_SECONDS,
-        default=DEFAULT_DELAY_SECONDS,
-        help_text="Seconds between the Windows restart warning and the restart.",
+        required=False,
+        help_text=(
+            f"restart, shutdown, logoff: seconds between the Windows warning and the action "
+            f"(default {DEFAULT_DELAY_SECONDS})."
+        ),
     )
     notify_message = serializers.CharField(
         max_length=MAX_NOTIFY_MESSAGE,
         allow_blank=True,
-        default="",
-        help_text="Shown to the signed-in user in the restart warning.",
+        required=False,
+        help_text="restart, shutdown, logoff: shown to the signed-in user in the warning.",
+    )
+    lines = serializers.IntegerField(
+        min_value=MIN_LOG_LINES,
+        max_value=MAX_LOG_LINES,
+        required=False,
+        help_text=f"collect_logs: how many of the last lines of the agent log (default {DEFAULT_LOG_LINES}).",
     )
 
     class Meta:
-        ref_name = "AgentRestartParams"
+        ref_name = "AgentCommandParams"
 
 
 class AgentCommandCreateSerializer(serializers.Serializer):
-    action = serializers.ChoiceField(choices=AgentCommandAction.choices)
-    params = RestartParamsSerializer(required=False)
+    action = serializers.ChoiceField(
+        choices=AgentCommandAction.choices,
+        help_text=(
+            "restart, shutdown, logoff and lock affect the signed-in user and are refused during an in-progress "
+            "booking unless is_booking_override is sent with a reason. shutdown always needs a reason. "
+            "collect_logs and list_processes return a result."
+        ),
+    )
+    params = AgentCommandParamsSerializer(required=False)
     ttl_seconds = serializers.IntegerField(
         min_value=MIN_TTL_SECONDS,
         max_value=MAX_TTL_SECONDS,
@@ -48,9 +70,9 @@ class AgentCommandCreateSerializer(serializers.Serializer):
     is_booking_override = serializers.BooleanField(
         source="override_active_session",
         default=False,
-        help_text="Restart even though a booking is in progress on this computer. Needs a reason.",
+        help_text="Run even though a booking is in progress on this computer. Needs a reason.",
     )
-    reason = serializers.CharField(max_length=500, allow_blank=True, default="")
+    reason = serializers.CharField(max_length=MAX_REASON, allow_blank=True, default="")
 
     def validate(self, attrs):
         if attrs.get("override_active_session") and not attrs.get("reason", "").strip():
@@ -74,6 +96,14 @@ class AgentCommandSerializer(serializers.Serializer):
     completed_at = serializers.DateTimeField(read_only=True, allow_null=True)
     result_code = serializers.CharField(read_only=True)
     result_detail = serializers.CharField(read_only=True)
+    result = serializers.DictField(
+        read_only=True,
+        allow_null=True,
+        help_text=(
+            "What a succeeded read action returned: collect_logs {lines, is_truncated}, list_processes "
+            "{processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}. Null otherwise."
+        ),
+    )
 
     class Meta:
         ref_name = "AgentCommand"
@@ -100,10 +130,18 @@ class AgentCommandEnvelopeSerializer(serializers.Serializer):
 class AgentCommandReportSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=REPORTABLE_STATUSES)
     boot_time = serializers.DateTimeField(
-        required=False, allow_null=True, help_text="When the computer last booted; required for reboot_pending."
+        required=False,
+        allow_null=True,
+        help_text="When the computer last booted; required for reboot_pending, and for succeeded of a restart.",
     )
     result_code = serializers.CharField(max_length=64, allow_blank=True, default="")
     detail = serializers.CharField(max_length=MAX_RESULT_DETAIL, allow_blank=True, default="")
+    result = serializers.DictField(
+        required=False,
+        allow_null=True,
+        default=None,
+        help_text="Required with succeeded for collect_logs and list_processes; refused otherwise.",
+    )
 
     class Meta:
         ref_name = "AgentCommandReport"

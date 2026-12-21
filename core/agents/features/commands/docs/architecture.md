@@ -6,7 +6,8 @@ Behavior and wire contract: [spec.md](spec.md). Design and threat model:
 `docs/proposals/agent-remote-restart.md`.
 
 ## 1. Purpose and scope
-Lets an operator have a lab computer's agent carry out a typed, signed action, today only `restart`. Owns the
+Lets an operator have a lab computer's agent carry out a typed, signed action (`restart`, `shutdown`, `logoff`, `lock`, `restart_agent`, `collect_logs`,
+`list_processes`; spec "Actions"). Owns the
 command record, its status machine, signing, dispatch to agents and reconciliation. Does not own agent
 identity or enrollment (`core/agents` application), bookings (`core/labs` bench bookings) or live web-app
 updates (not built).
@@ -76,7 +77,7 @@ predecessors; reconciliation uses conditional bulk updates.
 ## 7. Invariants, concurrency, failure handling
 - Database: `agent_command_one_open_per_agent`, `_status_valid`, `_action_valid`, `_override_needs_reason`,
   `_expiry_after_create`, `_completed_iff_terminal`, `_cancelled_by_only_cancelled`, `_dispatched_at_set`,
-  `_acked_at_set`, `_dispatched_is_signed`.
+  `_acked_at_set`, `_dispatched_is_signed`, `_shutdown_needs_reason`, `_result_only_succeeded`, `_result_bounded`.
 - Create: agent row locked; the unique index maps to `409`; the rate limit is soft. Replays via MECH-IDEMPOTENCY.
 - Sign, claim, report, cancel: `select_for_update` on the command row; cancel and ack serialise, the loser
   gets `409`.
@@ -98,10 +99,13 @@ predecessors; reconciliation uses conditional bulk updates.
 ## 10. Tests and enforcement
 - `tests/test_restart_commands.py`: API, conflicts, idempotency, claim/report, cancel races, expiry, boot
   time, reconcile, query budgets; `tests/test_discovery.py`: info, enrollment, beat; `tests/test_signature_vector.py`.
+- `tests/test_typed_actions.py`: per-action parameters, reason and booking rules, results and their bounds,
+  shutdown confirmation by silence, timeouts of actions without a delay.
 - `bench_bookings/tests/application/test_in_progress_booking_on_computer.py`.
 - Gates: contract rules, runtime probes, `tests/architecture` (idempotency contracts, mechanisms).
 
 ## 11. Decisions, assumptions, open questions
 - Owner decisions D1–D10 in the design note; no new migration (2026-12-21).
-- Open: final approval of the design; installer-shipped key; live updates (AC10); web app; a late
+- Typed actions only, no free-form shell; shutdown always needs a reason (owner, 2026-12-21).
+- Open: retention of `result` (process lists name signed-in users); final approval of the design; installer-shipped key; live updates (AC10); web app; a late
   `succeeded` after `timed_out` is refused (kept strict).

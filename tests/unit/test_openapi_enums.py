@@ -15,7 +15,7 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
     # duplicate choice set, or renamed enum must fail this test.
     assert load_enum_name_overrides() == {
         "cda5526802170f41": "ActionEnum",  # monitoring event action; pinned when agent commands added a second `action`
-        "fa03b9d5c6116923": "AgentCommandActionEnum",  # restart
+        "8b95c44dbe9df7a7": "AgentCommandActionEnum",  # restart, shutdown, logoff, lock, restart_agent, ...
         "253ec32237c7703b": "AgentCommandReportStatusEnum",  # acked, reboot_pending, succeeded, failed, rejected_by_agent
         "c3b949c1cf9f0405": "AuditScopeKindEnum",
         "b0cc9ff316268127": "AuditSessionItemMembershipEnum",

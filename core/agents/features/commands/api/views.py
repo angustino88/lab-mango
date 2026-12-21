@@ -21,7 +21,7 @@ from core.users.public import LabsAccessPolicy, LabsPermission
 
 from .. import application as commands
 from .. import queries
-from ..contracts import CommandReportInput, QueueRestartInput
+from ..contracts import CommandReportInput, QueueCommandInput
 from .serializers import (
     AgentCommandCreateSerializer,
     AgentCommandEnvelopeSerializer,
@@ -90,15 +90,17 @@ class AgentCommandListCreateAPIView(AppListAPIView, _OperatorView):
         assert serializer is not None
         data = serializer.validated_data
         params = data.get("params") or {}
-        command = QueueRestartInput(
+        command = QueueCommandInput(
             agent_id=agent_id,
-            delay_seconds=params.get("delay_seconds", 30),
-            notify_message=params.get("notify_message", ""),
+            action=data["action"],
+            delay_seconds=params.get("delay_seconds"),
+            notify_message=params.get("notify_message"),
+            lines=params.get("lines"),
             ttl_seconds=data["ttl_seconds"],
             override_active_session=data["override_active_session"],
             reason=data["reason"],
         )
-        return self._execute(lambda: commands.queue_restart(command, actor=self.acting_user))
+        return self._execute(lambda: commands.queue_command(command, actor=self.acting_user))
 
 
 class AgentCommandDetailAPIView(_OperatorView):
@@ -171,6 +173,7 @@ class AgentCommandReportAPIView(_AgentView):
             boot_time=data.get("boot_time"),
             result_code=data["result_code"],
             detail=data["detail"],
+            result=data.get("result"),
         )
         return self._execute(lambda: commands.report_command(self.identity, report))
 

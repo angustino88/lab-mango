@@ -871,6 +871,14 @@ components:
         result_detail:
           type: string
           readOnly: true
+        result:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          nullable: true
+          description: 'What a succeeded read action returned: collect_logs {lines,
+            is_truncated}, list_processes {processes: [{pid, name, user, cpu_percent,
+            memory_mb, started_at}], is_truncated}. Null otherwise.'
       required:
       - acked_at
       - action
@@ -884,14 +892,33 @@ components:
       - is_booking_override
       - params
       - reason
+      - result
       - result_code
       - result_detail
       - status
     AgentCommandActionEnum:
       enum:
       - restart
+      - shutdown
+      - logoff
+      - lock
+      - restart_agent
+      - collect_logs
+      - list_processes
       type: string
-      description: '* `restart` - Restart'
+      description: '* `restart` - Restart
+
+        * `shutdown` - Shut down
+
+        * `logoff` - Log off user
+
+        * `lock` - Lock screen
+
+        * `restart_agent` - Restart agent
+
+        * `collect_logs` - Get agent log
+
+        * `list_processes` - List processes'
     AgentCommandCancelSerializersAgentCommandDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -914,9 +941,29 @@ components:
       type: object
       properties:
         action:
-          $ref: '#/components/schemas/AgentCommandActionEnum'
+          allOf:
+          - $ref: '#/components/schemas/AgentCommandActionEnum'
+          description: 'restart, shutdown, logoff and lock affect the signed-in user
+            and are refused during an in-progress booking unless is_booking_override
+            is sent with a reason. shutdown always needs a reason. collect_logs and
+            list_processes return a result.
+
+
+            * `restart` - Restart
+
+            * `shutdown` - Shut down
+
+            * `logoff` - Log off user
+
+            * `lock` - Lock screen
+
+            * `restart_agent` - Restart agent
+
+            * `collect_logs` - Get agent log
+
+            * `list_processes` - List processes'
         params:
-          $ref: '#/components/schemas/AgentRestartParams'
+          $ref: '#/components/schemas/AgentCommandParams'
         ttl_seconds:
           type: integer
           maximum: 1800
@@ -927,7 +974,7 @@ components:
         is_booking_override:
           type: boolean
           default: false
-          description: Restart even though a booking is in progress on this computer.
+          description: Run even though a booking is in progress on this computer.
             Needs a reason.
         reason:
           type: string
@@ -1069,6 +1116,28 @@ components:
           $ref: '#/components/schemas/AgentCommandListSerializersAgentCommandPagination'
       required:
       - pagination
+    AgentCommandParams:
+      type: object
+      description: Parameters of the typed actions. Each action takes only its own;
+        any other is refused with 400.
+      properties:
+        delay_seconds:
+          type: integer
+          maximum: 600
+          minimum: 10
+          description: 'restart, shutdown, logoff: seconds between the Windows warning
+            and the action (default 30).'
+        notify_message:
+          type: string
+          description: 'restart, shutdown, logoff: shown to the signed-in user in
+            the warning.'
+          maxLength: 200
+        lines:
+          type: integer
+          maximum: 5000
+          minimum: 1
+          description: 'collect_logs: how many of the last lines of the agent log
+            (default 500).'
     AgentCommandReport:
       type: object
       properties:
@@ -1078,7 +1147,8 @@ components:
           type: string
           format: date-time
           nullable: true
-          description: When the computer last booted; required for reboot_pending.
+          description: When the computer last booted; required for reboot_pending,
+            and for succeeded of a restart.
         result_code:
           type: string
           default: ''
@@ -1087,6 +1157,12 @@ components:
           type: string
           default: ''
           maxLength: 1024
+        result:
+          type: object
+          additionalProperties: {}
+          nullable: true
+          description: Required with succeeded for collect_logs and list_processes;
+            refused otherwise.
       required:
       - status
     AgentCommandReportResult:
@@ -1553,20 +1629,6 @@ components:
           type: string
           nullable: true
           maxLength: 64
-    AgentRestartParams:
-      type: object
-      properties:
-        delay_seconds:
-          type: integer
-          maximum: 600
-          minimum: 10
-          default: 30
-          description: Seconds between the Windows restart warning and the restart.
-        notify_message:
-          type: string
-          default: ''
-          description: Shown to the signed-in user in the restart warning.
-          maxLength: 200
     AgentSessionLogData:
       type: object
       properties:

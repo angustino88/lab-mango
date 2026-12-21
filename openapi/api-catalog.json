@@ -2291,7 +2291,7 @@
               "type": "string",
               "format": "date-time",
               "nullable": true,
-              "description": "When the computer last booted; required for reboot_pending."
+              "description": "When the computer last booted; required for reboot_pending, and for succeeded of a restart."
             },
             "result_code": {
               "type": "string",
@@ -2302,6 +2302,12 @@
               "type": "string",
               "default": "",
               "maxLength": 1024
+            },
+            "result": {
+              "type": "object",
+              "additionalProperties": {},
+              "nullable": true,
+              "description": "Required with succeeded for collect_logs and list_processes; refused otherwise."
             }
           },
           "required": [
@@ -2312,7 +2318,8 @@
           "status": "acked",
           "boot_time": "2026-10-20T12:00:00Z",
           "result_code": "",
-          "detail": ""
+          "detail": "",
+          "result": {}
         }
       },
       "responses": {
@@ -10757,6 +10764,16 @@
                     "result_detail": {
                       "type": "string",
                       "readOnly": true
+                    },
+                    "result": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "What a succeeded read action returned: collect_logs {lines, is_truncated}, list_processes {processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}. Null otherwise."
                     }
                   },
                   "required": [
@@ -10772,6 +10789,7 @@
                     "is_booking_override",
                     "params",
                     "reason",
+                    "result",
                     "result_code",
                     "result_detail",
                     "status"
@@ -10807,7 +10825,8 @@
                 "acked_at": "2026-10-20T12:00:00Z",
                 "completed_at": "2026-10-20T12:00:00Z",
                 "result_code": "string",
-                "result_detail": "string"
+                "result_detail": "string",
+                "result": {}
               }
             ]
           }
@@ -11173,27 +11192,43 @@
           "type": "object",
           "properties": {
             "action": {
-              "enum": [
-                "restart"
+              "allOf": [
+                {
+                  "enum": [
+                    "restart",
+                    "shutdown",
+                    "logoff",
+                    "lock",
+                    "restart_agent",
+                    "collect_logs",
+                    "list_processes"
+                  ],
+                  "type": "string",
+                  "description": "* `restart` - Restart\n* `shutdown` - Shut down\n* `logoff` - Log off user\n* `lock` - Lock screen\n* `restart_agent` - Restart agent\n* `collect_logs` - Get agent log\n* `list_processes` - List processes"
+                }
               ],
-              "type": "string",
-              "description": "* `restart` - Restart"
+              "description": "restart, shutdown, logoff and lock affect the signed-in user and are refused during an in-progress booking unless is_booking_override is sent with a reason. shutdown always needs a reason. collect_logs and list_processes return a result.\n\n* `restart` - Restart\n* `shutdown` - Shut down\n* `logoff` - Log off user\n* `lock` - Lock screen\n* `restart_agent` - Restart agent\n* `collect_logs` - Get agent log\n* `list_processes` - List processes"
             },
             "params": {
               "type": "object",
+              "description": "Parameters of the typed actions. Each action takes only its own; any other is refused with 400.",
               "properties": {
                 "delay_seconds": {
                   "type": "integer",
                   "maximum": 600,
                   "minimum": 10,
-                  "default": 30,
-                  "description": "Seconds between the Windows restart warning and the restart."
+                  "description": "restart, shutdown, logoff: seconds between the Windows warning and the action (default 30)."
                 },
                 "notify_message": {
                   "type": "string",
-                  "default": "",
-                  "description": "Shown to the signed-in user in the restart warning.",
+                  "description": "restart, shutdown, logoff: shown to the signed-in user in the warning.",
                   "maxLength": 200
+                },
+                "lines": {
+                  "type": "integer",
+                  "maximum": 5000,
+                  "minimum": 1,
+                  "description": "collect_logs: how many of the last lines of the agent log (default 500)."
                 }
               }
             },
@@ -11207,7 +11242,7 @@
             "is_booking_override": {
               "type": "boolean",
               "default": false,
-              "description": "Restart even though a booking is in progress on this computer. Needs a reason."
+              "description": "Run even though a booking is in progress on this computer. Needs a reason."
             },
             "reason": {
               "type": "string",
@@ -11220,10 +11255,11 @@
           ]
         },
         "example_payload": {
-          "action": "restart",
+          "action": {},
           "params": {
-            "delay_seconds": 30,
-            "notify_message": ""
+            "delay_seconds": 1,
+            "notify_message": "string",
+            "lines": 1
           },
           "ttl_seconds": 300,
           "is_booking_override": false,
@@ -11331,6 +11367,13 @@
                   "result_detail": {
                     "type": "string",
                     "readOnly": true
+                  },
+                  "result": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "What a succeeded read action returned: collect_logs {lines, is_truncated}, list_processes {processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}. Null otherwise."
                   }
                 },
                 "required": [
@@ -11346,6 +11389,7 @@
                   "is_booking_override",
                   "params",
                   "reason",
+                  "result",
                   "result_code",
                   "result_detail",
                   "status"
@@ -11372,7 +11416,8 @@
               "acked_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
               "result_code": "string",
-              "result_detail": "string"
+              "result_detail": "string",
+              "result": {}
             }
           }
         },
@@ -11934,6 +11979,13 @@
                   "result_detail": {
                     "type": "string",
                     "readOnly": true
+                  },
+                  "result": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "What a succeeded read action returned: collect_logs {lines, is_truncated}, list_processes {processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}. Null otherwise."
                   }
                 },
                 "required": [
@@ -11949,6 +12001,7 @@
                   "is_booking_override",
                   "params",
                   "reason",
+                  "result",
                   "result_code",
                   "result_detail",
                   "status"
@@ -11975,7 +12028,8 @@
               "acked_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
               "result_code": "string",
-              "result_detail": "string"
+              "result_detail": "string",
+              "result": {}
             }
           }
         },
@@ -12431,6 +12485,13 @@
                   "result_detail": {
                     "type": "string",
                     "readOnly": true
+                  },
+                  "result": {
+                    "type": "object",
+                    "additionalProperties": {},
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "What a succeeded read action returned: collect_logs {lines, is_truncated}, list_processes {processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}. Null otherwise."
                   }
                 },
                 "required": [
@@ -12446,6 +12507,7 @@
                   "is_booking_override",
                   "params",
                   "reason",
+                  "result",
                   "result_code",
                   "result_detail",
                   "status"
@@ -12472,7 +12534,8 @@
               "acked_at": "2026-10-20T12:00:00Z",
               "completed_at": "2026-10-20T12:00:00Z",
               "result_code": "string",
-              "result_detail": "string"
+              "result_detail": "string",
+              "result": {}
             }
           }
         },
