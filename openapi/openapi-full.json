@@ -117260,10 +117260,6 @@
             ],
             "readOnly": true
           },
-          "from_status_id": {
-            "type": "integer",
-            "writeOnly": true
-          },
           "to_status": {
             "allOf": [
               {
@@ -117271,10 +117267,6 @@
               }
             ],
             "readOnly": true
-          },
-          "to_status_id": {
-            "type": "integer",
-            "writeOnly": true
           },
           "allowed_roles": {
             "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
@@ -117296,12 +117288,10 @@
         "required": [
           "created_at",
           "from_status",
-          "from_status_id",
           "id",
           "is_reason_required",
           "is_resolution_required",
-          "to_status",
-          "to_status_id"
+          "to_status"
         ]
       },
       "StorageActuator": {

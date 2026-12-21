@@ -96,9 +96,11 @@ class TestServiceDeskOptionsStandard:
         assert resp_label.status_code == 200
         assert resp_label.json()["data"] == [{"id": label.pk, "sku": None, "name": "calibration"}]
 
-    def test_admin_routes_moved_to_resource_roots(self, service_desk_setup, requester_client):
-        # Requester can read categories catalog
+    def test_admin_routes_moved_to_resource_roots(self, service_desk_setup, requester_client, admin_client):
+        # The full catalog is for administrators; requesters pick from /categories/options (audit F02).
         resp = requester_client.get("/api/service-desk/categories")
+        assert resp.status_code == 403
+        resp = admin_client.get("/api/service-desk/categories")
         assert resp.status_code == 200
         assert isinstance(resp.json()["data"], list)
 

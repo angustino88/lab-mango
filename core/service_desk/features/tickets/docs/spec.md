@@ -131,11 +131,11 @@ Base `/api/service-desk/`. All responses use the [standard envelope](../../../..
 | `GET tickets/{key}/activity` | visible | Audit trail (agent-only entries hidden from requesters) |
 | `GET resources/{type}/{id}/tickets` | any (scoped) | Resource incident history |
 | `GET {categories,priorities,statuses,teams,labels}/options` | any | Flat `{id, sku, name}` selectors ([ADR 002](../../../../../docs/architecture/decisions/002-catalog-and-selector-api.md)); category/team `sku` = `code`, priority `sku` = `code` or `null`, label/status `sku` = `null` |
-| `GET {categories,priorities,statuses,teams,labels}`, `GET …/{id}` | any | Catalog read |
+| `GET {categories,priorities,statuses,teams,labels}`, `GET …/{id}` | admin | Catalog read (configuration view; other callers use the `/options` selectors above) |
 | `POST {categories,…}`, `PATCH/DELETE …/{id}` | admin | Catalog configuration |
 | `GET canned-responses[?ticket=KEY]` | agent | Usable templates, optionally rendered for a ticket |
-| `GET/POST admin/{transitions,canned-responses}`, `PATCH/DELETE …/{id}` | read: any; write: admin | Workflow and canned-response configuration |
-| `GET/PATCH admin/settings` | read: any; write: admin | Singleton settings |
+| `GET/POST admin/{transitions,canned-responses}`, `PATCH/DELETE …/{id}` | admin | Workflow and canned-response configuration |
+| `GET/PATCH admin/settings` | admin | Singleton settings |
 
 ### Ticket list filters
 `key, status, status_id, system_state, priority_id, category_id, requester_id, assignee_id, unassigned, team_id, no_team, ticket_type, source, impact, urgency, label, parent_key, watcher_id, resolution_code, external_reference, resource_type, resource_id, created_at_gte/_lt, updated_at_gte/_lt, resolution_due_at_gte/_lt` (`_gte` included, `_lt` excluded, QRY-5); search over `key, subject, description, external_reference`; ordering by `priority, created_at, updated_at, last_activity_at, resolution_due_at, number, id`.

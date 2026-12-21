@@ -398,11 +398,15 @@ class AppAPIView(APIView):
             response.status_code == 201
             and "/actions/" not in request_path
             and isinstance(payload, Mapping)
-            and payload.get("id") is not None
+            and (payload.get("id") is not None or self.created_location_without_id)
         ):
             location_path = self.created_location_path(payload)
             response["Location"] = self.request.build_absolute_uri(location_path)
         return response
+
+    #: Set on a view whose created resource has no ``id`` of its own (it overrides ``created_location_path``),
+    #: so ``Location`` is still sent on its ``201`` (HTTP-4).
+    created_location_without_id: bool = False
 
     def created_location_path(self, payload: Mapping[str, Any]) -> str:
         """Path of the created resource for ``Location`` (HTTP-4): by default the collection path plus ``id``.
