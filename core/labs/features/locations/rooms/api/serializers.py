@@ -181,12 +181,13 @@ class RoomSlotPlaceSerializer(serializers.Serializer):
 
 
 class RoomStatusRecordSerializer(AppModelSerializer):
+    room_id = serializers.IntegerField(read_only=True)  # REL-6: a bare relation id carries the _id suffix
     status = serializers.SerializerMethodField(read_only=True)
     actor = UserReferenceSerializer(source="creator", read_only=True, allow_null=True)
 
     class Meta:
         model = RoomStatusRecord
-        fields = ("id", "room", "status", "metadata", "actor", "created_at")
+        fields = ("id", "room_id", "status", "metadata", "actor", "created_at")
         read_only_fields = fields
 
     @extend_schema_field(ChoiceReferenceSerializer)
@@ -195,11 +196,13 @@ class RoomStatusRecordSerializer(AppModelSerializer):
 
 
 class RoomObservationSerializer(AppModelSerializer):
+    room_id = serializers.IntegerField(read_only=True)  # REL-6
+
     class Meta:
         model = RoomObservation
         fields = (
             "id",
-            "room",
+            "room_id",
             "observed_at",
             "source",
             "temperature_c",

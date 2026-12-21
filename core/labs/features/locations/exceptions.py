@@ -16,4 +16,11 @@ class RoomConflict(LocationConflict):
     code = "room_conflict"
 
 
-__all__ = ["LocationConflict", "RoomConflict"]
+class InvalidLocationTransition(LocationConflict):
+    """A lifecycle change the transition table does not allow (409 ``invalid_state_transition``, ACT-3)."""
+
+    code = "invalid_state_transition"
+    default_message = "The lifecycle status cannot change this way."
+
+
+__all__ = ["InvalidLocationTransition", "LocationConflict", "RoomConflict"]

@@ -67701,7 +67701,7 @@
       "method": "GET",
       "operation_id": "labs_buildings_options_retrieve",
       "summary": "Get Buildings Options",
-      "description": "Shared base view for dropdown selector endpoints (ADR 002).\n\nValidates query parameters, enforces the size class and result cap,\ncalls the feature's query selector, handles ETag generation / 304 Not Modified,\nand returns {\"data\": [{\"id\": ..., \"sku\": ..., \"name\": ...}]}.",
+      "description": "Large building selector: send q or at least one parent filter (city_id). include_ids alone does not satisfy this requirement.",
       "tags": [
         "Locations"
       ],
@@ -68737,7 +68737,7 @@
       "method": "GET",
       "operation_id": "labs_cities_options_retrieve",
       "summary": "Get Cities Options",
-      "description": "Shared base view for dropdown selector endpoints (ADR 002).\n\nValidates query parameters, enforces the size class and result cap,\ncalls the feature's query selector, handles ETag generation / 304 Not Modified,\nand returns {\"data\": [{\"id\": ..., \"sku\": ..., \"name\": ...}]}.",
+      "description": "Large city selector: send q or at least one parent filter (country_id). include_ids alone does not satisfy this requirement.",
       "tags": [
         "Locations"
       ],
@@ -216487,7 +216487,7 @@
       "method": "GET",
       "operation_id": "labs_rooms_options_retrieve",
       "summary": "Get Rooms Options",
-      "description": "Selector options for rooms (ADR 002).",
+      "description": "Large room selector: send q or at least one parent filter (building_id, city_id). include_ids alone does not satisfy this requirement.",
       "tags": [
         "Locations"
       ],
@@ -228065,7 +228065,7 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "room": {
+                    "room_id": {
                       "type": "integer",
                       "readOnly": true
                     },
@@ -228102,7 +228102,7 @@
                     "created_at",
                     "id",
                     "metadata",
-                    "room",
+                    "room_id",
                     "status"
                   ]
                 }
@@ -228123,7 +228123,7 @@
             "data": [
               {
                 "id": 1,
-                "room": 1,
+                "room_id": 1,
                 "status": {},
                 "metadata": null,
                 "actor": {},
@@ -229491,7 +229491,7 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "room": {
+                    "room_id": {
                       "type": "integer",
                       "readOnly": true
                     },
@@ -229535,7 +229535,7 @@
                     "id",
                     "observed_at",
                     "power_usage_w",
-                    "room",
+                    "room_id",
                     "source",
                     "temperature_c"
                   ]
@@ -229557,7 +229557,7 @@
             "data": [
               {
                 "id": 1,
-                "room": 1,
+                "room_id": 1,
                 "observed_at": "2026-10-20T12:00:00Z",
                 "source": "string",
                 "temperature_c": "string",
@@ -229922,7 +229922,7 @@
                     "type": "integer",
                     "readOnly": true
                   },
-                  "room": {
+                  "room_id": {
                     "type": "integer",
                     "readOnly": true
                   },
@@ -229966,7 +229966,7 @@
                   "id",
                   "observed_at",
                   "power_usage_w",
-                  "room",
+                  "room_id",
                   "source",
                   "temperature_c"
                 ]
@@ -229979,7 +229979,7 @@
           "example_payload": {
             "data": {
               "id": 1,
-              "room": 1,
+              "room_id": 1,
               "observed_at": "2026-10-20T12:00:00Z",
               "source": "string",
               "temperature_c": "string",
@@ -241143,7 +241143,7 @@
       "method": "GET",
       "operation_id": "labs_stations_options_retrieve",
       "summary": "Get Stations Options",
-      "description": "Selector options for stations (ADR 002).",
+      "description": "Large station selector: send q or at least one parent filter (room_id, station_type_id). include_ids alone does not satisfy this requirement.",
       "tags": [
         "Locations"
       ],
@@ -249605,7 +249605,7 @@
                       "type": "integer",
                       "readOnly": true
                     },
-                    "station": {
+                    "station_id": {
                       "type": "integer",
                       "readOnly": true
                     },
@@ -249642,7 +249642,7 @@
                     "created_at",
                     "id",
                     "metadata",
-                    "station",
+                    "station_id",
                     "status"
                   ]
                 }
@@ -249663,7 +249663,7 @@
             "data": [
               {
                 "id": 1,
-                "station": 1,
+                "station_id": 1,
                 "status": {},
                 "metadata": null,
                 "actor": {},
@@ -254221,8 +254221,13 @@
                     "nullable": true
                   },
                   "spec_source": {
-                    "type": "string",
-                    "description": "Origin of the compartment spec: visual_model or fallback."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
                   },
                   "compartments": {
                     "type": "array",
@@ -254303,7 +254308,7 @@
               "version": 1,
               "revision": "string",
               "visual_model_id": 1,
-              "spec_source": "string",
+              "spec_source": {},
               "compartments": [
                 {}
               ],
@@ -254765,8 +254770,13 @@
                     "nullable": true
                   },
                   "spec_source": {
-                    "type": "string",
-                    "description": "Origin of the compartment spec: visual_model or fallback."
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
                   },
                   "compartments": {
                     "type": "array",
@@ -254847,7 +254857,7 @@
               "version": 1,
               "revision": "string",
               "visual_model_id": 1,
-              "spec_source": "string",
+              "spec_source": {},
               "compartments": [
                 {}
               ],
