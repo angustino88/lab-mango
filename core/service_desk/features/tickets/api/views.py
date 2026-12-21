@@ -152,7 +152,6 @@ from core.service_desk.features.tickets.application import (
     update_transition,
 )
 from core.service_desk.features.tickets.application.policies import (
-    can_view_internal_notes,
     can_view_restricted_attachments,
     can_view_ticket,
 )
@@ -171,6 +170,7 @@ from core.service_desk.features.tickets.queries import (
     get_ticket_by_key,
     get_ticket_comment,
     get_ticket_link,
+    list_ticket_comments,
     list_tickets,
 )
 from core.service_desk.models.attachment import TicketAttachment
@@ -362,14 +362,7 @@ class TicketCommentListCreateAPIView(ServiceDeskAPIView):
     )
 
     def handle_get(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
-        ticket = get_ticket_by_key(key, viewer=request.user)
-        if not ticket:
-            raise TicketNotFoundError(f"Ticket {key} not found.")
-        show_internal = can_view_internal_notes(request.user)
-        comments = [c for c in ticket.comments.all() if c.deleted_at is None]
-        if not show_internal:
-            comments = [c for c in comments if c.visibility == CommentVisibility.PUBLIC.value]
-        return self.respond(comments)
+        return self.respond(list_ticket_comments(key, viewer=request.user))
 
     def handle_post(self, request: Request, key: str, *args: Any, **kwargs: Any) -> Response:
         serializer, error = self.validate_request()

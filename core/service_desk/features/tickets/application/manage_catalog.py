@@ -5,6 +5,7 @@ from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q, QuerySet
 from django.utils.text import slugify
 
 from core.common.db.transactions import atomic_command
@@ -260,13 +261,13 @@ def render_canned_response(response: CannedResponse, *, ticket: Ticket, actor: A
     return body
 
 
-def list_canned_responses_for(actor: Any) -> list[CannedResponse]:
+def list_canned_responses_for(actor: Any) -> QuerySet[CannedResponse]:
     """Agents see global responses plus those of teams they belong to (admins see all)."""
     if not is_service_desk_agent(actor):
         raise PermissionDeniedError("Only service desk agents can use canned responses.")
     qs = CannedResponse.objects.filter(is_active=True).select_related("team")
     if can_manage_configuration(actor):
-        return list(qs)
-    from django.db.models import Q
-
-    return list(qs.filter(Q(team__isnull=True) | Q(team__members=actor)).distinct())
+        return qs
+    # A subquery, not a join on members, so the page is cut in SQL without DISTINCT (bounded read).
+    member_team_ids = ServiceDeskTeam.objects.filter(members=actor).values("pk")
+    return qs.filter(Q(team__isnull=True) | Q(team_id__in=member_team_ids))

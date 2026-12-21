@@ -6,6 +6,7 @@ from core.service_desk.features.tickets.queries.items import (
     get_ticket_attachment,
     get_ticket_comment,
     get_ticket_link,
+    list_ticket_comments,
 )
 from core.service_desk.features.tickets.queries.list_tickets import list_tickets
 from core.service_desk.features.tickets.queries.options import (
@@ -33,5 +34,6 @@ __all__ = [
     "get_ticket_by_key",
     "get_ticket_comment",
     "get_ticket_link",
+    "list_ticket_comments",
     "list_tickets",
 ]

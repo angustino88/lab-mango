@@ -5,7 +5,7 @@ Each one answers 404 for a record the viewer may not read, exactly as for a miss
 
 from typing import Any
 
-from django.db.models import Model
+from django.db.models import Model, QuerySet
 
 from core.service_desk.contracts import CommentVisibility
 from core.service_desk.exceptions import RecordNotFoundError, TicketNotFoundError
@@ -26,6 +26,15 @@ def _visible_ticket(ticket_key: str, viewer: Any) -> Ticket:
     if ticket is None or not can_view_ticket(viewer, ticket):
         raise TicketNotFoundError(f"Ticket {ticket_key} not found.")
     return ticket
+
+
+def list_ticket_comments(ticket_key: str, *, viewer: Any) -> QuerySet[TicketComment]:
+    """Live comments on a ticket the viewer may read, as a queryset so the page is cut in SQL (bounded read)."""
+    ticket = _visible_ticket(ticket_key, viewer)
+    comments = TicketComment.objects.select_related("author").filter(ticket=ticket, deleted_at__isnull=True)
+    if not can_view_internal_notes(viewer):
+        comments = comments.filter(visibility=CommentVisibility.PUBLIC.value)
+    return comments.order_by("created_at", "pk")
 
 
 def get_ticket_comment(ticket_key: str, comment_id: int, *, viewer: Any) -> TicketComment:

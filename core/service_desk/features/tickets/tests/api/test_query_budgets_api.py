@@ -88,7 +88,7 @@ class TestTicketReadBudgets:
     def test_ticket_list(self, busy_ticket, agent_client, django_assert_num_queries):
         _within(agent_client, TICKETS, 4, django_assert_num_queries)
 
-    @pytest.mark.parametrize(("path", "budget"), [("comments", 10), ("activity", 10), ("links", 10)])
+    @pytest.mark.parametrize(("path", "budget"), [("comments", 3), ("activity", 10), ("links", 10)])
     def test_ticket_sub_lists(self, path, budget, busy_ticket, agent_client, django_assert_num_queries):
         key, _ = busy_ticket
         _within(agent_client, f"{TICKETS}/{key}/{path}", budget, django_assert_num_queries)
@@ -103,7 +103,7 @@ class TestTicketReadBudgets:
     ):
         key, _ = busy_ticket
         CannedResponse.objects.bulk_create(CannedResponse(title=f"All {idx}", body="Hi") for idx in range(ROWS))
-        _within(agent_client, f"{API}/canned-responses", 11, django_assert_num_queries, {"ticket": key})
+        _within(agent_client, f"{API}/canned-responses", 12, django_assert_num_queries, {"ticket": key})
 
 
 @pytest.mark.django_db
