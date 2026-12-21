@@ -80,12 +80,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
   /api/labs/dashboard/rooms/{resource_id}/layout:
     get:
       operationId: labs_dashboard_rooms_layout_retrieve_by_resource_id
@@ -153,12 +173,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
   /api/labs/equipment/{resource_id}/mapping:
     get:
       operationId: labs_equipment_mapping_retrieve_by_resource_id
@@ -235,12 +275,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
   /api/labs/resource-mappings:
     get:
       operationId: labs_resource_mappings_retrieve
@@ -328,12 +388,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
   /api/labs/rooms/{resource_id}/mapping:
     get:
       operationId: labs_rooms_mapping_retrieve_by_resource_id
@@ -410,12 +490,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
   /api/labs/stations/{resource_id}/mapping:
     get:
       operationId: labs_stations_mapping_retrieve_by_resource_id
@@ -492,12 +592,32 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
         '404':
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
 components:
   schemas:
     BenchMappingListMeta:
@@ -1427,10 +1547,14 @@ components:
         holds:
           type: string
           nullable: true
+        clear_height_mm:
+          type: integer
+          nullable: true
         mount_visual_model_id:
           type: integer
           nullable: true
       required:
+      - clear_height_mm
       - compartment_id
       - depth_mm
       - height_mm

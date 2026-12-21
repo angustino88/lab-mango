@@ -3,6 +3,8 @@
 from django.utils import timezone
 from rest_framework import serializers
 
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
+
 from ...public import DEFAULT_DAILY_WINDOW_DAYS, MAX_DAILY_WINDOW_DAYS, resolve_daily_window
 
 
@@ -24,38 +26,42 @@ class AnalyticsAggregatedLogSerializer(serializers.Serializer):
     count = serializers.IntegerField()
 
 
-class UnitQuerySerializer(serializers.Serializer):
-    """Optional bucketing and local-calendar-day range for the count endpoints (QRY-5)."""
+class UnitQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    """Optional bucketing and local-calendar-day range ``[date_gte, date_lt)`` for the count endpoints (QRY-5)."""
+
+    temporal_range_fields = ("date_gte", "date_lt")
 
     unit = serializers.ChoiceField(choices=["day", "week", "month", "quarter", "year"], required=False)
-    date_after = serializers.DateField(
+    date_gte = TemporalBoundField(
+        mode="date",
         required=False,
         help_text=(
-            "First local day to include (YYYY-MM-DD, inclusive). Requires `unit`. For `unit=day` the "
-            f"default is {DEFAULT_DAILY_WINDOW_DAYS} days before `date_before`."
+            "Buckets whose local day is on or after this day (date >= value, included; YYYY-MM-DD). Requires "
+            f"`unit`. For `unit=day` the default is {DEFAULT_DAILY_WINDOW_DAYS} days before `date_lt`."
         ),
     )
-    date_before = serializers.DateField(
+    date_lt = TemporalBoundField(
+        mode="date",
         required=False,
         help_text=(
-            "Local day to stop before (YYYY-MM-DD, exclusive). Requires `unit`. For `unit=day` the "
-            f"default is tomorrow, so today is included; a range covers at most {MAX_DAILY_WINDOW_DAYS} days."
+            "Buckets whose local day is before this day (date < value, excluded; YYYY-MM-DD). Requires `unit`. "
+            "For `unit=day` the default is tomorrow, so today is included; a range covers at most "
+            f"{MAX_DAILY_WINDOW_DAYS} days. For November 2-8, send date_gte=2026-11-02 and date_lt=2026-11-09."
         ),
     )
 
     def validate(self, attrs):
-        date_after, date_before = attrs.get("date_after"), attrs.get("date_before")
+        date_gte, date_lt = attrs.get("date_gte"), attrs.get("date_lt")
         if "unit" not in attrs:
-            if date_after is not None or date_before is not None:
+            if date_gte is not None or date_lt is not None:
                 raise serializers.ValidationError({"unit": ["This field is required when a date range is given."]})
             return attrs
+        attrs = super().validate(attrs)  # the mixin rejects an equal or reversed date_gte / date_lt pair
         if attrs["unit"] == "day":
             try:
-                resolve_daily_window(date_after, date_before, today=timezone.localdate())
+                resolve_daily_window(date_gte, date_lt, today=timezone.localdate())
             except ValueError as exc:
-                raise serializers.ValidationError({"date_before": [str(exc)]}) from exc
-        elif date_after is not None and date_before is not None and date_after >= date_before:
-            raise serializers.ValidationError({"date_before": ["date_after must be before date_before."]})
+                raise serializers.ValidationError({"date_lt": [str(exc)]}) from exc
         return attrs
 
 

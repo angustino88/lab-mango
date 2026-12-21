@@ -5,6 +5,7 @@ from core.common.api import AppModelSerializer
 from core.common.api.money import MoneyField
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.summary_serializers import ChoiceSerializer, choice_field, embedded_resource, to_choice
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.labs.features.base.serializers import NamedReferenceSerializer
 from core.labs.features.currencies.public import get_default_currency
 from core.labs.models import Expense, ExpensePayment, PaymentTransactionType
@@ -153,15 +154,28 @@ class ExpensePaymentSerializer(AppModelSerializer):
         read_only_fields = fields
 
 
-class FinancialReportQuerySerializer(serializers.Serializer):
+class FinancialReportQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    temporal_range_fields = ("start_date_gte", "start_date_lt")
+
     room_id = serializers.IntegerField(min_value=1, required=False)
     resource_kind = serializers.ChoiceField(choices=RESOURCE_KIND_CHOICES, required=False)
     resource_id = serializers.IntegerField(min_value=1, required=False)
     expense_type = serializers.CharField(required=False)
     billing_period = serializers.CharField(required=False)
     status = serializers.CharField(required=False)
-    from_date = serializers.DateField(required=False)
-    to_date = serializers.DateField(required=False)
+    start_date_gte = TemporalBoundField(
+        mode="date",
+        required=False,
+        help_text="Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day.",
+    )
+    start_date_lt = TemporalBoundField(
+        mode="date",
+        required=False,
+        help_text=(
+            "Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of "
+            "2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01."
+        ),
+    )
     currency = serializers.CharField(
         required=False, default=get_default_currency, help_text="ISO 4217 code; defaults to the default currency."
     )

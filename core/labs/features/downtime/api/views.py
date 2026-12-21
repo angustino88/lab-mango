@@ -2,9 +2,7 @@
 
 from core.common.api.api_views import AppListAPIView
 from core.common.api.pagination import PAGE_QUERY_PARAMS, with_page_query
-from core.common.api.strict_json import StrictObjectJSONParser
 from core.labs.features.base import CommandAPIView, operation
-from core.labs.features.base.idempotency import IDEMPOTENCY_KEY, idempotent_create
 from core.labs.features.downtime import queries
 from core.labs.features.downtime.application import (
     ChangeDowntimeBookingAccessInput,
@@ -28,7 +26,6 @@ class DowntimeAPIView(AppListAPIView, CommandAPIView):
     """Coordinators and administrators (``LAB_OPERATIONS_ACCESS``), like every other resource write."""
 
     schema_tags = ("Downtime",)
-    parser_classes = [StrictObjectJSONParser]
 
 
 def _project(window):
@@ -39,13 +36,7 @@ class DowntimeListCreateAPIView(DowntimeAPIView):
     get_contract = operation(
         "DowntimeList", DowntimeSerializer, query=with_page_query(DowntimeListQuerySerializer), many=True
     )
-    post_contract = operation(
-        "DowntimeCreate",
-        DowntimeSerializer,
-        request=DowntimeCreateSerializer,
-        created=True,
-        parameters=[IDEMPOTENCY_KEY],
-    )
+    post_contract = operation("DowntimeCreate", DowntimeSerializer, request=DowntimeCreateSerializer, created=True)
 
     def handle_get(self, request, **kwargs):
         filters, error = self.validate_query()
@@ -56,14 +47,11 @@ class DowntimeListCreateAPIView(DowntimeAPIView):
         return self._execute(lambda: queries.list_downtimes(**selector_filters))
 
     def handle_post(self, request, **kwargs):
-        def create():
-            serializer, error = self.validate_request()
-            if error is not None:
-                return error
-            command = ScheduleDowntimeInput(**(serializer.validated_data if serializer is not None else {}))
-            return self._execute(lambda: schedule_downtime(command, actor=self.acting_user), project=_project)
-
-        return idempotent_create(request, create)
+        serializer, error = self.validate_request()
+        if error is not None:
+            return error
+        command = ScheduleDowntimeInput(**(serializer.validated_data if serializer is not None else {}))
+        return self._execute(lambda: schedule_downtime(command, actor=self.acting_user), project=_project)
 
 
 class DowntimeDetailAPIView(DowntimeAPIView):

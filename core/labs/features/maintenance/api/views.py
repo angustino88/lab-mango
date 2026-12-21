@@ -9,13 +9,11 @@ from django.http import FileResponse, Http404
 from drf_api_contracts import ResponseContract
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema
-from rest_framework.parsers import BaseParser, FormParser, MultiPartParser
+from rest_framework.parsers import MultiPartParser
 
 from core.common.api.api_views import AppListAPIView
 from core.common.api.pagination import PAGE_QUERY_PARAMS, with_page_query
-from core.common.api.strict_json import StrictObjectJSONParser
 from core.labs.features.base import CommandAPIView, operation
-from core.labs.features.base.idempotency import IDEMPOTENCY_KEY, idempotent_create
 from core.labs.features.maintenance import queries
 from core.labs.features.maintenance.application import (
     CERTIFICATE_CONTENT_TYPES,
@@ -35,10 +33,7 @@ from .serializers import (
 
 
 class ServiceRecordAPIView(AppListAPIView, CommandAPIView):
-    """JSON writes take one strict JSON object; the certificate upload keeps multipart."""
-
     schema_tags = ("Maintenance",)
-    parser_classes: list[type[BaseParser]] = [StrictObjectJSONParser]
 
 
 def _project(record):
@@ -60,11 +55,7 @@ class ServiceRecordListCreateAPIView(ServiceRecordAPIView):
         many=True,
     )
     post_contract = operation(
-        "ServiceRecordCreate",
-        ServiceRecordSerializer,
-        request=ServiceRecordCreateSerializer,
-        created=True,
-        parameters=[IDEMPOTENCY_KEY],
+        "ServiceRecordCreate", ServiceRecordSerializer, request=ServiceRecordCreateSerializer, created=True
     )
 
     def handle_get(self, request, **kwargs):
@@ -74,14 +65,11 @@ class ServiceRecordListCreateAPIView(ServiceRecordAPIView):
         return self._execute(lambda: queries.list_service_records(**_selector_filters(filters)))
 
     def handle_post(self, request, **kwargs):
-        def create():
-            serializer, error = self.validate_request()
-            if error is not None:
-                return error
-            command = RecordServiceInput(**(serializer.validated_data if serializer is not None else {}))
-            return self._execute(lambda: record_service(command, actor=self.acting_user), project=_project)
-
-        return idempotent_create(request, create)
+        serializer, error = self.validate_request()
+        if error is not None:
+            return error
+        command = RecordServiceInput(**(serializer.validated_data if serializer is not None else {}))
+        return self._execute(lambda: record_service(command, actor=self.acting_user), project=_project)
 
 
 class ServiceRecordDueListAPIView(ServiceRecordAPIView):
@@ -144,7 +132,8 @@ class ServiceRecordCertificateAPIView(ServiceRecordAPIView):
 class ServiceRecordAttachCertificateAPIView(ServiceRecordAPIView):
     """Attach a certificate to a record that has none (multipart ``file``)."""
 
-    parser_classes = [MultiPartParser, FormParser]
+    # Uploads are multipart only: a form-encoded body cannot carry the file (req SAF-3, UPL).
+    parser_classes = [MultiPartParser]
     post_contract = operation(
         "ServiceRecordCertificateAttach", ServiceRecordSerializer, request=ServiceRecordCertificateUploadSerializer
     )

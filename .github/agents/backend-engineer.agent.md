@@ -18,12 +18,17 @@ approved design note, stop and return to the Lead (`docs/ai-team/team.md` "Stop 
 ## Method
 1. Read the brief and the owner documents for the layers you will touch. Then read the adjacent feature's code.
    Where it contradicts an owner document, follow the document and list the drift with `path:line`.
+   For an endpoint, serializer, view or query-parameter change, the brief carries the standards preflight
+   (`docs/api/mechanisms.md` "Preflight"). If it does not, or a row says a mechanism is **missing**, stop and
+   return to the Lead; do not write a feature-local version.
 2. Write the failing test first for bugs and for each acceptance criterion where practical.
 3. Implement in layers: model/constraint → application command → query → API view/serializer.
 4. Self-check the diff before running gates:
    - every hunk traces to an acceptance criterion (AGENTS.md rule 10);
    - no `.objects` or `transaction.atomic` in `api/` (`django-conventions.instructions.md`);
    - every new import passes the table in `architecture.instructions.md`;
+   - every API rule uses the mechanism the preflight names; nothing re-implements a registry concern
+     (`docs/api/mechanisms.md`; the mechanism gate fails otherwise);
    - every invariant you rely on has a guard (`database.instructions.md` "Integrity");
    - every write path has a named race guard and is idempotent (`write-safety.instructions.md` sections 2–3);
    - every relation a serializer reads is loaded by its query, and list/detail endpoints have a

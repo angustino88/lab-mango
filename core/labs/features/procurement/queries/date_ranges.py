@@ -5,17 +5,17 @@ from datetime import date, datetime
 from django.db.models import Q
 
 
-def window_q(field: str, after: date | datetime | None = None, before: date | datetime | None = None) -> Q:
-    """Rows whose ``field`` lies in ``[after, before)``: ``after`` included, ``before`` left out; either may be open.
+def window_q(field: str, gte: date | datetime | None = None, lt: date | datetime | None = None) -> Q:
+    """Rows whose ``field`` lies in ``[gte, lt)``: the ``<field>_gte`` bound included, ``<field>_lt`` left out.
 
-    Works for date columns (compared as calendar days) and timestamp columns (``after``/``before`` are aware
-    instants). With a bound set, a row without a value is outside the window (NULL never matches a comparison).
+    Either bound may be open. Works for date columns (compared as calendar days) and timestamp columns
+    (``gte``/``lt`` are aware instants). With a bound set, a row without a value is outside the window (NULL never matches a comparison).
     """
     condition = Q()
-    if after is not None:
-        condition &= Q(**{f"{field}__gte": after})
-    if before is not None:
-        condition &= Q(**{f"{field}__lt": before})
+    if gte is not None:
+        condition &= Q(**{f"{field}__gte": gte})
+    if lt is not None:
+        condition &= Q(**{f"{field}__lt": lt})
     return condition
 
 

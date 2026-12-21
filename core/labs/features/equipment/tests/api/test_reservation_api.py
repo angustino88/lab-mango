@@ -108,3 +108,54 @@ def test_engineers_cannot_see_reservations(items):
     engineer = APIClient()
     engineer.force_authenticate(grant_labs_role(User.objects.create_user(username="rs-engineer"), "member"))
     assert engineer.get(ROOT + "equipment-reservations").status_code == 403
+
+
+RS_KEY_4 = "0b6d8f4a-2c1e-4f3a-8d5b-7e9a1c3f5b04"
+
+
+@pytest.mark.django_db
+def test_list_window_compares_ends_at_gte_and_starts_at_lt_exactly(coord, items):
+    """QRY-5: ``ends_at_gte`` keeps lines with ``ends_at >= bound``, ``starts_at_lt`` lines with ``starts_at < bound``."""
+    start = (timezone.now() + timedelta(days=2)).replace(microsecond=0)
+    end = start + timedelta(hours=4)
+    body = {
+        "equipment_ids": [items[0].pk],
+        "starts_at": start.isoformat(),
+        "ends_at": end.isoformat(),
+        "borrower_name": "Window",
+    }
+    slip = coord.post(ROOT + "equipment-reservations", body, format="json", HTTP_IDEMPOTENCY_KEY=RS_KEY_4)
+    assert slip.status_code == 201, slip.data
+
+    def listed(**params):
+        response = coord.get(ROOT + "equipment-reservations", {k: v.isoformat() for k, v in params.items()})
+        assert response.status_code == 200, response.data
+        return [row["id"] for row in response.data["data"]]
+
+    tick = timedelta(microseconds=1)
+    assert listed(ends_at_gte=end) == [slip.data["data"]["id"]]  # a line ending exactly at the bound is kept
+    assert listed(ends_at_gte=end + tick) == []
+    assert listed(starts_at_lt=start) == []  # a line starting exactly at the bound is left out
+    assert listed(starts_at_lt=start + tick) == [slip.data["data"]["id"]]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "params, field, code",
+    [
+        ({"ends_after": "2026-12-01T00:00:00Z"}, "ends_after", "invalid_query"),  # removed names (QRY-5)
+        ({"starts_before": "2026-12-01T00:00:00Z"}, "starts_before", "invalid_query"),
+        (
+            {"ends_at_gte": "2026-12-02T00:00:00Z", "starts_at_lt": "2026-12-02T00:00:00Z"},
+            "starts_at_lt",
+            "invalid_range",
+        ),
+        ({"ends_at_gte": "2026-12-02T00:00:00"}, "ends_at_gte", "invalid_format"),  # no offset (QRY-3)
+        ({"starts_at_lt": ""}, "starts_at_lt", "blank"),
+    ],
+)
+def test_list_window_rejects_bad_or_removed_parameters(coord, params, field, code):
+    response = coord.get(ROOT + "equipment-reservations", params)
+    assert response.status_code == 400, response.data
+    details = response.json()["error"]["details"]
+    assert [(detail["field"], detail["code"]) for detail in details] == [(field, code)]

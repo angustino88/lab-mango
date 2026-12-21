@@ -30,6 +30,7 @@ from ..queries.observations import (
     count_distinct_visitors,
 )
 from .notifications import (
+    queue_storage_quota_teams,
     send_storage_quota_management_email,
     send_storage_quota_user_email,
 )
@@ -119,6 +120,7 @@ def send_storage_quota_alerts() -> bool:
         LabManagementEmail.objects.filter(is_active=True).values_list("email", flat=True)
     )
     mgmt_delivered = send_storage_quota_management_email(exceeded, admin_emails)
+    queue_storage_quota_teams(user_map, exceeded)
 
     return all_delivered and mgmt_delivered
 

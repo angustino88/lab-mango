@@ -97,3 +97,22 @@ def test_history_query_count_does_not_grow_with_rows(client, room, station, kind
     one = queries()
     seed(5)
     assert queries() == one
+
+
+@pytest.mark.django_db
+def test_room_observations_name_the_room_by_id(client, room):
+    """REL-6: an observation names its room as room_id, on create and in the list."""
+    created = client.post(
+        f"/api/labs/rooms/{room.pk}/observations",
+        {"observed_at": "2026-01-05T10:00:00Z", "source": "sensor", "power_usage_w": 120},
+        format="json",
+    )
+    listed = client.get(f"/api/labs/rooms/{room.pk}/observations")
+
+    assert created.status_code == 201, created.content
+    assert created.json()["data"]["room_id"] == room.pk
+    assert "room" not in created.json()["data"]
+    assert listed.status_code == 200, listed.content
+    [row] = listed.json()["data"]
+    assert row["room_id"] == room.pk
+    assert "room" not in row

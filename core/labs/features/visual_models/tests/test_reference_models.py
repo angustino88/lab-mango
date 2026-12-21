@@ -8,7 +8,7 @@ import pytest
 from django.core.management import call_command
 from PIL import Image
 
-from core.labs.features.visual_models import surface_maps
+from core.labs.features.visual_models import surface_maps, textures
 from core.labs.features.visual_models.application.reference import match_reference, seed_reference_models
 from core.labs.features.visual_models.reference_models import (
     BOARDS,
@@ -16,6 +16,7 @@ from core.labs.features.visual_models.reference_models import (
     EMBEDDED_BATCH_3,
     FACILITIES,
     MATERIALS,
+    RACK_ACCESSORIES_BATCH_4,
     RACK_DEVICE_UNITS,
     RACK_DEVICES,
     RACK_SHELL_CAP,
@@ -114,7 +115,7 @@ def test_reference_models_are_valid_deterministic_and_stand_on_the_floor(model):
         ("perforated-cleanroom-table", 0.900),
         ("mobile-tool-drawer-cabinet", 0.839),
         ("hil-operator-workstation", 0.743),
-        ("mobile-hil-rack-cart-16u", 0.907),
+        ("mobile-hil-rack-cart-16u", 0.935),
     ],
 )
 def test_work_surface_models_align_with_their_deck_height(key, expected_surface_m):
@@ -434,6 +435,13 @@ def test_command_sets_equipment_category_defaults(monkeypatch):
         ("ventilated-equipment-locker", 6, 6),
         ("embedded-test-rack", 9, 9),
         ("battery-test-cabinet", 3, 2),
+        ("battery-cabinet", 1, 1),
+        ("power-distribution-cabinet", 1, 1),
+        ("device-charging-locker", 16, 16),
+        ("esd-parts-bin", 1, 0),
+        ("fume-hood", 2, 3),
+        ("instrument-transit-case", 1, 1),
+        ("pegboard-tool-wall", 6, 0),
     ],
 )
 def test_storage_reference_models_have_articulated_nodes_and_valid_storage_spec(
@@ -453,6 +461,7 @@ def test_storage_reference_models_have_articulated_nodes_and_valid_storage_spec(
     for actuator in spec["actuators"]:
         assert actuator["node"] in node_names
     for comp in spec["compartments"]:
+        assert set(comp["door_nodes"]) <= node_names
         if comp["attach_to_node"] is not None:
             assert comp["attach_to_node"] in node_names
 
@@ -563,9 +572,11 @@ def test_dcim_dimensions_and_nodes(model):
             assert png.format == "PNG"
             resolutions[image["name"]] = max(png.size)
             png.verify()
-    assert max(resolutions.values()) == 2048
+    # Batch 4 keeps room decals compact and redraws them at 2048 px in the close-up.
+    expected_edge = 1024 if model.key in {key for key, _, _ in RACK_ACCESSORIES_BATCH_4} else 2048
+    assert max(resolutions.values()) in {expected_edge, 2048}
     if model.key in RACK_DEVICE_UNITS:
-        assert resolutions["face"] == 2048
+        assert resolutions["face"] == expected_edge
     if model.key in BOARDS:
         assert resolutions["silk"] == 2048
     if "laptop" in model.key:
@@ -793,6 +804,30 @@ def test_detail_file_is_valid_deterministic_and_within_budget(model):
     assert all(abs(a - b) < 0.0005 for a, b in zip(room_low + room_high, detail_low + detail_high, strict=True))
     room_rack = room_data["asset"].get("extras", {}).get("labmango_rack")
     assert detail_data["asset"].get("extras", {}).get("labmango_rack") == room_rack
+    # Decals are level-aware: the close-up draws every room decal again with its long edge at 2048 px, and its
+    # own close-up decals at 2048 px too.
+    room_decals, detail_decals = _decal_sizes(room, room_data), _decal_sizes(detail, detail_data)
+    assert set(room_decals) <= set(detail_decals)
+    assert all(max(size) >= textures.DETAIL_DECAL_LONG_EDGE for size in detail_decals.values())
+    for name, (width, height) in room_decals.items():
+        scale = textures.detail_scale((width, height))
+        assert detail_decals[name] == (round(width * scale), round(height * scale)), name
+        assert max(detail_decals[name]) == max(textures.DETAIL_DECAL_LONG_EDGE, width, height), name
+
+
+def _decal_sizes(content: bytes, data) -> dict[str, tuple[int, int]]:
+    """Pixel size of each procedural decal, by image name; the tiling surface maps are left out."""
+    offset = 28 + struct.unpack_from("<I", content, 12)[0]
+    surface_names = {f"{kind}_{suffix}" for kind in surface_maps.SURFACES for suffix in ("normal", "orm")}
+    sizes = {}
+    for image in data.get("images", []):
+        if image["name"] in surface_names:
+            continue
+        view = data["bufferViews"][image["bufferView"]]
+        start = offset + view.get("byteOffset", 0)
+        with Image.open(io.BytesIO(content[start : start + view["byteLength"]])) as png:
+            sizes[image["name"]] = png.size
+    return sizes
 
 
 # --- Close-up finish and hardware (detail level only) ---------------------------------------------------------
@@ -897,3 +932,37 @@ def test_it_and_facility_close_ups_add_hardware(key):
     room = _triangles(_gltf(build_glb(model)))
     detail = _triangles(_gltf(build_reference_asset(model, detail="detail")[0]))
     assert detail >= room + 300
+
+
+@pytest.mark.parametrize("level", ["room", "detail"])
+def test_kvm_console_folds_into_one_unit_with_screen_attached_to_drawer(level):
+    model = next(item for item in REFERENCE_MODELS if item.key == "rack-kvm-console")
+    content, spec = build_reference_asset(model, detail=level)
+    data, low, high = _bounds(content)
+    assert high[0] - low[0] == pytest.approx(0.4826, abs=1e-6)
+    assert high[1] - low[1] == pytest.approx(0.04365, abs=1e-6)
+    nodes = {node["name"]: index for index, node in enumerate(data["nodes"])}
+    drawer = data["nodes"][nodes["drawer"]]
+    screen = data["nodes"][nodes["drawer_screen"]]
+    assert nodes["drawer_screen"] in drawer["children"]
+    assert screen["rotation"] == pytest.approx([2**-0.5, 0, 0, 2**-0.5])
+    actuators = {actuator["node"]: actuator for actuator in spec["actuators"]}
+    assert actuators["drawer"]["axis"] == "z"
+    assert actuators["drawer"]["travel_m"] == pytest.approx(0.48)
+    assert actuators["drawer_screen"]["axis"] == "x"
+    assert actuators["drawer_screen"]["open_angle_deg"] == -105
+    assert actuators["drawer_screen"]["requires"] == ["drawer"]
+    assert actuators["drawer_screen"]["linked"] is True
+    assert "legends" in _decal_sizes(content, data)
+
+
+def test_detached_rack_side_panels_carry_their_service_decals():
+    model = next(item for item in REFERENCE_MODELS if item.key == "server-rack-42u-600x1200")
+    content, spec = build_reference_asset(model, detail="detail")
+    data = _gltf(content)
+    nodes = {node["name"]: node for node in data["nodes"]}
+    for name in ("panel_left", "panel_right"):
+        panel = data["meshes"][nodes[name]["mesh"]]
+        materials = {data["materials"][p["material"]]["name"] for p in panel["primitives"]}
+        assert "tex_service" in materials
+        assert any(a["kind"] == "detach" and a["node"] == name for a in spec["actuators"])

@@ -6,7 +6,7 @@ from drf_api_contracts import OperationContract, ResponseContract
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework import status
-from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import SAFE_METHODS
 from rest_framework.request import Request
 from rest_framework.response import Response
@@ -432,10 +432,10 @@ class RequisitionListCreateAPIView(ProcurementAPIView):
                 source_department=filters.get("source_department"),
                 source_group=filters.get("source_group"),
                 source_user=filters.get("source_user"),
-                request_date_after=filters.get("request_date_after"),
-                request_date_before=filters.get("request_date_before"),
-                needed_by_date_after=filters.get("needed_by_date_after"),
-                needed_by_date_before=filters.get("needed_by_date_before"),
+                request_date_gte=filters.get("request_date_gte"),
+                request_date_lt=filters.get("request_date_lt"),
+                needed_by_date_gte=filters.get("needed_by_date_gte"),
+                needed_by_date_lt=filters.get("needed_by_date_lt"),
             )
         )
 
@@ -652,7 +652,8 @@ class RequisitionDocumentListCreateAPIView(_RequisitionEvidenceAPIView):
     requisition_write_capability = Capability.RECEIVE
 
     pagination_class = None
-    parser_classes = [MultiPartParser, FormParser]
+    # Uploads are multipart only: a form-encoded body cannot carry the file (req SAF-3, UPL).
+    parser_classes = [MultiPartParser]
     schema_tags = ("Procurement",)
     get_contract = OperationContract(
         success=ResponseContract.success("RequisitionDocumentList", RequisitionDocumentSerializer, many=True),
@@ -798,8 +799,8 @@ class GoodsReceiptRegisterAPIView(ProcurementAPIView):
                 state=filters.get("state"),
                 search=filters.get("q", ""),
                 receivable=filters.get("receivable") == "true",
-                received_at_after=filters.get("received_at_after"),
-                received_at_before=filters.get("received_at_before"),
+                received_at_gte=filters.get("received_at_gte"),
+                received_at_lt=filters.get("received_at_lt"),
             )
         )
 
@@ -1388,8 +1389,8 @@ class OutstandingLineListAPIView(ProcurementAPIView):
                 overdue=filters.get("overdue") == "true",
                 requisition_id=filters.get("requisition_id"),
                 receivable=filters.get("receivable") == "true",
-                needed_by_date_after=filters.get("needed_by_date_after"),
-                needed_by_date_before=filters.get("needed_by_date_before"),
+                needed_by_date_gte=filters.get("needed_by_date_gte"),
+                needed_by_date_lt=filters.get("needed_by_date_lt"),
             )
         )
 
@@ -1530,7 +1531,8 @@ class GoodsDeliveryRecordAPIView(_RequisitionEvidenceAPIView):
     transaction as the receipts.
     """
 
-    parser_classes = [MultiPartParser, FormParser]
+    # Uploads are multipart only: a form-encoded body cannot carry the file (req SAF-3, UPL).
+    parser_classes = [MultiPartParser]
     schema_tags = ("Procurement",)
     post_contract = OperationContract(
         request=DeliveryUploadSerializer,

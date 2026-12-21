@@ -177,7 +177,7 @@ class StubIssuer:
         return self.sign(claims, faults)
 
     def app_token(
-        self, *, audience: str = "api://labmango-dept_a", role: str = SYNC_ROLE, faults: Faults = Faults()
+        self, *, audience: str = "api://labmango-workspace_a", role: str = SYNC_ROLE, faults: Faults = Faults()
     ) -> str:
         """An application-only token (client credentials) for the routing sync API."""
         claims: dict[str, Any] = {
@@ -224,7 +224,7 @@ def jwks_path(tenant: str) -> str:
     return f"/{tenant}/discovery/v2.0/keys"
 
 
-def env_block(issuer: StubIssuer, *, port: int = DEFAULT_JWKS_PORT, backend_id: str = "dept_a") -> str:
+def env_block(issuer: StubIssuer, *, port: int = DEFAULT_JWKS_PORT, backend_id: str = "workspace_a") -> str:
     return "\n".join(
         (
             "# Stub Entra issuer (tools/stubs); local development only",
@@ -500,12 +500,12 @@ def main(argv: list[str] | None = None) -> int:
     init = commands.add_parser("init", help="create the signing key (once) and print the .env block")
     init.add_argument("--audience", default=DEFAULT_AUDIENCE)
     init.add_argument("--port", type=int, default=DEFAULT_JWKS_PORT)
-    init.add_argument("--backend-id", default="dept_a")
+    init.add_argument("--backend-id", default="workspace_a")
     init.add_argument("--force", action="store_true", help="replace an existing key")
 
     env = commands.add_parser("env", help="print the .env block again")
     env.add_argument("--port", type=int, default=DEFAULT_JWKS_PORT)
-    env.add_argument("--backend-id", default="dept_a")
+    env.add_argument("--backend-id", default="workspace_a")
 
     serve_parser = commands.add_parser("serve", help="serve the JWKS on 127.0.0.1 (stop it to simulate an outage)")
     serve_parser.add_argument("--port", type=int, default=DEFAULT_JWKS_PORT)
@@ -529,7 +529,7 @@ def main(argv: list[str] | None = None) -> int:
         _add_faults(sub)
 
     app = commands.add_parser("app-token", help="print a Routing.Sync.Read application token")
-    app.add_argument("--audience", default="api://labmango-dept_a")
+    app.add_argument("--audience", default="api://labmango-workspace_a")
     app.add_argument("--role", default=SYNC_ROLE)
     _add_faults(app)
 

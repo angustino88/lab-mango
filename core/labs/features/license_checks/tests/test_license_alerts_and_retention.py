@@ -7,14 +7,14 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from core.labs.features.license_checks.application.alerts import send_missing_license_alerts
+from core.labs.features.license_checks.application.alerts import notify_license_attention, send_missing_license_alerts
 from core.labs.features.license_checks.application.retention import purge_license_check_runs
 from core.labs.features.licenses.application.status import ChangeLicenseStatusInput, change_license_status
 from core.labs.features.licenses.public import send_license_expiry_alerts
 from core.labs.models import License, LicenseCheck, LicenseCheckRun, LicenseObservation
 from core.labs.models.resource.license.license import LicenseCategory, LicenseProduct, LicenseType, LicenseVendor
 from core.users.models import User
-from core.websocket.models import Notification
+from core.websocket.models import Notification, TeamsMessage
 from tests.factories import ComputingEquipmentFactory, grant_labs_role
 
 pytestmark = pytest.mark.django_db
@@ -197,3 +197,59 @@ def test_old_runs_are_purged_but_current_ones_kept(owner):
     assert purge_license_check_runs() == 1
     assert set(LicenseCheckRun.objects.values_list("pk", flat=True)) == {newest.pk, referenced.pk}
     assert not LicenseCheckRun.objects.filter(pk=stale.pk).exists()
+
+
+def test_license_warnings_also_send_teams_cards_once(owner, make_license, teams_on):
+    make_license("LIC-30", 20)
+    make_license("LIC-GONE", -2)
+    send_license_expiry_alerts()
+    send_license_expiry_alerts()  # nothing new
+
+    cards = {m.event_type: m for m in TeamsMessage.objects.filter(recipient=owner)}
+    assert set(cards) == {"license.expiring", "license.expired"}
+    assert cards["license.expiring"].body["title"] == "License expires in 19 days: LIC-30"
+    assert cards["license.expiring"].body["data"]["days_left"] == 19
+    assert cards["license.expired"].body["tone"] == "danger"
+
+    computer = ComputingEquipmentFactory()
+    missing = make_license("LIC-MISSING")
+    _check_with_run(owner, computer, missing)
+    send_missing_license_alerts()
+    card = TeamsMessage.objects.get(event_type="license_check.missing")
+    assert card.recipient_id == owner.pk and card.body["data"]["license"] == "LIC-MISSING"
+
+
+def test_license_found_needing_attention_sends_a_teams_card(owner, make_license, teams_on):
+    computer = ComputingEquipmentFactory()
+    license_record = make_license("LIC-ATTN")
+    check, run = _check_with_run(owner, computer)
+    observation = _observe(check, run, computer, license_record)
+    observation.status = "unregistered"
+
+    assert notify_license_attention(check, observation, "Lab PC 07")
+
+    card = TeamsMessage.objects.get(event_type="license_check.attention")
+    assert card.recipient_id == owner.pk
+    assert card.body["data"]["computer"] == "Lab PC 07" and card.body["data"]["status"]["value"] == "unregistered"
+    assert notify_license_attention(check, observation, "Lab PC 07")  # same run: no second card
+    assert TeamsMessage.objects.filter(event_type="license_check.attention").count() == 1
+
+    _, later_run = _check_with_run(owner, computer)
+    observation.last_run = later_run
+    assert notify_license_attention(check, observation, "Lab PC 07")  # fires again on a later run
+    assert TeamsMessage.objects.filter(event_type="license_check.attention").count() == 2
+
+
+def test_missing_license_found_then_lost_again_sends_a_second_teams_card(owner, make_license, teams_on):
+    computer = ComputingEquipmentFactory()
+    missing = make_license("LIC-AGAIN")
+    check, run = _check_with_run(owner, computer, missing)
+    assert send_missing_license_alerts() == 1
+
+    observation = _observe(check, run, computer, missing)
+    assert send_missing_license_alerts() == 0
+    observation.removed_at = timezone.now()
+    observation.save()
+    assert send_missing_license_alerts() == 1  # same day
+
+    assert TeamsMessage.objects.filter(event_type="license_check.missing").count() == 2

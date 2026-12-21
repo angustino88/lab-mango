@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import uuid
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 import pytest
@@ -173,6 +173,63 @@ class TestMonitoringEventAPI:
         data = response.json()["data"]
         assert isinstance(data, list)
         assert len(data) == 1
+
+    def _events_around(self, computer, lower, upper):
+        """One event just before, at, and just inside each bound; returns ids by label."""
+        second = timedelta(seconds=1)
+        instants = {"before": lower - second, "at_lower": lower, "inside": upper - second, "at_upper": upper}
+        return {
+            label: MonitoringEvent.objects.create(
+                computer=computer,
+                occurred_at=at,
+                action=MonitoringEventAction.HEARTBEAT,
+                agent_id="agent-01",
+                event_id=uuid.uuid4(),
+                reported_at=at,
+            ).id
+            for label, at in instants.items()
+        }
+
+    def test_occurred_at_range_includes_the_lower_and_excludes_the_upper_bound(self, auth_client, computer):
+        lower, upper = datetime(2026, 3, 1, 12, tzinfo=UTC), datetime(2026, 3, 2, 12, tzinfo=UTC)
+        ids = self._events_around(computer, lower, upper)
+        window = {"occurred_at_gte": lower.isoformat(), "occurred_at_lt": upper.isoformat()}
+
+        for url in ("/api/labs/monitoring-events", "/api/labs/monitoring-events/export"):
+            response = auth_client.get(url, window)
+            assert response.status_code == 200, response.content
+            assert {row["id"] for row in response.json()["data"]} == {ids["at_lower"], ids["inside"]}
+
+    @pytest.mark.parametrize("old_name", ["from" + "_date", "to" + "_date"])
+    def test_removed_range_names_are_treated_like_any_unknown_key(self, auth_client, computer, old_name):
+        lower = datetime(2026, 3, 1, 12, tzinfo=UTC)
+        for url in ("/api/labs/monitoring-events", "/api/labs/monitoring-events/export"):
+            response = auth_client.get(url, {old_name: lower.isoformat()})
+            assert response.status_code == 400, url
+            assert response.json()["error"]["code"] == "invalid_query"
+            assert response.json()["error"]["details"][0]["field"] == old_name
+
+    @pytest.mark.parametrize(
+        ("params", "field", "code"),
+        [
+            ({"occurred_at_gte": "2026-03-01T12:00:00"}, "occurred_at_gte", "invalid_format"),
+            ({"occurred_at_lt": "not-a-date"}, "occurred_at_lt", "invalid_format"),
+            (
+                {"occurred_at_gte": "2026-03-02T12:00:00Z", "occurred_at_lt": "2026-03-01T12:00:00Z"},
+                "occurred_at_lt",
+                "invalid_range",
+            ),
+            ({"computing_id": "abc"}, "computing_id", "invalid"),
+            ({"bench_id": "abc"}, "bench_id", "invalid"),
+        ],
+    )
+    def test_invalid_filters_are_rejected_on_list_and_export(self, auth_client, params, field, code):
+        for url in ("/api/labs/monitoring-events", "/api/labs/monitoring-events/export"):
+            response = auth_client.get(url, params)
+            assert response.status_code == 400, (url, response.content)
+            error = response.json()["error"]
+            assert error["code"] == "validation_failed"
+            assert {(d["field"], d["code"]) for d in error["details"]} == {(field, code)}
 
     def test_create_missing_computer_returns_404(self, auth_client):
         payload = {

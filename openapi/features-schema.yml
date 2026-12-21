@@ -177,6 +177,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: Authenticated user is not a staff user (IsAdminUser).
+        '429':
+          content:
+            application/vnd.oai.openapi:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+            application/yaml:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+            application/vnd.oai.openapi+json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
 components:
   schemas:
     ProblemDetail:

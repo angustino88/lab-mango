@@ -275,3 +275,63 @@ class TestEmailUserExceedStorageQuotaTask:
         assert mock_user_email.call_count == 1
         called_quotas = mock_user_email.call_args[0][1]
         assert len(called_quotas) == 2
+
+
+@pytest.mark.django_db
+def test_storage_quota_teams_cards_for_users_with_accounts_and_one_management_report(teams_on):
+    from types import SimpleNamespace
+
+    from core.labs.features.analytics.application.notifications import queue_storage_quota_teams
+    from core.websocket.models import TeamsMessage
+
+    alice = UserFactory(username="alice")
+    row = SimpleNamespace(
+        computer_identifier="PC-07",
+        account_identifier="alice",
+        account_display_name="Alice",
+        used_gibibytes=120,
+        quota_gibibytes=100,
+    )
+    stranger = SimpleNamespace(
+        computer_identifier="PC-08",
+        account_identifier="no-such-user",
+        account_display_name="",
+        used_gibibytes=60,
+        quota_gibibytes=50,
+    )
+    user_map = {"alice": [row], "no-such-user": [stranger]}
+
+    assert queue_storage_quota_teams(user_map, [row, stranger]) == 2
+    assert queue_storage_quota_teams(user_map, [row, stranger]) == 0  # same day: deduplicated
+    assert TeamsMessage.objects.count() == 2
+
+    personal = TeamsMessage.objects.get(event_type="storage_quota.exceeded")
+    assert personal.recipient_id == alice.pk
+    facts = personal.body["card"]["body"][2]["items"][0]["facts"]
+    assert facts == [{"title": "PC-07", "value": "120.0 GiB of 100.0 GiB (over by 20.0 GiB)"}]
+    report = TeamsMessage.objects.get(event_type="storage_quota.report")
+    assert (report.audience, report.channel) == ("channel", "lab_management")
+    assert report.body["title"] == "Storage quota report: 2 account(s) over quota"
+
+
+@pytest.mark.django_db
+def test_storage_quota_logins_of_one_user_share_one_teams_card(teams_on):
+    from types import SimpleNamespace
+
+    from core.labs.features.analytics.application.notifications import queue_storage_quota_teams
+    from core.websocket.models import TeamsMessage
+
+    bob = UserFactory(username="bob")
+    rows = [
+        SimpleNamespace(
+            computer_identifier=pc, account_identifier=login, account_display_name="Bob",
+            used_gibibytes=120, quota_gibibytes=100,
+        )
+        for pc, login in (("PC-01", "bob"), ("PC-02", "LAB\\bob"))
+    ]
+
+    queue_storage_quota_teams({"bob": rows[:1], "LAB\\bob": rows[1:]}, rows)
+
+    card = TeamsMessage.objects.get(event_type="storage_quota.exceeded")
+    assert card.recipient_id == bob.pk
+    assert [fact["title"] for fact in card.body["card"]["body"][2]["items"][0]["facts"]] == ["PC-01", "PC-02"]

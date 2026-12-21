@@ -282,7 +282,7 @@ def _typed_querysets() -> dict[str, QuerySet]:
     }
 
 
-def _changed_since(resource_type: str, since: datetime) -> Q:
+def _changed_at_or_after(resource_type: str, since: datetime) -> Q:
     """Detect row changes, deletions, placement/parent renames, status updates, and new audits since ``since``."""
     condition = (
         Q(modified__gte=since)
@@ -534,13 +534,13 @@ def _project(resource_type: str, row: dict[str, Any]) -> dict[str, Any]:
 
 
 def _encode(
-    *, type_index: int, after_id: int, changed_since: datetime | None, server_time: datetime, page_size: int
+    *, type_index: int, after_id: int, changed_at_gte: datetime | None, server_time: datetime, page_size: int
 ) -> str:
     return signing.dumps(
         {
             "t": type_index,
             "a": after_id,
-            "c": changed_since.isoformat() if changed_since else None,
+            "c": changed_at_gte.isoformat() if changed_at_gte else None,
             "s": server_time.isoformat(),
             "p": page_size,
         },
@@ -552,7 +552,7 @@ def _decode(cursor: str) -> tuple[int, int, datetime | None, datetime, int]:
     try:
         payload = signing.loads(cursor, salt=_CURSOR_SALT)
         type_index, after_id, page_size = int(payload["t"]), int(payload["a"]), int(payload["p"])
-        changed_since = parse_datetime(payload["c"]) if payload["c"] else None
+        changed_at_gte = parse_datetime(payload["c"]) if payload["c"] else None
         server_time = parse_datetime(payload["s"])
     except (signing.BadSignature, KeyError, TypeError, ValueError) as error:
         raise InvalidCatalogCursorError("The cursor is invalid or was not issued by this server.") from error
@@ -560,18 +560,18 @@ def _decode(cursor: str) -> tuple[int, int, datetime | None, datetime, int]:
         raise InvalidCatalogCursorError("The cursor is invalid or was not issued by this server.")
     if not 1 <= page_size <= CATALOG_PAGE_SIZE_MAX:
         raise InvalidCatalogCursorError("The cursor is invalid or was not issued by this server.")
-    return type_index, after_id, changed_since, server_time, page_size
+    return type_index, after_id, changed_at_gte, server_time, page_size
 
 
 def list_audit_catalog(
     *,
-    changed_since: datetime | None = None,
+    changed_at_gte: datetime | None = None,
     cursor: str | None = None,
     page_size: int = CATALOG_PAGE_SIZE_DEFAULT,
 ) -> AuditCatalogPage:
     """Return one page of auditable resources of every type, ordered by (type, id)."""
     if cursor is not None:
-        start_type, after_id, changed_since, server_time, page_size = _decode(cursor)
+        start_type, after_id, changed_at_gte, server_time, page_size = _decode(cursor)
     else:
         if not 1 <= page_size <= CATALOG_PAGE_SIZE_MAX:
             raise InvalidCatalogCursorError(f"page_size must be between 1 and {CATALOG_PAGE_SIZE_MAX}.")
@@ -584,10 +584,10 @@ def list_audit_catalog(
     for type_index in range(start_type, len(CATALOG_RESOURCE_TYPES)):
         resource_type = CATALOG_RESOURCE_TYPES[type_index]
         qs = querysets[resource_type]
-        if changed_since is None:
+        if changed_at_gte is None:
             qs = qs.filter(deleted_at__isnull=True)
         else:
-            qs = qs.filter(_changed_since(resource_type, changed_since))
+            qs = qs.filter(_changed_at_or_after(resource_type, changed_at_gte))
         if type_index == start_type and after_id:
             qs = qs.filter(id__gt=after_id)
         remaining = page_size - len(items)
@@ -599,7 +599,7 @@ def list_audit_catalog(
             next_cursor = _encode(
                 type_index=type_index,
                 after_id=batch[-1]["id"],
-                changed_since=changed_since,
+                changed_at_gte=changed_at_gte,
                 server_time=server_time,
                 page_size=page_size,
             )
@@ -608,7 +608,7 @@ def list_audit_catalog(
             next_cursor = _encode(
                 type_index=type_index + 1,
                 after_id=0,
-                changed_since=changed_since,
+                changed_at_gte=changed_at_gte,
                 server_time=server_time,
                 page_size=page_size,
             )

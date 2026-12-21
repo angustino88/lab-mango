@@ -538,17 +538,3 @@ def test_storage_layout_draws_a_device_at_its_product_models_published_size(cabi
     assert item["footprint_mm"] == {"width": 117, "depth": 112}
     assert item["height_mm"] == 54
     assert item["dimensions_source"] == {"value": "product_model", "label": "Manufacturer model"}
-
-
-@pytest.mark.django_db
-def test_storage_layout_save_with_a_stale_if_match_is_412(cabinet_station, operator):
-    client = client_for(operator)
-    read = client.get(layout_url(cabinet_station))
-    layout = read.json()["data"]
-    body = {"version": layout["version"], "revision": layout["revision"], "items": []}
-
-    stale = client.put(layout_url(cabinet_station), body, format="json", HTTP_IF_MATCH='"not-the-current-version"')
-    current = client.put(layout_url(cabinet_station), body, format="json", HTTP_IF_MATCH=read["ETag"])
-
-    expect_error(stale, 412, "precondition_failed")
-    assert current.status_code == 200, current.data

@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils.text import slugify
 
+from core.service_desk.contracts import AssignmentStrategy
 from core.service_desk.exceptions import (
     ConfigurationInUseError,
     PermissionDeniedError,
@@ -14,6 +15,7 @@ from core.service_desk.exceptions import (
     ServiceDeskError,
 )
 from core.service_desk.features.tickets.application.policies import can_manage_configuration, is_service_desk_agent
+from core.service_desk.features.tickets.application.shared import UNSET
 from core.service_desk.models.canned_response import CannedResponse
 from core.service_desk.models.label import TicketLabel
 from core.service_desk.models.team import ServiceDeskTeam
@@ -40,6 +42,8 @@ class CreateTeamInput:
     lead_id: int | None = None
     member_ids: tuple[int, ...] = ()
     is_active: bool = True
+    assignment_strategy: str = AssignmentStrategy.MANUAL.value
+    max_open_tickets_per_member: int | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -48,10 +52,11 @@ class UpdateTeamInput:
     name: str | None = None
     code: str | None = None
     description: str | None = None
-    lead_id: int | None = None
-    clear_lead: bool = False
+    lead_id: int | None = UNSET
     member_ids: tuple[int, ...] | None = None
     is_active: bool | None = None
+    assignment_strategy: str | None = None
+    max_open_tickets_per_member: int | None = UNSET
 
 
 def _active_users(ids: tuple[int, ...]) -> list[Any]:
@@ -75,6 +80,8 @@ def create_team(command: CreateTeamInput, *, actor: Any) -> ServiceDeskTeam:
             description=command.description,
             lead=lead,
             is_active=command.is_active,
+            assignment_strategy=command.assignment_strategy,
+            max_open_tickets_per_member=command.max_open_tickets_per_member,
         )
         team.members.set(members)
     return team
@@ -82,10 +89,11 @@ def create_team(command: CreateTeamInput, *, actor: Any) -> ServiceDeskTeam:
 
 def update_team(command: UpdateTeamInput, *, actor: Any) -> ServiceDeskTeam:
     _require_admin(actor)
-    team = ServiceDeskTeam.objects.filter(pk=command.team_id).first()
-    if not team:
-        raise RecordNotFoundError(f"Team {command.team_id} not found.")
     with transaction.atomic():
+        # Same lock as automatic assignment, so saving the team never writes back a stale round-robin cursor.
+        team = ServiceDeskTeam.objects.select_for_update(no_key=True, of=("self",)).filter(pk=command.team_id).first()
+        if not team:
+            raise RecordNotFoundError(f"Team {command.team_id} not found.")
         if command.name is not None:
             team.name = command.name
         if command.code is not None:
@@ -94,10 +102,12 @@ def update_team(command: UpdateTeamInput, *, actor: Any) -> ServiceDeskTeam:
             team.description = command.description
         if command.is_active is not None:
             team.is_active = command.is_active
-        if command.clear_lead:
-            team.lead = None
-        elif command.lead_id is not None:
-            (team.lead,) = _active_users((command.lead_id,))
+        if command.assignment_strategy is not None:
+            team.assignment_strategy = command.assignment_strategy
+        if command.max_open_tickets_per_member is not UNSET:
+            team.max_open_tickets_per_member = command.max_open_tickets_per_member
+        if command.lead_id is not UNSET:
+            team.lead = _active_users((command.lead_id,))[0] if command.lead_id is not None else None
         team.save()
         if command.member_ids is not None:
             team.members.set(_active_users(command.member_ids))
@@ -176,8 +186,7 @@ class UpdateCannedResponseInput:
     response_id: int
     title: str | None = None
     body: str | None = None
-    team_id: int | None = None
-    clear_team: bool = False
+    team_id: int | None = UNSET
     is_active: bool | None = None
 
 
@@ -212,9 +221,7 @@ def update_canned_response(command: UpdateCannedResponseInput, *, actor: Any) ->
         response.body = command.body
     if command.is_active is not None:
         response.is_active = command.is_active
-    if command.clear_team:
-        response.team = None
-    elif command.team_id is not None:
+    if command.team_id is not UNSET:
         response.team = _team_or_none(command.team_id)
     response.save()
     return response

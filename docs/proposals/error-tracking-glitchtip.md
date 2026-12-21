@@ -14,7 +14,7 @@ server at all. `config/settings/production.py` had a `TODO (infra-sentry)` for t
 
 ## 2. Decision
 
-Run one self-hosted **GlitchTip** for the company, and report errors to it from every department backend and
+Run one self-hosted **GlitchTip** for the company, and report errors to it from every workspace backend and
 from the frontend with the **Sentry SDKs**, which GlitchTip accepts unchanged.
 
 | Option | Why not chosen |
@@ -41,7 +41,7 @@ changing the DSN only.
 ### Backend (`config/settings/error_tracking.py`)
 
 - `production.py` calls `init_error_tracking(env)`. Without `SENTRY_DSN` nothing starts, so local, test and
-  unconfigured departments behave exactly as before.
+  unconfigured workspaces behave exactly as before.
 - Reported: unhandled errors in Django and Celery, and every `logger.error` / `logger.exception` record. The
   API's exception handler answers unexpected errors itself and logs them with `logger.exception`
   (`core/common/api/exceptions.py`), so API errors arrive through the logging integration.
@@ -49,7 +49,7 @@ changing the DSN only.
   (`SENTRY_TRACES_SAMPLE_RATE=0`); Grafana covers metrics.
 - Context: `environment` (`SENTRY_ENVIRONMENT`), `release` (the deployed git commit, set by
   `scripts/deploy/backend.sh` through `LABMANGO_RELEASE` → `SENTRY_RELEASE` in `docker-compose.prod.yml`), and
-  the tag `backend_id` per department, so all departments share one GlitchTip project.
+  the tag `backend_id` per workspace, so all workspaces share one GlitchTip project.
 
 ### Frontend (beauty `src/shared/lib/errorTracking.ts`)
 

@@ -253,7 +253,7 @@ class AuditCatalogAPIView(ResourceAuditAPIView):
         query = query or {}
         try:
             page = public.list_audit_catalog(
-                changed_since=query.get("changed_since"),
+                changed_at_gte=query.get("changed_at_gte"),
                 cursor=query.get("cursor"),
                 page_size=query.get("page_size", public.CATALOG_PAGE_SIZE_DEFAULT),
             )

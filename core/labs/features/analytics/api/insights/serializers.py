@@ -3,6 +3,7 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.labs.features.base.serializers import NamedReferenceSerializer
 
 
@@ -13,16 +14,34 @@ class ReportPeriodSerializer(serializers.Serializer):
     ends_at = serializers.DateTimeField(source="period_end")
 
 
-class InsightRangeQuerySerializer(serializers.Serializer):
-    """Strict ISO-8601 datetime window for the insight endpoints. Unknown keys are rejected by the view."""
+_BOUND_FORMAT = (
+    "Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime "
+    "(YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM))."
+)
 
-    from_date_time = serializers.DateTimeField(required=True)
-    to_date_time = serializers.DateTimeField(required=True)
 
-    def validate(self, attrs):
-        if attrs["to_date_time"] <= attrs["from_date_time"]:
-            raise serializers.ValidationError("to_date_time must be after from_date_time.")
-        return attrs
+class InsightRangeQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
+    """Required report window ``[ends_at_gte, starts_at_lt)``. Unknown keys are rejected by the view.
+
+    Bookings and sessions count when they overlap the window; their time is clipped to it.
+    """
+
+    temporal_range_fields = ("ends_at_gte", "starts_at_lt")
+
+    ends_at_gte = TemporalBoundField(
+        required=True,
+        help_text=(
+            "Window start (included): counts bookings, sessions and equipment states whose end is at or after "
+            f"this instant (ends_at >= value). {_BOUND_FORMAT}"
+        ),
+    )
+    starts_at_lt = TemporalBoundField(
+        required=True,
+        help_text=(
+            "Window end (excluded): counts bookings, sessions and equipment states whose start is before this "
+            f"instant (starts_at < value). Must be later than ends_at_gte. {_BOUND_FORMAT}"
+        ),
+    )
 
 
 class CountTrendMetricSerializer(serializers.Serializer):

@@ -31,7 +31,7 @@ def validate_impact_urgency(impact: str | None, urgency: str | None) -> None:
 
 def resolve_category(*, explicit_id: int | None, ticket_type: str) -> TicketCategory:
     """Resolve an active category: explicit ID, else type-matched code, else general, else first active."""
-    qs = TicketCategory.objects.select_related("default_team").filter(is_active=True)
+    qs = TicketCategory.objects.select_related("default_team", "default_assignee").filter(is_active=True)
     if explicit_id is not None:
         category = qs.filter(pk=explicit_id).first()
         if not category:

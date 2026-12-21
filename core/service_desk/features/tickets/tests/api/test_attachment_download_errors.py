@@ -117,7 +117,8 @@ def test_download_documented_errors_execute_actual_guards(attachment_boundary, d
     assert set(response.data) == {"error"}
     assert response.data["error"]["code"] == code
     operation = download_schema["paths"]["/attachments/{attachment_id}/download"]["get"]
-    assert set(operation["responses"]) == {"200", "401", "403", "404", "409", "422"}
+    # 429: ProjectAutoSchema (resp DOC-2) adds the throttle response.
+    assert set(operation["responses"]) == {"200", "401", "403", "404", "409", "422", "429"}
     validate(
         response.data,
         {

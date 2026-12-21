@@ -12,6 +12,7 @@ from core.common.api.summary_serializers import (
     embedded_resource,
     to_choice,
 )
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.common.notifications.contracts import DeliveryState
 from core.labs.features.base.last_audit import LastAuditField
 from core.labs.features.base.resource_images import ResourceImageURLField
@@ -407,7 +408,10 @@ class EquipmentReservationHandOverSerializer(ResourceWriteSerializerMixin, seria
     )
 
 
-class EquipmentReservationListQuerySerializer(PageNumberQuerySerializer):
+class EquipmentReservationListQuerySerializer(TemporalRangeQueryMixin, PageNumberQuerySerializer):
+    # Overlap window [ends_at_gte, starts_at_lt): two exact column comparisons (QRY-5).
+    temporal_range_fields = ("ends_at_gte", "starts_at_lt")
+
     status = serializers.ChoiceField(
         choices=("reserved", "in_progress", "completed", "cancelled", "expired"),
         required=False,
@@ -416,8 +420,16 @@ class EquipmentReservationListQuerySerializer(PageNumberQuerySerializer):
     )
     equipment_id = serializers.IntegerField(required=False, min_value=1)
     batch_id = serializers.IntegerField(required=False, min_value=1)
-    starts_before = serializers.DateTimeField(required=False)
-    ends_after = serializers.DateTimeField(required=False)
+    ends_at_gte = TemporalBoundField(
+        mode="datetime",
+        required=False,
+        help_text="Only lines ending at or after this instant (included). RFC 3339 datetime with offset.",
+    )
+    starts_at_lt = TemporalBoundField(
+        mode="datetime",
+        required=False,
+        help_text="Only lines starting before this instant (excluded). RFC 3339 datetime with offset.",
+    )
     borrower_name = serializers.CharField(required=False, max_length=255)
 
 
@@ -459,6 +471,11 @@ class EquipmentSerializer(AppModelSerializer):
     next_calibration_due_at = serializers.DateTimeField(read_only=True, allow_null=True)
     is_calibration_overdue = serializers.BooleanField(source="calibration_overdue", read_only=True)
     is_calibration_required = serializers.BooleanField(source="calibration_required", read_only=True)
+    calibration_interval_months = serializers.IntegerField(
+        read_only=True,
+        allow_null=True,
+        help_text="Months between calibrations; null when calibrated only when needed or not required.",
+    )
     calibration_status = serializers.SerializerMethodField(
         read_only=True,
         help_text=(
@@ -502,6 +519,7 @@ class EquipmentSerializer(AppModelSerializer):
             "weight_kg",
             "warranty_end_date",
             "is_calibration_required",
+            "calibration_interval_months",
             "last_calibrated_at",
             "next_calibration_due_at",
             "is_calibration_overdue",

@@ -18,13 +18,16 @@ MAX_ROWS = 200
 
 
 def get_no_show_report(
-    *, from_date_time: datetime, to_date_time: datetime, group_by: str = "user", limit: int = 50
+    *, starts_at_gte: datetime, starts_at_lt: datetime, group_by: str = "user", limit: int = 50
 ) -> dict[str, Any]:
-    """Rows with ``no_shows`` > 0, most first. Counts bookings that started in ``[from, to)``. Three queries."""
+    """Rows with ``no_shows`` > 0, most first. Counts bookings with ``starts_at_gte <= starts_at < starts_at_lt``.
+
+    Three queries.
+    """
     field = "creator_id" if group_by == "user" else "bench_id"
     started = BenchBooking.objects.filter(
-        starts_at__gte=from_date_time,
-        starts_at__lt=to_date_time,
+        starts_at__gte=starts_at_gte,
+        starts_at__lt=starts_at_lt,
         approval_status=BookingApprovalStatus.APPROVED,
     ).exclude(status=BookingStatus.CANCELLED)
     if group_by == "user":
@@ -39,8 +42,8 @@ def get_no_show_report(
     totals = started.aggregate(bookings=Count("pk"), no_shows=Count("pk", filter=Q(status=BookingStatus.EXPIRED)))
     subjects = _subjects(group_by, [row["subject_id"] for row in rows])
     return {
-        "period_start": from_date_time,
-        "period_end": to_date_time,
+        "period_start": starts_at_gte,
+        "period_end": starts_at_lt,
         "group_by": group_by,
         "total_bookings": totals["bookings"],
         "total_no_shows": totals["no_shows"],

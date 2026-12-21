@@ -161,14 +161,14 @@ class BenchBookingCreateAPIView(AppListAPIView, BenchBookingAPIView):
         params = dict(filters or {})
         params.pop("page", None)
         params.pop("page_size", None)
-        starts_at_after = params.pop("starts_at_after", None)
-        starts_at_before = params.pop("starts_at_before", None)
+        ends_at_gte = params.pop("ends_at_gte", None)
+        starts_at_lt = params.pop("starts_at_lt", None)
         ordering = params.pop("ordering", None)
         return self.list_response_sync(
             list_bench_bookings(
                 actor=request.user,
-                starts_at_after=starts_at_after,
-                starts_at_before=starts_at_before,
+                ends_at_gte=ends_at_gte,
+                starts_at_lt=starts_at_lt,
                 ordering=ordering,
                 **params,
             )
@@ -580,7 +580,7 @@ class BenchSlotWatchListCreateAPIView(AppListAPIView, BenchSlotWatchAPIView):
         filters = filters or {}
         return self.list_response_sync(
             list_slot_watches(
-                actor=request.user, status=filters.get("status"), updated_after=filters.get("updated_after")
+                actor=request.user, status=filters.get("status"), updated_at_gte=filters.get("updated_at_gte")
             )
         )
 

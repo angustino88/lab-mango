@@ -22,6 +22,7 @@ DEFAULT_JWKS_PORT = 8765
 PACKAGE_DIR = Path(__file__).resolve().parent
 PERSONAS_FILE = PACKAGE_DIR / "personas.json"
 LAB_FILE = PACKAGE_DIR / "lab.json"
+ROOM_FILE = PACKAGE_DIR / "room.json"
 
 
 def state_home() -> Path:
@@ -102,7 +103,7 @@ def load_personas(path: Path = PERSONAS_FILE) -> PersonaManifest:
         persona = Persona(
             key=item["key"],
             name=item.get("name", item["key"].title()),
-            backend=item.get("backend", "dept_a"),
+            backend=item.get("backend", "workspace_a"),
             labs_role=item.get("labs_role", ""),
             bound=bool(item.get("bound", True)),
             active=bool(item.get("active", True)),

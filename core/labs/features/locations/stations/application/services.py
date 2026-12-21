@@ -10,17 +10,15 @@ Downtime writers lock room, then stations, then benches: the same order.
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 
-from core.common.db.transactions import apply_fields
+from core.common.db.transactions import apply_fields, atomic_command
 from core.labs.features.base.immutable import drop_unchanged_immutable_fields
-from core.labs.features.base.references import does_not_exist, require_existing_references
 from core.labs.features.equipment.public import (
     close_placements_for_location,
     highest_rack_unit,
     summarize_active_placements,
 )
-from core.labs.features.locations.application.conflicts import location_atomic_command
 from core.labs.features.locations.application.lifecycle import apply_lifecycle, record_initial
-from core.labs.features.locations.exceptions import LocationAlreadyExists, LocationConflict
+from core.labs.features.locations.exceptions import LocationConflict
 from core.labs.features.locations.stations.application.policies import (
     validate_floor_position,
     validate_occupied_slot,
@@ -74,8 +72,6 @@ STATION_WRITE_FIELDS = (
     "utilities",
     "safety_classification",
 )
-# Relation inputs checked for REL-10 before the save; room and slot are checked where they are locked.
-STATION_REFERENCE_FIELDS = ("department_id", "group_id", "owner_id", "type_id")
 PLACEMENT_FIELDS = ("room_id", "slot_id", "position", "orientation_degrees")
 SLOT_WRITE_FIELDS = (
     "position_index",
@@ -91,14 +87,14 @@ SLOT_WRITE_FIELDS = (
     "utilities",
 )
 
-_atomic_command = location_atomic_command(
+_atomic_command = atomic_command(
     LocationConflict,
-    constraint_fields={
-        "labs_station_active_sku_uniq": "sku",
-        "station_slot_uniq": "slot_id",
-        "uniq_station_slot_position": "position_index",
-        "uniq_station_slot_code": "slot_code",
-    },
+    constraints=(
+        "labs_station_active_sku_uniq",
+        "station_slot_uniq",
+        "uniq_station_slot_position",
+        "uniq_station_slot_code",
+    ),
 )
 _apply = apply_fields
 
@@ -107,8 +103,7 @@ def _lock_rooms(room_ids):
     ids = sorted({pk for pk in room_ids if pk is not None})
     rooms = {room.pk: room for room in Room.all_objects.select_for_update().filter(pk__in=ids).order_by("pk")}
     if set(ids) != rooms.keys():
-        # Only a requested room can be missing: a station's current room is kept by its foreign key.
-        raise does_not_exist("room_id", "Select an existing room.")
+        raise Room.DoesNotExist
     return rooms
 
 
@@ -123,12 +118,12 @@ def _lock_station_with_rooms(station_id, data):
 
 def _check_station_unique(station):
     if Station.objects.filter(sku=station.sku.strip()).exclude(pk=station.pk).exists():
-        raise LocationAlreadyExists("An active station already uses this SKU.", field="sku")
+        raise LocationConflict("An active station already uses this SKU.")
     if (
         station.slot_id is not None
         and Station.all_objects.filter(slot_id=station.slot_id).exclude(pk=station.pk).exists()
     ):
-        raise LocationAlreadyExists("The room slot is already assigned.", field="slot_id")
+        raise LocationConflict("The room slot is already assigned.")
 
 
 def _validate_station(station):
@@ -149,11 +144,11 @@ def _placement(station, rooms, *, old_slot_id, actor, footprint_changed=True):
     ids = sorted({pk for pk in (old_slot_id, station.slot_id) if pk is not None})
     slots = {slot.pk: slot for slot in RoomSlot.objects.select_for_update().filter(pk__in=ids).order_by("pk")}
     if set(ids) != slots.keys():
-        raise does_not_exist("slot_id", "Select an existing room slot.")
+        raise RoomSlot.DoesNotExist
     if station.room_id is not None:
         room = rooms[station.room_id]
         if room.deleted_at is not None:
-            raise does_not_exist("room_id", "Select an existing room.")
+            raise Room.DoesNotExist
         if room.lifecycle_status == ResourceLifecycleStatus.RETIRED:
             raise LocationConflict("The room is retired.")
         station.room = room
@@ -184,7 +179,6 @@ def create_station(*, actor, **data):
     """
     station = Station()
     _apply(station, data, STATION_WRITE_FIELDS)
-    require_existing_references(Station, data, STATION_REFERENCE_FIELDS)
     _default_rack_units(station)
     rooms = _lock_rooms((station.room_id,))
     station = _placement(station, rooms, old_slot_id=None, actor=actor)
@@ -200,7 +194,6 @@ def update_station(*, station_id, actor, **data):
     old_footprint = tuple(getattr(station, field) for field in FOOTPRINT_FIELDS)
     data = drop_unchanged_immutable_fields(station, data)
     _apply(station, data, STATION_WRITE_FIELDS)
-    require_existing_references(Station, data, STATION_REFERENCE_FIELDS)
     footprint_changed = tuple(getattr(station, field) for field in FOOTPRINT_FIELDS) != old_footprint
     if "type_id" in data and "rack_units" not in data:
         _default_rack_units(station)
@@ -372,10 +365,11 @@ def _force_delete_station_tx(*, station_id, reason: str, actor):
 
 def _slot_unique(slot):
     others = StationSlot.objects.filter(station_id=slot.station_id).exclude(pk=slot.pk)
-    if others.filter(position_index=slot.position_index).exists():
-        raise LocationAlreadyExists("The station already has a slot at this position.", field="position_index")
-    if others.filter(slot_code=slot.slot_code.strip().upper()).exists():
-        raise LocationAlreadyExists("The station already has this slot code.", field="slot_code")
+    if (
+        others.filter(position_index=slot.position_index).exists()
+        or others.filter(slot_code=slot.slot_code.strip().upper()).exists()
+    ):
+        raise LocationConflict("The station already has this slot code or position.")
 
 
 def _bench_types(ids):
@@ -461,7 +455,7 @@ def _save_type(instance, name, actor, **rack):
             raise ValidationError({"default_rack_units": "Only a rack type has a rack height."})
         instance.default_rack_units = None  # the kind changed away from rack
     if StationType.objects.filter(name=instance.name).exclude(pk=instance.pk).exists():
-        raise LocationAlreadyExists("The station type name already exists.", field="name")
+        raise LocationConflict("The station type name already exists.")
     instance.full_clean()
     instance.save(actor=actor)
     return instance

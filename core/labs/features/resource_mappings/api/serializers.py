@@ -195,6 +195,8 @@ class SurfaceSerializer(serializers.Serializer):
         fields["compartment_id"] = serializers.CharField(allow_null=True)
         # The one equipment category the tier takes (a monitor carriage holds "Display"); null takes anything.
         fields["holds"] = serializers.CharField(allow_null=True)
+        # How tall a device on the tier may be (a compartment's inside height); null when nothing above limits it.
+        fields["clear_height_mm"] = serializers.IntegerField(allow_null=True)
         # The 3D model a device on this tier is drawn as (a monitor hung on a carriage, with no stand); null when
         # devices show their own model.
         fields["mount_visual_model_id"] = serializers.IntegerField(allow_null=True)

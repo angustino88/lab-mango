@@ -31,8 +31,18 @@ def resource_filter_spec(
         Filter("id", PositiveIDField(), "pk", "reference", multiple=True),
         Filter("owner_id", PositiveIDField(), "owner_id", "reference", multiple=True),
         Filter("group_id", PositiveIDField(), "group_id", "reference", multiple=True),
-        Filter("created_at_after", QueryDateTimeField(required=False), "created__gte", "datetime"),
-        Filter("created_at_before", QueryDateTimeField(required=False), "created__lt", "datetime"),
+        Filter(
+            "created_at_gte",
+            QueryDateTimeField(required=False, help_text="Created at or after this instant (included)."),
+            "created__gte",
+            "datetime",
+        ),
+        Filter(
+            "created_at_lt",
+            QueryDateTimeField(required=False, help_text="Created before this instant (excluded)."),
+            "created__lt",
+            "datetime",
+        ),
     ]
     if status_choices is not None:
         common.append(
@@ -42,6 +52,6 @@ def resource_filter_spec(
         [*common, *filters],
         search_fields=search_fields,
         ordering={"sku": "sku", "name": "name", "created_at": "created", "id": "pk", **(extra_ordering or {})},
-        ranges=(("created_at_after", "created_at_before"),),
+        ranges=(("created_at_gte", "created_at_lt"),),
         search_distinct=distinct,
     )

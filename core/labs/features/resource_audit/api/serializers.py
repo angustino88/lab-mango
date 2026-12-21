@@ -18,6 +18,7 @@ from core.common.api.summary_serializers import (
     embedded_resource,
     to_choice,
 )
+from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.common.api.wire_names import relation_name
 from core.labs.features.resource_audit.public import (
     CATALOG_PAGE_SIZE_DEFAULT,
@@ -138,17 +139,31 @@ class UpdateResourceAuditRequestSerializer(serializers.Serializer):
         ref_name = "UpdateResourceAuditRequest"
 
 
-class ResourceAuditListQuerySerializer(SearchQueryMixin, PageNumberQuerySerializer):
+class ResourceAuditListQuerySerializer(TemporalRangeQueryMixin, SearchQueryMixin, PageNumberQuerySerializer):
     """Query filters for the global audit log; free text uses ``q``."""
 
     search_target = "search"
+    temporal_range_fields = ("audited_at_gte", "audited_at_lt")
 
     resource_type = serializers.ChoiceField(choices=AuditResourceType.choices, required=False)
     result = serializers.ChoiceField(choices=AUDIT_RESULT_INPUT_CHOICES, required=False)
     auditor_id = serializers.IntegerField(required=False, min_value=1)
     session_id = serializers.IntegerField(required=False, min_value=1)
-    date_from = serializers.DateTimeField(required=False)
-    date_to = serializers.DateTimeField(required=False)
+    audited_at_gte = TemporalBoundField(
+        required=False,
+        help_text=(
+            "Inclusive lower bound: only audits with audited_at at or after this instant. YYYY-MM-DD (midnight in "
+            "the server time zone) or an offset-aware RFC 3339 datetime."
+        ),
+    )
+    audited_at_lt = TemporalBoundField(
+        required=False,
+        help_text=(
+            "Exclusive upper bound: only audits with audited_at before this instant. YYYY-MM-DD (midnight in the "
+            "server time zone) or an offset-aware RFC 3339 datetime. For 2-8 Dec, send audited_at_gte=2026-12-02 "
+            "and audited_at_lt=2026-12-09."
+        ),
+    )
 
     class Meta:
         ref_name = "ResourceAuditListQuery"
@@ -158,11 +173,15 @@ class ResourceAuditListQuerySerializer(SearchQueryMixin, PageNumberQuerySerializ
 
 
 class AuditCatalogQuerySerializer(serializers.Serializer):
-    """Query for the audit catalog: start a sync with ``changed_since``/``page_size``, continue with ``cursor``."""
+    """Query for the audit catalog: start a sync with ``changed_at_gte``/``page_size``, continue with ``cursor``."""
 
-    changed_since = serializers.DateTimeField(
+    changed_at_gte = TemporalBoundField(
         required=False,
-        help_text="Return only rows created, changed, audited, or deleted at or after this time.",
+        help_text=(
+            "Inclusive lower bound: return only rows created, changed, audited, or deleted at or after this time "
+            "(change time >= value). Send the previous sync's meta server_time. YYYY-MM-DD (midnight in the server "
+            "time zone) or an offset-aware RFC 3339 datetime."
+        ),
     )
     cursor = serializers.CharField(
         required=False,
@@ -180,9 +199,9 @@ class AuditCatalogQuerySerializer(serializers.Serializer):
         ref_name = "AuditCatalogQuery"
 
     def validate(self, attrs: dict[str, Any]) -> dict[str, Any]:
-        if "cursor" in self.initial_data and ({"changed_since", "page_size"} & set(self.initial_data)):
+        if "cursor" in self.initial_data and ({"changed_at_gte", "page_size"} & set(self.initial_data)):
             raise serializers.ValidationError(
-                {"cursor": ["Send cursor alone; changed_since and page_size come from the cursor."]}
+                {"cursor": ["Send cursor alone; changed_at_gte and page_size come from the cursor."]}
             )
         return attrs
 

@@ -289,6 +289,8 @@ def request_requisition_approval(command: RequestApprovalInput, *, actor) -> Req
         message=f"{requisition.requisition_number}: approval requested",
         details=f"{actor_name(actor)} asks you to approve this requisition." + (f" {note}" if note else ""),
         action_path=requisition_path(requisition.pk),
+        requisition=requisition,
+        event_type="procurement.approval_requested",
     )
     return approval
 
@@ -339,6 +341,8 @@ def decide_requisition_approval(command: DecideApprovalInput, *, actor) -> Requi
         + (f" {reason}" if reason else ""),
         action_path=requisition_path(requisition.pk),
         message_type="success" if approved else "warning",
+        requisition=requisition,
+        event_type="procurement.approved" if approved else "procurement.rejected",
     )
     return pending
 

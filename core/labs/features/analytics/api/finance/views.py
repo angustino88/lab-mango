@@ -68,7 +68,7 @@ class _FinanceAPIView(FeatureAPIView):
 class FinanceSummaryAPIView(_FinanceAPIView):
     """Actual cash flow, no commitments, allocations, FX or deduplication.
 
-    Calendar months are inclusive; the next month's local midnight is exclusive.
+    Months from month_gte (included) up to month_lt (excluded); boundaries are local midnights.
     Date-only expense payments retain their calendar date. Procurement instants
     are bucketed in the requested zone. Refunds are signed and net is not clamped.
     Access: authenticated user or valid API key, as with existing finance reads.
@@ -91,7 +91,7 @@ class FinanceMonthlyTrendsAPIView(_FinanceAPIView):
     """Monthly actual cash-flow series, zero-filled, with separate source totals.
 
     Same currency, access, signed-refund and timezone rules as finance summary.
-    Inclusive calendar-month window is bounded to 24 months; no deduplication/FX.
+    The [month_gte, month_lt) calendar-month window is bounded to 24 months; no deduplication/FX.
     All finance reads share 30 requests/minute per user, or per IP for API keys.
     Invalid queries return invalid_query (400); exhausted budgets return rate_limited (429).
     """
@@ -110,7 +110,7 @@ class FinanceMonthlyTrendsAPIView(_FinanceAPIView):
 class FinanceBreakdownAPIView(_FinanceAPIView):
     """Actual cash flow by expense type and source; requisitions use procurement.
 
-    No requisition commitment/allocation reporting. Same inclusive month window,
+    No requisition commitment/allocation reporting. Same [month_gte, month_lt) month window,
     timezone boundaries, signed refunds, access, no-FX and no-dedup semantics.
     All finance reads share 30 requests/minute per user, or per IP for API keys.
     Invalid queries return invalid_query (400); exhausted budgets return rate_limited (429).

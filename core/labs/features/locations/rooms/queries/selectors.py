@@ -1,10 +1,7 @@
 """Room projections: lifecycle and access policy are stored; condition, activity, availability are computed (``with_location_state``). History lives in status records."""
 
-from django.core import signing
-from django.db.models import Exists, OuterRef, Q
-from django.utils.dateparse import parse_datetime
+from django.db.models import Exists, OuterRef
 
-from core.common.domain.errors import InvalidQuery
 from core.common.queries.text_search import text_search_q
 from core.labs.features.base.last_audit import with_last_audit
 from core.labs.models.resource.base.availability import with_location_state
@@ -16,7 +13,9 @@ from core.labs.models.resource.location.station import Station
 
 def list_rooms(*, search=None):
     queryset = with_last_audit(
-        with_location_state(Room.objects.select_related("country", "city", "building", "department", "group", "owner"), "room")
+        with_location_state(
+            Room.objects.select_related("country", "city", "building", "department", "group", "owner"), "room"
+        )
     ).order_by("sku", "pk")
     if search:
         queryset = queryset.filter(text_search_q(search, ("sku", "name", "label")))
@@ -64,48 +63,6 @@ def room_observations(*, room_id):
     return RoomObservation.objects.filter(room_id=room_id).order_by("-observed_at", "-pk")
 
 
-_OBSERVATION_CURSOR_SALT = "labs.locations.room_observations.v1"
-OBSERVATION_PAGE_SIZE_DEFAULT = 25
-OBSERVATION_PAGE_SIZE_MAX = 100
-
-
-def _invalid_cursor() -> InvalidQuery:
-    return InvalidQuery(
-        "The cursor is invalid or was not issued for this room.",
-        details={"cursor": "The cursor is invalid or was not issued for this room."},
-    )
-
-
-def room_observation_page(*, room_id, cursor=None, page_size=None):
-    """PAG-2: newest observations first, by keyset (observed_at, id); stable while new readings arrive.
-
-    The cursor is signed and carries the room, the page size and the last row; ``page_size`` comes from it.
-    """
-    Room.objects.only("pk").get(pk=room_id)
-    queryset = RoomObservation.objects.filter(room_id=room_id).order_by("-observed_at", "-pk")
-    size = page_size or OBSERVATION_PAGE_SIZE_DEFAULT
-    if cursor is not None:
-        try:
-            payload = signing.loads(cursor, salt=_OBSERVATION_CURSOR_SALT)
-            last_observed, last_id, size = parse_datetime(payload["o"]), int(payload["i"]), int(payload["p"])
-            if int(payload["r"]) != room_id or last_observed is None or not 1 <= size <= OBSERVATION_PAGE_SIZE_MAX:
-                raise ValueError
-        except (signing.BadSignature, KeyError, TypeError, ValueError) as error:
-            raise _invalid_cursor() from error
-        queryset = queryset.filter(Q(observed_at__lt=last_observed) | Q(observed_at=last_observed, pk__lt=last_id))
-    rows = list(queryset[: size + 1])
-    items, more = rows[:size], len(rows) > size
-    next_cursor = (
-        signing.dumps(
-            {"r": room_id, "o": items[-1].observed_at.isoformat(), "i": items[-1].pk, "p": size},
-            salt=_OBSERVATION_CURSOR_SALT,
-        )
-        if more
-        else None
-    )
-    return {"items": items, "page_size": size, "next_cursor": next_cursor}
-
-
 __all__ = [
     "live_room_ids",
     "get_room",
@@ -113,7 +70,6 @@ __all__ = [
     "list_room_slots",
     "list_rooms",
     "room_mapping_rows",
-    "room_observation_page",
     "room_observations",
     "room_slot_mapping_rows",
     "room_status_history",

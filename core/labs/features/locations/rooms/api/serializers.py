@@ -213,36 +213,6 @@ class RoomObservationSerializer(AppModelSerializer):
         read_only_fields = fields
 
 
-class RoomObservationPageQuerySerializer(serializers.Serializer):
-    """PAG-2: room observations page by cursor. Send ``cursor`` alone on later pages; it carries the page size."""
-
-    cursor = serializers.CharField(required=False, max_length=500, help_text="next_cursor of the previous page.")
-    page_size = serializers.IntegerField(required=False, min_value=1, max_value=100, help_text="1 to 100; default 25.")
-
-    def validate(self, attrs):
-        if "cursor" in attrs and "page_size" in attrs:
-            raise serializers.ValidationError({"page_size": "Send cursor alone; the page size comes from the cursor."})
-        return attrs
-
-
-class RoomObservationCursorSerializer(serializers.Serializer):
-    page_size = serializers.IntegerField(min_value=1)
-    next_cursor = serializers.CharField(allow_null=True)
-    previous_cursor = serializers.CharField(allow_null=True)
-
-    class Meta:
-        ref_name = "RoomObservationCursor"
-
-
-class RoomObservationPageMetaSerializer(serializers.Serializer):
-    pagination = RoomObservationCursorSerializer()
-
-
-class RoomObservationPageSerializer(serializers.Serializer):
-    data = RoomObservationSerializer(many=True)
-    meta = RoomObservationPageMetaSerializer()
-
-
 class RoomSerializer(LocationStateFieldsMixin, AppModelSerializer):
     image_url = ResourceImageURLField()
     last_audit = LastAuditField()
@@ -402,8 +372,6 @@ __all__ = [
     "RoomForceDeleteSerializer",
     "RoomLifecycleWriteSerializer",
     "RoomListQuerySerializer",
-    "RoomObservationPageQuerySerializer",
-    "RoomObservationPageSerializer",
     "RoomObservationSerializer",
     "RoomObservationWriteSerializer",
     "RoomOptionsQuerySerializer",
