@@ -33,8 +33,9 @@ class AgentPrincipal:
 
     @property
     def pk(self) -> str:
-        # Used by UserRateThrottle as the per-caller throttle key.
-        return f"agent:{self.identity.agent_uid}"
+        # Used by UserRateThrottle as the per-caller throttle key. The app's key has a budget of its own: every user
+        # of the computer can read it, and spending it must not lock out the service.
+        return self.idempotency_credential
 
     @property
     def idempotency_credential(self) -> str:

@@ -105,6 +105,7 @@ class Migration(migrations.Migration):
                     models.CharField(blank=True, default="", max_length=64),
                 ),
                 ("last_seen_at", models.DateTimeField(blank=True, null=True)),
+                ("service_last_seen_at", models.DateTimeField(blank=True, null=True)),
                 ("enrolled_at", models.DateTimeField(blank=True, null=True)),
                 ("key_rotated_at", models.DateTimeField(blank=True, null=True)),
                 (

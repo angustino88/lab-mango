@@ -44,7 +44,10 @@ labmango-agent unenroll
 - Generates an Ed25519 key in the best store available (TPM, then OS keystore, then software), sends
   `POST /agent/enrollments` with the proof, stores agent UID and URL in the agent config, never the grant.
 - Exit codes: `0` enrolled, `2` invalid or expired grant, `3` key proof rejected, `4` conflict or enrolled
-  as another agent, `5` backend unreachable, `6` already enrolled as this agent.
+  as another agent, `5` backend unreachable, `6` already enrolled as this agent (the backend accepts
+  the stored key; a missing or refused desktop app key is replaced), `7` the service is enrolled but the desktop app
+  is not connected (`service connect-app`).
+- After "Re-enroll" in the web app the old key is refused; the same command then uses the new grant with a new key.
 
 `service install --start` registers the background service (Windows service, systemd unit, launchd daemon) and
 starts it. The service sends `POST /agent/heartbeat` on a fixed interval with jitter, well inside

@@ -25,6 +25,7 @@ from core.agents.application import (
     enroll_agent,
     issue_grant_for_agent,
     record_agent_heartbeat,
+    refuse_app_report,
     revoke_enrollment_grant,
     transition_agent_state,
 )
@@ -572,6 +573,7 @@ class AgentHeartbeatAPIView(APIView):
             seen_at = record_agent_heartbeat(
                 identity,
                 agent_version=req_serializer.validated_data.get("agent_version"),
+                is_app=principal.is_app,
             )
         except AgentRequestUnauthenticated:
             raise AuthenticationFailed("Agent request authentication failed.") from None
@@ -722,6 +724,10 @@ class AgentComputingProfileAPIView(APIView):
                 response=ErrorEnvelopeSerializer,
                 description="Missing, invalid, stale or replayed signature, or agent not active",
             ),
+            403: OpenApiResponse(
+                response=ErrorEnvelopeSerializer,
+                description="Signed with the desktop app's key while the computer's service reports this itself",
+            ),
             409: OpenApiResponse(
                 response=ErrorEnvelopeSerializer,
                 description="The agent's computer was deleted or is no longer computing equipment",
@@ -746,6 +752,8 @@ class AgentComputingProfileAPIView(APIView):
                 _validation_details(serializer, unknown),
             )
         identity = _signing_identity(request)
+        if getattr(request.user, "is_app", False):
+            refuse_app_report(identity)
         try:
             profile = sync_computing_profile(
                 SyncComputingProfileInput(

@@ -220,6 +220,15 @@ Labs coordinator role (admin implies it); reads require authentication only.
 second Ed25519 key (`AgentIdentity.app_public_key`) for the desktop app, which runs as the signed-in user. Requests
 signed with it are the same agent, except that the command routes and this route answer `403` (`IsAgentService`).
 A new key replaces the old one; enrolling again clears it. `/agent/info` advertises `app_key`.
+Every user of the computer can read this key. Therefore it has a rate limit of its own, and while the service has sent
+a heartbeat within the last 24 hours (`service_last_seen_at`) the backend answers `403 reported_by_service` to its
+computing profile, its `pnp` device reports and the license checks the service runs itself (exactly a preset's
+command). `sequence` numbers of device and license reports may be at most ten minutes ahead of the time in
+milliseconds (`422`), so no report can make all later ones stale.
+Accepted risk (owner, 2026-12-22): with this key a user of the computer can still send heartbeats (the computer looks
+online while its service is stopped), activity, session logs, storage quotas and results of other license checks, ask
+whether a username is a lab operator, and check in, extend or complete a booking on this computer whose code they
+know. Enrolling again or `service connect-app` ends a copied key.
 
 **Operator console reads (2026-11-17).** `GET /api/agents` accepts `equipment` (comma-separated ids, 1..100),
 `equipment_uid` and `state` (comma-separated) filters so the computing inventory can show each unit's agent.

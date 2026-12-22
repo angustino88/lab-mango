@@ -44,6 +44,8 @@ class AgentIdentity(TimeStampedModel, UserStampedModel):
     state = models.CharField(max_length=16, choices=State.choices, default=State.PENDING)
     agent_version = models.CharField(max_length=64, blank=True, default="")
     last_seen_at = models.DateTimeField(null=True, blank=True)
+    # Last heartbeat signed with the enrolled key, not the desktop app's (application.refuse_app_report).
+    service_last_seen_at = models.DateTimeField(null=True, blank=True)
     enrolled_at = models.DateTimeField(null=True, blank=True)
     key_rotated_at = models.DateTimeField(null=True, blank=True)
 
@@ -88,6 +90,7 @@ class AgentIdentity(TimeStampedModel, UserStampedModel):
         self.public_key_sha256 = public_key_sha256
         self.app_public_key = ""
         self.app_public_key_sha256 = ""
+        self.service_last_seen_at = None
         self.key_algorithm = self.KeyAlgorithm.ED25519
         self.key_storage = key_storage
         self.agent_version = agent_version

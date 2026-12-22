@@ -29,7 +29,7 @@ from core.agents.exceptions import (
 from core.agents.models import AgentIdentity, EnrollmentGrant
 from core.common.contracts import ActorContext
 from core.common.db.idempotency import try_claim_operation
-from core.common.domain.errors import Conflict, ValidationFailed
+from core.common.domain.errors import Conflict, Forbidden, ValidationFailed
 from core.labs.features.equipment.public import lock_monitoring_computing
 from core.labs.features.license_checks.public import (
     LicenseCheckRunAcknowledgment,
@@ -51,6 +51,8 @@ ENROLLMENT_CONTEXT = b"labmango-enroll-v1"
 REQUEST_SIGNATURE_CONTEXT = b"labmango-agent-request-v1"
 _NONCE_MIN_BYTES = 16
 _NONCE_MAX_CHARS = 64
+# How long after its last heartbeat the service still counts as the one that reports for its computer.
+SERVICE_REPORTS_FOR = timedelta(hours=24)
 
 
 @dataclass(frozen=True, slots=True)
@@ -179,7 +181,20 @@ def set_app_key(identity: AgentIdentity, *, public_key: str) -> AgentIdentity:
     return current
 
 
-def record_agent_heartbeat(identity: AgentIdentity, *, agent_version: str | None = None) -> datetime:
+def refuse_app_report(identity: AgentIdentity) -> None:
+    """The computer's service reports this itself: refuse the desktop app's report of the same thing.
+
+    Every user of the computer can read the app's key, so its reports must not replace the service's. A computer where
+    only the app runs keeps reporting through it.
+    """
+    seen = identity.service_last_seen_at
+    if seen is not None and timezone.now() - seen < SERVICE_REPORTS_FOR:
+        raise Forbidden("The service of this computer reports this itself.", code="reported_by_service")
+
+
+def record_agent_heartbeat(
+    identity: AgentIdentity, *, agent_version: str | None = None, is_app: bool = False
+) -> datetime:
     """Record liveness for an authenticated identity; never revives a non-active identity.
 
     Single conditional UPDATE: if the identity was revoked after authentication, nothing is written.
@@ -190,6 +205,8 @@ def record_agent_heartbeat(identity: AgentIdentity, *, agent_version: str | None
         "last_seen_at": now,
         "modified": now,
     }
+    if not is_app:
+        updates["service_last_seen_at"] = now
     cleaned_version = (agent_version or "").strip()
     if cleaned_version:
         updates["agent_version"] = cleaned_version[:64]
@@ -503,6 +520,7 @@ def enroll_agent(command: EnrollAgentInput) -> AgentIdentity:
                 "public_key_sha256",
                 "app_public_key",
                 "app_public_key_sha256",
+                "service_last_seen_at",
                 "key_algorithm",
                 "key_storage",
                 "agent_version",
