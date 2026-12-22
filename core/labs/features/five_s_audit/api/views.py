@@ -128,7 +128,10 @@ class FiveSTemplateListAPIView(FiveSAuditAPIView):
 
 
 class FiveSTemplateDetailAPIView(FiveSAuditAPIView):
-    """One checklist with every version; 5S managers rename it, change its target types or switch it off."""
+    """One checklist with every version; 5S managers rename it, change its target types or switch it off.
+
+    ``409 template_in_use`` while an active schedule needs what the change takes away.
+    """
 
     get_contract = OperationContract(
         success=ResponseContract.success("FiveSTemplateDetail", FiveSTemplateDetailSerializer),
@@ -141,6 +144,7 @@ class FiveSTemplateDetailAPIView(FiveSAuditAPIView):
         bad_request=ResponseContract.bad_request(),
         forbidden=ResponseContract.forbidden(),
         not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.problem(409),
         validation_error=ResponseContract.problem(422),
     )
 

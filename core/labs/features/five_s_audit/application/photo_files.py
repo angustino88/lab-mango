@@ -9,7 +9,9 @@ from __future__ import annotations
 
 import hashlib
 import io
+import struct
 import warnings
+import zlib
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from datetime import timezone as dt_timezone
@@ -27,6 +29,7 @@ from core.labs.features.five_s_audit.exceptions import (
 MAX_PIXELS = 64_000_000
 LONG_EDGE_PX = 2560
 JPEG_QUALITY = 85
+MIN_CAPTURE_YEAR = 1990
 _FORMATS = {"JPEG": "jpeg", "MPO": "jpeg", "PNG": "png", "WEBP": "webp", "HEIF": "heif"}
 _HEIF_BRANDS = (b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"mif1", b"msf1", b"avif")
 _EXIF_IFD = 0x8769
@@ -89,6 +92,8 @@ def read_exif_taken_at(image: Image.Image, *, default_tz: str) -> datetime | Non
         naive = datetime.strptime(str(raw).strip("\x00 ").strip(), "%Y:%m:%d %H:%M:%S")
     except ValueError:
         return None
+    if naive.year < MIN_CAPTURE_YEAR:
+        return None  # a camera clock that was never set
     tz = _parse_offset(exif_ifd.get(_OFFSET_TIME_ORIGINAL)) or ZoneInfo(default_tz)
     return naive.replace(tzinfo=tz)
 
@@ -110,16 +115,19 @@ def process_photo(upload: IO[bytes], *, max_bytes: int, default_tz: str, accept_
                 raise UnsupportedPhotoTypeError()
             if image.width * image.height > MAX_PIXELS:
                 raise InvalidPhotoError("The photo has too many pixels (more than 64 megapixels).")
-            taken_at = read_exif_taken_at(image, default_tz=default_tz)
             original_format = _FORMATS[image.format]
-            image.load()
+            image.load()  # before the EXIF, which decodes a PNG itself and would hide its damage
+            taken_at = read_exif_taken_at(image, default_tz=default_tz)
     except UnidentifiedImageError as exc:
         raise UnsupportedPhotoTypeError() from exc
     except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
         raise InvalidPhotoError("The photo has too many pixels.") from exc
-    except OSError as exc:
-        raise InvalidPhotoError() from exc
+    except (OSError, SyntaxError, ValueError, struct.error, zlib.error) as exc:
+        raise InvalidPhotoError() from exc  # what Pillow raises for a damaged file depends on the format
     image = ImageOps.exif_transpose(image) or image
+    if image.mode.startswith("I"):
+        # 16-bit greyscale: scale to 8 bits, since converting clips everything above 255 to white.
+        image = image.convert("I").point(lambda value: value / 257).convert("L")
     if image.mode not in ("RGB", "L"):
         background = Image.new("RGB", image.size, (255, 255, 255))
         rgba = image.convert("RGBA")

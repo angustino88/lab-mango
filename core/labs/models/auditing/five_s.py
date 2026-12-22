@@ -670,7 +670,7 @@ class FiveSPhoto(TimeStampedModel):
     size = models.PositiveIntegerField()
     sha256 = models.CharField(max_length=64, help_text="SHA-256 of the stored (re-encoded) file.")
     original_sha256 = models.CharField(
-        max_length=64, help_text="SHA-256 of the uploaded bytes; the same file is attached once per audit."
+        max_length=64, help_text="SHA-256 of the uploaded bytes; the same file is attached once per audit or fix."
     )
     width = models.PositiveIntegerField()
     height = models.PositiveIntegerField()
@@ -705,8 +705,14 @@ class FiveSPhoto(TimeStampedModel):
             ),
             models.UniqueConstraint(
                 fields=("audit", "original_sha256"),
-                condition=Q(deleted_at__isnull=True),
+                condition=Q(deleted_at__isnull=True, fix__isnull=True),
                 name="five_s_photo_original_uniq",
+            ),
+            models.UniqueConstraint(
+                # After photos: one picture may show several fixes done, so it is unique per fix.
+                fields=("fix", "original_sha256"),
+                condition=Q(deleted_at__isnull=True, fix__isnull=False),
+                name="five_s_photo_after_original_uniq",
             ),
         ]
 

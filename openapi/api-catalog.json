@@ -147123,13 +147123,15 @@
                     "type": "number",
                     "format": "double",
                     "maximum": 1,
-                    "minimum": 0
+                    "minimum": -1,
+                    "description": "Negative only for an arrow that points left."
                   },
                   "h": {
                     "type": "number",
                     "format": "double",
                     "maximum": 1,
-                    "minimum": 0
+                    "minimum": -1,
+                    "description": "Negative only for an arrow that points up."
                   },
                   "color": {
                     "type": "string",
@@ -155213,13 +155215,15 @@
                     "type": "number",
                     "format": "double",
                     "maximum": 1,
-                    "minimum": 0
+                    "minimum": -1,
+                    "description": "Negative only for an arrow that points left."
                   },
                   "h": {
                     "type": "number",
                     "format": "double",
                     "maximum": 1,
-                    "minimum": 0
+                    "minimum": -1,
+                    "description": "Negative only for an arrow that points up."
                   },
                   "color": {
                     "type": "string",
@@ -162558,7 +162562,7 @@
       "method": "GET",
       "operation_id": "labs_five_s_templates_retrieve_by_template_id",
       "summary": "Get Five S Templates by Template ID",
-      "description": "One checklist with every version; 5S managers rename it, change its target types or switch it off.",
+      "description": "One checklist with every version; 5S managers rename it, change its target types or switch it off.\n\n``409 template_in_use`` while an active schedule needs what the change takes away.",
       "tags": [
         "5s Audit"
       ],
@@ -162938,7 +162942,7 @@
       "method": "PATCH",
       "operation_id": "labs_five_s_templates_partial_update_by_template_id",
       "summary": "Update Five S Templates by Template ID",
-      "description": "One checklist with every version; 5S managers rename it, change its target types or switch it off.",
+      "description": "One checklist with every version; 5S managers rename it, change its target types or switch it off.\n\n``409 template_in_use`` while an active schedule needs what the change takes away.",
       "tags": [
         "5s Audit"
       ],
@@ -163251,6 +163255,59 @@
           }
         },
         "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
           "description": "",
           "content_type": "application/json",
           "schema": {

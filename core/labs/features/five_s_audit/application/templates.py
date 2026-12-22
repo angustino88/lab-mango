@@ -150,7 +150,17 @@ def create_template(command: CreateTemplateInput, *, actor: Any) -> FiveSTemplat
     return _reload_template(template)
 
 
+def _ensure_not_scheduled(template: FiveSTemplate, *, removed_kinds: set[str] | None = None) -> None:
+    """An active schedule needs its checklist on and allowed for its target; else its audits would silently stop."""
+    schedules = FiveSSchedule.objects.filter(template=template, is_active=True)
+    if removed_kinds is not None:
+        schedules = schedules.filter(target_kind__in=removed_kinds)
+    if schedules.exists():
+        raise FiveSTemplateInUseError("An active schedule uses this checklist. Switch the schedule off first.")
+
+
 def update_template(command: UpdateTemplateInput, *, actor: Any) -> FiveSTemplate:
+    """Rename a checklist, change its target types or switch it off (not while an active schedule needs it)."""
     ensure_can_manage(five_s_actor(actor))
     with transaction.atomic():
         template = FiveSTemplate.objects.select_for_update().filter(pk=command.template_id).first()
@@ -166,9 +176,14 @@ def update_template(command: UpdateTemplateInput, *, actor: Any) -> FiveSTemplat
             template.description = command.description.strip()
             fields.append("description")
         if command.target_kinds is not None:
-            template.target_kinds = _clean_kinds(command.target_kinds)
+            kinds = _clean_kinds(command.target_kinds)
+            if removed := set(template.target_kinds) - set(kinds):
+                _ensure_not_scheduled(template, removed_kinds=removed)
+            template.target_kinds = kinds
             fields.append("target_kinds")
         if command.is_active is not None:
+            if template.is_active and not command.is_active:
+                _ensure_not_scheduled(template)
             template.is_active = command.is_active
             fields.append("is_active")
         if fields:
@@ -177,7 +192,7 @@ def update_template(command: UpdateTemplateInput, *, actor: Any) -> FiveSTemplat
 
 
 def create_draft(template_id: int, *, actor: Any) -> FiveSTemplateVersion:
-    """A new draft copied from the published version (or the latest one), one draft at a time."""
+    """A new draft copied from the published version (or the latest one with checks), one draft at a time."""
     ensure_can_manage(five_s_actor(actor))
     with transaction.atomic():
         template = FiveSTemplate.objects.select_for_update().filter(pk=template_id).first()
@@ -187,7 +202,9 @@ def create_draft(template_id: int, *, actor: Any) -> FiveSTemplateVersion:
             raise FiveSDraftExistsError()
         source = (
             FiveSTemplateVersion.objects.filter(template=template, status=FiveSTemplateVersionStatus.PUBLISHED).first()
-            or FiveSTemplateVersion.objects.filter(template=template).order_by("-version").first()
+            or FiveSTemplateVersion.objects.filter(template=template, checks__isnull=False)
+            .order_by("-version")
+            .first()
         )
         number = (FiveSTemplateVersion.objects.filter(template=template).aggregate(n=Max("version"))["n"] or 0) + 1
         draft = FiveSTemplateVersion(template=template, version=number, status=FiveSTemplateVersionStatus.DRAFT)

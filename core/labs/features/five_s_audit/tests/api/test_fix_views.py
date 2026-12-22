@@ -113,6 +113,20 @@ def test_strangers_do_not_see_fixes(operator):
     assert client_for(owner).get(f"{BASE}/fixes/{fix['id']}").status_code == 200
 
 
+def test_a_fix_says_whether_the_caller_may_open_its_audit(operator):
+    owner = make_user("member", username="fixer")
+    client = client_for(operator)
+    audit = start(client, make_room()).json()["data"]
+    fix = raise_fix(client, audit, owner).json()["data"]
+
+    def may_open(caller):
+        return caller.get(f"{BASE}/fixes/{fix['id']}").json()["data"]["capabilities"]["can_read_audit"]
+
+    assert may_open(client) is True
+    assert may_open(client_for(owner)) is False
+    assert client_for(owner).get(f"{BASE}/audits/{audit['id']}").status_code == 404
+
+
 def test_overdue_filter(operator):
     owner = make_user("member", username="fixer")
     client = client_for(operator)

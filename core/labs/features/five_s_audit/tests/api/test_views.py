@@ -93,6 +93,7 @@ def test_direct_entry_flow_start_answer_photo_submit_review_report(operator):
     assert audit["status"]["value"] == "in_progress"
     assert audit["target"] == {"id": room.pk, "uid": str(room.uid), "name": room.name, "type": "room"}
     assert audit["capabilities"] == {
+        "can_start": False,
         "can_enter": True,
         "can_review": False,
         "can_cancel": True,
@@ -244,3 +245,67 @@ def test_overview_shows_latest_and_previous_scores(operator):
     assert row["open_audit_id"] == open_audit["id"]
     assert row["open_audit_entry_mode"]["value"] == "paper"
     assert open_audit["previous_audit_id"] == row["latest_audit_id"]
+
+
+def test_printing_a_scheduled_sheet_starts_it(admin, operator):
+    from core.labs.features.five_s_audit import application
+    from core.labs.models.auditing.five_s import FiveSAudit
+
+    room = make_room()
+    created = client_for(admin).post(
+        f"{BASE}/schedules",
+        {
+            "target_type": "room",
+            "target_id": room.pk,
+            "template_id": seed_template().pk,
+            "cadence": "weekly",
+            "start_date": timezone.localdate().isoformat(),
+            "rotation_user_ids": [operator.pk],
+        },
+        format="json",
+    )
+    assert created.status_code == 201, created.json()
+    application.tick_schedules()
+    audit = FiveSAudit.objects.get(target_room=room)
+    client = client_for(operator)
+    assert client.get(f"{BASE}/audits/{audit.pk}").json()["data"]["capabilities"]["can_start"] is True
+
+    printed = client.post(f"{BASE}/audits/{audit.pk}/actions/mark-printed", {}, format="json")
+
+    assert printed.status_code == 200, printed.json()
+    data = printed.json()["data"]
+    assert (data["status"]["value"], data["capabilities"]["can_start"], data["capabilities"]["can_enter"]) == (
+        "in_progress",
+        False,
+        True,
+    )
+
+
+def test_an_arrow_drawn_up_and_left_is_saved(operator):
+    client = client_for(operator)
+    audit = start(client, make_room()).json()["data"]
+    photo = client.post(f"{BASE}/audits/{audit['id']}/photos", {"file": photo_upload()}, format="multipart").json()
+    arrow = {"type": "arrow", "x": 0.7, "y": 0.6, "w": -0.5, "h": -0.25, "color": "#ff3b30"}
+
+    saved = client.patch(f"{BASE}/photos/{photo['data']['id']}", {"markup": [arrow]}, format="json")
+
+    assert saved.status_code == 200, saved.json()
+    assert saved.json()["data"]["markup"] == [arrow]
+
+
+def test_switching_off_a_scheduled_checklist_names_the_problem(admin, operator):
+    from core.labs.features.five_s_audit.tests.application.test_schedules import schedule
+
+    schedule(admin, make_room(), rotation=[operator])
+    response = client_for(admin).patch(f"{BASE}/templates/{seed_template().pk}", {"is_active": False}, format="json")
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "template_in_use"
+
+
+def test_overview_query_budget_does_not_grow_with_targets(operator, django_assert_max_num_queries):
+    client = client_for(operator)
+    for _ in range(3):
+        start(client, make_room())
+        start(client, make_station(make_room()), kind="station")
+    with django_assert_max_num_queries(8):
+        assert client.get(f"{BASE}/overview").status_code == 200

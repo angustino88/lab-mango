@@ -69,7 +69,6 @@ logger = logging.getLogger(__name__)
 _TARGET_FKS = ("target_room", "target_station", "target_bench")
 #: Fixes are raised on audits that were walked: while entering, after submit and after review.
 FIX_AUDIT_STATUSES = frozenset({FiveSAuditStatus.IN_PROGRESS, FiveSAuditStatus.SUBMITTED, FiveSAuditStatus.REVIEWED})
-_UNSET: Any = object()
 
 
 @dataclass(frozen=True, slots=True)
@@ -127,13 +126,21 @@ def lock_fix(fix_id: int, *, actor: FiveSActor) -> tuple[FiveSAudit, FiveSFix]:
     audit_id = FiveSFix.objects.filter(pk=fix_id).values_list("audit_id", flat=True).first()
     if audit_id is None:
         raise FiveSFixNotFoundError()
-    audit = FiveSAudit.objects.select_for_update(of=("self",)).select_related(*_TARGET_FKS).get(pk=audit_id)
+    audit = (
+        FiveSAudit.objects.select_for_update(of=("self",), no_key=True).select_related(*_TARGET_FKS).get(pk=audit_id)
+    )
     fix = FiveSFix.objects.select_for_update().filter(pk=fix_id).first()
     if fix is None or not can_read_fix(
         actor, auditor_id=audit.auditor_id, target_owner_id=target_owner_id(audit), fix_owner_id=fix.owner_id
     ):
         raise FiveSFixNotFoundError()
     return audit, fix
+
+
+def _ensure_audit_live(audit: FiveSAudit) -> None:
+    """I2: a fix of a cancelled audit does not move any more."""
+    if audit.status == FiveSAuditStatus.CANCELLED:
+        raise FiveSAuditClosedError("The audit this fix belongs to was cancelled, so the fix cannot be changed.")
 
 
 def _transition(fix: FiveSFix, target: str) -> None:
@@ -256,6 +263,7 @@ def verify_fix(fix_id: int, *, actor: Any) -> FiveSFix:
         )
         if fix.status == FiveSFixStatus.VERIFIED:
             return reload_fix(fix)
+        _ensure_audit_live(audit)
         _transition(fix, FiveSFixStatus.VERIFIED)
         fix.verified_at = timezone.now()
         fix.verified_by = actor
@@ -274,6 +282,7 @@ def reopen_fix(command: FixCommentInput, *, actor: Any) -> FiveSFix:
     with transaction.atomic():
         audit, fix = lock_fix(command.fix_id, actor=facts)
         ensure_can_reopen_fix(facts, auditor_id=audit.auditor_id, target_owner_id=target_owner_id(audit))
+        _ensure_audit_live(audit)
         _transition(fix, FiveSFixStatus.OPEN)
         fix.reopened_count += 1
         fix.last_comment = comment
@@ -321,21 +330,16 @@ def cancel_fix(command: FixCommentInput, *, actor: Any) -> FiveSFix:
     return reload_fix(fix)
 
 
-__all__ = [
-    "FIX_AUDIT_STATUSES",
-    "CompleteFixInput",
-    "FixCommentInput",
-    "RaiseFixInput",
-    "UpdateFixInput",
-    "cancel_fix",
-    "complete_fix",
-    "lock_fix",
-    "raise_fix",
-    "raise_ticket",
-    "reopen_fix",
-    "update_fix",
-    "verify_fix",
-]
+def cancel_open_fixes(audit: FiveSAudit, *, actor: Any) -> int:
+    """Cancel the open fixes of an audit that is being cancelled (call with the audit locked)."""
+    comment = "The audit was cancelled."
+    fixes = list(FiveSFix.objects.select_for_update().filter(audit=audit, status=FiveSFixStatus.OPEN).order_by("pk"))
+    for fix in fixes:
+        _transition(fix, FiveSFixStatus.CANCELLED)
+        fix.last_comment = comment
+        fix.save(actor=actor, update_fields=["status", "last_comment", "modified"])
+        _event(fix, FiveSFixEventKind.CANCELLED, actor=actor, comment=comment)
+    return len(fixes)
 
 
 def raise_ticket(fix_id: int, *, actor: Any) -> FiveSFix:
@@ -355,6 +359,7 @@ def raise_ticket(fix_id: int, *, actor: Any) -> FiveSFix:
             return reload_fix(fix)
         if fix.status in (FiveSFixStatus.VERIFIED, FiveSFixStatus.CANCELLED):
             raise FiveSFixClosedError()
+        _ensure_audit_live(audit)
         place = target_name(audit)
         answer = fix.answer
         description = (
@@ -382,3 +387,21 @@ def raise_ticket(fix_id: int, *, actor: Any) -> FiveSFix:
         _event(fix, FiveSFixEventKind.UPDATED, actor=actor, comment=f"Support Desk ticket {ticket.key}")
     logger.info("five_s.fix.ticket_raised", extra={"fix_uid": str(fix.uid), "ticket_key": fix.ticket_key})
     return reload_fix(fix)
+
+
+__all__ = [
+    "FIX_AUDIT_STATUSES",
+    "CompleteFixInput",
+    "FixCommentInput",
+    "RaiseFixInput",
+    "UpdateFixInput",
+    "cancel_fix",
+    "cancel_open_fixes",
+    "complete_fix",
+    "lock_fix",
+    "raise_fix",
+    "raise_ticket",
+    "reopen_fix",
+    "update_fix",
+    "verify_fix",
+]

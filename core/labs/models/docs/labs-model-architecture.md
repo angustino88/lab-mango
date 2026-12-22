@@ -191,7 +191,8 @@ add behavior without schema churn.
 - `FiveSPhoto` stores only the server's re-encoded JPEG (`storage_key`, never the client filename) with `taken_at` and
   its source (EXIF, file time or upload time), `sequence` (the P-number, unique per audit among live photos,
   `five_s_photo_sequence_uniq`) and soft delete (`deleted_at`). The same uploaded file is attached once per audit
-  (`five_s_photo_original_uniq` on `original_sha256`). An `after` photo needs a fix (`five_s_photo_after_has_fix`).
+  (`five_s_photo_original_uniq` on `original_sha256`), an after photo once per fix
+  (`five_s_photo_after_original_uniq`). An `after` photo needs a fix (`five_s_photo_after_has_fix`).
 - `FiveSFix` (kind `fix` or `red_tag`; `open -> done -> verified`, reopen, cancel; `FIVE_S_FIX_STATUS_TRANSITIONS`) is raised
   from an answer; `red_tag_decision` only on red tags. `FiveSFixEvent` is the append-only log of fix transitions.
 - `FiveSSchedule` audits one target with one template on a cadence; one active schedule per target and template.

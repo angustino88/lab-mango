@@ -1,6 +1,6 @@
 """Business errors of the 5S audit feature. Each ``code`` is stable on the wire (ERR-2)."""
 
-from core.common.domain.errors import BadRequest, Conflict, DomainError, Forbidden, NotFound, ValidationFailed
+from core.common.domain.errors import Conflict, DomainError, Forbidden, NotFound, ValidationFailed
 
 
 class FiveSAuditError(DomainError):
@@ -37,7 +37,7 @@ class FiveSPermissionDeniedError(Forbidden, FiveSAuditError):
 
 
 class FiveSAuditOpenError(Conflict, FiveSAuditError):
-    """I1: the target already has a scheduled or in-progress audit (``details.open_audit_uid``)."""
+    """I1: the target already has a scheduled or in-progress audit (``details.open_audit_id``)."""
 
     code = "five_s_audit_open"
     default_message = "This target already has an open 5S audit."
@@ -63,14 +63,14 @@ class InvalidFiveSAuditTransitionError(Conflict, FiveSAuditError):
 
 
 class AnswersMissingError(ValidationFailed, FiveSAuditError):
-    """I3: every check needs a score or N/A (``details.answer_ids``)."""
+    """I3: every check needs a score or N/A (``details.answers`` by answer id), and one needs a score."""
 
     code = "answers_missing"
     default_message = "Score every check or mark it not applicable before submitting."
 
 
 class PhotoRequiredError(ValidationFailed, FiveSAuditError):
-    """D4: answers lacking a required photo (``details.answer_ids``) or a missing overview photo."""
+    """D4: answers lacking a required photo (``details.answers`` by answer id) or a missing overview photo."""
 
     code = "photo_required"
     default_message = "Some answers need a photo before the audit can be submitted."
@@ -111,18 +111,6 @@ class InvalidAnswerError(ValidationFailed, FiveSAuditError):
 
 class InvalidMarkupError(ValidationFailed, FiveSAuditError):
     code = "validation_failed"
-
-
-class IdempotencyKeyReuseError(ValidationFailed, FiveSAuditError):
-    """RW-6: the same Idempotency-Key was sent with a different body."""
-
-    code = "idempotency_key_reuse"
-    default_message = "This Idempotency-Key was already used with a different request."
-
-
-class InvalidIdempotencyKeyError(BadRequest, FiveSAuditError):
-    code = "invalid_idempotency_key"
-    default_message = "Idempotency-Key must be 1 to 128 characters."
 
 
 class PhotoTooLargeError(FiveSAuditError):
@@ -274,10 +262,8 @@ __all__ = [
     "FiveSPhotoNotFoundError",
     "FiveSTargetNotFoundError",
     "FiveSTemplateNotFoundError",
-    "IdempotencyKeyReuseError",
     "InvalidAnswerError",
     "InvalidFiveSAuditTransitionError",
-    "InvalidIdempotencyKeyError",
     "InvalidMarkupError",
     "InvalidPhotoError",
     "PhotoRequiredError",

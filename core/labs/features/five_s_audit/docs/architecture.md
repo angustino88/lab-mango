@@ -14,7 +14,8 @@ Design and acceptance criteria: [`docs/proposals/five-s-audit.md`](../../../../.
 | Public | `public.py`: `latest_score_for_target` and `FiveSTargetScore` |
 
 Lock order: `FiveSSchedule` -> `FiveSAudit` -> `FiveSAnswer` -> `FiveSPhoto` / `FiveSFix`. Every write locks the audit row
-first, so submit and a parallel photo upload never interleave.
+first, so submit and a parallel photo upload never interleave. The audit lock is `FOR NO KEY UPDATE`: a new
+audit of the same target refers to this one, and must not wait for it while a send-back waits for the open-audit index.
 
 ## Access
 
@@ -104,3 +105,28 @@ Deviations from the spec:
 - `placement` hints aren't computed yet: the equipment placement data has no "expected position" to compare with.
 - Opening a ticket writes an `updated` fix event with the ticket key; there is no separate event kind.
 - A `GET` for the reference photo was added so the target pages can show it outside an audit.
+
+## Edge cases
+
+- **Sending back while a newer audit is open.** The target may have one open audit (I1), so the review answers
+  `409 five_s_audit_open` with the open audit's id; cancel or finish that one first.
+- **Printing a scheduled audit's sheet starts it** (paper, `started_at` now), so it gets entry reminders and never
+  expires (I7). Every print refreshes the start hints; `sheet_printed_at` keeps the first print. The `can_start`
+  capability tells the client an audit is scheduled and the caller may start or print it.
+- **Cancelling an audit cancels its open fixes** (event `cancelled`), and its done fixes cannot be verified or reopened
+  (I2). No more reminders go out for them.
+- **Duplicate files.** Audit photos are unique per audit, after photos per fix (migration `0006`), so one picture can
+  show several fixes done, and a picture already on the audit can still be an after photo.
+- **Uploads check access before decoding.** The audit (and fix) is locked and checked in a short transaction, then the
+  file is decoded and stored with no lock held, then the same check runs again in the transaction that inserts the row.
+- **Every check N/A** cannot be submitted (`answers_missing`): there is no score to give.
+- **Who hears about a submitted audit.** The target's owner. When there is no owner, or the owner audited the place
+  themselves, the lab operators are asked to review instead.
+- **Months.** A schedule that starts on the 29th to 31st returns to that day after a shorter month.
+- **Late schedules.** The tick uses the latest period that has come due; a period already past
+  `FIVE_S_SCHEDULED_EXPIRY_DAYS` is skipped without an audit, a notification or a miss.
+- **A checklist in use.** Switching a checklist off, or removing a target type, answers `409 template_in_use` while an
+  active schedule needs it. Schedules and checklist changes meet on the template row lock.
+- **Reference photo on past audits.** A submitted audit shows the photo that was current when it was submitted.
+- **Overview for former auditors.** People without `five_s_audit.conduct` who audited a place they don't own see only
+  their own audits and fixes in its row (D5).

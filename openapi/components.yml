@@ -16596,6 +16596,11 @@ components:
       description: What the caller may do on this audit now; the server still decides
         on every request.
       properties:
+        can_start:
+          type: boolean
+          readOnly: true
+          description: The audit is scheduled; starting it, or printing its sheet,
+            moves it to in progress.
         can_enter:
           type: boolean
           readOnly: true
@@ -16618,6 +16623,7 @@ components:
       - can_raise_fix
       - can_review
       - can_set_reference_photo
+      - can_start
     FiveSAuditCreateSerializersFiveSAuditDetailDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -17395,12 +17401,18 @@ components:
         can_raise_ticket:
           type: boolean
           readOnly: true
+        can_read_audit:
+          type: boolean
+          readOnly: true
+          description: The caller may open the audit; a fix owner who is neither auditor
+            nor owner may not.
       required:
       - can_add_photo
       - can_cancel
       - can_complete
       - can_edit
       - can_raise_ticket
+      - can_read_audit
       - can_reopen
       - can_verify
     FiveSFixCommentRequest:
@@ -17761,12 +17773,14 @@ components:
           type: number
           format: double
           maximum: 1
-          minimum: 0
+          minimum: -1
+          description: Negative only for an arrow that points left.
         h:
           type: number
           format: double
           maximum: 1
-          minimum: 0
+          minimum: -1
+          description: Negative only for an arrow that points up.
         color:
           type: string
           pattern: ^#[0-9a-fA-F]{6}$

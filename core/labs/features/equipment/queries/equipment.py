@@ -91,16 +91,23 @@ def _latest_calibration(queryset) -> QuerySet:
 def count_calibration_overdue_at(
     *, room_id: int | None = None, station_id: int | None = None, bench_id: int | None = None
 ) -> int:
-    """Units placed in this room, at this station or on this bench whose calibration is past due (2 queries).
+    """Units placed under this room, station or bench whose calibration is past due (one query).
+
+    A placement names one place only, so a room also counts the units at its stations and on their benches, and a
+    station the units on its benches.
 
     Mirrors ``Equipment.calibration_overdue``: calibration required and the latest calibration's due date passed.
     """
-    places = {"room_id": room_id, "station_id": station_id, "bench_id": bench_id}
-    target = {key: value for key, value in places.items() if value is not None}
-    if len(target) != 1:
+    if sum(value is not None for value in (room_id, station_id, bench_id)) != 1:
         raise ValueError("Pass exactly one of room_id, station_id or bench_id.")
+    if room_id is not None:
+        under = Q(room_id=room_id) | Q(station__room_id=room_id) | Q(bench__setup_location__room_id=room_id)
+    elif station_id is not None:
+        under = Q(station_id=station_id) | Q(bench__setup_location_id=station_id)
+    else:
+        under = Q(bench_id=bench_id)
     placed = EquipmentAssignment.all_placements.filter(
-        unassigned_at__isnull=True, equipment__deleted_at__isnull=True, **target
+        under, unassigned_at__isnull=True, equipment__deleted_at__isnull=True
     ).values("equipment_id")
     queryset = Equipment.objects.filter(pk__in=placed, calibration_required=True)
     queryset = queryset.annotate(

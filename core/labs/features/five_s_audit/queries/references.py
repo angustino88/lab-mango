@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from typing import Any
 
+from django.db.models import Q
+
 from core.labs.features.five_s_audit.exceptions import FiveSPermissionDeniedError
 from core.labs.features.five_s_audit.queries.audits import can_conduct
 from core.labs.features.five_s_audit.queries.targets import get_target
@@ -20,6 +22,22 @@ def current_reference_photo(target_kind: str, target_id: int | None) -> FiveSRef
     )
 
 
+def reference_photo_for(audit: FiveSAudit) -> FiveSReferencePhoto | None:
+    """What the auditor compares with: the current photo, or for a submitted audit the one current at submit."""
+    if audit.submitted_at is None or audit.target_id is None:
+        return current_reference_photo(audit.target_kind, audit.target_id)
+    return (
+        FiveSReferencePhoto.objects.select_related("uploaded_by")
+        .filter(
+            Q(replaced_at__isnull=True) | Q(replaced_at__gt=audit.submitted_at),
+            **{f"target_{audit.target_kind}_id": audit.target_id},
+            created__lte=audit.submitted_at,
+        )
+        .order_by("-created", "-id")
+        .first()
+    )
+
+
 def get_reference_photo(*, actor: Any, target_kind: str, target_id: int) -> FiveSReferencePhoto | None:
     target = get_target(target_kind, target_id)
     auditing = FiveSAudit.objects.filter(
@@ -30,4 +48,4 @@ def get_reference_photo(*, actor: Any, target_kind: str, target_id: int) -> Five
     return current_reference_photo(target_kind, target.pk)
 
 
-__all__ = ["current_reference_photo", "get_reference_photo"]
+__all__ = ["current_reference_photo", "get_reference_photo", "reference_photo_for"]

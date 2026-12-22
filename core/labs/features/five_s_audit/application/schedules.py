@@ -69,15 +69,28 @@ def add_months(day: date, months: int) -> date:
     return day.replace(year=year, month=month, day=min(day.day, calendar.monthrange(year, month)[1]))
 
 
-def next_due(day: date, cadence: str) -> date:
+def _month_end(day: date) -> int:
+    return calendar.monthrange(day.year, day.month)[1]
+
+
+def _from_anchor(following: date, previous: date, anchor_day: int | None) -> date:
+    if anchor_day is None or previous.day != _month_end(previous) or anchor_day <= previous.day:
+        return following
+    return following.replace(day=min(anchor_day, _month_end(following)))
+
+
+def next_due(day: date, cadence: str, *, anchor_day: int | None = None) -> date:
+    """The due date after ``day``. ``anchor_day`` is the schedule's day of the month: when ``day`` was clamped to a
+    short month's end, the next one goes back to it (31 Jan, 28 Feb, 31 Mar).
+    """
     if cadence == FiveSCadence.WEEKLY:
         return day + timedelta(days=7)
     if cadence == FiveSCadence.EVERY_2_WEEKS:
         return day + timedelta(days=14)
     if cadence == FiveSCadence.MONTHLY:
-        return add_months(day, 1)
+        return _from_anchor(add_months(day, 1), day, anchor_day)
     if cadence == FiveSCadence.EVERY_2_MONTHS:
-        return add_months(day, 2)
+        return _from_anchor(add_months(day, 2), day, anchor_day)
     raise InvalidScheduleError(details={"cadence": "Use weekly, every_2_weeks, monthly or every_2_months."})
 
 
@@ -124,13 +137,21 @@ def _reload(schedule: FiveSSchedule) -> FiveSSchedule:
     return with_rotation_users([schedule_queryset().get(pk=schedule.pk)])[0]
 
 
+def _lock_usable_template(template_id: int, target_kind: str) -> None:
+    """The checklist must be active, published and allowed for this kind of target.
+
+    Race guard: the template row lock, which switching a checklist off and retiring its version also take before they
+    look for active schedules.
+    """
+    if FiveSTemplate.objects.select_for_update().filter(pk=template_id).first() is None:
+        raise FiveSTemplateNotFoundError()
+    published_version(template_id, target_kind)
+
+
 def create_schedule(command: CreateScheduleInput, *, actor: Any) -> FiveSSchedule:
     ensure_can_manage(five_s_actor(actor))
     rotation = _validate(command.cadence, command.lead_days, command.rotation)
     target = get_target(command.target_kind, command.target_id)
-    if not FiveSTemplate.objects.filter(pk=command.template_id).exists():
-        raise FiveSTemplateNotFoundError()
-    published_version(command.template_id, command.target_kind)  # active, published and allowed for this kind
     schedule = FiveSSchedule(
         target_kind=command.target_kind,
         template_id=command.template_id,
@@ -141,14 +162,16 @@ def create_schedule(command: CreateScheduleInput, *, actor: Any) -> FiveSSchedul
         rotation=rotation,
     )
     setattr(schedule, f"target_{command.target_kind}", target)
-    try:
-        with transaction.atomic():
-            schedule.save(actor=actor)
-    except IntegrityError as exc:
-        constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
-        if constraint in _SCHEDULE_CONSTRAINTS:
-            raise FiveSScheduleExistsError() from exc
-        raise
+    with transaction.atomic():
+        _lock_usable_template(command.template_id, command.target_kind)
+        try:
+            with transaction.atomic():
+                schedule.save(actor=actor)
+        except IntegrityError as exc:
+            constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
+            if constraint in _SCHEDULE_CONSTRAINTS:
+                raise FiveSScheduleExistsError() from exc
+            raise
     return _reload(schedule)
 
 
@@ -170,6 +193,8 @@ def update_schedule(command: UpdateScheduleInput, *, actor: Any) -> FiveSSchedul
         if command.next_due_date is not None:
             schedule.next_due_date = command.next_due_date
         if command.is_active is not None:
+            if command.is_active and not schedule.is_active:
+                _lock_usable_template(schedule.template_id, schedule.target_kind)
             schedule.is_active = command.is_active
         try:
             with transaction.atomic():
@@ -211,10 +236,13 @@ def _next_auditor(schedule: FiveSSchedule, target: Any) -> tuple[Any, int]:
     return None, schedule.rotation_index
 
 
+def _expiry_days() -> int:
+    return int(getattr(settings, "FIVE_S_SCHEDULED_EXPIRY_DAYS", 14))
+
+
 def _expire_scheduled(today: date) -> int:
     """I7: a scheduled audit more than FIVE_S_SCHEDULED_EXPIRY_DAYS past due is cancelled as expired."""
-    expiry_days = int(getattr(settings, "FIVE_S_SCHEDULED_EXPIRY_DAYS", 14))
-    cutoff = today - timedelta(days=expiry_days)
+    cutoff = today - timedelta(days=_expiry_days())
     expired = 0
     stale = list(
         FiveSAudit.objects.filter(status=FiveSAuditStatus.SCHEDULED, due_date__lt=cutoff)
@@ -226,7 +254,9 @@ def _expire_scheduled(today: date) -> int:
             if schedule_id is not None:
                 FiveSSchedule.objects.select_for_update().filter(pk=schedule_id).first()
             audit = (
-                FiveSAudit.objects.select_for_update().filter(pk=audit_id, status=FiveSAuditStatus.SCHEDULED).first()
+                FiveSAudit.objects.select_for_update(no_key=True)
+                .filter(pk=audit_id, status=FiveSAuditStatus.SCHEDULED)
+                .first()
             )
             if audit is None:
                 continue
@@ -241,12 +271,37 @@ def _expire_scheduled(today: date) -> int:
     return expired
 
 
+def _following(schedule: FiveSSchedule, due: date) -> date:
+    return next_due(due, schedule.cadence, anchor_day=schedule.start_date.day)
+
+
+def _current_period(schedule: FiveSSchedule, today: date) -> date:
+    """The schedule's due date, moved past periods that a later one already replaced (never piling up audits)."""
+    due = schedule.next_due_date
+    while (following := _following(schedule, due)) <= today:
+        due = following
+    return due
+
+
+def _advance(schedule: FiveSSchedule, due: date, today: date) -> None:
+    following = _following(schedule, due)
+    while following <= today:
+        following = _following(schedule, following)
+    schedule.next_due_date = following
+    schedule.save(update_fields=["next_due_date", "rotation_index", "modified"])
+
+
 def _create_due_audit(schedule: FiveSSchedule, today: date) -> bool:
     """Create the scheduled audit for ``schedule.next_due_date`` and advance the schedule (lock held)."""
     kind = schedule.target_kind
     target = getattr(schedule, f"target_{kind}")
-    due = schedule.next_due_date
+    due = _current_period(schedule, today)
     created = False
+    if due < today - timedelta(days=_expiry_days()):
+        # The whole window has passed (worker down, schedule paused): an audit would expire at the next tick.
+        logger.warning("five_s.schedule.skipped", extra={"schedule_id": schedule.pk, "reason": "period_expired"})
+        _advance(schedule, due, today)
+        return False
     auditor, next_index = _next_auditor(schedule, target)
     try:
         version = published_version(schedule.template_id, kind)
@@ -291,12 +346,7 @@ def _create_due_audit(schedule: FiveSSchedule, today: date) -> bool:
                 message_type=Notification.INFO,
             )
             logger.info("five_s.audit.scheduled", extra={"audit_uid": str(audit.uid), "schedule_id": schedule.pk})
-    # Advance past every period whose audit window has opened, so a late tick never piles up audits.
-    following = next_due(due, schedule.cadence)
-    while following <= today:
-        following = next_due(following, schedule.cadence)
-    schedule.next_due_date = following
-    schedule.save(update_fields=["next_due_date", "rotation_index", "modified"])
+    _advance(schedule, due, today)
     return created
 
 

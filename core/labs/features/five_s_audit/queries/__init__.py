@@ -15,7 +15,7 @@ from .audits import (
 )
 from .fixes import fix_queryset, get_fix, list_fixes, visible_fix_filter, with_detail
 from .overview import MAX_OVERVIEW_ROWS, OverviewRow, list_overview
-from .references import current_reference_photo, get_reference_photo
+from .references import current_reference_photo, get_reference_photo, reference_photo_for
 from .schedules import (
     MAX_TREND_POINTS,
     can_manage,
@@ -38,6 +38,7 @@ __all__ = [
     "get_version_by_id",
     "current_reference_photo",
     "get_reference_photo",
+    "reference_photo_for",
     "get_template",
     "template_queryset",
     "version_queryset",
