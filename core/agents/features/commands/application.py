@@ -546,6 +546,10 @@ _RESULT_SHAPE: dict[str, dict[str, tuple[type, ...]]] = {
 }
 
 
+# Everything else in a result is dropped.
+_OPTIONAL_RESULT_KEYS = frozenset({"is_truncated", "is_timed_out", "duration_ms"})
+
+
 def _signing_refusal(command: AgentCommand) -> str | None:
     """Why the signer must not sign this row, or None. Re-checks what the API checked when it was queued.
 
@@ -627,9 +631,14 @@ def _validate_result(
         return None
     if not isinstance(result, dict):
         raise ValidationFailed("result is required for this report.", code="validation_failed")
-    result = _storable(result)
-    # Default separators: jsonb::text also puts a space after each "," and ":".
-    if len(json.dumps(result, ensure_ascii=False)) > MAX_RESULT_CHARS:
+    kept = _OPTIONAL_RESULT_KEYS | _RESULT_SHAPE[action].keys()
+    result = _storable({key: value for key, value in result.items() if key in kept})
+    try:
+        # Default separators: jsonb::text also puts a space after each "," and ":".
+        size = len(json.dumps(result, ensure_ascii=False, allow_nan=False))
+    except ValueError as error:  # Infinity (also from 1e999) and NaN are not JSON; jsonb refuses them
+        raise ValidationFailed("result holds a number that cannot be stored.", code="validation_failed") from error
+    if size > MAX_RESULT_CHARS:
         raise ValidationFailed(f"result is larger than {MAX_RESULT_CHARS} characters.", code="validation_failed")
     for key, kinds in _RESULT_SHAPE[action].items():
         value = result.get(key)

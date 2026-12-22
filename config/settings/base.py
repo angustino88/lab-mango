@@ -388,6 +388,8 @@ CELERY_BEAT_SCHEDULER = env(
     default="django_celery_beat.schedulers:DatabaseScheduler",
 )
 CELERY_WORKER_SEND_TASK_EVENTS = True
+# The signer takes no remote control messages: anyone who reaches the broker could send them.
+CELERY_WORKER_ENABLE_REMOTE_CONTROL = not AGENT_COMMAND_IS_SIGNER
 CELERY_TASK_SEND_SENT_EVENT = True
 # Required in Celery 5.4+ to suppress deprecation warning
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True

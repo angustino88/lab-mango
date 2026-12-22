@@ -216,6 +216,11 @@ Labs coordinator role (admin implies it); reads require authentication only.
 - `POST /agent/heartbeat` accepts optional `agent_version` (≤ 64 chars) to atomically refresh
   `AgentIdentity.agent_version` alongside `last_seen_at` after agent auto-updates.
 
+**Desktop app key (2026-12-22).** `PUT /agent/app-key` `{public_key}`, signed with the enrolled key, registers a
+second Ed25519 key (`AgentIdentity.app_public_key`) for the desktop app, which runs as the signed-in user. Requests
+signed with it are the same agent, except that the command routes and this route answer `403` (`IsAgentService`).
+A new key replaces the old one; enrolling again clears it. `/agent/info` advertises `app_key`.
+
 **Operator console reads (2026-11-17).** `GET /api/agents` accepts `equipment` (comma-separated ids, 1..100),
 `equipment_uid` and `state` (comma-separated) filters so the computing inventory can show each unit's agent.
 An active agent carries a derived `health` choice: `online` within `AGENT_HEALTH_ONLINE_S` (default 180) of

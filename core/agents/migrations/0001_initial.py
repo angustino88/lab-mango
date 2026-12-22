@@ -56,6 +56,11 @@ class Migration(migrations.Migration):
                     "public_key_sha256",
                     models.CharField(blank=True, default="", max_length=64),
                 ),
+                ("app_public_key", models.TextField(blank=True, default="")),
+                (
+                    "app_public_key_sha256",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
                 (
                     "key_algorithm",
                     models.CharField(
@@ -244,6 +249,17 @@ class Migration(migrations.Migration):
                 condition=models.Q(("public_key_sha256", ""), _negated=True),
                 fields=("public_key_sha256",),
                 name="agent_public_key_sha256_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="agentidentity",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("app_public_key_sha256", ""),
+                    models.Q(("app_public_key_sha256", models.F("public_key_sha256")), _negated=True),
+                    _connector="OR",
+                ),
+                name="agent_app_key_differs",
             ),
         ),
         migrations.AddIndex(

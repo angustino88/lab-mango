@@ -29,7 +29,7 @@ from core.agents.exceptions import (
 from core.agents.models import AgentIdentity, EnrollmentGrant
 from core.common.contracts import ActorContext
 from core.common.db.idempotency import try_claim_operation
-from core.common.domain.errors import Conflict
+from core.common.domain.errors import Conflict, ValidationFailed
 from core.labs.features.equipment.public import lock_monitoring_computing
 from core.labs.features.license_checks.public import (
     LicenseCheckRunAcknowledgment,
@@ -66,6 +66,13 @@ class SignedAgentRequest:
     body: bytes
 
 
+@dataclass(frozen=True, slots=True)
+class AuthenticatedAgent:
+    identity: AgentIdentity
+    # Signed with the desktop app's key, which any user of the computer can read: no command calls.
+    is_app: bool = False
+
+
 def agent_request_message(*, agent_uid: str, method: str, path: str, timestamp: str, nonce: str, body: bytes) -> bytes:
     """Bytes an agent signs for a device request; the device library must build the same bytes."""
     return b"\0".join(
@@ -82,8 +89,8 @@ def agent_request_message(*, agent_uid: str, method: str, path: str, timestamp: 
     )
 
 
-def authenticate_agent_request(evidence: SignedAgentRequest) -> AgentIdentity:
-    """Verify a request signed with the identity's enrolled Ed25519 key.
+def authenticate_agent_request(evidence: SignedAgentRequest) -> AuthenticatedAgent:
+    """Verify a request signed with the identity's enrolled Ed25519 key, or with its desktop app's key.
 
     Interim device authentication until installation mTLS (docs/agent-platform/backend-api.md section 3)
     exists. Checks, all collapsed into one ``AgentRequestUnauthenticated``: canonical agent UID,
@@ -123,16 +130,53 @@ def authenticate_agent_request(evidence: SignedAgentRequest) -> AgentIdentity:
         nonce=evidence.nonce,
         body=evidence.body,
     )
-    try:
-        key, _der = _public_key(identity.public_key)
-        key.verify(signature, message)
-    except (ValueError, TypeError, InvalidSignature, AgentProofInvalid, UnicodeEncodeError) as error:
-        raise denied from error
+    is_app = False
+    if not _signed_by(identity.public_key, signature, message):
+        is_app = bool(identity.app_public_key) and _signed_by(identity.app_public_key, signature, message)
+        if not is_app:
+            raise denied
 
     # Race guard: cache.add is atomic on the shared cache, so two concurrent replays cannot both win.
     if not cache.add(f"agents:request-nonce:{agent_uid}:{evidence.nonce}", 1, timeout=2 * max_skew + 1):
         raise denied
-    return identity
+    return AuthenticatedAgent(identity=identity, is_app=is_app)
+
+
+def _signed_by(public_key: str, signature: bytes, message: bytes) -> bool:
+    try:
+        key, _der = _public_key(public_key)
+        key.verify(signature, message)
+    except (ValueError, TypeError, InvalidSignature, AgentProofInvalid, UnicodeEncodeError):
+        return False
+    return True
+
+
+@transaction.atomic
+def set_app_key(identity: AgentIdentity, *, public_key: str) -> AgentIdentity:
+    """Register the key the computer's desktop app signs with, replacing an earlier one.
+
+    ``identity`` is the caller authenticated with the enrolled key. Race guard: the identity row lock and the check
+    that the enrolled key is still the one that signed; repeating the call changes nothing.
+    """
+    current = AgentIdentity.objects.select_for_update().get(pk=identity.pk)
+    if (
+        current.state != AgentIdentity.State.ACTIVE
+        or current.public_key_sha256 != identity.public_key_sha256
+        or current.enrolled_at != identity.enrolled_at
+    ):
+        raise AgentRequestUnauthenticated("Agent request authentication failed.")
+    try:
+        _key, der = _public_key(public_key)
+    except (ValueError, TypeError, AgentProofInvalid) as error:
+        raise ValidationFailed("public_key must be a base64url Ed25519 public key.") from error
+    digest = hashlib.sha256(der).hexdigest()
+    if digest == current.public_key_sha256:
+        raise ValidationFailed("The desktop app needs a key of its own.")
+    if digest != current.app_public_key_sha256:
+        current.app_public_key = public_key
+        current.app_public_key_sha256 = digest
+        current.save(update_fields=("app_public_key", "app_public_key_sha256", "modified"))
+    return current
 
 
 def record_agent_heartbeat(identity: AgentIdentity, *, agent_version: str | None = None) -> datetime:
@@ -457,6 +501,8 @@ def enroll_agent(command: EnrollAgentInput) -> AgentIdentity:
             update_fields=(
                 "public_key",
                 "public_key_sha256",
+                "app_public_key",
+                "app_public_key_sha256",
                 "key_algorithm",
                 "key_storage",
                 "agent_version",

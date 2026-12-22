@@ -27,6 +27,7 @@ class AgentPrincipal:
     """Authenticated device; never a user and never interchangeable with operator credentials."""
 
     identity: AgentIdentity
+    is_app: bool = False  # signed with the desktop app's key
     is_authenticated: bool = True
     is_active: bool = True
 
@@ -38,7 +39,7 @@ class AgentPrincipal:
     @property
     def idempotency_credential(self) -> str:
         """Scope of this agent's ``Idempotency-Key`` values (MECH-IDEMPOTENCY); never a user's."""
-        return f"agent:{self.identity.agent_uid}"
+        return f"agent:{self.identity.agent_uid}" + (":app" if self.is_app else "")
 
 
 class AgentSignatureAuthentication(authentication.BaseAuthentication):
@@ -75,10 +76,10 @@ class AgentSignatureAuthentication(authentication.BaseAuthentication):
             body=request.body,
         )
         try:
-            identity = authenticate_agent_request(evidence)
+            agent = authenticate_agent_request(evidence)
         except AgentRequestUnauthenticated as error:
             raise AuthenticationFailed(_FAILURE) from error
-        return AgentPrincipal(identity=identity), None
+        return AgentPrincipal(identity=agent.identity, is_app=agent.is_app), None
 
     def authenticate_header(self, request: Request) -> str:
         return AUTH_SCHEME
@@ -95,6 +96,16 @@ class IsAuthenticatedAgent(permissions.BasePermission):
         return isinstance(getattr(request, "user", None), AgentPrincipal)
 
 
+class IsAgentService(IsAuthenticatedAgent):
+    """The enrolled key only. The desktop app's key is readable by the computer's users, so it gets ``403``."""
+
+    identity_only = False
+
+    def has_permission(self, request: Request, view: Any) -> bool:
+        principal = getattr(request, "user", None)
+        return isinstance(principal, AgentPrincipal) and not principal.is_app
+
+
 class AgentSignatureAuthScheme(OpenApiAuthenticationExtension):
     target_class = "core.agents.api.authentication.AgentSignatureAuthentication"
     name = "agentSignatureAuth"
@@ -105,7 +116,7 @@ class AgentSignatureAuthScheme(OpenApiAuthenticationExtension):
             "in": "header",
             "name": AGENT_SIGNATURE_HEADER,
             "description": (
-                "Ed25519 signature (base64url, unpadded) by the enrolled agent key over NUL-joined: "
+                "Ed25519 signature (base64url, unpadded) by the enrolled agent key (or the desktop app's key) over NUL-joined: "
                 "'labmango-agent-request-v1', backend_id, agent_uid, HTTP method, path, timestamp, nonce, "
                 f"hex SHA-256 of the raw body. Also required: {AGENT_ID_HEADER} (agent_uid), "
                 f"{AGENT_TIMESTAMP_HEADER} (unix seconds, within AGENT_REQUEST_MAX_SKEW_S) and "

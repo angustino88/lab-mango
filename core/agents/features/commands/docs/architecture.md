@@ -86,9 +86,11 @@ predecessors; reconciliation uses conditional bulk updates.
 
 ## 8. Security and authorization
 - Operators: `agent.manage` (`LabsAccessPolicy`, D1); object check `require_agent` before the idempotency lookup.
-- Agents: signed requests; every query filters on the calling identity.
+- Agents: signed requests; every query filters on the calling identity. `IsAgentService` refuses the desktop app's
+  key.
 - The private key exists only on signer workers (D3), enforced at start (`AGENT_COMMAND_IS_SIGNER`). The signer
-  signs only rows whose `request_mac` proves the API wrote them, so database write access alone is not enough. A
+  signs only rows whose `request_mac` proves the API wrote them, so database write access alone is not enough. Database access
+  together with a login is: such a person can give themselves `agent.manage` (accepted risk, design T3). A
   compromised web process can still queue commands in an operator's name; it cannot sign.
 - Agents pin keys only from the installer, enrollment or one TLS-verified fetch, never replaced by a fetch (D2).
 - Envelope binds backend, agent, command ID, action, params and expiry; the agent refuses on clock offset over 60 s.

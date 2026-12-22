@@ -255,7 +255,9 @@ Constraints:
   (`request_mac`); the signer checks the MAC, the dates, and everything the API checked (action, parameters,
   reason, agent active, author active with `agent.manage`), and cancels a row that fails
   (`refused_at_signing`). This stops rows written or changed by an SQL injection or a database account,
-  also by someone who can create users there. A process that is not the signer refuses to
+  also by someone who can create users there. **Accepted risk:** someone who can write to the database *and* sign in
+  can give their own account `agent.manage` there and then use the web app normally; protect database accounts like
+  operator accounts. A process that is not the signer refuses to
   start with the private key configured. **Not stopped:** an attacker who runs code in the web process or
   reads `SECRET_KEY` can queue valid commands. Only an approval outside the backend (KMS/HSM with a second
   person) would change that.

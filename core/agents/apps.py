@@ -9,6 +9,7 @@ class AgentsConfig(AppConfig):
     verbose_name = "Agents"
 
     def ready(self) -> None:
-        from core.agents.features.commands.signing import refuse_key_outside_signer
+        from core.agents.features.commands.signing import check_signer_key, refuse_key_outside_signer
 
         refuse_key_outside_signer()
+        check_signer_key()

@@ -107,6 +107,8 @@ def request_mac(command: AgentCommand) -> str:
     """
     value = json.dumps(
         [
+            settings.BACKEND_ID,
+            str(command.agent.agent_uid),
             str(command.pk),
             command.agent_id,
             command.action,
@@ -137,16 +139,35 @@ def refuse_key_outside_signer() -> None:
         )
 
 
+def check_signer_key() -> None:
+    """On the signer, fail at startup (not at the first command) when the key is missing, unreadable or wrong."""
+    if getattr(settings, "AGENT_COMMAND_IS_SIGNER", False):
+        key_id, key = _signing_key()
+        published = {item.key_id: item.public_key for item in verify_keys()}
+        if published.get(key_id) != public_key_text(key.public_key()):
+            raise ImproperlyConfigured(
+                "AGENT_COMMAND_VERIFY_KEYS does not list the signing key's public half under AGENT_COMMAND_KEY_ID."
+            )
+
+
 def sign(message: bytes) -> tuple[str, str]:
     """Sign with the configured private key; returns ``(key_id, base64url signature)``. Signing worker only."""
+    key_id, key = _signing_key()
+    return key_id, _b64url(key.sign(message))
+
+
+def _signing_key() -> tuple[str, Ed25519PrivateKey]:
     refuse_key_outside_signer()
     path = getattr(settings, "AGENT_COMMAND_SIGNING_KEY_PATH", "") or ""
     if not path or not active_key_id():
         raise ImproperlyConfigured("AGENT_COMMAND_SIGNING_KEY_PATH and AGENT_COMMAND_KEY_ID are required to sign.")
-    key = serialization.load_pem_private_key(Path(path).read_bytes(), password=None)
+    try:
+        key = serialization.load_pem_private_key(Path(path).read_bytes(), password=None)
+    except (OSError, ValueError, TypeError) as error:
+        raise ImproperlyConfigured(f"The agent command signing key cannot be read: {type(error).__name__}.") from error
     if not isinstance(key, Ed25519PrivateKey):
         raise ImproperlyConfigured("The agent command signing key must be Ed25519.")
-    return active_key_id(), _b64url(key.sign(message))
+    return active_key_id(), key
 
 
 def public_key_text(key: Ed25519PublicKey) -> str:
@@ -164,6 +185,7 @@ __all__ = [
     "VerifyKey",
     "active_key_id",
     "canonical_params",
+    "check_signer_key",
     "command_message",
     "commands_enabled",
     "public_key_text",

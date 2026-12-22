@@ -4,6 +4,85 @@ info:
   version: 1.0.0
   description: Lab Mango Backend REST API
 paths:
+  /agent/app-key:
+    put:
+      operationId: agent_app_key_update
+      description: 'Set the key the desktop app signs with; the enrolled key signs
+        this request.
+
+
+        The app''s key works on every agent route except this one and the command
+        routes (`403`). A new key replaces the
+
+        earlier one; enrolling again removes it.'
+      tags:
+      - Agents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AgentAppKey'
+        required: true
+      security:
+      - observationSignatureAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AgentAppKeySetAppKeyAgentAppKeyResultDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Update Agent App Key
   /agent/bookings/actions/check-in:
     post:
       operationId: agent_check_in_booking
@@ -2228,6 +2307,34 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/AgentActivityData'
+      required:
+      - data
+    AgentAppKey:
+      type: object
+      properties:
+        public_key:
+          type: string
+          description: base64url DER SubjectPublicKeyInfo, Ed25519.
+          maxLength: 256
+      required:
+      - public_key
+    AgentAppKeyResult:
+      type: object
+      properties:
+        agent_uid:
+          type: string
+          format: uuid
+        app_public_key_sha256:
+          type: string
+      required:
+      - agent_uid
+      - app_public_key_sha256
+    AgentAppKeySetAppKeyAgentAppKeyResultDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/AgentAppKeyResult'
       required:
       - data
     AgentBatteryInfo:
@@ -4821,10 +4928,11 @@ components:
       in: header
       name: X-Agent-Signature
       description: 'Ed25519 signature (base64url, unpadded) by the enrolled agent
-        key over NUL-joined: ''labmango-agent-request-v1'', backend_id, agent_uid,
-        HTTP method, path, timestamp, nonce, hex SHA-256 of the raw body. Also required:
-        X-Agent-Id (agent_uid), X-Agent-Timestamp (unix seconds, within AGENT_REQUEST_MAX_SKEW_S)
-        and X-Agent-Nonce (base64url, at least 16 random bytes, single use).'
+        key (or the desktop app''s key) over NUL-joined: ''labmango-agent-request-v1'',
+        backend_id, agent_uid, HTTP method, path, timestamp, nonce, hex SHA-256 of
+        the raw body. Also required: X-Agent-Id (agent_uid), X-Agent-Timestamp (unix
+        seconds, within AGENT_REQUEST_MAX_SKEW_S) and X-Agent-Nonce (base64url, at
+        least 16 random bytes, single use).'
     cookieAuth:
       type: apiKey
       in: cookie
@@ -4838,10 +4946,11 @@ components:
       in: header
       name: X-Agent-Signature
       description: 'Ed25519 signature (base64url, unpadded) by the enrolled agent
-        key over NUL-joined: ''labmango-agent-request-v1'', backend_id, agent_uid,
-        HTTP method, path, timestamp, nonce, hex SHA-256 of the raw body. Also required:
-        X-Agent-Id (agent_uid), X-Agent-Timestamp (unix seconds, within AGENT_REQUEST_MAX_SKEW_S)
-        and X-Agent-Nonce (base64url, at least 16 random bytes, single use).'
+        key (or the desktop app''s key) over NUL-joined: ''labmango-agent-request-v1'',
+        backend_id, agent_uid, HTTP method, path, timestamp, nonce, hex SHA-256 of
+        the raw body. Also required: X-Agent-Id (agent_uid), X-Agent-Timestamp (unix
+        seconds, within AGENT_REQUEST_MAX_SKEW_S) and X-Agent-Nonce (base64url, at
+        least 16 random bytes, single use).'
 servers:
 - url: ''
   description: Local Development Server

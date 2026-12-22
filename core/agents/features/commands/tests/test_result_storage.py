@@ -31,7 +31,17 @@ def test_nul_characters_are_dropped(signing_key, operator_client, agent, django_
     assert report(identity, device_key, command, "succeeded", result=result).status_code == 200
     command.refresh_from_db()
     assert command.result["stdout"] == "Ubu done"
-    assert command.result["extra"] == [""]
+    assert "extra" not in command.result and "\x00extra" not in command.result  # not a documented key
+
+
+def test_a_number_postgresql_cannot_store_is_a_client_error(
+    signing_key, operator_client, agent, django_capture_on_commit_callbacks, monkeypatch
+):
+    identity, device_key, command = _acked(operator_client, agent, django_capture_on_commit_callbacks, RUN)
+    dumps = json.dumps  # 1e999 is valid JSON text, and Python reads it as infinity
+    monkeypatch.setattr(json, "dumps", lambda value, **kwargs: dumps(value, **kwargs).replace("12345", "1e999"))
+    result = {**OUTPUT, "stdout": "", "duration_ms": 12345}
+    assert report(identity, device_key, command, "succeeded", result=result).status_code == 422
 
 
 @pytest.mark.parametrize(("extra", "status"), [(0, 200), (1, 422)])

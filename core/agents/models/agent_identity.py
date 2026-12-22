@@ -3,7 +3,7 @@
 import uuid
 
 from django.db import models
-from django.db.models import Q
+from django.db.models import F, Q
 from django.utils import timezone
 from model_utils.models import TimeStampedModel
 
@@ -35,6 +35,9 @@ class AgentIdentity(TimeStampedModel, UserStampedModel):
     )
     public_key = models.TextField(blank=True, default="")
     public_key_sha256 = models.CharField(max_length=64, blank=True, default="")
+    # The desktop app's own key. It signs reports and booking calls, never command calls (IsAgentService).
+    app_public_key = models.TextField(blank=True, default="")
+    app_public_key_sha256 = models.CharField(max_length=64, blank=True, default="")
     key_algorithm = models.CharField(max_length=8, choices=KeyAlgorithm.choices, blank=True, default="")
     key_storage = models.CharField(max_length=16, choices=KeyStorage.choices, blank=True, default="")
     fingerprint = models.CharField(max_length=128, blank=True, default="")
@@ -65,6 +68,10 @@ class AgentIdentity(TimeStampedModel, UserStampedModel):
                 condition=~Q(public_key_sha256=""),
                 name="agent_public_key_sha256_uniq",
             ),
+            models.CheckConstraint(
+                condition=Q(app_public_key_sha256="") | ~Q(app_public_key_sha256=F("public_key_sha256")),
+                name="agent_app_key_differs",
+            ),
         ]
         indexes = [
             models.Index(fields=("state", "last_seen_at"), name="agent_state_seen_idx"),
@@ -79,6 +86,8 @@ class AgentIdentity(TimeStampedModel, UserStampedModel):
     def activate(self, *, public_key: str, public_key_sha256: str, key_storage: str, agent_version: str) -> None:
         self.public_key = public_key
         self.public_key_sha256 = public_key_sha256
+        self.app_public_key = ""
+        self.app_public_key_sha256 = ""
         self.key_algorithm = self.KeyAlgorithm.ED25519
         self.key_storage = key_storage
         self.agent_version = agent_version

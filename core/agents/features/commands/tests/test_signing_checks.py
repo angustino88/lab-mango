@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import uuid
 from datetime import timedelta
 
 import pytest
+from celery import Celery
 from django.core.exceptions import ImproperlyConfigured
 from django.utils import timezone
 
@@ -185,3 +187,45 @@ def test_only_the_signer_process_may_hold_the_key(signing_key, settings):
         signing.sign(b"message")
     settings.AGENT_COMMAND_SIGNING_KEY_PATH = ""
     signing.refuse_key_outside_signer()  # every other process: no key, nothing to refuse
+
+
+def test_an_agent_uid_changed_in_the_database_is_refused(signing_key, operator, agent):
+    """The envelope is addressed to the UID, so a moved UID would send the command to another computer."""
+    identity, _ = agent
+    command = _row(operator, identity)
+    AgentIdentity.objects.filter(pk=identity.pk).update(agent_uid=uuid.uuid4())
+    assert sign_command(command.pk) is False
+    command.refresh_from_db()
+    assert command.result_detail == "row was not written by the API"
+
+
+def test_the_signer_does_not_start_with_an_unusable_key(signing_key, settings, tmp_path):
+    signing.check_signer_key()
+    good = settings.AGENT_COMMAND_SIGNING_KEY_PATH
+    settings.AGENT_COMMAND_SIGNING_KEY_PATH = str(tmp_path / "missing.pem")
+    with pytest.raises(ImproperlyConfigured, match="cannot be read"):
+        signing.check_signer_key()
+    settings.AGENT_COMMAND_SIGNING_KEY_PATH = good
+    settings.AGENT_COMMAND_VERIFY_KEYS = "cmd-test-1=other"
+    with pytest.raises(ImproperlyConfigured, match="public half"):
+        signing.check_signer_key()
+
+
+def _nothing() -> None:
+    pass
+
+
+def test_the_signer_worker_knows_only_the_signing_task(settings, monkeypatch):
+    from config import celery_app
+
+    app = Celery("signer-test", set_as_current=False)
+    for name in ("agents.commands.sign", "agents.commands.reconcile", "anything.else"):
+        app.task(name=name)(_nothing)
+    app.finalize()
+    monkeypatch.setattr(celery_app, "app", app)
+    settings.AGENT_COMMAND_IS_SIGNER = False
+    celery_app.keep_only_signing_on_the_signer()
+    assert "anything.else" in app.tasks
+    settings.AGENT_COMMAND_IS_SIGNER = True
+    celery_app.keep_only_signing_on_the_signer()
+    assert set(app.tasks) == {"agents.commands.sign"}

@@ -29,7 +29,7 @@ the packages of one release); without it the UI omits the download commands.
 ```
 labmango-agent enroll --url <server-url> --agent-uid <uuid> [--grant <grant>] [--unattended]
 labmango-agent service install [--start]
-labmango-agent service adopt --url <server-url> [--agent-uid <uuid>] [--ca-bundle <file>]
+labmango-agent service connect-app
 labmango-agent service start | stop | uninstall
 labmango-agent status [--json]
 labmango-agent unenroll
@@ -51,8 +51,9 @@ starts it. The service sends `POST /agent/heartbeat` on a fixed interval with ji
 `AGENT_HEALTH_ONLINE_S` (default 180 s; a 60 s interval is suggested).
 
 On Windows the service has its own state folder that users cannot write. `enroll` run as administrator enrolls the
-service (and the desktop app with it). `service adopt`, also as administrator, lets the service take over the
-identity of a computer enrolled with an earlier version, once the server at `--url` accepts it.
+service and gives the desktop app a key of its own (`PUT /agent/app-key`) that cannot fetch or report commands.
+`service connect-app` repeats only that second step. A computer enrolled with an earlier version is enrolled again
+with a new grant.
 
 `status` prints agent UID, backend, key store, service state and the last heartbeat result; exit `0` only
 when the last heartbeat succeeded.

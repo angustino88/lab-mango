@@ -94,6 +94,9 @@ The representation never includes the envelope, the signature or the key ID.
 
 ## Agent API (signed `X-Agent-*`; an agent sees only its own commands, another agent's is `404`)
 
+The command routes accept only the enrolled key, which the service holds. The desktop app signs with its own key
+(`PUT /agent/app-key`), which the computer's users can read, and gets `403` here.
+
 | Route | Meaning |
 |---|---|
 | `POST /agent/heartbeat` | Response adds `pending_commands` (signed, unexpired, queued or dispatched) |
@@ -139,16 +142,18 @@ seconds, `Z`). Golden vector: `tests/command_signature_vector.json`, copied byte
 
 The table is created by `agents/0001_initial` (owner decision: no new migration). A database that already
 applied `agents.0001_initial` must be reset (`migrate agents zero`, which drops agent identities and grants)
-or get the table by hand. Then: TLS verification on for the lab network; keys provisioned; the signer worker
+or get the table and the `labs_agentidentity` columns `app_public_key`, `app_public_key_sha256` by hand. Then: TLS verification on for the lab network; keys provisioned; the signer worker
 started; the feature turned on for one lab. Rollback: unset `AGENT_COMMAND_KEY_ID`; agents get no command from
-then on, also none already signed, and queued commands expire.
+then on, also none already signed, and queued commands expire. A command an agent has already claimed still runs.
 
 The signer worker is the compose service `agent-command-signer` (profile `agent-commands`): one process that
 consumes only the signer queue and is the only container the key file is mounted in. Set
 `COMPOSE_PROFILES=agent-commands` and put the key at `${LABMANGO_STATE_DIR}/agent-command-key.pem`;
-`scripts/deploy/backend.sh` checks the file first. Changing `SECRET_KEY` invalidates `request_mac`: commands
+`scripts/deploy/backend.sh` checks the file first and gives it to the container's user, mode 600. The worker
+does not start when it cannot read the key or its public half is not in `AGENT_COMMAND_VERIFY_KEYS`, knows no task
+but `agents.commands.sign`, and takes no Celery remote control. Changing `SECRET_KEY` invalidates `request_mac`: commands
 queued but not yet signed are cancelled (`refused_at_signing`) and have to be sent again.
 
 Windows agents: the service keeps its identity in its own folder. A computer enrolled with an earlier agent
-version needs `labmango-agent service adopt --url <server-url>` once, as administrator (agent
+version is enrolled once more, as administrator, with a new grant: users could read its old key (agent
 `docs/agent-backend-integration.md`).

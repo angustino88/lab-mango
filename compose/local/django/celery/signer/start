@@ -9,4 +9,5 @@ set -o nounset
 : "${AGENT_COMMAND_SIGNING_KEY_PATH:?set it to the mounted Ed25519 PEM private key}"
 export AGENT_COMMAND_IS_SIGNER=True
 exec celery -A config.celery_app worker -l INFO --concurrency 1 \
+	-n signer@%h --without-gossip --without-mingle \
 	-Q "${AGENT_COMMAND_SIGNER_QUEUE:-agent_command_signer}"

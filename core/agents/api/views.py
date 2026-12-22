@@ -1374,6 +1374,7 @@ class AgentInfoAPIView(APIView):
                         "license_checks",
                         "booking_refusal_reasons",
                         "user_access",
+                        "app_key",
                         *(["commands_v1"] if commands_enabled() else []),
                     ],
                     "endpoints": {
@@ -1391,6 +1392,7 @@ class AgentInfoAPIView(APIView):
                         "booking_extend": reverse("agent-booking-extend"),
                         "license_checks": reverse("agent-license-checks"),
                         "user_access": reverse("agent-user-access"),
+                        "app_key": reverse("agent-app-key"),
                         **(_command_endpoints() if commands_enabled() else {}),
                     },
                 }

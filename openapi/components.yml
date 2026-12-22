@@ -839,6 +839,34 @@ components:
           $ref: '#/components/schemas/AgentActivityData'
       required:
       - data
+    AgentAppKey:
+      type: object
+      properties:
+        public_key:
+          type: string
+          description: base64url DER SubjectPublicKeyInfo, Ed25519.
+          maxLength: 256
+      required:
+      - public_key
+    AgentAppKeyResult:
+      type: object
+      properties:
+        agent_uid:
+          type: string
+          format: uuid
+        app_public_key_sha256:
+          type: string
+      required:
+      - agent_uid
+      - app_public_key_sha256
+    AgentAppKeySetAppKeyAgentAppKeyResultDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/AgentAppKeyResult'
+      required:
+      - data
     AgentBatteryInfo:
       type: object
       description: Reject unknown keys on nested agent state/quota objects.
@@ -37509,10 +37537,11 @@ components:
       in: header
       name: X-Agent-Signature
       description: 'Ed25519 signature (base64url, unpadded) by the enrolled agent
-        key over NUL-joined: ''labmango-agent-request-v1'', backend_id, agent_uid,
-        HTTP method, path, timestamp, nonce, hex SHA-256 of the raw body. Also required:
-        X-Agent-Id (agent_uid), X-Agent-Timestamp (unix seconds, within AGENT_REQUEST_MAX_SKEW_S)
-        and X-Agent-Nonce (base64url, at least 16 random bytes, single use).'
+        key (or the desktop app''s key) over NUL-joined: ''labmango-agent-request-v1'',
+        backend_id, agent_uid, HTTP method, path, timestamp, nonce, hex SHA-256 of
+        the raw body. Also required: X-Agent-Id (agent_uid), X-Agent-Timestamp (unix
+        seconds, within AGENT_REQUEST_MAX_SKEW_S) and X-Agent-Nonce (base64url, at
+        least 16 random bytes, single use).'
     cookieAuth:
       type: apiKey
       in: cookie
@@ -37547,10 +37576,11 @@ components:
       in: header
       name: X-Agent-Signature
       description: 'Ed25519 signature (base64url, unpadded) by the enrolled agent
-        key over NUL-joined: ''labmango-agent-request-v1'', backend_id, agent_uid,
-        HTTP method, path, timestamp, nonce, hex SHA-256 of the raw body. Also required:
-        X-Agent-Id (agent_uid), X-Agent-Timestamp (unix seconds, within AGENT_REQUEST_MAX_SKEW_S)
-        and X-Agent-Nonce (base64url, at least 16 random bytes, single use).'
+        key (or the desktop app''s key) over NUL-joined: ''labmango-agent-request-v1'',
+        backend_id, agent_uid, HTTP method, path, timestamp, nonce, hex SHA-256 of
+        the raw body. Also required: X-Agent-Id (agent_uid), X-Agent-Timestamp (unix
+        seconds, within AGENT_REQUEST_MAX_SKEW_S) and X-Agent-Nonce (base64url, at
+        least 16 random bytes, single use).'
     routingSyncBearerAuth:
       type: http
       scheme: bearer

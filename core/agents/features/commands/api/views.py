@@ -12,7 +12,7 @@ from uuid import UUID
 from drf_api_contracts import OperationContract, ResponseContract
 from drf_spectacular.utils import OpenApiParameter
 
-from core.agents.api.authentication import AgentSignatureAuthentication, IsAuthenticatedAgent
+from core.agents.api.authentication import AgentSignatureAuthentication, IsAgentService
 from core.common.api.api_views import AppListAPIView
 from core.common.api.command_views import CommandAPIView
 from core.common.api.operations import operation
@@ -128,7 +128,7 @@ class AgentCommandCancelAPIView(_OperatorView):
 
 class _AgentView(CommandAPIView):
     authentication_classes = [AgentSignatureAuthentication]
-    permission_classes = [IsAuthenticatedAgent]
+    permission_classes = [IsAgentService]
     schema_tags = ("Agents",)
 
     @property
