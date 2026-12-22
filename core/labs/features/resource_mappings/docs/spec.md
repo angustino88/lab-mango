@@ -64,6 +64,8 @@ A room or station read lists everything inside its stations, each unit once:
 `stations[].storage_items_count` counts the second group. The dashboard floor plan carries the same station fields
 (`rack`, `capacity`, `storage_items_count`, `conditions`) and equipment as the operator mapping, except that it leaves
 out licenses, `capacity.power_installed_w` and `capacity.load_installed_kg`, and sends `rack[].power_draw_w` as null.
+Dashboard readers (`dashboard.read`, which every lab member has) seeing this rack and cabinet equipment and the live
+`conditions` was approved by the owner on 2026-12-22.
 Licenses active on units in the second group are not part of a room or station mapping.
 
 ### 3.4 Real sizes
