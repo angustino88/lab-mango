@@ -461,12 +461,12 @@ FIVE_S_CHECKS = (
     ),
     (
         "standardize",
-        "Unreleased products and internal documents are not left open",
+        "Screens are locked and documents put away when people leave",
         2,
         False,
         "never",
         "none",
-        "Count each one left out, and each unlocked screen, with nobody there.",
+        "Count each unlocked screen and each document left out with nobody there.",
     ),
     (
         "sustain",
