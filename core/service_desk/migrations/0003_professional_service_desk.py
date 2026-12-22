@@ -4,11 +4,12 @@ Expand only: new tables, nullable columns and columns with defaults. ``lock_time
 table lock. Rollback: reversing drops the new tables and columns together with the data in them.
 """
 
-import core.service_desk.models.settings
 import django.db.models.deletion
 import django.db.models.functions.text
 from django.conf import settings
 from django.db import migrations, models
+
+import core.service_desk.models.settings
 
 
 class Migration(migrations.Migration):
@@ -438,7 +439,8 @@ class Migration(migrations.Migration):
                             ("out_of_service", "Out Of Service"),
                             ("repaired", "Repaired"),
                             ("returned", "Returned"),
-                            ("cancelled", "Cancelled"),("released", "Released"),
+                            ("cancelled", "Cancelled"),
+                            ("released", "Released"),
                         ],
                         default="out_of_service",
                         max_length=16,

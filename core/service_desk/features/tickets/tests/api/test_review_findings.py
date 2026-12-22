@@ -1,11 +1,13 @@
 """Regressions found by the reviews: approved text, visibility, drift from the labs screens, clocks and priority."""
 
 from datetime import UTC, datetime, timedelta
+from uuid import uuid4
 
 import pytest
 from freezegun import freeze_time
 
 from core.labs.features.downtime.public import DowntimeActionInput, end_downtime
+from core.labs.models import ResourceDowntime
 from core.service_desk.contracts import TicketType
 from core.service_desk.features.tickets.application import tasks
 from core.service_desk.features.tickets.application.sla import sla_summary
@@ -150,6 +152,25 @@ def test_approver_reads_but_adds_nothing(pending, approver_client):
     file = SimpleUploadedFile("a.txt", b"hello", content_type="text/plain")
     assert approver_client.post(f"{url}/attachments", {"file": file}, format="multipart").status_code == 403
     assert approver_client.post(f"{url}/watchers", {}, format="json").status_code == 403
+    equipment = create_computing_equipment(sku="PC-1", name="PC 1")
+    link = {"resource_type": "equipment", "resource_id": str(equipment.pk)}
+    assert approver_client.post(f"{url}/resources", link, format="json").status_code == 403
+    work = approver_client.post(
+        f"{url}/work-logs", {"time_spent_minutes": 5}, format="json", headers={"Idempotency-Key": str(uuid4())}
+    )
+    assert work.status_code == 403, work.content
+
+
+def test_approver_cannot_use_a_requester_transition(pending, service_desk_setup, approver_client, requester_client):
+    setup = service_desk_setup
+    TicketStatusTransition.objects.create(
+        from_status=setup["status_open"], to_status=setup["status_closed"], allowed_roles=["requester"]
+    )
+    url = f"{TICKETS}/{pending['key']}"
+    body = {"to_status_id": setup["status_closed"].id, "version": Ticket.objects.get().version}
+    assert approver_client.get(url).json()["data"]["available_transitions"] == []
+    assert approver_client.post(f"{url}/actions/transition", body, format="json").status_code == 403
+    assert requester_client.post(f"{url}/actions/transition", body, format="json").status_code == 200
 
 
 def test_outage_ended_on_the_lab_screens_does_not_block_the_next_fault(service_desk_setup, agent_client, agent_user):
@@ -161,13 +182,23 @@ def test_outage_ended_on_the_lab_screens_does_not_block_the_next_fault(service_d
     stale = TicketResourceOutage.objects.get()
     end_downtime(DowntimeActionInput(stale.downtime_id), actor=agent_user)
 
+    hour = timedelta(hours=1)
+    started = stale.started_at - timedelta(days=20)
+    ResourceDowntime.objects.get_queryset().filter(pk=stale.downtime_id).update(
+        starts_at=started, ends_at=started + hour
+    )
+    TicketResourceOutage.objects.filter(pk=stale.pk).update(started_at=started)
+
     assert _outage(agent_client, second["key"], equipment).status_code == 200
     stale.refresh_from_db()
-    assert stale.status == "released" and stale.ended_at is not None
+    assert stale.status == "released" and stale.ended_at - stale.started_at == hour
     assert TicketActivity.objects.filter(ticket_id=first["id"], event_type="outage_released").count() == 1
 
 
-def test_repair_is_not_announced_while_another_downtime_keeps_it_out(service_desk_setup, agent_client, agent_user):
+@pytest.mark.parametrize("condition", ["out_of_service", "in_maintenance"])
+def test_repair_is_not_announced_while_another_downtime_covers_it(
+    condition, service_desk_setup, agent_client, agent_user
+):
     from core.labs.features.downtime.public import ScheduleDowntimeInput, schedule_downtime
 
     equipment = create_computing_equipment(sku="PC-1", name="PC 1")
@@ -177,7 +208,7 @@ def test_repair_is_not_announced_while_another_downtime_keeps_it_out(service_des
     outage = TicketResourceOutage.objects.get()
     end_downtime(DowntimeActionInput(outage.downtime_id), actor=agent_user)
     window = ScheduleDowntimeInput(
-        resource_type="equipment", resource_id=equipment.pk, condition="out_of_service", reason="fault"
+        resource_type="equipment", resource_id=equipment.pk, condition=condition, reason="fault"
     )
     schedule_downtime(window, actor=agent_user)
     url = f"{TICKETS}/{key}/outages/{outage.pk}/actions"

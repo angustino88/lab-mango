@@ -189,7 +189,8 @@ def can_transition_ticket(
             if timezone.now() > resolved_time + timedelta(days=reopen_window_days):
                 return False
 
-    return True
+    # An approver sees the ticket only to decide it.
+    return role != ServiceDeskRole.REQUESTER or is_ticket_participant(user, ticket)
 
 
 def can_add_comment(user: Any, ticket: Ticket, visibility: str) -> bool:

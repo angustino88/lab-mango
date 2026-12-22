@@ -118,6 +118,16 @@ def _current_windows(resource_type: str, resource_id: str) -> Any:
     return list_downtimes(resource_type=resource_type, resource_id=int(resource_id), state="current")
 
 
+def _window_end(outage: TicketResourceOutage) -> datetime:
+    """When the labs window really ended; now when the window is gone."""
+    now = timezone.now()
+    window = list_downtimes().filter(pk=outage.downtime_id).first()
+    if window is None:
+        return now
+    ends = [moment for moment in (window.ends_at, window.cancelled_at) if moment is not None]
+    return max(outage.started_at, min([now, *ends]))
+
+
 def _release_stale_outage(resource_type: str, resource_id: str, *, actor: Any) -> None:
     """Close an open outage whose downtime window was already ended on the labs screens; refuse a real one.
 
@@ -138,7 +148,7 @@ def _release_stale_outage(resource_type: str, resource_id: str, *, actor: Any) -
     if stale.ended_at is not None:
         return
     stale.status = OutageStatus.RELEASED.value
-    stale.ended_at = timezone.now()
+    stale.ended_at = _window_end(stale)
     stale.save(update_fields=["status", "ended_at"])
     _record(ticket, stale, ActivityEventType.OUTAGE_RELEASED, actor)
 
@@ -271,9 +281,9 @@ def verify_repair(command: VerifyRepairInput, *, actor: Any) -> TicketResourceOu
                 actor=actor,
             )
             _end_window(outage.downtime_id, actor=actor)
-            if _current_windows(outage.resource_type, outage.resource_id).filter(condition="out_of_service").exists():
+            if _current_windows(outage.resource_type, outage.resource_id).exists():
                 raise InvalidOutageTransitionError(
-                    "The resource is also out of service through a downtime on the lab screens. End that one first."
+                    "Another downtime on the lab screens still covers this resource. End that one first."
                 )
             outage.status = OutageStatus.RETURNED.value
             outage.ended_at = now

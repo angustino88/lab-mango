@@ -438,7 +438,9 @@ def send_sla_warnings() -> int:
                 calendar=ticket_calendar(ticket, working_hours),
             )
             for stage, percent in stages:
-                if stage is SlaAlertStage.ESCALATION and not (ticket.team and ticket.team.lead):
+                if stage is SlaAlertStage.ESCALATION and not (
+                    ticket.team and ticket.team.lead and ticket.team.lead.is_active
+                ):
                     continue  # nobody to tell yet; a lead named later is still alerted
                 if used >= percent and (clock, stage.value, cycle) not in known:
                     sent += _send_warning(ticket, clock, stage, cycle=cycle, due=due)
