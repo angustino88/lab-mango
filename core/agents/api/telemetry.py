@@ -12,7 +12,7 @@ from drf_spectacular.utils import OpenApiParameter, OpenApiResponse
 from rest_framework import serializers
 from rest_framework.response import Response
 
-from core.agents.api.authentication import IsAuthenticatedAgent
+from core.agents.api.authentication import IsAgentService
 from core.agents.api.observation_authentication import ObservationSignatureAuthentication
 from core.common.api.command_views import CommandAPIView
 from core.common.api.strict_json import StrictObjectJSONParser
@@ -122,7 +122,7 @@ class AgentTelemetrySamplesAPIView(CommandAPIView):
     """
 
     authentication_classes = [ObservationSignatureAuthentication]
-    permission_classes: Any = [IsAuthenticatedAgent]
+    permission_classes: Any = [IsAgentService]
     parser_classes = [StrictObjectJSONParser]
     schema_tags = ("Agents",)
     post_contract = OperationContract(
@@ -255,7 +255,7 @@ class AgentTelemetryConfigAPIView(CommandAPIView):
     every 60 s and whenever an ingest response carries a newer `config_version`."""
 
     authentication_classes = [ObservationSignatureAuthentication]
-    permission_classes: Any = [IsAuthenticatedAgent]
+    permission_classes: Any = [IsAgentService]
     parser_classes = [StrictObjectJSONParser]
     schema_tags = ("Agents",)
     get_contract = OperationContract(
@@ -337,7 +337,7 @@ class AgentTelemetryDiscoveriesAPIView(CommandAPIView):
     claimed ones are never changed or reassigned. Idempotent."""
 
     authentication_classes = [ObservationSignatureAuthentication]
-    permission_classes: Any = [IsAuthenticatedAgent]
+    permission_classes: Any = [IsAgentService]
     parser_classes = [StrictObjectJSONParser]
     schema_tags = ("Agents",)
     post_contract = OperationContract(

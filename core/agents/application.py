@@ -153,6 +153,23 @@ def _signed_by(public_key: str, signature: bytes, message: bytes) -> bool:
     return True
 
 
+def lock_current_identity(identity: AgentIdentity) -> AgentIdentity:
+    """Lock the caller's identity row and make sure that the enrolled key which signed the request is still current.
+
+    Call inside a transaction, before locking anything that belongs to the agent. A request signed with the old key
+    can still be on its way when the computer is enrolled again or revoked.
+    """
+    current = AgentIdentity.objects.select_for_update().filter(pk=identity.pk).first()
+    if (
+        current is None
+        or current.state != AgentIdentity.State.ACTIVE
+        or current.public_key_sha256 != identity.public_key_sha256
+        or current.enrolled_at != identity.enrolled_at
+    ):
+        raise AgentRequestUnauthenticated("Agent request authentication failed.")
+    return current
+
+
 @transaction.atomic
 def set_app_key(identity: AgentIdentity, *, public_key: str) -> AgentIdentity:
     """Register the key the computer's desktop app signs with, replacing an earlier one.
@@ -160,13 +177,7 @@ def set_app_key(identity: AgentIdentity, *, public_key: str) -> AgentIdentity:
     ``identity`` is the caller authenticated with the enrolled key. Race guard: the identity row lock and the check
     that the enrolled key is still the one that signed; repeating the call changes nothing.
     """
-    current = AgentIdentity.objects.select_for_update().get(pk=identity.pk)
-    if (
-        current.state != AgentIdentity.State.ACTIVE
-        or current.public_key_sha256 != identity.public_key_sha256
-        or current.enrolled_at != identity.enrolled_at
-    ):
-        raise AgentRequestUnauthenticated("Agent request authentication failed.")
+    current = lock_current_identity(identity)
     try:
         _key, der = _public_key(public_key)
     except (ValueError, TypeError, AgentProofInvalid) as error:
@@ -197,7 +208,7 @@ def record_agent_heartbeat(
 ) -> datetime:
     """Record liveness for an authenticated identity; never revives a non-active identity.
 
-    Single conditional UPDATE: if the identity was revoked after authentication, nothing is written.
+    Single conditional UPDATE: if the identity was revoked or enrolled again after authentication, nothing is written.
     When ``agent_version`` is provided (e.g. after an agent auto-update), it is updated atomically.
     """
     now = timezone.now()
@@ -210,7 +221,12 @@ def record_agent_heartbeat(
     cleaned_version = (agent_version or "").strip()
     if cleaned_version:
         updates["agent_version"] = cleaned_version[:64]
-    updated = AgentIdentity.objects.filter(pk=identity.pk, state=AgentIdentity.State.ACTIVE).update(**updates)
+    updated = AgentIdentity.objects.filter(
+        pk=identity.pk,
+        state=AgentIdentity.State.ACTIVE,
+        public_key_sha256=identity.public_key_sha256,
+        enrolled_at=identity.enrolled_at,
+    ).update(**updates)
     if not updated:
         raise AgentRequestUnauthenticated("Agent request authentication failed.")
     first_heartbeat = identity.last_seen_at is None

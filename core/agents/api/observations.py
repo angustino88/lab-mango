@@ -23,10 +23,11 @@ from core.agents.queries import monitoring_policy
 from core.common.api.command_views import CommandAPIView
 from core.common.api.strict_json import StrictObjectJSONParser
 from core.common.domain.errors import BadRequest
-from core.labs.features.monitoring.contracts import DeviceObservationInput
+from core.labs.features.monitoring.contracts import DISCOVERY_COLLECTOR_KEY, DeviceObservationInput
 
-# What the service reports; the desktop app also sends "discovery", which only an administrator starts there.
-SERVICE_COLLECTORS = frozenset({"pnp"})
+# All the desktop app may report beside the service: the equipment discovery an administrator starts there. It never
+# counts as presence. Any other collector name does, so the list names what is allowed, not what is refused.
+APP_COLLECTORS = frozenset({DISCOVERY_COLLECTOR_KEY})
 
 
 class AgentMonitoringPolicyAPIView(CommandAPIView):
@@ -129,7 +130,7 @@ class AgentDeviceObservationsAPIView(CommandAPIView):
             return error
         assert serializer is not None
         identity = request.user.identity
-        if request.user.is_app and serializer.validated_data["collector_key"] in SERVICE_COLLECTORS:
+        if request.user.is_app and serializer.validated_data["collector_key"] not in APP_COLLECTORS:
             refuse_app_report(identity)
         command = ReportDeviceObservationsInput(
             identity,

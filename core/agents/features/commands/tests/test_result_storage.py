@@ -6,8 +6,10 @@ import json
 
 import pytest
 
-from core.agents.features.commands.application import dispatch_pending_commands
-from core.agents.models import AgentCommand
+from core.agents.exceptions import AgentRequestUnauthenticated
+from core.agents.features.commands.application import dispatch_pending_commands, report_command
+from core.agents.features.commands.contracts import CommandReportInput
+from core.agents.models import AgentCommand, AgentIdentity
 from core.agents.models.agent_command import MAX_RESULT_CHARS
 
 from .test_restart_commands import commands_url, queue_signed, report
@@ -97,3 +99,17 @@ def test_turning_the_feature_off_stops_signed_commands(
     settings.AGENT_COMMAND_KEY_ID = "cmd-test-1"
     assert len(dispatch_pending_commands(identity)) == 1
     assert AgentCommand.objects.get(pk=command.pk).status == "dispatched"
+
+
+def test_a_request_of_the_old_key_gets_and_reports_nothing(
+    signing_key, operator_client, agent, django_capture_on_commit_callbacks
+):
+    identity, _ = agent  # as the authentication loaded it, before the computer was enrolled again
+    command = queue_signed(operator_client, identity, django_capture_on_commit_callbacks, RUN)
+    AgentIdentity.objects.filter(pk=identity.pk).update(public_key_sha256="0" * 64)
+    with pytest.raises(AgentRequestUnauthenticated):
+        dispatch_pending_commands(identity)
+    with pytest.raises(AgentRequestUnauthenticated):
+        report_command(identity, CommandReportInput(command_id=command.pk, status="rejected_by_agent"))
+    command.refresh_from_db()
+    assert command.status == "queued"

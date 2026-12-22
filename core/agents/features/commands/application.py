@@ -31,6 +31,7 @@ from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 from rest_framework.exceptions import ErrorDetail
 
+from core.agents.application import lock_current_identity
 from core.agents.models import AgentCommand, AgentCommandAction, AgentCommandStatus, AgentIdentity
 from core.agents.models.agent_command import MAX_RESULT_CHARS
 from core.common.db.transactions import atomic_command
@@ -207,7 +208,7 @@ def queue_command(command: QueueCommandInput, *, actor: Any) -> AgentCommand:
 def sign_command(command_id: UUID | str) -> bool:
     """Sign a queued, unsigned command; ``False`` when there is nothing to sign. Signing worker only."""
     command = (
-        AgentCommand.objects.select_for_update()
+        AgentCommand.objects.select_for_update(of=("self",))
         .select_related("agent")
         # An expired command is left for reconciliation to expire.
         .filter(pk=command_id, status=S.QUEUED, envelope__isnull=True, expires_at__gt=timezone.now())
@@ -258,6 +259,7 @@ def dispatch_pending_commands(identity: AgentIdentity, *, now: datetime | None =
     """
     if not signing.commands_enabled():
         return []
+    lock_current_identity(identity)
     now = now or timezone.now()
     commands = list(
         AgentCommand.objects.select_for_update()
@@ -277,6 +279,7 @@ def dispatch_pending_commands(identity: AgentIdentity, *, now: datetime | None =
 @transaction.atomic
 def report_command(identity: AgentIdentity, report: CommandReportInput) -> AgentCommand:
     """Record the agent's progress on its own command. Repeating the current status is a no-op."""
+    lock_current_identity(identity)
     command = AgentCommand.objects.select_for_update().filter(pk=report.command_id, agent=identity).first()
     if command is None:
         raise AgentCommandNotFound()

@@ -16,7 +16,14 @@ from django.utils import timezone
 from rest_framework.test import APIClient
 
 from core.agents.api.authentication import AgentPrincipal
-from core.agents.application import ENROLLMENT_CONTEXT, EnrollAgentInput, enroll_agent, issue_grant_for_agent
+from core.agents.application import (
+    ENROLLMENT_CONTEXT,
+    EnrollAgentInput,
+    enroll_agent,
+    issue_grant_for_agent,
+    record_agent_heartbeat,
+)
+from core.agents.exceptions import AgentRequestUnauthenticated
 from core.agents.models import AgentIdentity
 from core.agents.tests.api.test_device_observations import payload as device_payload
 from core.agents.tests.api.test_device_observations import send as send_devices
@@ -143,7 +150,7 @@ def test_the_app_reports_the_computer_only_where_no_service_does(enrolled, app_k
     assert send("PATCH", PROFILE, app_key, identity.agent_uid, body).status_code == 200
 
 
-@pytest.mark.parametrize(("collector", "status"), [("pnp", 403), ("discovery", 200)])
+@pytest.mark.parametrize(("collector", "status"), [("pnp", 403), ("pnp2", 403), ("discovery", 200)])
 def test_the_app_cannot_replace_the_services_device_reports(enrolled, app_key, collector, status):
     identity, key, _ = enrolled
     send("POST", "/agent/heartbeat", key, identity.agent_uid, {})
@@ -158,3 +165,28 @@ def test_a_device_report_cannot_make_all_later_ones_stale(enrolled):
     now_ms = int(timezone.now().timestamp() * 1000)
     assert send_devices(identity, key, device_payload(identity, sequence=2**53 - 1)).status_code == 422
     assert send_devices(identity, key, device_payload(identity, sequence=now_ms)).status_code == 200
+
+
+@pytest.mark.parametrize(
+    ("method", "path"),
+    [
+        ("GET", "/agent/telemetry/config"),
+        ("POST", "/agent/telemetry/discoveries"),
+        ("POST", "/agent/telemetry/samples/bulk"),
+    ],
+)
+def test_the_app_key_is_refused_on_telemetry_routes(enrolled, app_key, method, path):
+    identity, key, _ = enrolled
+    payload: dict | None = None if method == "GET" else {}
+    refused = send(method, path, app_key, identity.agent_uid, payload)
+    assert refused.status_code == 403 and refused.json()["error"]["code"] == "permission_denied"
+    allowed = send(method, path, key, identity.agent_uid, payload)
+    assert allowed.status_code != 401 and allowed.json()["error"]["code"] != "permission_denied"
+
+
+def test_a_heartbeat_of_the_old_key_does_nothing_after_enrolling_again(enrolled):
+    identity, _, _ = enrolled  # as the authentication loaded it, before the key changed
+    AgentIdentity.objects.filter(pk=identity.pk).update(public_key_sha256="0" * 64, service_last_seen_at=None)
+    with pytest.raises(AgentRequestUnauthenticated):
+        record_agent_heartbeat(identity)
+    assert AgentIdentity.objects.get(pk=identity.pk).service_last_seen_at is None

@@ -17,7 +17,7 @@ with a one-time token, install a service, verify.
 
 | OS | Folder | Package |
 |---|---|---|
-| Windows | `%ProgramFiles%\labmango-agent` (users can write to a folder directly under `C:\`, and the service runs as SYSTEM) | `labmango-agent-win-<arch>.zip` |
+| Windows | `%ProgramFiles%\LabMango`, program `LabMango.exe` (another folder only with the agent's Chocolatey package, which protects it first) | `labmango-agent-win-x64.zip` |
 | Linux | `/opt/labmango-agent` | `labmango-agent-linux-<arch>.tar.gz` |
 | macOS | `~/labmango-agent` | `labmango-agent-osx-<arch>.tar.gz` |
 
@@ -28,7 +28,7 @@ the packages of one release); without it, or when it is plain HTTP, the UI omits
 
 ```
 labmango-agent enroll --url <server-url> --agent-uid <uuid> [--grant <grant>] [--unattended]
-labmango-agent service install [--start] [--allow-custom-path]
+labmango-agent service install [--start]
 labmango-agent service connect-app
 labmango-agent service start | stop | uninstall
 labmango-agent status [--json]
@@ -52,8 +52,9 @@ labmango-agent unenroll
 `service install --start` registers the background service (Windows service, systemd unit, launchd daemon) and
 starts it. The service sends `POST /agent/heartbeat` on a fixed interval with jitter, well inside
 `AGENT_HEALTH_ONLINE_S` (default 180 s; a 60 s interval is suggested).
-On Windows it refuses a program outside Program Files, because the service runs it as SYSTEM;
-`--allow-custom-path` accepts a folder the administrator knows no user can write to.
+On Windows the service runs the program as SYSTEM, so it refuses a program that a user could change or replace. The
+agent's package makes any folder safe before it copies the program there; a ZIP is unpacked below Program Files.
+There `_internal\setup.bat install --start` installs the service and the desktop app together.
 
 On Windows the service has its own state folder that users cannot write. `enroll` run as administrator enrolls the
 service and gives the desktop app a key of its own (`PUT /agent/app-key`) that cannot fetch or report commands.
