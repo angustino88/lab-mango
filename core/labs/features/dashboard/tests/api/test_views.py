@@ -6,6 +6,8 @@ from pathlib import Path
 
 import pytest
 import yaml
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -15,6 +17,7 @@ from core.labs.models import (
     BookingStatus,
     ComputingActivity,
     ComputingActivityStatus,
+    ComputingProfile,
     Equipment,
     LicenseAssignment,
 )
@@ -899,6 +902,44 @@ class TestDashboardBenchWithSeveralComputers:
         for status, count in summary["bench_activity_distribution"].items():
             filtered = client.get(f"/api/labs/dashboard?activity_status={status}").json()["data"]
             assert len(filtered) == count, status
+
+    def test_each_computer_has_its_own_rdp_link_on_the_list_only(self, client_and_user):
+        client, _ = client_and_user
+        bench, computers = self._bench("free", "free")
+        for comp in computers:
+            ComputingProfile.objects.filter(equipment=comp).update(rdp_file=f"rdp/{comp.sku}.rdp")
+
+        listed = self._listed(client, bench)["computers"]
+        detail = client.get(f"/api/labs/dashboard/benches/{bench.id}")
+
+        for entry, comp in zip(listed, computers, strict=True):
+            assert entry["rdp_file_url"].endswith(f"/rdp/{comp.sku}.rdp")
+        assert ".rdp" not in detail.content.decode()
+
+    def test_computers_at_the_same_position_keep_the_order_they_were_assigned(self, client_and_user):
+        client, _ = client_and_user
+        bench, computers = self._bench("free", "free", "free")
+        EquipmentAssignment.objects.filter(bench=bench).update(position=1)
+        by_assignment = list(
+            EquipmentAssignment.objects.filter(bench=bench).order_by("pk").values_list("equipment_id", flat=True)
+        )
+
+        assert by_assignment == [c.id for c in reversed(computers)]
+        assert [c["id"] for c in self._listed(client, bench)["computers"]] == by_assignment
+
+    @pytest.mark.parametrize("path", ["/api/labs/dashboard/benches/{bench}", "/api/labs/dashboard/summary"])
+    def test_detail_and_summary_queries_do_not_grow_with_the_computers(self, client_and_user, path):
+        client, _ = client_and_user
+        one, _computers = self._bench("free")
+        client.get(path.format(bench=one.id))  # warm the role cache
+
+        with CaptureQueriesContext(connection) as with_one:
+            assert client.get(path.format(bench=one.id)).status_code == 200
+        several, _computers = self._bench("free", "active", "offline")
+        with CaptureQueriesContext(connection) as with_several:
+            assert client.get(path.format(bench=several.id)).status_code == 200
+
+        assert len(with_several) == len(with_one)
 
     def test_more_computers_cost_no_more_queries(self, client_and_user, django_assert_num_queries):
         client, _ = client_and_user
