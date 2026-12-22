@@ -153,5 +153,5 @@ comparison found no difference. `websocket` again has one `0001_initial`. A data
 `websocket.0002_teams_message` must be dropped and recreated too.
 
 Later the same day, before any database was created from it, the seed changed at the owner's request: two checklists
-(`seed_five_s_templates`: rooms, 20 checks; stations and benches, 16 checks) replace the single one of 25 checks. The
+(`seed_five_s_templates`: rooms, 20 checks; stations and benches, 19 checks) replace the single one of 25 checks. The
 schema is unchanged.

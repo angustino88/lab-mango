@@ -177,7 +177,7 @@ add behavior without schema churn.
   (`five_s_template_version_bands_valid`: `poor_below < good_from <= 100`). `FiveSCheck` rows belong to a version
   (`CASCADE`, which matters only for drafts; answers `PROTECT` published checks), one per `(version, pillar, position)`,
   weight 1 to 3. `labs.0001_initial` seeds two checklists once: "E/E lab room 5S" (20 checks) and
-  "E/E lab station and bench 5S" (16 checks).
+  "E/E lab station and bench 5S" (19 checks).
 - `FiveSAudit` targets exactly one room, station or bench (`FiveSTargetMixin`, `five_s_audit_exactly_one_target`).
   Lifecycle `scheduled -> in_progress -> submitted -> reviewed`, `submitted -> in_progress` once (`five_s_audit_returned_once`),
   `scheduled | in_progress -> cancelled` (`FIVE_S_AUDIT_STATUS_TRANSITIONS`). At most one `scheduled` or `in_progress`
