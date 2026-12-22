@@ -33,7 +33,7 @@ def client_for(user) -> APIClient:
 def start(client, target, kind="room", entry_mode="live"):
     response = client.post(
         f"{BASE}/audits",
-        {"template_id": seed_template(kind).pk, "entry_mode": entry_mode, "target_type": kind, "target_id": target.pk},
+        {"template_id": seed_template().pk, "entry_mode": entry_mode, "target_type": kind, "target_id": target.pk},
         format="json",
     )
     assert response.status_code == 201, response.json()
@@ -64,19 +64,16 @@ def complete(client, audit):
     assert evidence.status_code == 201, evidence.json()
 
 
-def test_templates_list_the_seeded_published_checklists(operator):
+def test_templates_list_the_seeded_published_checklist(operator):
     response = client_for(operator).get(f"{BASE}/templates")
     assert response.status_code == 200
-    by_code = {t["code"]: t for t in response.json()["data"]}
-    bench, seeded = by_code["ee-lab-bench"], by_code["ee-lab-room"]
-    assert bench["published_version"]["check_count"] == 19
-    assert [t["value"] for t in bench["target_types"]] == ["station", "bench"]
-    assert seeded["published_version"]["check_count"] == 20
-    assert [t["value"] for t in seeded["target_types"]] == ["room"]
+    seeded = next(t for t in response.json()["data"] if t["code"] == "embedded-lab")
+    assert seeded["published_version"]["check_count"] == 18
+    assert [t["value"] for t in seeded["target_types"]] == ["room", "station", "bench"]
 
     version = client_for(operator).get(f"{BASE}/templates/{seeded['id']}/versions/1")
     assert version.status_code == 200
-    assert [c["pillar"]["value"] for c in version.json()["data"]["checks"]][::4] == [
+    assert list(dict.fromkeys(c["pillar"]["value"] for c in version.json()["data"]["checks"])) == [
         "sort",
         "set_in_order",
         "shine",
@@ -131,7 +128,7 @@ def test_paper_flow_sheet_print_photo_numbers_and_assignment(operator):
 
     sheet = client.get(f"{BASE}/audits/{audit['id']}/sheet")
     assert sheet.status_code == 200
-    assert len(sheet.json()["data"]["audit"]["answers"]) == 19
+    assert len(sheet.json()["data"]["audit"]["answers"]) == 18
     assert sheet.json()["data"]["audit"]["sheet_printed_at"] is None  # reading the sheet changes nothing
     printed = client.post(f"{BASE}/audits/{audit['id']}/actions/mark-printed", {}, format="json")
     assert printed.json()["data"]["sheet_printed_at"] is not None
