@@ -19,6 +19,7 @@ from core.labs.features.five_s_audit import application, queries
 from core.labs.features.five_s_audit.application import photos as photo_commands
 from core.labs.features.five_s_audit.application.access import five_s_actor
 from core.labs.features.five_s_audit.application.audits import lock_audit
+from core.labs.features.five_s_audit.application.photo_files import process_photo
 from core.labs.features.five_s_audit.exceptions import (
     AnswersMissingError,
     FiveSAuditClosedError,
@@ -27,7 +28,9 @@ from core.labs.features.five_s_audit.exceptions import (
     FiveSTemplateInUseError,
     InvalidFiveSAuditTransitionError,
     InvalidMarkupError,
+    InvalidPhotoError,
     TemplateNotPublishedError,
+    UnsupportedPhotoTypeError,
 )
 from core.labs.features.five_s_audit.tests.application.test_audits import start, submittable
 from core.labs.features.five_s_audit.tests.application.test_fixes import after_photo, raise_fix
@@ -132,11 +135,12 @@ def test_send_back_and_a_new_start_at_once_leave_one_open_audit():
     assert sorted(outcomes) == ["FiveSAuditOpenError", "ok"]
     assert FiveSAudit.objects.filter(target_room=room, status__in=["scheduled", "in_progress"]).count() == 1
 
-    def test_starting_a_submitted_audit_is_a_conflict(self, operator, room):
-        audit = submittable(operator, room)
-        submit(audit, operator)
-        with pytest.raises(InvalidFiveSAuditTransitionError):
-            application.begin_audit(audit.pk, actor=operator)
+
+def test_starting_a_submitted_audit_is_a_conflict(operator, room):
+    audit = submittable(operator, room)
+    submit(audit, operator)
+    with pytest.raises(InvalidFiveSAuditTransitionError):
+        application.begin_audit(audit.pk, actor=operator)
 
 
 class TestPrintingAScheduledSheet:
@@ -502,3 +506,97 @@ def test_scheduling_and_switching_off_a_checklist_at_once_never_both_succeed():
 
     assert len(outcomes) == 2 and outcomes.count("ok") == 1
     assert ({"template_in_use", "template_not_published"} & set(outcomes)) != set()
+
+
+def exif_photo(*, taken: str, offset: str = "", orientation: int = 1, size=(64, 48)) -> bytes:
+    exif = Image.Exif()
+    exif[0x0112] = orientation
+    ifd = exif.get_ifd(0x8769)
+    ifd[36867] = taken
+    if offset:
+        ifd[36881] = offset
+    buffer = io.BytesIO()
+    Image.new("RGB", size, (10, 120, 60)).save(buffer, "JPEG", exif=exif.tobytes())
+    return buffer.getvalue()
+
+
+class TestHostileExif:
+    def test_a_far_future_capture_time_cannot_make_an_audit_unreadable(self, operator, room):
+        audit = start(operator, room, entry_mode="paper")
+        fix = raise_fix(audit, operator, make_user("member"))
+        content = exif_photo(taken="9999:12:31 23:59:59", offset="-12:00")
+
+        added = application.add_photo(
+            application.AddPhotoInput(audit_id=audit.pk, file=photo_upload(content), kind="after", fix_id=fix.pk),
+            actor=fix.owner,
+        ).photo
+
+        assert added.taken_at_source == "upload"
+        assert queries.get_audit(audit.pk, actor=operator).pk == audit.pk
+
+    @pytest.mark.parametrize("offset", ["+24:00", "+99:00", "-23:75"])
+    def test_an_impossible_offset_only_loses_the_offset(self, operator, room, offset):
+        taken = timezone.localtime() - timedelta(hours=3)
+        content = exif_photo(taken=taken.strftime("%Y:%m:%d %H:%M:%S"), offset=offset)
+
+        photo = application.add_photo(
+            application.AddPhotoInput(audit_id=start(operator, room).pk, file=photo_upload(content)), actor=operator
+        ).photo
+
+        assert photo.taken_at_source == "exif"
+
+    def test_a_rotated_photo_with_any_damaged_exif_byte_is_kept_or_refused_never_an_error(self):
+        content = exif_photo(taken="2026:12:01 08:00:00", orientation=6)
+        begin = content.index(b"Exif")
+        for position in range(begin, begin + 120):
+            for value in (0x00, 0x7F, 0xFF):
+                damaged = content[:position] + bytes([value]) + content[position + 1 :]
+                try:
+                    process_photo(io.BytesIO(damaged), max_bytes=10_000_000, default_tz="UTC")
+                except InvalidPhotoError, UnsupportedPhotoTypeError:
+                    pass
+
+    def test_a_rotated_photo_stands_upright(self):
+        done = process_photo(
+            io.BytesIO(exif_photo(taken="2026:12:01 08:00:00", orientation=6)), max_bytes=10_000_000, default_tz="UTC"
+        )
+        assert (done.width, done.height) == (48, 64)
+
+
+class TestSchedulesOfPlaces:
+    def test_a_deleted_place_gets_no_audits_until_it_is_restored(self, admin, operator, room):
+        schedule(admin, room, rotation=[operator])
+        type(room).all_objects.filter(pk=room.pk).update(deleted_at=timezone.now())
+        assert application.tick_schedules().created == 0
+
+        type(room).all_objects.filter(pk=room.pk).update(deleted_at=None)
+        assert application.tick_schedules().created == 1
+
+    def test_a_due_date_the_manager_picks_sets_the_day_of_later_months(self, admin, operator, room):
+        created = schedule(admin, room, start=date(2027, 1, 15), cadence="monthly", lead_days=0, rotation=[operator])
+        application.update_schedule(
+            application.UpdateScheduleInput(schedule_id=created.pk, next_due_date=date(2027, 1, 31)), actor=admin
+        )
+        due = []
+        for today in (date(2027, 1, 31), date(2027, 2, 28)):
+            application.tick_schedules(today=today)
+            created.refresh_from_db()
+            due.append(created.next_due_date)
+        assert due == [date(2027, 2, 28), date(2027, 3, 31)]
+
+
+def test_operators_review_when_the_owner_has_left(operator):
+    owner, reviewer = make_user("member"), make_user("coord")
+    audit = submittable(operator, make_room(owner=owner))
+    type(owner).objects.filter(pk=owner.pk).update(is_active=False)
+    submit(audit, operator)
+    assert Notification.objects.filter(target_user=reviewer, message__startswith="5S audit of").exists()
+
+
+def test_a_double_click_raises_one_fix_and_tells_the_owner_once(operator, room):
+    owner = make_user("member")
+    audit = start(operator, room)
+    first, second = raise_fix(audit, operator, owner), raise_fix(audit, operator, owner)
+    assert first.pk == second.pk
+    assert FiveSFix.objects.filter(audit=audit).count() == 1
+    assert Notification.objects.filter(target_user=owner).count() == 1

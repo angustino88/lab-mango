@@ -16,7 +16,7 @@ from typing import Any
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
-from django.db.models import F
+from django.db.models import F, Q
 from django.utils import timezone
 
 from core.labs.features.five_s_audit.application.access import five_s_actor
@@ -190,8 +190,9 @@ def update_schedule(command: UpdateScheduleInput, *, actor: Any) -> FiveSSchedul
         schedule.lead_days = lead_days
         if command.rotation is not _UNSET:
             schedule.rotation_index = 0
-        if command.next_due_date is not None:
-            schedule.next_due_date = command.next_due_date
+        if command.next_due_date is not None and command.next_due_date != schedule.next_due_date:
+            # The rhythm starts again from the date the manager picked, so later months keep its day (``_following``).
+            schedule.next_due_date = schedule.start_date = command.next_due_date
         if command.is_active is not None:
             if command.is_active and not schedule.is_active:
                 _lock_usable_template(schedule.template_id, schedule.target_kind)
@@ -350,12 +351,23 @@ def _create_due_audit(schedule: FiveSSchedule, today: date) -> bool:
     return created
 
 
+def _place_exists() -> Q:
+    """The room, station or bench is not deleted. Its schedule waits, and goes on if the place is restored."""
+    return (
+        Q(target_room__deleted_at__isnull=True)
+        & Q(target_station__deleted_at__isnull=True)
+        & Q(target_bench__deleted_at__isnull=True)
+    )
+
+
 def tick_schedules(*, today: date | None = None) -> TickResult:
     today = today or timezone.localdate()
     expired = _expire_scheduled(today)
     created = skipped = 0
     candidates = list(
-        FiveSSchedule.objects.filter(is_active=True, next_due_date__lte=today + timedelta(days=MAX_LEAD_DAYS))
+        FiveSSchedule.objects.filter(
+            _place_exists(), is_active=True, next_due_date__lte=today + timedelta(days=MAX_LEAD_DAYS)
+        )
         .order_by("next_due_date", "pk")
         .values_list("pk", flat=True)[: TICK_BATCH * 2]
     )
@@ -367,7 +379,7 @@ def tick_schedules(*, today: date | None = None) -> TickResult:
             schedule = (
                 FiveSSchedule.objects.select_for_update(skip_locked=True, of=("self",))
                 .select_related("target_room__owner", "target_station__owner", "target_bench__owner")
-                .filter(pk=schedule_id, is_active=True)
+                .filter(_place_exists(), pk=schedule_id, is_active=True)
                 .first()
             )
             if schedule is None or schedule.next_due_date - timedelta(days=schedule.lead_days) > today:

@@ -8,7 +8,7 @@ from __future__ import annotations
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from django.contrib.auth import get_user_model
@@ -69,6 +69,7 @@ logger = logging.getLogger(__name__)
 _TARGET_FKS = ("target_room", "target_station", "target_bench")
 #: Fixes are raised on audits that were walked: while entering, after submit and after review.
 FIX_AUDIT_STATUSES = frozenset({FiveSAuditStatus.IN_PROGRESS, FiveSAuditStatus.SUBMITTED, FiveSAuditStatus.REVIEWED})
+REPEATED_RAISE_WINDOW = timedelta(minutes=1)
 
 
 @dataclass(frozen=True, slots=True)
@@ -155,6 +156,25 @@ def reload_fix(fix: FiveSFix) -> FiveSFix:
     return with_detail(fix_queryset().get(pk=fix.pk))
 
 
+def _just_raised(command: RaiseFixInput, *, title: str, actor: Any) -> FiveSFix | None:
+    """The same open fix raised by the same person moments ago (AC10: a double click or a retry never doubles it).
+
+    Race guard: the audit row lock the caller holds.
+    """
+    return FiveSFix.objects.filter(
+        audit_id=command.audit_id,
+        answer_id=command.answer_id,
+        kind=command.kind,
+        title=title,
+        description=command.description.strip(),
+        owner_id=command.owner_id,
+        due_date=command.due_date,
+        status=FiveSFixStatus.OPEN,
+        creator=actor,
+        created__gte=timezone.now() - REPEATED_RAISE_WINDOW,
+    ).first()
+
+
 def raise_fix(command: RaiseFixInput, *, actor: Any) -> FiveSFix:
     """Raise a fix (or red tag) from one answer of a walked audit and tell its owner."""
     facts = five_s_actor(actor)
@@ -172,6 +192,9 @@ def raise_fix(command: RaiseFixInput, *, actor: Any) -> FiveSFix:
             raise FiveSAuditClosedError("Fixes are raised on audits that are being entered or were submitted.")
         if not FiveSAnswer.objects.filter(pk=command.answer_id, audit=audit).exists():
             raise FiveSAnswerNotFoundError()
+        repeated = _just_raised(command, title=title[:160], actor=actor)
+        if repeated is not None:
+            return reload_fix(repeated)
         fix = FiveSFix(
             audit=audit,
             answer_id=command.answer_id,

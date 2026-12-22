@@ -18,7 +18,7 @@ from datetime import timezone as dt_timezone
 from typing import IO
 from zoneinfo import ZoneInfo
 
-from PIL import Image, ImageOps, UnidentifiedImageError
+from PIL import Image, UnidentifiedImageError
 
 from core.labs.features.five_s_audit.exceptions import (
     InvalidPhotoError,
@@ -35,6 +35,28 @@ _HEIF_BRANDS = (b"heic", b"heix", b"hevc", b"hevx", b"heim", b"heis", b"mif1", b
 _EXIF_IFD = 0x8769
 _DATETIME_ORIGINAL = 36867
 _OFFSET_TIME_ORIGINAL = 36881
+_ORIENTATION = 0x0112
+# What Pillow raises while parsing EXIF depends on which byte is wrong; damaged EXIF never refuses a usable photo.
+_EXIF_ERRORS = (
+    AttributeError,
+    IndexError,
+    KeyError,
+    OSError,
+    OverflowError,
+    SyntaxError,
+    TypeError,
+    ValueError,
+    struct.error,
+)
+_TRANSPOSE = {
+    2: Image.Transpose.FLIP_LEFT_RIGHT,
+    3: Image.Transpose.ROTATE_180,
+    4: Image.Transpose.FLIP_TOP_BOTTOM,
+    5: Image.Transpose.TRANSPOSE,
+    6: Image.Transpose.ROTATE_270,
+    7: Image.Transpose.TRANSVERSE,
+    8: Image.Transpose.ROTATE_90,
+}
 HEIF_HINT = (
     "HEIC photos are not accepted here. On the iPhone, set Settings > Camera > Formats to Most Compatible, "
     "or export the photos as JPEG."
@@ -75,6 +97,8 @@ def _parse_offset(raw: object) -> dt_timezone | None:
         hours, minutes = int(text[1:3]), int(text[4:6])
     except ValueError:
         return None
+    if hours > 23 or minutes > 59:
+        return None
     delta = timedelta(hours=hours, minutes=minutes)
     return dt_timezone(delta if text[0] == "+" else -delta)
 
@@ -83,7 +107,7 @@ def read_exif_taken_at(image: Image.Image, *, default_tz: str) -> datetime | Non
     """``DateTimeOriginal`` with ``OffsetTimeOriginal`` when present, else in the lab's time zone."""
     try:
         exif_ifd = image.getexif().get_ifd(_EXIF_IFD)
-    except KeyError, ValueError, TypeError, OSError, SyntaxError:
+    except _EXIF_ERRORS:
         return None  # a damaged EXIF block only loses the capture time
     raw = exif_ifd.get(_DATETIME_ORIGINAL)
     if not raw:
@@ -92,10 +116,21 @@ def read_exif_taken_at(image: Image.Image, *, default_tz: str) -> datetime | Non
         naive = datetime.strptime(str(raw).strip("\x00 ").strip(), "%Y:%m:%d %H:%M:%S")
     except ValueError:
         return None
-    if naive.year < MIN_CAPTURE_YEAR:
-        return None  # a camera clock that was never set
+    now = datetime.now(dt_timezone.utc)
+    if not MIN_CAPTURE_YEAR <= naive.year <= now.year + 1:
+        return None  # a camera clock that was never set, or a made-up year PostgreSQL may not even read back
     tz = _parse_offset(exif_ifd.get(_OFFSET_TIME_ORIGINAL)) or ZoneInfo(default_tz)
-    return naive.replace(tzinfo=tz)
+    taken_at = naive.replace(tzinfo=tz)
+    return taken_at if taken_at <= now + timedelta(days=1) else None
+
+
+def _upright(image: Image.Image) -> Image.Image:
+    """Apply the EXIF orientation. ``ImageOps.exif_transpose`` also rewrites the EXIF and fails on a damaged tag."""
+    try:
+        method = _TRANSPOSE.get(image.getexif().get(_ORIENTATION, 1))
+    except _EXIF_ERRORS:
+        return image
+    return image if method is None else image.transpose(method)
 
 
 def process_photo(upload: IO[bytes], *, max_bytes: int, default_tz: str, accept_heif: bool = True) -> ProcessedPhoto:
@@ -124,7 +159,7 @@ def process_photo(upload: IO[bytes], *, max_bytes: int, default_tz: str, accept_
         raise InvalidPhotoError("The photo has too many pixels.") from exc
     except (OSError, SyntaxError, ValueError, struct.error, zlib.error) as exc:
         raise InvalidPhotoError() from exc  # what Pillow raises for a damaged file depends on the format
-    image = ImageOps.exif_transpose(image) or image
+    image = _upright(image)
     if image.mode.startswith("I"):
         # 16-bit greyscale: scale to 8 bits, since converting clips everything above 255 to white.
         image = image.convert("I").point(lambda value: value / 257).convert("L")
@@ -150,4 +185,4 @@ def process_photo(upload: IO[bytes], *, max_bytes: int, default_tz: str, accept_
     )
 
 
-__all__ = ["HEIF_HINT", "ProcessedPhoto", "process_photo", "read_exif_taken_at"]
+__all__ = ["HEIF_HINT", "MIN_CAPTURE_YEAR", "ProcessedPhoto", "process_photo", "read_exif_taken_at"]

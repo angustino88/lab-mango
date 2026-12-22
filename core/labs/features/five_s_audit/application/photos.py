@@ -21,7 +21,7 @@ from django.utils import timezone
 from core.labs.features.five_s_audit.application.access import five_s_actor
 from core.labs.features.five_s_audit.application.audits import ensure_in_progress, lock_audit, photo_time_mismatch
 from core.labs.features.five_s_audit.application.fixes import lock_fix
-from core.labs.features.five_s_audit.application.photo_files import process_photo
+from core.labs.features.five_s_audit.application.photo_files import MIN_CAPTURE_YEAR, process_photo
 from core.labs.features.five_s_audit.application.policies import (
     FiveSActor,
     ensure_can_add_after_photo,
@@ -148,7 +148,7 @@ def renumber_photos(audit_id: int) -> None:
 def _taken_at(exif: datetime | None, client: datetime | None, now: datetime) -> tuple[datetime, str]:
     if exif is not None:
         return exif, FiveSTakenAtSource.EXIF
-    if client is not None and client <= now + timedelta(days=1):
+    if client is not None and client.year >= MIN_CAPTURE_YEAR and client <= now + timedelta(days=1):
         return client, FiveSTakenAtSource.CLIENT
     return now, FiveSTakenAtSource.UPLOAD
 
@@ -276,7 +276,7 @@ def _insert_photo(
             return AddedPhoto(photo=_same_file(command, processed.original_sha256).get(), existing=True)
         if command.fix_id is None:
             renumber_photos(audit.pk)
-    photo.refresh_from_db()
+        photo.refresh_from_db()  # inside the transaction: a row that cannot be read back is not kept
     return AddedPhoto(photo=photo, existing=False)
 
 
