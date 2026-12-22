@@ -22,13 +22,13 @@ with a one-time token, install a service, verify.
 | macOS | `~/labmango-agent` | `labmango-agent-osx-<arch>.tar.gz` |
 
 `<arch>` is `x64` or `arm64`. The UI builds download links from `VITE_AGENT_DOWNLOAD_URL` (the folder that holds
-the packages of one release); without it the UI omits the download commands.
+the packages of one release); without it, or when it is plain HTTP, the UI omits the download commands.
 
 ## Commands
 
 ```
 labmango-agent enroll --url <server-url> --agent-uid <uuid> [--grant <grant>] [--unattended]
-labmango-agent service install [--start]
+labmango-agent service install [--start] [--allow-custom-path]
 labmango-agent service connect-app
 labmango-agent service start | stop | uninstall
 labmango-agent status [--json]
@@ -43,12 +43,14 @@ labmango-agent unenroll
   terminal is attached, prompt with hidden input; with `--unattended`, fail instead of prompting.
 - Generates an Ed25519 key in the best store available (TPM, then OS keystore, then software), sends
   `POST /agent/enrollments` with the proof, stores agent UID and URL in the agent config, never the grant.
-- Exit codes: `0` enrolled, `2` invalid or expired grant, `3` key proof rejected, `4` already enrolled /
-  conflict, `5` backend unreachable.
+- Exit codes: `0` enrolled, `2` invalid or expired grant, `3` key proof rejected, `4` conflict or enrolled
+  as another agent, `5` backend unreachable, `6` already enrolled as this agent.
 
 `service install --start` registers the background service (Windows service, systemd unit, launchd daemon) and
 starts it. The service sends `POST /agent/heartbeat` on a fixed interval with jitter, well inside
 `AGENT_HEALTH_ONLINE_S` (default 180 s; a 60 s interval is suggested).
+On Windows it refuses a program outside Program Files, because the service runs it as SYSTEM;
+`--allow-custom-path` accepts a folder the administrator knows no user can write to.
 
 On Windows the service has its own state folder that users cannot write. `enroll` run as administrator enrolls the
 service and gives the desktop app a key of its own (`PUT /agent/app-key`) that cannot fetch or report commands.
