@@ -53,7 +53,11 @@ def set_reference_photo(command: SetReferencePhotoInput, *, actor: Any) -> FiveS
     try:
         with transaction.atomic():
             type(target).objects.select_for_update().filter(pk=target.pk).first()
-            FiveSReferencePhoto.objects.filter(**{field: target}, replaced_at__isnull=True).update(replaced_at=now)
+            # One moment ends the old photo and starts the new one, so an audit submitted now always shows one of them.
+            changed_at = timezone.now()
+            FiveSReferencePhoto.objects.filter(**{field: target}, replaced_at__isnull=True).update(
+                replaced_at=changed_at
+            )
             photo = FiveSReferencePhoto(
                 target_kind=command.target_kind,
                 storage_key=stored,
@@ -64,6 +68,7 @@ def set_reference_photo(command: SetReferencePhotoInput, *, actor: Any) -> FiveS
                 height=processed.height,
                 caption=command.caption.strip()[:255],
                 uploaded_by=actor,
+                created=changed_at,
             )
             setattr(photo, field, target)
             photo.file.name = stored

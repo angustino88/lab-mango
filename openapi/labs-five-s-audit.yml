@@ -453,7 +453,8 @@ paths:
   /api/labs/five-s/audits/{audit_id}/actions/mark-printed:
     post:
       operationId: labs_five_s_audits_actions_mark_printed_create_by_audit_id
-      description: Record the first print of the sheet; a reprint changes nothing.
+      description: Record the first print of the sheet; a reprint keeps its time and
+        refreshes the hints.
       parameters:
       - in: path
         name: audit_id

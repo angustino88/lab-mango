@@ -12,6 +12,7 @@ from datetime import timedelta
 from functools import partial
 from typing import Any
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
 
@@ -84,9 +85,10 @@ def user_name(user: Any) -> str:
 
 
 def _reviewer_ids(audit: Any, *, owner_id: int | None) -> list[int]:
-    """Who is asked to review: the target's owner, or the lab operators when there is none or they audited it."""
+    """Who is asked to review: the target's owner, or the lab operators when there is no active one or they audited it."""
     if owner_id is not None and owner_id != audit.auditor_id:
-        return [owner_id]
+        if get_user_model().objects.filter(pk=owner_id, is_active=True).exists():
+            return [owner_id]
     operators = users_with_permission(LabsPermission.FIVE_S_AUDIT_CONDUCT).exclude(pk=audit.auditor_id)
     return list(operators.order_by("pk").values_list("pk", flat=True)[:MAX_RECIPIENTS])
 

@@ -120,9 +120,14 @@ Deviations from the spec:
 - **Uploads check access before decoding.** The audit (and fix) is locked and checked in a short transaction, then the
   file is decoded and stored with no lock held, then the same check runs again in the transaction that inserts the row.
 - **Every check N/A** cannot be submitted (`answers_missing`): there is no score to give.
-- **Who hears about a submitted audit.** The target's owner. When there is no owner, or the owner audited the place
-  themselves, the lab operators are asked to review instead.
-- **Months.** A schedule that starts on the 29th to 31st returns to that day after a shorter month.
+- **Who hears about a submitted audit.** The target's owner. When there is no active owner, or the owner audited the
+  place themselves, the lab operators are asked to review instead.
+- **Months.** A schedule that starts on the 29th to 31st returns to that day after a shorter month. When a manager moves the
+  next due date, the rhythm starts again from that date (`start_date` moves with it).
+- **Deleted places.** The tick passes over the schedule of a deleted room, station or bench; it goes on if the place is
+  restored.
+- **A fix raised twice.** The same fix from the same person within a minute returns the first one (AC10).
+- **Rolling back migration `0006`** fails while one picture is the after photo of two fixes; remove the doubles first.
 - **Late schedules.** The tick uses the latest period that has come due; a period already past
   `FIVE_S_SCHEDULED_EXPIRY_DAYS` is skipped without an audit, a notification or a miss.
 - **A checklist in use.** Switching a checklist off, or removing a target type, answers `409 template_in_use` while an

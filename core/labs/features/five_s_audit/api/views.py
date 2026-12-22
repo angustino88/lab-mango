@@ -638,7 +638,7 @@ class FiveSAuditStartActionAPIView(FiveSAuditAPIView):
 
 
 class FiveSAuditMarkPrintedActionAPIView(FiveSAuditAPIView):
-    """Record the first print of the sheet; a reprint changes nothing."""
+    """Record the first print of the sheet; a reprint keeps its time and refreshes the hints."""
 
     post_contract = _action_contract("FiveSAuditMarkPrintedAction", EmptyFiveSActionRequestSerializer)
 
