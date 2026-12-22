@@ -682,8 +682,6 @@ globals().update(notifications_teams_settings(env))
 
 # 5S AUDIT (core/labs/features/five_s_audit, docs/proposals/five-s-audit.md)
 # ------------------------------------------------------------------------------
-# Off until phase 1 is accepted: the 5S routes answer 404 while this is False.
-FIVE_S_AUDIT_ENABLED = env.bool("FIVE_S_AUDIT_ENABLED", default=False)
 # Camera originals reach the company computer at 2 to 8 MB; resource images keep their own 5 MB cap.
 FIVE_S_PHOTO_MAX_BYTES = env.int("FIVE_S_PHOTO_MAX_BYTES", default=15 * 1024 * 1024)
 # The lab's photo rule, printed on the audit sheet (question Q5). Empty prints nothing.

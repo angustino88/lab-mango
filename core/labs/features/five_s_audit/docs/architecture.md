@@ -21,7 +21,6 @@ first, so submit and a parallel photo upload never interleave.
 `FIVE_S_AUDIT_ACCESS` (`core/labs/features/base/access.py`) lets every Labs role reach the endpoints because target owners
 self-audit (D2). Each audit then admits: holders of `five_s_audit.conduct` (Lab Coordinator and up), its auditor, and the
 owner of its room, station or bench. Others get `404`. `five_s_audit.manage` (Lab Administrator) cancels any audit.
-The routes answer `404` while `FIVE_S_AUDIT_ENABLED` is off (default).
 
 ## Cross-feature edges
 
@@ -57,7 +56,7 @@ The routes answer `404` while `FIVE_S_AUDIT_ENABLED` is off (default).
   score, band, fix title and dates, never remarks, comments or photo links. The actor is never told of their own action.
 - `application/reminders.py` and `tasks.py`: `labs.five_s_audit.remind_fixes`, daily at 08:00. One in-app reminder per
   fix owner per day (the link carries the date, so a second run finds it), and on Mondays a Teams digest per owner of a
-  place with overdue fixes (keyed by ISO week). The task does nothing while `FIVE_S_AUDIT_ENABLED` is off.
+  place with overdue fixes (keyed by ISO week).
 
 Deviations: the Teams card to the lab operations channel for a `poor` audit is left out (no 5S channel is configured);
 the target owner gets the in-app row. Fix raising has no `Idempotency-Key` (see above); a double tap raises two fixes,

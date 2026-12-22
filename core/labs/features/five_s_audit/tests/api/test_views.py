@@ -64,13 +64,6 @@ def complete(client, audit):
     assert evidence.status_code == 201, evidence.json()
 
 
-def test_routes_answer_404_while_the_flag_is_off(settings, operator):
-    settings.FIVE_S_AUDIT_ENABLED = False
-    response = client_for(operator).get(f"{BASE}/audits")
-    assert response.status_code == 404
-    assert response.json()["error"]["code"] == "not_found"
-
-
 def test_templates_list_the_seeded_published_checklist(operator):
     response = client_for(operator).get(f"{BASE}/templates")
     assert response.status_code == 200
