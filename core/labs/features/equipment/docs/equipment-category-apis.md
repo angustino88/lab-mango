@@ -109,7 +109,7 @@ currently applied by the route builder.
 
 Shared write fields: kind, type, manufacturer, product_model, sku, name,
 serial_number, log_label, details, metadata, replacement_date, owner, department,
-group, firmware_version, power_draw_w, weight_kg, warranty_until,
+group, firmware_version, power_draw_w, weight_kg, dimensions, warranty_until,
 calibration_required.
 
 Additional writable category fields:
@@ -119,7 +119,7 @@ Additional writable category fields:
 | accessory, debugging, laboratory, other | No additional fields | No additional fields |
 | computing | mac_address | technical_user |
 | display | size, resolution, interfaces | size, resolution, interfaces |
-| furniture, mechanical | dimensions, material | dimensions, material |
+| furniture, mechanical | material | material |
 | instrument | interfaces | interfaces |
 | networking | protocol, mac_address | protocol, mac_address |
 | power | channels, interface, power_rating | channels, interface, power_rating |

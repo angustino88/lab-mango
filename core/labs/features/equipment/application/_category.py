@@ -11,13 +11,14 @@ from django.core.exceptions import ValidationError
 from core.labs.models import Equipment, EquipmentCategory
 
 # Typed columns on ``Equipment`` and the built-in categories that use them. A category not
-# listed here (including one created at runtime) uses none of them.
+# listed here (including one created at runtime) uses none of them. ``dimensions`` is a shared
+# field: every unit has a real size, whatever its category.
 CATEGORY_TYPED_FIELDS: dict[str, tuple[str, ...]] = {
     "computing": ("mac_address",),
     "display": ("size", "resolution", "interfaces"),
-    "furniture": ("dimensions", "material"),
+    "furniture": ("material",),
     "instrument": ("interfaces",),
-    "mechanical": ("dimensions", "material"),
+    "mechanical": ("material",),
     "networking": ("protocol", "mac_address"),
     "power": ("channels", "interfaces", "power_rating"),
     "sample": ("customer", "interfaces", "characteristics"),

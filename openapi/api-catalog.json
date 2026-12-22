@@ -82934,7 +82934,7 @@
                     },
                     "dimensions": {
                       "readOnly": true,
-                      "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+                      "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used."
                     },
                     "material": {
                       "allOf": [
@@ -83524,7 +83524,62 @@
               "description": "Output capacity in watts (power)."
             },
             "dimensions": {
-              "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Written as a whole: a size left out is cleared, and ``{}`` clears them all.",
+                  "properties": {
+                    "length_mm": {
+                      "type": "number",
+                      "format": "double",
+                      "maximum": 20000,
+                      "minimum": 1,
+                      "nullable": true,
+                      "description": "Depth, front to back."
+                    },
+                    "width_mm": {
+                      "type": "number",
+                      "format": "double",
+                      "maximum": 20000,
+                      "minimum": 1,
+                      "nullable": true
+                    },
+                    "height_mm": {
+                      "type": "number",
+                      "format": "double",
+                      "maximum": 20000,
+                      "minimum": 1,
+                      "nullable": true
+                    }
+                  }
+                }
+              ],
+              "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used.",
+              "type": "object",
+              "properties": {
+                "length_mm": {
+                  "type": "number",
+                  "format": "double",
+                  "maximum": 20000,
+                  "minimum": 1,
+                  "nullable": true,
+                  "description": "Depth, front to back."
+                },
+                "width_mm": {
+                  "type": "number",
+                  "format": "double",
+                  "maximum": 20000,
+                  "minimum": 1,
+                  "nullable": true
+                },
+                "height_mm": {
+                  "type": "number",
+                  "format": "double",
+                  "maximum": 20000,
+                  "minimum": 1,
+                  "nullable": true
+                }
+              }
             },
             "computing": {
               "type": "object",
@@ -83627,7 +83682,11 @@
           "mac_address": "string",
           "channels": 1,
           "power_rating": 1,
-          "dimensions": null,
+          "dimensions": {
+            "length_mm": 0.0,
+            "width_mm": 0.0,
+            "height_mm": 0.0
+          },
           "computing": {
             "hostname": "string"
           },
@@ -83950,7 +84009,7 @@
                   },
                   "dimensions": {
                     "readOnly": true,
-                    "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+                    "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used."
                   },
                   "material": {
                     "allOf": [
@@ -120550,7 +120609,7 @@
                   },
                   "dimensions": {
                     "readOnly": true,
-                    "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+                    "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used."
                   },
                   "material": {
                     "allOf": [
@@ -121559,7 +121618,7 @@
                   },
                   "dimensions": {
                     "readOnly": true,
-                    "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+                    "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used."
                   },
                   "material": {
                     "allOf": [
@@ -129957,7 +130016,7 @@
                   },
                   "dimensions": {
                     "readOnly": true,
-                    "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+                    "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used."
                   },
                   "material": {
                     "allOf": [
@@ -130550,7 +130609,62 @@
               "description": "Output capacity in watts (power)."
             },
             "dimensions": {
-              "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+              "allOf": [
+                {
+                  "type": "object",
+                  "description": "Written as a whole: a size left out is cleared, and ``{}`` clears them all.",
+                  "properties": {
+                    "length_mm": {
+                      "type": "number",
+                      "format": "double",
+                      "maximum": 20000,
+                      "minimum": 1,
+                      "nullable": true,
+                      "description": "Depth, front to back."
+                    },
+                    "width_mm": {
+                      "type": "number",
+                      "format": "double",
+                      "maximum": 20000,
+                      "minimum": 1,
+                      "nullable": true
+                    },
+                    "height_mm": {
+                      "type": "number",
+                      "format": "double",
+                      "maximum": 20000,
+                      "minimum": 1,
+                      "nullable": true
+                    }
+                  }
+                }
+              ],
+              "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used.",
+              "type": "object",
+              "properties": {
+                "length_mm": {
+                  "type": "number",
+                  "format": "double",
+                  "maximum": 20000,
+                  "minimum": 1,
+                  "nullable": true,
+                  "description": "Depth, front to back."
+                },
+                "width_mm": {
+                  "type": "number",
+                  "format": "double",
+                  "maximum": 20000,
+                  "minimum": 1,
+                  "nullable": true
+                },
+                "height_mm": {
+                  "type": "number",
+                  "format": "double",
+                  "maximum": 20000,
+                  "minimum": 1,
+                  "nullable": true
+                }
+              }
             },
             "computing": {
               "type": "object",
@@ -130648,7 +130762,11 @@
           "mac_address": "string",
           "channels": 1,
           "power_rating": 1,
-          "dimensions": null,
+          "dimensions": {
+            "length_mm": 0.0,
+            "width_mm": 0.0,
+            "height_mm": 0.0
+          },
           "computing": {
             "technical_user_id": 1
           },
@@ -130971,7 +131089,7 @@
                   },
                   "dimensions": {
                     "readOnly": true,
-                    "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+                    "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used."
                   },
                   "material": {
                     "allOf": [
