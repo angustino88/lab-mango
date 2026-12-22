@@ -151,3 +151,7 @@ On the owner's request ("fold it as well"), `websocket.0002_teams_message` is fo
 (`TeamsMessage`, with its indexes and constraints) is appended unchanged to `websocket.0001_initial`, and the same
 comparison found no difference. `websocket` again has one `0001_initial`. A database that already applied
 `websocket.0002_teams_message` must be dropped and recreated too.
+
+Later the same day, before any database was created from it, the seed changed at the owner's request: two checklists
+(`seed_five_s_templates`: rooms, 20 checks; stations and benches, 16 checks) replace the single one of 25 checks. The
+schema is unchanged.

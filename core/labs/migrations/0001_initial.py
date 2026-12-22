@@ -328,292 +328,400 @@ def unseed_currencies(apps, schema_editor):
     """Nothing to undo: the table is dropped by the reverse of CreateModel."""
 
 
-# The default 5S checklist, "E/E test lab 5S" version 1, published (docs/proposals/five-s-audit.md, Appendix A).
-FIVE_S_TEMPLATE_CODE = "ee-test-lab"
-
-# (pillar, prompt, weight, is_critical, photo_rule, auto_source, guidance)
-FIVE_S_CHECKS = (
+# The default 5S checklists, version 1, published: one for rooms, one for stations and benches. Each check: pillar, prompt, weight, is_critical,
+# photo_rule, auto_source, guidance. Critical marks a safety check: one problem there rules out the band "good".
+FIVE_S_ROOM_CHECKS = (
     (
         "sort",
-        "Only equipment needed for current work is on benches; idle devices returned or tagged",
+        "No idle or broken equipment without a tag",
         2,
         False,
         "on_low",
         "none",
-        "Count each idle device on a bench that has no tag and no current job.",
+        "Count each idle or broken device without a red tag or a return date.",
     ),
     (
         "sort",
-        "No unused cables, adapters, broken parts or packaging on benches or floor",
+        "No unused cables, packaging or scrap on the floor or shelves",
         1,
         False,
         "on_low",
         "none",
-        "Count each loose cable, adapter, broken part or box that is not in use.",
+        "Count each item, or each pile as one.",
     ),
     (
         "sort",
-        "Prototype ECUs and harnesses are labelled with owner and project",
+        "Prototype parts show their owner and project",
         2,
         False,
         "on_low",
         "none",
-        "Count each prototype ECU or harness without an owner and project label.",
+        "Count each prototype part, ECU or harness without an owner and project label.",
     ),
     (
         "sort",
-        "Personal items are in lockers, not on benches",
+        "Red-tag items are inside their decision date",
         1,
         False,
         "on_low",
         "none",
-        "Count each personal item (bag, jacket, food, drink) on a bench.",
-    ),
-    (
-        "sort",
-        "Red-tag area has nothing past its decision date",
-        1,
-        False,
-        "on_low",
-        "previous_fixes",
-        "Count each red-tagged item past its decision date.",
+        "Count each red-tagged item past its decision date. N/A if nothing is tagged.",
     ),
     (
         "set_in_order",
-        "Every device is in its recorded place",
+        "Shelves, cabinets and drawers are labelled, and the contents match",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each missing label and each label that does not match what is inside.",
+    ),
+    (
+        "set_in_order",
+        "Shared tools are in their marked place",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each tool that is missing or in the wrong place.",
+    ),
+    (
+        "set_in_order",
+        "Walkways and floor markings are clear",
         2,
         False,
         "on_low",
-        "placement",
-        "Count each device found somewhere other than its recorded place.",
+        "none",
+        "Count each spot where something stands in a walkway or on a marking.",
     ),
     (
         "set_in_order",
-        "Shelves, drawers and tool boards are labelled; shadow boards complete",
+        "Room, station and bench QR labels are present and readable",
         1,
         False,
         "on_low",
         "none",
-        "Count each unlabelled shelf or drawer and each empty shadow without a note.",
+        "Count each missing or damaged QR label.",
     ),
     (
-        "set_in_order",
-        "Cables routed and tied; no trip hazards; no chained power strips",
+        "shine",
+        "Floor and shared surfaces are clean",
+        2,
+        False,
+        "on_low",
+        "none",
+        "Count each area with dust, solder residue, spills or debris.",
+    ),
+    (
+        "shine",
+        "General waste bins are not overfull",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each bin that is overfull.",
+    ),
+    (
+        "shine",
+        "Batteries, e-waste and chemicals are in the right containers",
         3,
         True,
         "on_low",
         "none",
-        "Count each untied cable run, trip hazard and power strip plugged into another strip.",
+        "Count each battery, piece of e-waste or chemical in the wrong container.",
     ),
     (
-        "set_in_order",
-        "Bench and room QR labels present and readable",
+        "shine",
+        "The cleaning plan is posted and signed for this period",
         1,
         False,
         "on_low",
         "none",
-        "Count each missing or unreadable QR label.",
-    ),
-    (
-        "set_in_order",
-        "Common tools within reach; any item found in 30 seconds",
-        1,
-        False,
-        "on_low",
-        "none",
-        "Pick three items; count each one not found within 30 seconds.",
-    ),
-    (
-        "shine",
-        "Bench tops, ESD mats and floor free of dust, solder residue and debris",
-        2,
-        False,
-        "on_low",
-        "none",
-        "Count each bench or floor area with dust, solder residue or debris.",
-    ),
-    (
-        "shine",
-        "Equipment vents, fans and screens clean",
-        1,
-        False,
-        "on_low",
-        "none",
-        "Count each device with blocked vents, dusty fans or dirty screens.",
-    ),
-    (
-        "shine",
-        "Bins emptied; e-waste and batteries in the right containers",
-        3,
-        True,
-        "on_low",
-        "none",
-        "Count each full bin and each piece of e-waste or battery in the wrong container.",
-    ),
-    (
-        "shine",
-        "Cleaning schedule posted and signed for this period",
-        1,
-        False,
-        "on_low",
-        "none",
-        "Count each missing signature on this period's cleaning schedule.",
-    ),
-    (
-        "shine",
-        "ESD mats and wrist straps tested and in date",
-        2,
-        False,
-        "on_low",
-        "none",
-        "Count each mat or strap that is untested or out of date.",
+        "Count each missing signature. A plan that is not posted scores 0.",
     ),
     (
         "standardize",
-        "Bench layout matches its reference photo",
-        1,
-        False,
-        "on_low",
-        "none",
-        "Count each difference from the bench's reference photo.",
-    ),
-    (
-        "standardize",
-        "Labels, colour codes and floor markings consistent across the room",
-        1,
-        False,
-        "on_low",
-        "none",
-        "Count each label, colour code or floor marking that breaks the room's standard.",
-    ),
-    (
-        "standardize",
-        "Setup documents and SOPs are one scan away",
-        1,
-        False,
-        "on_low",
-        "none",
-        "Count each bench whose setup document or SOP cannot be reached from its QR label.",
-    ),
-    (
-        "standardize",
-        "Emergency stop, extinguisher, exits and safety signs visible and unobstructed",
+        "Exits, extinguishers, first aid and emergency stops are clear and visible",
         3,
         True,
         "always",
         "none",
-        "Count each emergency stop, extinguisher, exit or sign that is blocked or hidden.",
+        "Count each one that is blocked, hidden or missing its sign.",
     ),
     (
         "standardize",
-        "Calibration stickers in date on measuring equipment",
-        2,
-        False,
+        "No damaged cables or chained power strips",
+        3,
+        True,
         "on_low",
-        "calibration",
-        "Count each measuring device with a missing or expired calibration sticker.",
+        "none",
+        "Count each damaged cable or plug and each power strip plugged into another strip.",
+    ),
+    (
+        "standardize",
+        "High-voltage and restricted areas are marked and closed off",
+        3,
+        True,
+        "on_low",
+        "none",
+        "Count each missing sign, open barrier or unlocked area. N/A if the room has none.",
+    ),
+    (
+        "standardize",
+        "Chemicals are labelled and stored correctly",
+        3,
+        True,
+        "on_low",
+        "none",
+        "Count each container without a label or outside its storage place. N/A if the room has none.",
     ),
     (
         "sustain",
-        "Fixes from the last audit are closed and still held",
+        "Fixes from the last audit still hold",
         2,
         False,
         "on_low",
         "previous_fixes",
-        "Count each fix from the last audit that is open or has slipped back.",
+        "Count each fix from the last audit that is still open or has slipped back. N/A at the first audit.",
     ),
     (
         "sustain",
-        "Audit done on schedule",
-        1,
-        False,
-        "on_low",
-        "schedule",
-        "Score 5 when on schedule; take one point off for each week late.",
-    ),
-    (
-        "sustain",
-        "Target owner and team know their 5S roles",
+        "The room owner and contact are posted and correct",
         1,
         False,
         "on_low",
         "none",
-        "Ask two people; count each one who cannot say their 5S role.",
+        "Count each missing or wrong entry. Nothing posted scores 0.",
     ),
     (
         "sustain",
-        "Daily five-minute tidy happens and is signed",
+        "The daily tidy is done and signed",
         1,
         False,
         "on_low",
         "none",
-        "Count each missing day on this period's tidy sheet.",
+        "Count each missing day in this period. No tidy sheet scores 0.",
     ),
     (
         "sustain",
-        "Score steady or rising over the last three audits",
+        "People here know the 5S rules of this room",
         1,
         False,
         "on_low",
-        "trend",
-        "Count each drop in total score over the last three audits.",
+        "none",
+        "Ask five people; count each one who cannot name the rules.",
+    ),
+)
+
+FIVE_S_BENCH_CHECKS = (
+    (
+        "sort",
+        "Only equipment for the current job is here",
+        2,
+        False,
+        "on_low",
+        "none",
+        "Count each device that the current job does not need.",
+    ),
+    (
+        "sort",
+        "No loose cables, adapters or broken parts",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each item that is not in use.",
+    ),
+    (
+        "sort",
+        "Test samples and harnesses show their owner and project",
+        2,
+        False,
+        "on_low",
+        "none",
+        "Count each sample, ECU or harness without an owner and project label.",
+    ),
+    (
+        "sort",
+        "No food, drinks or personal items",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each item.",
+    ),
+    (
+        "set_in_order",
+        "The layout matches the reference photo",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each difference from the photo. N/A if no reference photo is set.",
+    ),
+    (
+        "set_in_order",
+        "Cables are routed and tied",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each loose cable run.",
+    ),
+    (
+        "set_in_order",
+        "Cables and connectors are labelled at both ends",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each cable with a missing or unreadable label.",
+    ),
+    (
+        "set_in_order",
+        "Tools are in their marked place",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each tool that is missing or in the wrong place.",
+    ),
+    (
+        "shine",
+        "Work surfaces and the ESD mat are clean",
+        2,
+        False,
+        "on_low",
+        "none",
+        "Count each area with dust, solder residue or debris.",
+    ),
+    (
+        "shine",
+        "Vents, fans and screens are clean",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each device with blocked vents, a dusty fan or a dirty screen.",
+    ),
+    (
+        "standardize",
+        "The ESD mat and wrist strap are tested and in date",
+        3,
+        True,
+        "on_low",
+        "none",
+        "Count each mat or strap that is untested, damaged or out of date. N/A if no ESD work is done here.",
+    ),
+    (
+        "standardize",
+        "The emergency stop is reachable; no damaged cables or chained power strips",
+        3,
+        True,
+        "on_low",
+        "none",
+        "Count a blocked emergency stop, each damaged cable or plug and each power strip plugged into another strip.",
+    ),
+    (
+        "standardize",
+        "Measuring equipment is inside its calibration date",
+        2,
+        False,
+        "on_low",
+        "calibration",
+        "Count each device with a missing or expired calibration sticker.",
+    ),
+    (
+        "standardize",
+        "The setup guide opens from the QR label and is up to date",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each guide that is missing, does not open or is out of date.",
+    ),
+    (
+        "sustain",
+        "Fixes from the last audit still hold",
+        2,
+        False,
+        "on_low",
+        "previous_fixes",
+        "Count each fix from the last audit that is still open or has slipped back. N/A at the first audit.",
+    ),
+    (
+        "sustain",
+        "The place is left clean and powered down after use",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each device left on, and each thing left behind, with nobody working here.",
+    ),
+)
+
+FIVE_S_TEMPLATES = (
+    ("ee-lab-room", "E/E lab room 5S", "Default 5S checklist for E/E lab rooms.", ["room"], FIVE_S_ROOM_CHECKS),
+    (
+        "ee-lab-bench",
+        "E/E lab station and bench 5S",
+        "Default 5S checklist for E/E lab stations and benches.",
+        ["station", "bench"],
+        FIVE_S_BENCH_CHECKS,
     ),
 )
 
 
-def seed_five_s_template(apps, schema_editor):
+def seed_five_s_templates(apps, schema_editor):
     FiveSTemplate = apps.get_model("labs", "FiveSTemplate")
     FiveSTemplateVersion = apps.get_model("labs", "FiveSTemplateVersion")
     FiveSCheck = apps.get_model("labs", "FiveSCheck")
-    if FiveSTemplate.objects.filter(code=FIVE_S_TEMPLATE_CODE).exists():
-        return
-    template = FiveSTemplate.objects.create(
-        code=FIVE_S_TEMPLATE_CODE,
-        name="E/E test lab 5S",
-        description="Default 5S checklist for E/E test rooms, stations and benches.",
-        target_kinds=["room", "station", "bench"],
-        is_active=True,
-    )
-    version = FiveSTemplateVersion.objects.create(
-        template=template,
-        version=1,
-        status="published",
-        good_from=80,
-        poor_below=60,
-        photo_threshold=2,
-        require_overview_photo=True,
-        published_at=django.utils.timezone.now(),
-    )
-    positions: dict[str, int] = {}
-    rows = []
-    for pillar, prompt, weight, is_critical, photo_rule, auto_source, guidance in FIVE_S_CHECKS:
-        positions[pillar] = positions.get(pillar, 0) + 1
-        rows.append(
-            FiveSCheck(
-                version=version,
-                pillar=pillar,
-                position=positions[pillar],
-                prompt=prompt,
-                guidance=guidance,
-                weight=weight,
-                photo_rule=photo_rule,
-                is_critical=is_critical,
-                auto_source=auto_source,
-            )
+    for code, name, description, target_kinds, checks in FIVE_S_TEMPLATES:
+        if FiveSTemplate.objects.filter(code=code).exists():
+            continue
+        template = FiveSTemplate.objects.create(
+            code=code, name=name, description=description, target_kinds=target_kinds, is_active=True
         )
-    FiveSCheck.objects.bulk_create(rows)
+        version = FiveSTemplateVersion.objects.create(
+            template=template,
+            version=1,
+            status="published",
+            good_from=80,
+            poor_below=60,
+            photo_threshold=2,
+            require_overview_photo=True,
+            published_at=django.utils.timezone.now(),
+        )
+        positions: dict[str, int] = {}
+        rows = []
+        for pillar, prompt, weight, is_critical, photo_rule, auto_source, guidance in checks:
+            positions[pillar] = positions.get(pillar, 0) + 1
+            rows.append(
+                FiveSCheck(
+                    version=version,
+                    pillar=pillar,
+                    position=positions[pillar],
+                    prompt=prompt,
+                    guidance=guidance,
+                    weight=weight,
+                    photo_rule=photo_rule,
+                    is_critical=is_critical,
+                    auto_source=auto_source,
+                )
+            )
+        FiveSCheck.objects.bulk_create(rows)
 
 
-def remove_five_s_template(apps, schema_editor):
+def remove_five_s_templates(apps, schema_editor):
     FiveSTemplate = apps.get_model("labs", "FiveSTemplate")
     FiveSAudit = apps.get_model("labs", "FiveSAudit")
-    template = FiveSTemplate.objects.filter(code=FIVE_S_TEMPLATE_CODE).first()
-    if template is None or FiveSAudit.objects.filter(template_version__template=template).exists():
-        return
-    for version in template.versions.all():
-        version.checks.all().delete()
-        version.delete()
-    template.delete()
+    for template in FiveSTemplate.objects.filter(code__in=[row[0] for row in FIVE_S_TEMPLATES]):
+        if FiveSAudit.objects.filter(template_version__template=template).exists():
+            continue
+        for version in template.versions.all():
+            version.checks.all().delete()
+            version.delete()
+        template.delete()
     # As in remove_metrics: run deferred FK checks before the schema changes that follow.
     schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
 
@@ -18402,5 +18510,5 @@ class Migration(migrations.Migration):
         migrations.RunPython(seed_thresholds, unseed_thresholds),
         migrations.RunPython(seed_energy_metric, unseed_energy_metric),
         migrations.RunPython(seed_currencies, unseed_currencies),
-        migrations.RunPython(seed_five_s_template, remove_five_s_template),
+        migrations.RunPython(seed_five_s_templates, remove_five_s_templates),
     ]

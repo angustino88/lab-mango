@@ -40,6 +40,10 @@ owner of its room, station or bench. Others get `404`. `five_s_audit.manage` (La
 - **Integer ids in URLs** (response standard REL-2) instead of audit uids; `uid` is still returned.
 - **Dates end in `_date`** (NAM-3): `conducted_date`, `due_date`, `start_date`, `next_due_date`.
 - **`PROTECT` instead of `CASCADE`** from answers and photos to their audit (model conventions section 5).
+- **Two seeded checklists instead of one:** "E/E lab room 5S" (20 checks) and "E/E lab station and bench 5S" (16
+  checks), so nobody answers room questions, such as exits, for a bench. Being on schedule and the score trend are shown
+  by the app and are no longer scored.
+- **Any problem on a critical (safety) check caps the band** at `needs_work`; the spec capped it from three problems on.
 - **Owners see their own targets** in the list and the overview (the spec gave the overview to operators only), so a
   self-auditing owner has a screen to work from.
 - Auto hints (`hint`, `hint_score`) are empty until phase 4.

@@ -17,7 +17,7 @@ from core.labs.models.resource.location.station import Station
 from tests.factories import UserFactory, grant_labs_role
 
 _SEQ = count(1)
-SEED_TEMPLATE_CODE = "ee-test-lab"
+SEED_TEMPLATE_CODES = {"room": "ee-lab-room", "station": "ee-lab-bench", "bench": "ee-lab-bench"}
 
 
 def make_user(role: str | None = None, *, username: str | None = None):
@@ -42,15 +42,15 @@ def make_bench(station: Station | None = None, owner=None) -> Bench:
     return Bench.objects.create(sku=f"5S-B{n}", name=f"Bench {n}", setup_location=station, owner=owner)
 
 
-def seed_template() -> FiveSTemplate:
-    """The migration-seeded template; re-seeded when a transactional test flushed the database."""
-    found = FiveSTemplate.objects.filter(code=SEED_TEMPLATE_CODE).first()
+def seed_template(kind: str = "room") -> FiveSTemplate:
+    """The migration-seeded template for one kind of target; re-seeded when a transactional test flushed the database."""
+    found = FiveSTemplate.objects.filter(code=SEED_TEMPLATE_CODES[kind]).first()
     if found is None:
         from django.apps import apps
 
         seed = importlib.import_module("core.labs.migrations.0001_initial")
-        seed.seed_five_s_template(apps, None)
-        found = FiveSTemplate.objects.get(code=SEED_TEMPLATE_CODE)
+        seed.seed_five_s_templates(apps, None)
+        found = FiveSTemplate.objects.get(code=SEED_TEMPLATE_CODES[kind])
     return found
 
 

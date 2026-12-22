@@ -46,7 +46,7 @@ pytestmark = pytest.mark.django_db
 def start(actor, target, *, kind="room", entry_mode="live"):
     return application.start_audit(
         application.StartAuditInput(
-            template_id=seed_template().pk, entry_mode=entry_mode, target_kind=kind, target_id=target.pk
+            template_id=seed_template(kind).pk, entry_mode=entry_mode, target_kind=kind, target_id=target.pk
         ),
         actor=actor,
     )
@@ -87,10 +87,10 @@ class TestStart:
         assert audit.auditor_id == operator.pk
         assert audit.conducted_date == timezone.localdate()  # live entry starts on the walk day (I12)
         answers = list(audit.answers.all())
-        assert len(answers) == 25
-        assert [a.pillar for a in answers[:5]] == ["sort"] * 5
+        assert len(answers) == 20
+        assert [a.pillar for a in answers[:4]] == ["sort"] * 4
         assert answers[-1].pillar == "sustain"
-        critical = next(a for a in answers if a.prompt.startswith("Cables routed"))
+        critical = next(a for a in answers if a.prompt.startswith("No damaged cables"))
         assert critical.is_critical and critical.weight == 3
 
     def test_paper_entry_has_no_walk_date_until_entered(self, operator, room):
@@ -116,7 +116,9 @@ class TestStart:
     def test_start_by_qr_uid(self, operator):
         bench = make_bench()
         audit = application.start_audit(
-            application.StartAuditInput(template_id=seed_template().pk, entry_mode="paper", target_uid=bench.uid),
+            application.StartAuditInput(
+                template_id=seed_template("bench").pk, entry_mode="paper", target_uid=bench.uid
+            ),
             actor=operator,
         )
         assert audit.target_kind == "bench" and audit.target_bench_id == bench.pk
@@ -282,7 +284,7 @@ class TestSubmit:
         add_overview(audit, operator)
         with pytest.raises(AnswersMissingError) as raised:
             application.submit_audit(application.SubmitAuditInput(audit_id=audit.pk), actor=operator)
-        assert len(raised.value.details["answers"]) == 25
+        assert len(raised.value.details["answers"]) == 20
 
     def test_low_score_without_a_photo_blocks_submit(self, operator, room):
         audit = submittable(operator, room)
