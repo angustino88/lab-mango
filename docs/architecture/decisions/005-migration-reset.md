@@ -145,4 +145,9 @@ Verified: a blank database migrated with the old files and one migrated with the
 constraints, indexes, triggers, functions, sequences, extensions, content types, permissions, row counts and seeded
 checks; `makemigrations --check` reports no changes; `migrate labs zero` followed by `migrate` restores the same
 database. A database that already applied `labs.0001_initial` must be dropped and recreated: `migrate` reports nothing to
-do there and the 5S tables are missing. `websocket.0002_teams_message` is not part of this change.
+do there and the 5S tables are missing.
+
+On the owner's request ("fold it as well"), `websocket.0002_teams_message` is folded the same way: its one table
+(`TeamsMessage`, with its indexes and constraints) is appended unchanged to `websocket.0001_initial`, and the same
+comparison found no difference. Every app again has exactly one `0001_initial`. A database that already applied
+`websocket.0002_teams_message` must be dropped and recreated too.
