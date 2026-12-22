@@ -16,6 +16,11 @@ from core.service_desk.exceptions import (
     RecordNotFoundError,
     ServiceDeskError,
 )
+from core.service_desk.features.tickets.application.business_time import (
+    parse_holidays,
+    parse_timezone,
+    parse_windows,
+)
 from core.service_desk.features.tickets.application.policies import can_manage_configuration, is_service_desk_agent
 from core.service_desk.features.tickets.application.shared import UNSET
 from core.service_desk.models.category import TicketCategory
@@ -381,6 +386,35 @@ class UpdateSettingsInput:
     csat_enabled: bool | None = None
     csat_window_days: int | None = None
     default_ticket_type: str | None = None
+    sla_escalation_percent: int | None = None
+    business_hours_enabled: bool | None = None
+    business_timezone: str | None = None
+    business_hours: list[dict[str, Any]] | None = None
+    holidays: list[dict[str, Any]] | None = None
+    repair_verification_required: bool | None = None
+
+
+def validate_sla_settings(settings: ServiceDeskSettings) -> None:
+    """Rules shared by the API and Django admin; raises :class:`InvalidConfigurationError` naming the field."""
+    if not 1 <= settings.sla_at_risk_percent <= 100:
+        raise InvalidConfigurationError(
+            "sla_at_risk_percent", "sla_at_risk_percent must be between 1 and 100.", detail_code="min_value"
+        )
+    if not settings.sla_at_risk_percent <= settings.sla_escalation_percent <= 100:
+        raise InvalidConfigurationError(
+            "sla_escalation_percent",
+            "sla_escalation_percent must be between sla_at_risk_percent and 100.",
+            detail_code="min_value",
+        )
+    for field, parse in (
+        ("business_timezone", parse_timezone),
+        ("business_hours", parse_windows),
+        ("holidays", parse_holidays),
+    ):
+        try:
+            parse(getattr(settings, field))
+        except ValueError as error:
+            raise InvalidConfigurationError(field, str(error)) from error
 
 
 def update_settings(command: UpdateSettingsInput, *, actor: Any) -> ServiceDeskSettings:
@@ -408,14 +442,20 @@ def update_settings(command: UpdateSettingsInput, *, actor: Any) -> ServiceDeskS
         "csat_enabled",
         "csat_window_days",
         "default_ticket_type",
+        "sla_escalation_percent",
+        "business_hours_enabled",
+        "business_timezone",
+        "business_hours",
+        "holidays",
+        "repair_verification_required",
     ):
         value = getattr(command, field)
         if value is not None:
             setattr(settings, field, value)
-    if not 1 <= settings.sla_at_risk_percent <= 100:
-        raise InvalidConfigurationError(
-            "sla_at_risk_percent", "sla_at_risk_percent must be between 1 and 100.", detail_code="min_value"
-        )
+    if command.sla_at_risk_percent is not None and command.sla_escalation_percent is None:
+        # Raising the first threshold alone never leaves the escalation before it.
+        settings.sla_escalation_percent = max(settings.sla_escalation_percent, settings.sla_at_risk_percent)
+    validate_sla_settings(settings)
     if settings.default_ticket_type not in {t.value for t in TicketType}:
         raise InvalidConfigurationError(
             "default_ticket_type",

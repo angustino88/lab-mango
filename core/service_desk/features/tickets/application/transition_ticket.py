@@ -7,8 +7,9 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
-from core.service_desk.contracts import ActivityEventType, ResolutionCode, SystemState
+from core.service_desk.contracts import OPEN_OUTAGE_STATUSES, ActivityEventType, ResolutionCode, SystemState
 from core.service_desk.exceptions import (
+    ApprovalRequiredError,
     ConcurrencyConflictError,
     InvalidFieldValueError,
     InvalidStatusTransitionError,
@@ -16,10 +17,14 @@ from core.service_desk.exceptions import (
     MissingTransitionReasonError,
     PermissionDeniedError,
     ReopenWindowExpiredError,
+    RepairVerificationRequiredError,
 )
+from core.service_desk.features.tickets.application.business_time import work_calendar
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
 from core.service_desk.features.tickets.application.policies import (
     can_transition_ticket,
+    is_approval_missing,
+    is_blocked_by_approval,
     is_reopen_transition,
     is_service_desk_agent,
 )
@@ -58,7 +63,7 @@ def transition_ticket(command: TransitionTicketInput, *, actor: Any) -> Ticket:
     ticket = get_ticket_for_actor(
         command.ticket_key,
         actor,
-        select_related=("status", "category", "priority", "requester", "assignee", "team"),
+        select_related=("status", "category", "priority", "requester", "assignee", "team", "approval"),
     )
 
     to_status = TicketStatus.objects.filter(pk=command.to_status_id, is_active=True).first()
@@ -102,15 +107,35 @@ def transition_ticket(command: TransitionTicketInput, *, actor: Any) -> Ticket:
     if command.resolution_code and command.resolution_code not in _RESOLUTION_CODES:
         raise InvalidFieldValueError(f"Invalid resolution code '{command.resolution_code}'.")
 
+    if is_blocked_by_approval(
+        ticket, to_status.system_state, is_final=to_status.is_final, resolution_code=command.resolution_code
+    ):
+        raise ApprovalRequiredError("This request is not approved. Work can start once an approver accepts it.")
+
     now = timezone.now()
     app_settings = ServiceDeskSettings.get_solo()
+    calendar = work_calendar(app_settings)
+
+    # Starting or ending an outage bumps the ticket version, so a stale answer here fails the conditional update below.
+    unverified = (
+        ticket.outages.filter(status__in=OPEN_OUTAGE_STATUSES).count()
+        if to_status.system_state == SystemState.DONE.value and ticket.status.system_state != SystemState.DONE.value
+        else 0
+    )
+    if unverified and app_settings.repair_verification_required:
+        raise RepairVerificationRequiredError(
+            "A resource on this ticket is still out of service. Verify the repair before resolving the ticket."
+        )
     updates: dict[str, Any] = {
         "status": to_status,
         "version": ticket.version + 1,
     }
 
     # SLA clocks: pause/resume when crossing a "pauses_sla" status boundary
-    sla_updates, sla_event = apply_status_sla_transition(ticket, ticket.status, to_status, now=now)
+    is_held = is_approval_missing(ticket) and to_status.system_state != SystemState.DONE.value
+    sla_updates, sla_event = apply_status_sla_transition(
+        ticket, ticket.status, to_status, now=now, calendar=calendar, hold=is_held
+    )
     updates.update(sla_updates)
 
     # Open -> In Progress: auto-assign if currently unassigned and actor is agent
@@ -154,12 +179,12 @@ def transition_ticket(command: TransitionTicketInput, *, actor: Any) -> Ticket:
         updates["reopen_count"] = ticket.reopen_count + 1
         # Fresh resolution clock from the reopen moment (response clock is not restarted); non-SLA types stay off.
         clocks_on = sla_applies(ticket.ticket_type, app_settings=app_settings)
-        deadlines = compute_deadlines(ticket.priority, start=now, enabled=clocks_on)
+        deadlines = compute_deadlines(ticket.priority, start=now, enabled=clocks_on, calendar=calendar)
         updates["resolution_due_at"] = deadlines["resolution_due_at"]
         updates["resolution_breached_at"] = None
-        updates["sla_paused_at"] = now if clocks_on and to_status.pauses_sla else None
+        updates["sla_paused_at"] = now if clocks_on and (to_status.pauses_sla or is_held) else None
         # Pause time counted before the reopen must not stretch the new clock when priority re-bases it later.
-        updates["resolution_clock_base_at"] = now - timedelta(seconds=ticket.sla_paused_seconds)
+        updates["resolution_clock_base_at"] = calendar.subtract(now, timedelta(seconds=ticket.sla_paused_seconds))
 
     with transaction.atomic():
         rows = Ticket.objects.filter(
@@ -180,7 +205,7 @@ def transition_ticket(command: TransitionTicketInput, *, actor: Any) -> Ticket:
         ticket = get_ticket_for_actor(
             command.ticket_key,
             actor,
-            select_related=("status", "category", "priority", "requester", "assignee", "team"),
+            select_related=("status", "category", "priority", "requester", "assignee", "team", "approval"),
         )
 
         actor_name = actor_display_name(actor, default="System")
@@ -203,6 +228,8 @@ def transition_ticket(command: TransitionTicketInput, *, actor: Any) -> Ticket:
             "root_cause": command.root_cause,
             "resolution_code": command.resolution_code,
         }
+        if unverified:
+            activity_payload["unverified_outages"] = unverified
         if is_reopen:
             activity_payload.update(previous_resolution)
 

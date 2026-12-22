@@ -6,8 +6,15 @@ from typing import Any
 from django.db.models import Q, QuerySet
 from django.utils import timezone
 
-from core.service_desk.contracts import CommentVisibility, ServiceDeskRole, SystemState
+from core.service_desk.contracts import (
+    ApprovalStatus,
+    CommentVisibility,
+    ResolutionCode,
+    ServiceDeskRole,
+    SystemState,
+)
 from core.service_desk.features.tickets.application.adapters import get_adapter
+from core.service_desk.models.approval import TicketApproval
 from core.service_desk.models.comment import TicketComment
 from core.service_desk.models.settings import ServiceDeskSettings
 from core.service_desk.models.ticket import Ticket
@@ -42,14 +49,16 @@ def is_service_desk_agent(user: Any) -> bool:
 def visible_tickets(queryset: QuerySet[Ticket], user: Any) -> QuerySet[Ticket]:
     """Restrict ``queryset`` to tickets ``user`` may see.
 
-    Agents and administrators see every ticket. Requesters see tickets they requested, created, or watch.
+    Agents and administrators see every ticket. Requesters see tickets they requested, created,
+    watch, or are asked to approve.
     """
     if not user or not getattr(user, "is_authenticated", False):
         return queryset.none()
     if is_service_desk_agent(user):
         return queryset
     watched = TicketWatcher.objects.filter(user=user).values("ticket_id")
-    return queryset.filter(Q(requester=user) | Q(created_by=user) | Q(pk__in=watched))
+    approving = TicketApproval.objects.filter(approvers=user).values("ticket_id")
+    return queryset.filter(Q(requester=user) | Q(created_by=user) | Q(pk__in=watched) | Q(pk__in=approving))
 
 
 def can_view_ticket(user: Any, ticket: Ticket) -> bool:
@@ -60,7 +69,10 @@ def can_view_ticket(user: Any, ticket: Ticket) -> bool:
         return True
     if ticket.requester_id == user.pk or ticket.created_by_id == user.pk:
         return True
-    return TicketWatcher.objects.filter(ticket=ticket, user=user).exists()
+    return (
+        TicketWatcher.objects.filter(ticket=ticket, user=user).exists()
+        or TicketApproval.objects.filter(ticket=ticket, approvers=user).exists()
+    )
 
 
 def can_manage_watchers(user: Any, ticket: Ticket, target_user_id: int) -> bool:
@@ -222,3 +234,43 @@ def can_manage_work_log(user: Any, work_log: Any) -> bool:
     if is_service_desk_agent(user):
         return True
     return getattr(work_log, "author_id", None) == user.pk
+
+
+def approval_of(ticket: Ticket) -> TicketApproval | None:
+    """The ticket's approval, or ``None`` when it needs none (no query when loaded with ``select_related``)."""
+    return getattr(ticket, "approval", None)
+
+
+def is_approval_missing(ticket: Ticket) -> bool:
+    approval = approval_of(ticket)
+    return approval is not None and approval.status != ApprovalStatus.APPROVED.value
+
+
+def can_decide_approval(user: Any, ticket: Ticket) -> bool:
+    """A named approver or a service desk admin, but never the person the request is for or who filed it."""
+    approval = approval_of(ticket)
+    if approval is None or not user or not getattr(user, "is_authenticated", False):
+        return False
+    if user.pk in (ticket.requester_id, ticket.created_by_id):
+        return False
+    return is_service_desk_admin(user) or any(approver.pk == user.pk for approver in approval.approvers.all())
+
+
+#: Outcomes that close a request without doing the work, so they need no approval.
+_NO_WORK_OUTCOMES = frozenset(
+    {ResolutionCode.DECLINED.value, ResolutionCode.WITHDRAWN.value, ResolutionCode.DUPLICATE.value}
+)
+
+
+def is_blocked_by_approval(ticket: Ticket, to_state: str, *, is_final: bool, resolution_code: str = "") -> bool:
+    """Work may not start or be delivered without approval; declining, withdrawing or closing stays possible."""
+    if not is_approval_missing(ticket):
+        return False
+    if to_state == SystemState.ACTIVE.value:
+        return True
+    return to_state == SystemState.DONE.value and not is_final and resolution_code not in _NO_WORK_OUTCOMES
+
+
+def can_manage_outages(user: Any) -> bool:
+    """Taking a lab resource out of service needs the desk role and the labs right to schedule downtime."""
+    return is_service_desk_agent(user) and has_permission(user, LabsPermission.LAB_OPERATIONS_MANAGE)

@@ -107,12 +107,44 @@ The chosen rule is stored in the `created` activity payload as `auto_assignment_
 
 Admin API: `POST/PATCH /api/service-desk/teams` accept `assignment_strategy` and `max_open_tickets_per_member` (`null` removes the cap); `POST/PATCH /api/service-desk/categories` accept `default_assignee_id` (`null` removes the delegate; must be an active agent, else `422`). Responses add `assignment_strategy` (`{value, label}`), `max_open_tickets_per_member` and `default_assignee` (`{id, name}` user reference).
 
+### 3.9 Working hours
+With `is_business_hours_enabled`, deadlines, pauses and the at-risk percentage count only time inside `business_hours` (weekday 0 = Monday, several windows a day, a close time of `00:00` means midnight) in `business_timezone`, and never on `holidays`. Off by default: clocks run 24/7 as before. A change applies to clocks computed afterwards; stored deadlines of open tickets stay. The at-risk percentage is time used of the *current* clock, so a reopened ticket starts at 0 %.
+
+### 3.10 Early warnings
+`service_desk.send_sla_warnings` alerts once per ticket, clock, stage and clock cycle (`TicketSlaAlert`): `warning` at `sla_at_risk_percent` to the assignee (the team when unassigned), `escalation` at `sla_escalation_percent` to the team lead. Nothing is sent for paused, met or breached clocks.
+
+### 3.11 Priority after triage
+When an agent changes impact or urgency, the priority is derived again (§3.2), unless the same request sets `priority_id` or the priority was set by hand (it differs from what the previous pair derives). The `updated` activity then carries `is_priority_derived`. A requester's edit never changes the priority.
+
+### 3.12 Out of service, repair, verification
+A lab coordinator (`lab_operations.manage` and `service_desk.handle`) takes a room, station, bench or equipment unit linked to the ticket out of service. This opens a labs downtime window; overlapping bookings are refused (`409`) unless `cancel_conflicting_bookings`. States: `out_of_service → repaired → returned`; a failed check goes back to `out_of_service`; `cancelled` ends an outage recorded by mistake. The resource is back in use only after a passed verification, which writes a labs service record and ends the window. The record keeps the schedule of its kind; when that is overdue a new `next_due_at` is required (`422`). One open outage per resource. Resolving a ticket with an open outage records `unverified_outages` in the activity, or is refused with `repair_verification_required` when `is_repair_verification_required` is on.
+
+### 3.13 Request templates and approval
+A template (Django admin) has its own questions, checklist, routing defaults and optional approvers. `request_template_id` and `form_answers` on create are validated per question (`422`, field `form_answers.<key>`). Questions with answers and the checklist are copied to the ticket, so later template edits never change it. Checklist steps are agent-only.
+With approvers, the ticket gets a `pending` approval: the SLA is paused and the ticket cannot move to an active or done status (`approval_required`); after a rejection it can only be finished as declined, duplicate or withdrawn. Approvers see the ticket. Only an approver or a service desk administrator decides, never the requester or the person who filed it. If no configured approver is left, administrators decide.
+
+### 3.14 Agent workspace
+- Presence: an agent's page calls `PUT presence` every 20 s; the answer lists other agents seen in the last 60 s.
+- Saved views belong to one agent and hold a queue query string (at most 50).
+- Bulk: up to 100 tickets, one operation per ticket and action, through the same commands as single changes. `atomic` rolls back on the first failure; `partial` reports a result per operation.
+
+### 3.15 Report
+`GET reports?days=7..365&team_id=`: SLA compliance (tickets answered or resolved in the window that had a target), reopen rate, current backlog by age, tickets created and resolved per week, categories, and the resources with most tickets with their outages through tickets.
+
 ## 4. API
 Base `/api/service-desk/`. All responses use the [standard envelope](../../../../../docs/api/response-standard.md). `{key}` is the ticket key. "any" means `HasAPIKey | IsAuthenticated`; "visible" applies §3.1. Generated contract: `openapi/service-desk-tickets.yml`.
 
 | Method & Path | Access | Purpose |
 |---|---|---|
 | `GET/POST tickets` | any / any | List (scoped, filterable) / create |
+| `POST tickets/bulk` | agent | Change up to 100 tickets (§3.14) |
+| `GET reports` | agent | Service report (§3.15) |
+| `GET request-templates` | any | Request forms (§3.13) |
+| `GET/POST saved-views`, `GET/DELETE saved-views/{id}` | agent (own) | Saved queue views |
+| `POST tickets/{key}/actions/{approve,reject}` | approver, admin | Decide a request; `comment` required to reject |
+| `POST tickets/{key}/actions/start-outage`, `POST tickets/{key}/outages/{id}/actions/{record-repair,verify,cancel}` | lab coordinator | Repair workflow (§3.12) |
+| `PATCH tickets/{key}/checklist-items/{id}` | agent | Tick a step |
+| `PUT tickets/{key}/presence` | agent | Heartbeat; returns other viewers |
 | `GET tickets/stats?days=30` | agent | Workload, SLA health, throughput, CSAT |
 | `GET/PATCH tickets/{key}` | visible (requester may edit only while `open`) | Detail / partial update (`version` required); `label_ids`, `team_id`, `parent_key` are agent-only; labels read as `{id, name}` and are written only by `label_ids`; `null` clears `team_id`, `due_date`; empty `parent_key` clears parent |
 | `POST tickets/{key}/actions/assign` | agent | Assign / reassign (`version` optional) |
@@ -141,9 +173,9 @@ Base `/api/service-desk/`. All responses use the [standard envelope](../../../..
 `key, status, status_id, system_state, priority_id, category_id, requester_id, assignee_id, unassigned, team_id, no_team, ticket_type, source, impact, urgency, label, parent_key, watcher_id, resolution_code, external_reference, resource_type, resource_id, created_at_gte/_lt, updated_at_gte/_lt, resolution_due_at_gte/_lt` (`_gte` included, `_lt` excluded, QRY-5; enum filters accept only their listed values, else `400`); search over `key, subject, description, external_reference`; ordering by `priority, created_at, updated_at, last_activity_at, resolution_due_at, number, id`.
 
 ## 5. Background Tasks (Celery)
-`process_notification_outbox`, `auto_close_resolved_tickets` (moves to the `is_final` status), `scan_pending_attachments`, **`flag_sla_breaches`** (schedule every 1-5 minutes).
+`process_notification_outbox`, `auto_close_resolved_tickets` (moves to the `is_final` status), `scan_pending_attachments`, `flag_sla_breaches`, `send_sla_warnings`, `purge_ticket_presence`. All six are scheduled in `CELERY_BEAT_SCHEDULE` (`config/settings/base.py`, entries `service-desk-*`).
 
 ## 6. Operational notes
 - Migrations: one squashed `0001_initial` (2026-11-12, before production) creates the schema, the `pg_trgm` label search index, the ticket number sequence and the activity immutability triggers. Existing tickets get **no retroactive SLA**. `0005` adds the `pg_trgm` label search index (ADR 002).
 - `0002_canned_response_title_unique_for_all_teams` makes the active canned-response title unique for responses without a team too (`nulls_distinct=False`, same constraint name, 5 s lock timeout). If active team-less responses already share a title it stops with a message and changes no data: rename or deactivate the extras, then migrate again. Reverse restores the old constraint.
-- Not yet implemented (deliberate follow-ups): business-hours calendars, automatic assignment (round-robin / load based), e-mail-to-ticket ingestion, automation rules.
+- Not yet implemented (deliberate follow-ups): e-mail-to-ticket ingestion, automation rules.

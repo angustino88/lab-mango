@@ -2,11 +2,12 @@
 
 import logging
 import re
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 from django.conf import settings
 from django.core.mail import EmailMultiAlternatives
 from django.db import transaction
+from django.db.models import Q
 from django.template.loader import render_to_string
 from django.utils import timezone
 
@@ -18,15 +19,21 @@ from core.service_desk.contracts import (
     AttachmentScanStatus,
     OutboxChannel,
     OutboxStatus,
+    SlaAlertStage,
+    SlaClock,
     SystemState,
 )
 from core.service_desk.features.tickets.application.attachment_scanner import get_scanner
+from core.service_desk.features.tickets.application.business_time import work_calendar
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
 from core.service_desk.features.tickets.application.power_automate import absolute_link
+from core.service_desk.features.tickets.application.sla import used_percent
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.attachment import TicketAttachment
 from core.service_desk.models.outbox import NotificationOutbox
+from core.service_desk.models.presence import TicketPresence
 from core.service_desk.models.settings import ServiceDeskSettings
+from core.service_desk.models.sla_alert import TicketSlaAlert
 from core.service_desk.models.status import TicketStatus
 from core.service_desk.models.ticket import Ticket
 from core.websocket.models import Notification
@@ -215,6 +222,10 @@ def process_notification_outbox(batch_size: int = 50) -> int:
     return processed_count
 
 
+#: Closed per run; the hourly schedule works off a larger backlog.
+AUTO_CLOSE_BATCH = 200
+
+
 @celery_app.task(name="service_desk.auto_close_resolved_tickets")
 def auto_close_resolved_tickets() -> int:
     """Auto-close tickets in Resolved system state exceeding the configured auto_close_days."""
@@ -229,24 +240,28 @@ def auto_close_resolved_tickets() -> int:
         return 0
 
     eligible_tickets = (
-        Ticket.objects.select_related("status", "category", "priority", "requester", "assignee")
+        Ticket.objects.select_related("status", "category", "priority", "requester", "assignee", "team")
         .filter(
             status__system_state=SystemState.DONE.value,
             resolved_at__lte=cutoff,
             closed_at__isnull=True,
         )
         .exclude(status=closed_status)
+        .order_by("resolved_at", "pk")[:AUTO_CLOSE_BATCH]
     )
 
     closed_count = 0
     for ticket in eligible_tickets:
         with transaction.atomic():
             old_status_name = ticket.status.name
-            ticket.status = closed_status
-            ticket.closed_at = timezone.now()
-            ticket.sla_paused_at = None
-            ticket.version += 1
-            ticket.save(update_fields=["status", "closed_at", "sla_paused_at", "version"])
+            now = timezone.now()
+            # Race guard: a ticket somebody reopened or changed since the read keeps its new state.
+            closed = Ticket.objects.filter(pk=ticket.pk, version=ticket.version).update(
+                status=closed_status, closed_at=now, sla_paused_at=None, version=ticket.version + 1, updated_at=now
+            )
+            if not closed:
+                continue
+            ticket.refresh_from_db()
 
             TicketActivity.objects.create(
                 ticket=ticket,
@@ -337,3 +352,78 @@ def flag_sla_breaches() -> int:
                 queue_ticket_notifications(ticket, "sla_breached", actor=None, extra={"sla_kind": kind})
                 breached += 1
     return breached
+
+
+def _send_warning(ticket: Ticket, clock: str, stage: SlaAlertStage, *, cycle: datetime, due: datetime) -> bool:
+    """Send one early warning. Race guard: ``sla_alert_once_per_cycle``; only the inserter announces it."""
+    with transaction.atomic():
+        _, created = TicketSlaAlert.objects.get_or_create(
+            ticket=ticket, clock=clock, stage=stage.value, cycle_started_at=cycle
+        )
+        if not created:
+            return False
+        TicketActivity.objects.create(
+            ticket=ticket,
+            event_type=ActivityEventType.SLA_WARNING.value,
+            actor=None,
+            actor_name="System",
+            payload={"sla": clock, "stage": stage.value, "due_at": due.isoformat()},
+        )
+        queue_ticket_notifications(
+            ticket,
+            "sla_warning",
+            actor=None,
+            extra={
+                "sla_kind": clock,
+                "due_at": due.isoformat(),
+                "is_escalation": stage is SlaAlertStage.ESCALATION,
+            },
+        )
+    return True
+
+
+@celery_app.task(name="service_desk.send_sla_warnings")
+def send_sla_warnings() -> int:
+    """Warn the assignee, then the team lead, before a running clock breaches."""
+    app_settings = ServiceDeskSettings.get_solo()
+    if not app_settings.sla_enabled:
+        return 0
+    calendar = work_calendar(app_settings)
+    stages = (
+        (SlaAlertStage.WARNING, app_settings.sla_at_risk_percent),
+        (SlaAlertStage.ESCALATION, app_settings.sla_escalation_percent),
+    )
+    now = timezone.now()
+    running = (
+        Ticket.objects.select_related("status", "team", "team__lead", "assignee", "requester", "priority", "category")
+        .prefetch_related("sla_alerts")
+        .exclude(status__system_state=SystemState.DONE.value)
+        .exclude(ticket_type__in=NON_SLA_TICKET_TYPES)
+        .filter(sla_paused_at__isnull=True)
+        .filter(Q(resolution_due_at__gt=now) | Q(response_due_at__gt=now, first_response_at__isnull=True))
+        .order_by("pk")
+    )
+    sent = 0
+    for ticket in running.iterator(chunk_size=SLA_SCAN_BATCH):
+        known = {(alert.clock, alert.stage, alert.cycle_started_at) for alert in ticket.sla_alerts.all()}
+        clocks = [(SlaClock.RESOLUTION.value, ticket.resolution_due_at, ticket.resolution_clock_base_at)]
+        if ticket.first_response_at is None:
+            clocks.append((SlaClock.RESPONSE.value, ticket.response_due_at, ticket.response_clock_base_at))
+        for clock, due, base in clocks:
+            if due is None or due <= now:
+                continue  # no target, or breached: flag_sla_breaches announces that
+            cycle = base or ticket.created_at
+            used = used_percent(
+                base=cycle, due=due, paused_seconds=ticket.sla_paused_seconds, now=now, calendar=calendar
+            )
+            for stage, percent in stages:
+                if used >= percent and (clock, stage.value, cycle) not in known:
+                    sent += _send_warning(ticket, clock, stage, cycle=cycle, due=due)
+    return sent
+
+
+@celery_app.task(name="service_desk.purge_ticket_presence")
+def purge_ticket_presence() -> int:
+    """Remove heartbeats of agents who left long ago; they are ignored after a minute anyway."""
+    deleted, _ = TicketPresence.objects.filter(seen_at__lt=timezone.now() - timedelta(days=1)).delete()
+    return deleted

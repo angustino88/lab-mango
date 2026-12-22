@@ -19,6 +19,7 @@ from django.db import transaction
 from core.service_desk.contracts import ServiceDeskRole, SystemState
 from core.service_desk.models.category import TicketCategory
 from core.service_desk.models.priority import TicketPriority
+from core.service_desk.models.request_template import RequestTemplate
 from core.service_desk.models.status import TicketStatus
 from core.service_desk.models.transition import TicketStatusTransition
 
@@ -122,6 +123,77 @@ DEFAULT_CATEGORIES: Final[tuple[dict[str, object], ...]] = (
 )
 
 
+_CALIBRATION_REASONS: Final = ["Due date is close", "After a repair", "After a move", "Result looks wrong"]
+_LICENSE_ANSWERS: Final = ["We have a license", "Free software", "A license must be bought", "I do not know"]
+
+
+def _question(
+    key: str, label: str, kind: str, *, is_required: bool = False, options: list[str] | None = None
+) -> dict[str, object]:
+    return {
+        "key": key,
+        "label": label,
+        "type": kind,
+        "is_required": is_required,
+        "help_text": "",
+        "options": options or [],
+    }
+
+
+#: Starting points without approvers; administrators edit or switch them off in Django admin.
+DEFAULT_REQUEST_TEMPLATES: Final[tuple[dict[str, object], ...]] = (
+    {
+        "name": "Lab or system access",
+        "code": "access",
+        "description": "Get access to a lab, a room or a system.",
+        "sort_order": 10,
+        "fields": [
+            _question("access_target", "What do you need access to?", "text", is_required=True),
+            _question("access_reason", "Why do you need it?", "textarea", is_required=True),
+            _question("start_date", "From", "date", is_required=True),
+            _question("end_date", "Until (leave empty if permanent)", "date"),
+        ],
+        "checklist": ["Confirm the reason with the lab owner", "Grant access", "Tell the requester how to use it"],
+    },
+    {
+        "name": "Equipment calibration",
+        "code": "calibration",
+        "description": "Ask for a calibration of an instrument.",
+        "sort_order": 20,
+        "fields": [
+            _question("needed_by", "Needed by", "date", is_required=True),
+            _question("calibration_reason", "Reason", "select", is_required=True, options=_CALIBRATION_REASONS),
+            _question("test_affected", "Tests that use this equipment", "textarea"),
+        ],
+        "checklist": ["Book the calibration", "Record the result and certificate", "Update the calibration label"],
+    },
+    {
+        "name": "Move equipment",
+        "code": "equipment-move",
+        "description": "Move equipment to another bench, room or site.",
+        "sort_order": 30,
+        "fields": [
+            _question("destination", "Where should it go?", "text", is_required=True),
+            _question("move_date", "Preferred date", "date"),
+            _question("is_calibration_affected", "The move may affect its calibration", "checkbox"),
+        ],
+        "checklist": ["Check power and space at the destination", "Move the equipment", "Update its location"],
+    },
+    {
+        "name": "Software installation",
+        "code": "software",
+        "description": "Install or update software on a lab computer.",
+        "sort_order": 40,
+        "fields": [
+            _question("software_name", "Software and version", "text", is_required=True),
+            _question("computer_name", "Computer or station", "text", is_required=True),
+            _question("license_status", "License", "select", is_required=True, options=_LICENSE_ANSWERS),
+        ],
+        "checklist": ["Check the license", "Install the software", "Test it with the requester"],
+    },
+)
+
+
 def provision_service_desk_defaults(*, using: str) -> None:
     """Create the baseline workflow, priorities and category for every group whose table is empty.
 
@@ -144,6 +216,10 @@ def provision_service_desk_defaults(*, using: str) -> None:
                 TicketCategory.objects.using(using).get_or_create(
                     name=values.pop("name"), is_active=True, defaults=values
                 )
+        if not RequestTemplate.objects.using(using).exists():
+            for row in DEFAULT_REQUEST_TEMPLATES:
+                values = dict(row)
+                RequestTemplate.objects.using(using).get_or_create(code=values.pop("code"), defaults=values)
 
 
 def _create_workflow(using: str) -> None:

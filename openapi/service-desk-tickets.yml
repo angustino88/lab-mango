@@ -2211,6 +2211,141 @@ paths:
             (SEC-10).
       x-owner: tickets
       summary: Get Service Desk Priorities Options
+  /api/service-desk/reports:
+    get:
+      operationId: service_desk_reports_retrieve
+      description: 'Management report for agents: SLA compliance, reopen rate, backlog
+        age and problem resources.'
+      parameters:
+      - in: query
+        name: days
+        schema:
+          type: integer
+          maximum: 365
+          minimum: 7
+          default: 90
+      - in: query
+        name: team_id
+        schema:
+          type: integer
+          minimum: 1
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceDeskReportWorkflowSerializersServiceDeskReportDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Reports
+  /api/service-desk/request-templates:
+    get:
+      operationId: service_desk_request_templates_retrieve
+      description: Request forms a user can file. Administrators manage them in Django
+        admin.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestTemplateListWorkflowSerializersRequestTemplatePaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Request Templates
   /api/service-desk/resources/{resource_type}/{resource_id}/tickets:
     get:
       operationId: service_desk_resources_tickets_retrieve_by_resource_type_resource_id
@@ -2271,6 +2406,252 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Get Service Desk Resources Tickets by Resource Type Resource ID
+  /api/service-desk/saved-views:
+    get:
+      operationId: service_desk_saved_views_retrieve
+      description: The calling agent's own saved queue filters.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedViewListWorkflowSerializersSavedViewPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Saved Views
+    post:
+      operationId: service_desk_saved_views_create
+      description: The calling agent's own saved queue filters.
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SavedViewCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          headers:
+            Location:
+              schema:
+                type: string
+              description: URL of the created resource.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedViewCreateWorkflowSerializersSavedViewDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Create Service Desk Saved Views
+  /api/service-desk/saved-views/{view_id}:
+    get:
+      operationId: service_desk_saved_views_retrieve_by_view_id
+      description: Read or delete one of the caller's own saved views.
+      parameters:
+      - in: path
+        name: view_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SavedViewDetailWorkflowSerializersSavedViewDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Saved Views by View ID
+    delete:
+      operationId: service_desk_saved_views_destroy_by_view_id
+      description: Read or delete one of the caller's own saved views.
+      parameters:
+      - in: path
+        name: view_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '204':
+          description: No response body
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Delete Service Desk Saved Views by View ID
   /api/service-desk/statuses:
     get:
       operationId: service_desk_statuses_retrieve
@@ -3613,6 +3994,85 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Update Service Desk Tickets by Key
+  /api/service-desk/tickets/{key}/actions/approve:
+    post:
+      operationId: service_desk_tickets_actions_approve_create_by_key
+      description: Approve a request so that work can start (its approvers and service
+        desk administrators).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketApproveSerializersTicketDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Approve Service Desk Tickets by Key
   /api/service-desk/tickets/{key}/actions/assign:
     post:
       operationId: service_desk_tickets_actions_assign_create_by_key
@@ -3692,6 +4152,164 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Assign Service Desk Tickets by Key
+  /api/service-desk/tickets/{key}/actions/reject:
+    post:
+      operationId: service_desk_tickets_actions_reject_create_by_key
+      description: Reject a request; a comment for the requester is required.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApprovalDecisionRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketRejectSerializersTicketDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Reject Service Desk Tickets by Key
+  /api/service-desk/tickets/{key}/actions/start-outage:
+    post:
+      operationId: service_desk_tickets_actions_start_outage_create_by_key
+      description: Take a linked room, station, bench or equipment unit out of service
+        (lab coordinators).
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartOutageRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketStartOutageSerializersTicketDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Start Outage Service Desk Tickets by Key
   /api/service-desk/tickets/{key}/actions/submit-csat:
     post:
       operationId: service_desk_tickets_actions_submit_csat_create_by_key
@@ -4130,6 +4748,89 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Delete Service Desk Tickets Attachments by Key Attachment ID
+  /api/service-desk/tickets/{key}/checklist-items/{item_id}:
+    patch:
+      operationId: service_desk_tickets_checklist_items_partial_update_by_key_item_id
+      description: Tick or untick a fulfilment step (agents).
+      parameters:
+      - in: path
+        name: item_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedChecklistItemUpdateRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketChecklistItemUpdateWorkflowSerializersTicketChecklistItemDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Update Service Desk Tickets Checklist Items by Key Item ID
   /api/service-desk/tickets/{key}/comments:
     get:
       operationId: service_desk_tickets_comments_retrieve_by_key
@@ -4772,6 +5473,339 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Delete Service Desk Tickets Links by Key Link ID
+  /api/service-desk/tickets/{key}/outages/{outage_id}/actions/cancel:
+    post:
+      operationId: service_desk_tickets_outages_actions_cancel_create_by_key_outage_id
+      description: End an outage that was recorded by mistake, without a repair record.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: outage_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CancelOutageRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOutageCancelSerializersTicketDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Cancel Service Desk Tickets Outages by Key Outage ID
+  /api/service-desk/tickets/{key}/outages/{outage_id}/actions/record-repair:
+    post:
+      operationId: service_desk_tickets_outages_actions_record_repair_create_by_key_outage_id
+      description: Record that the repair is finished; the resource stays out of service
+        until it is verified.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: outage_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordRepairRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOutageRecordRepairSerializersTicketDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Record Repair Service Desk Tickets Outages by Key Outage ID
+  /api/service-desk/tickets/{key}/outages/{outage_id}/actions/verify:
+    post:
+      operationId: service_desk_tickets_outages_actions_verify_create_by_key_outage_id
+      description: 'Verify a repair. Passed: a service record is written and the resource
+        is back in use. Failed: still out.'
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: outage_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyRepairRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketOutageVerifySerializersTicketDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Verify Service Desk Tickets Outages by Key Outage ID
+  /api/service-desk/tickets/{key}/presence:
+    put:
+      operationId: service_desk_tickets_presence_update_by_key
+      description: Say "I have this ticket open" and read who else does (agents).
+        Idempotent; repeat it every 20 seconds.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PresenceRequest'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketPresenceWorkflowSerializersTicketPresenceDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Update Service Desk Tickets Presence by Key
   /api/service-desk/tickets/{key}/resources:
     post:
       operationId: service_desk_tickets_resources_create_by_key
@@ -5482,6 +6516,80 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Delete Service Desk Tickets Work Logs by Key Work Log ID
+  /api/service-desk/tickets/bulk:
+    post:
+      operationId: service_desk_tickets_bulk_create
+      description: 'Change up to 100 tickets in one request (agents): assign, update
+        or transition.'
+      tags:
+      - Service Desk
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BulkTicketRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketBulkWorkflowSerializersBulkTicketResponseDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Create Service Desk Tickets Bulk
   /api/service-desk/tickets/stats:
     get:
       operationId: service_desk_tickets_stats_retrieve
@@ -6555,6 +7663,13 @@ components:
           $ref: '#/components/schemas/StatusTransition'
       required:
       - data
+    ApprovalDecisionRequest:
+      type: object
+      properties:
+        comment:
+          type: string
+          default: ''
+          maxLength: 2000
     AssignmentStrategyEnum:
       enum:
       - manual
@@ -6622,6 +7737,162 @@ components:
     BlankEnum:
       enum:
       - ''
+    BulkError:
+      type: object
+      properties:
+        code:
+          type: string
+          readOnly: true
+        message:
+          type: string
+          readOnly: true
+      required:
+      - code
+      - message
+    BulkTicketData:
+      type: object
+      description: 'Fields of the chosen action. ``update``: priority, category, team.
+        ``assign``: assignee. ``transition``: rest.'
+      properties:
+        priority_id:
+          type: integer
+        category_id:
+          type: integer
+        team_id:
+          type: integer
+          nullable: true
+        assignee_id:
+          type: integer
+          nullable: true
+        to_status_id:
+          type: integer
+        reason:
+          type: string
+          maxLength: 1000
+        resolution_summary:
+          type: string
+        resolution_code:
+          $ref: '#/components/schemas/ResolutionCodeEnum'
+    BulkTicketOperation:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/BulkTicketOperationActionEnum'
+        id:
+          type: integer
+          minimum: 1
+        data:
+          $ref: '#/components/schemas/BulkTicketData'
+      required:
+      - action
+      - data
+      - id
+    BulkTicketOperationActionEnum:
+      enum:
+      - update
+      - assign
+      - transition
+      type: string
+      description: '* `update` - Update
+
+        * `assign` - Assign
+
+        * `transition` - Transition'
+    BulkTicketRequest:
+      type: object
+      properties:
+        mode:
+          allOf:
+          - $ref: '#/components/schemas/BulkTicketRequestModeEnum'
+          default: atomic
+          description: 'atomic: all or nothing. partial: each operation on its own,
+            with a result per operation.
+
+
+            * `atomic` - Atomic
+
+            * `partial` - Partial'
+        operations:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkTicketOperation'
+      required:
+      - operations
+    BulkTicketRequestModeEnum:
+      enum:
+      - atomic
+      - partial
+      type: string
+      description: '* `atomic` - Atomic
+
+        * `partial` - Partial'
+    BulkTicketResponse:
+      type: object
+      properties:
+        applied_count:
+          type: integer
+          readOnly: true
+        failed_count:
+          type: integer
+          readOnly: true
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkTicketResult'
+          readOnly: true
+      required:
+      - applied_count
+      - failed_count
+      - results
+    BulkTicketResult:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        is_applied:
+          type: boolean
+          readOnly: true
+        error:
+          allOf:
+          - $ref: '#/components/schemas/BulkError'
+          nullable: true
+          readOnly: true
+      required:
+      - error
+      - id
+      - is_applied
+      x-embedded-resource: true
+    BusinessWindow:
+      type: object
+      description: One working window of a weekday, in local wall-clock time.
+      properties:
+        weekday:
+          type: integer
+          maximum: 6
+          minimum: 0
+          description: 0 is Monday, 6 is Sunday.
+        open_time:
+          type: string
+          description: HH:MM
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+        close_time:
+          type: string
+          description: HH:MM; 00:00 is the end of the day.
+          pattern: ^([01][0-9]|2[0-3]):[0-5][0-9]$
+      required:
+      - close_time
+      - open_time
+      - weekday
+      x-embedded-resource: true
+    CancelOutageRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 1000
+      required:
+      - reason
     CannedResponse:
       type: object
       properties:
@@ -6858,6 +8129,52 @@ components:
           default: ''
       required:
       - score
+    FormAnswer:
+      type: object
+      description: One question of the request template and its answer, as they were
+        when the ticket was filed.
+      properties:
+        key:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        value:
+          type: string
+          description: Answer as display text; empty when not answered.
+          readOnly: true
+      required:
+      - key
+      - label
+      - value
+    Holiday:
+      type: object
+      properties:
+        holiday_date:
+          type: string
+          format: date
+        name:
+          type: string
+          default: ''
+          maxLength: 100
+      required:
+      - holiday_date
+      x-embedded-resource: true
+    InstallLocationTypeEnum:
+      enum:
+      - room
+      - station
+      - bench
+      - equipment
+      type: string
+      description: '* `room` - Room
+
+        * `station` - Station
+
+        * `bench` - Bench
+
+        * `equipment` - Equipment'
     Label:
       type: object
       properties:
@@ -7051,6 +8368,25 @@ components:
           minimum: 0
         default_ticket_type:
           $ref: '#/components/schemas/TicketTypeEnum'
+        sla_escalation_percent:
+          type: integer
+          maximum: 100
+          minimum: 1
+        is_business_hours_enabled:
+          type: boolean
+        business_timezone:
+          type: string
+          maxLength: 64
+        business_hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessWindow'
+        holidays:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holiday'
+        is_repair_verification_required:
+          type: boolean
     PatchedAdminStatusUpdate:
       type: object
       properties:
@@ -7116,6 +8452,11 @@ components:
           type: boolean
         is_resolution_required:
           type: boolean
+    PatchedChecklistItemUpdateRequest:
+      type: object
+      properties:
+        is_done:
+          type: boolean
     PatchedCommentUpdateRequest:
       type: object
       properties:
@@ -7179,6 +8520,30 @@ components:
         description:
           type: string
           maxLength: 4000
+    PresenceRequest:
+      type: object
+      properties:
+        is_replying:
+          type: boolean
+          default: false
+    PresenceViewer:
+      type: object
+      properties:
+        user:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        is_replying:
+          type: boolean
+          readOnly: true
+        seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - is_replying
+      - seen_at
+      - user
     Priority:
       type: object
       properties:
@@ -7423,6 +8788,14 @@ components:
       required:
       - count
       - team
+    RecordRepairRequest:
+      type: object
+      properties:
+        notes:
+          type: string
+          maxLength: 1000
+      required:
+      - notes
     Relation:
       type: object
       description: REL-3 relation ``{id, name}`` to any model row; ``name`` follows
@@ -7437,6 +8810,203 @@ components:
       required:
       - id
       - name
+    ReportAgeBucket:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        count:
+          type: integer
+      required:
+      - code
+      - count
+      - label
+    ReportCategory:
+      type: object
+      properties:
+        category:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        count:
+          type: integer
+      required:
+      - category
+      - count
+    ReportResource:
+      type: object
+      properties:
+        resource:
+          allOf:
+          - $ref: '#/components/schemas/ResourceRelation'
+          readOnly: true
+        ticket_count:
+          type: integer
+        outage_count:
+          type: integer
+        out_of_service_hours:
+          type: number
+          format: double
+      required:
+      - out_of_service_hours
+      - outage_count
+      - resource
+      - ticket_count
+    ReportSla:
+      type: object
+      properties:
+        total:
+          type: integer
+          description: Tickets answered or resolved in the window that had a target.
+        met:
+          type: integer
+        breached:
+          type: integer
+        compliance_percent:
+          type: number
+          format: double
+          nullable: true
+          description: Null when there is nothing to measure.
+      required:
+      - breached
+      - compliance_percent
+      - met
+      - total
+    ReportWeek:
+      type: object
+      properties:
+        week_start_date:
+          type: string
+          format: date
+          description: Monday of the week.
+        created:
+          type: integer
+        resolved:
+          type: integer
+      required:
+      - created
+      - resolved
+      - week_start_date
+    RequestQuestion:
+      type: object
+      properties:
+        key:
+          type: string
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_required:
+          type: boolean
+          readOnly: true
+        help_text:
+          type: string
+          readOnly: true
+        options:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - help_text
+      - is_required
+      - key
+      - label
+      - options
+      - type
+      x-embedded-resource: true
+    RequestTemplate:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 100
+        code:
+          type: string
+          description: Stable machine-readable identifier.
+          maxLength: 50
+          pattern: ^[-a-zA-Z0-9_]+$
+        description:
+          type: string
+          description: Shown to requesters when they pick a request.
+        ticket_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestQuestion'
+          readOnly: true
+        is_approval_required:
+          type: boolean
+          readOnly: true
+      required:
+      - category
+      - code
+      - id
+      - is_approval_required
+      - name
+      - questions
+      - ticket_type
+    RequestTemplateListWorkflowSerializersRequestTemplatePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RequestTemplateListWorkflowSerializersRequestTemplatePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestTemplate'
+      required:
+      - data
+      - meta
+    RequestTemplateListWorkflowSerializersRequestTemplatePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RequestTemplateListWorkflowSerializersRequestTemplatePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RequestTemplateListWorkflowSerializersRequestTemplatePagination'
+      required:
+      - pagination
     ResolutionCodeEnum:
       enum:
       - fixed
@@ -7478,6 +9048,24 @@ components:
         * `declined` - Declined
 
         * `withdrawn` - Withdrawn'
+    ResourceRelation:
+      type: object
+      description: REL-13 polymorphic relation; ``id`` is the resource's own identifier.
+      properties:
+        id:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        type:
+          allOf:
+          - $ref: '#/components/schemas/ResourceTypeEnum'
+          readOnly: true
+      required:
+      - id
+      - name
+      - type
     ResourceTicketDTOItem:
       type: object
       description: A ticket row of the resource's ticket summary (REL-15).
@@ -7554,12 +9142,165 @@ components:
         * `room` - Room
 
         * `license` - License'
+    SavedView:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 60
+        query:
+          type: string
+          description: Queue page query string, without the leading '?'.
+          maxLength: 1000
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - created_at
+      - id
+      - name
+      - query
+    SavedViewCreateRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 60
+        query:
+          type: string
+          description: Query string of the queue page, without the leading '?'.
+          maxLength: 1000
+      required:
+      - name
+      - query
+    SavedViewCreateWorkflowSerializersSavedViewDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SavedView'
+      required:
+      - data
+    SavedViewDetailWorkflowSerializersSavedViewDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SavedView'
+      required:
+      - data
+    SavedViewListWorkflowSerializersSavedViewPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/SavedViewListWorkflowSerializersSavedViewPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SavedView'
+      required:
+      - data
+      - meta
+    SavedViewListWorkflowSerializersSavedViewPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    SavedViewListWorkflowSerializersSavedViewPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/SavedViewListWorkflowSerializersSavedViewPagination'
+      required:
+      - pagination
     ServiceDeskQueueStatsSerializersQueueStatsDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         data:
           $ref: '#/components/schemas/QueueStats'
+      required:
+      - data
+    ServiceDeskReport:
+      type: object
+      properties:
+        window_days:
+          type: integer
+        response_sla:
+          $ref: '#/components/schemas/ReportSla'
+        resolution_sla:
+          $ref: '#/components/schemas/ReportSla'
+        resolved_count:
+          type: integer
+        reopened_count:
+          type: integer
+          description: Resolved tickets that were reopened at least once.
+        reopen_rate_percent:
+          type: number
+          format: double
+          nullable: true
+        backlog_count:
+          type: integer
+          description: Unfinished tickets now.
+        backlog_age:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportAgeBucket'
+        weeks:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportWeek'
+        by_category:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportCategory'
+        problem_resources:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReportResource'
+          description: Resources with the most tickets filed in the window.
+      required:
+      - backlog_age
+      - backlog_count
+      - by_category
+      - problem_resources
+      - reopen_rate_percent
+      - reopened_count
+      - resolution_sla
+      - resolved_count
+      - response_sla
+      - weeks
+      - window_days
+    ServiceDeskReportWorkflowSerializersServiceDeskReportDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/ServiceDeskReport'
       required:
       - data
     ServiceDeskSettings:
@@ -7621,16 +9362,60 @@ components:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
+        sla_escalation_percent:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: The team lead is alerted once this percentage of an SLA window
+            has elapsed.
+        is_business_hours_enabled:
+          type: boolean
+          readOnly: true
+        business_timezone:
+          type: string
+          description: IANA time zone of the working hours, e.g. Asia/Ho_Chi_Minh.
+          maxLength: 64
+        business_hours:
+          type: array
+          items:
+            $ref: '#/components/schemas/BusinessWindow'
+          readOnly: true
+        holidays:
+          type: array
+          items:
+            $ref: '#/components/schemas/Holiday'
+          readOnly: true
+        is_repair_verification_required:
+          type: boolean
+          readOnly: true
         updated_at:
           type: string
           format: date-time
           readOnly: true
       required:
+      - business_hours
       - can_requesters_set_priority
       - default_ticket_type
+      - holidays
+      - is_business_hours_enabled
       - is_csat_enabled
+      - is_repair_verification_required
       - is_sla_enabled
       - updated_at
+    ServiceRecordCreateKindEnum:
+      enum:
+      - calibration
+      - inspection
+      - maintenance
+      - safety_test
+      type: string
+      description: '* `calibration` - Calibration
+
+        * `inspection` - Inspection
+
+        * `maintenance` - Maintenance
+
+        * `safety_test` - Safety test'
     SlaSummary:
       type: object
       description: Live SLA health; every state is ENU-1 ``{value, label}`` (audit
@@ -7694,6 +9479,28 @@ components:
         * `walk_in` - Walk In
 
         * `api` - Api'
+    StartOutageRequest:
+      type: object
+      properties:
+        resource_type:
+          $ref: '#/components/schemas/InstallLocationTypeEnum'
+        resource_id:
+          type: string
+          description: A resource linked to the ticket.
+          maxLength: 18
+          pattern: ^[1-9][0-9]{0,17}$
+        reason:
+          type: string
+          maxLength: 1000
+        cancel_conflicting_bookings:
+          type: boolean
+          default: false
+          description: Cancel bookings that overlap the outage. Without it they are
+            refused with 409.
+      required:
+      - reason
+      - resource_id
+      - resource_type
     Status:
       type: object
       properties:
@@ -7926,6 +9733,56 @@ components:
           $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityPagination'
       required:
       - pagination
+    TicketApproval:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        approvers:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+        decided_at:
+          type: string
+          format: date-time
+          nullable: true
+        decided_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        comment:
+          type: string
+        can_decide:
+          type: boolean
+          readOnly: true
+          description: The caller may approve or reject this request now.
+      required:
+      - approvers
+      - can_decide
+      - decided_by
+      - id
+      - requested_at
+      - status
+      x-embedded-resource: true
+    TicketApproveSerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
+      required:
+      - data
     TicketAssignRequest:
       type: object
       properties:
@@ -8005,6 +9862,54 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/TicketAttachment'
+      required:
+      - data
+    TicketBulkWorkflowSerializersBulkTicketResponseDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BulkTicketResponse'
+      required:
+      - data
+    TicketChecklistItem:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        text:
+          type: string
+          maxLength: 255
+        is_done:
+          type: boolean
+          readOnly: true
+        done_at:
+          type: string
+          format: date-time
+          nullable: true
+        done_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+      required:
+      - done_by
+      - id
+      - is_done
+      - position
+      - text
+      x-embedded-resource: true
+    TicketChecklistItemUpdateWorkflowSerializersTicketChecklistItemDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketChecklistItem'
       required:
       - data
     TicketComment:
@@ -8193,6 +10098,16 @@ components:
           type: string
           nullable: true
           maxLength: 128
+        request_template_id:
+          type: integer
+          nullable: true
+          description: Request form this ticket was filed with.
+        form_answers:
+          type: object
+          additionalProperties:
+            nullable: true
+          description: 'Answers to the template''s questions by question key: text,
+            number, true/false or YYYY-MM-DD.'
       required:
       - description
       - subject
@@ -8402,6 +10317,38 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+        request_template:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+        form_answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/FormAnswer'
+          readOnly: true
+        checklist_items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketChecklistItem'
+          readOnly: true
+        approval:
+          allOf:
+          - $ref: '#/components/schemas/TicketApproval'
+          nullable: true
+          readOnly: true
+          description: Null when the request needs no approval.
+        outages:
+          type: array
+          items:
+            $ref: '#/components/schemas/TicketOutage'
+          readOnly: true
+          description: Resources taken out of service through this ticket.
+        can_manage_outages:
+          type: boolean
+          readOnly: true
+          description: The caller may take linked resources out of service and verify
+            repairs.
         resource_links:
           type: array
           items:
@@ -8427,17 +10374,21 @@ components:
           readOnly: true
       required:
       - activities
+      - approval
       - assignee
       - attachments
       - available_transitions
+      - can_manage_outages
       - can_submit_csat
       - category
+      - checklist_items
       - children
       - client_context
       - comments
       - created_at
       - created_by
       - description
+      - form_answers
       - id
       - impact
       - is_status_final
@@ -8445,8 +10396,10 @@ components:
       - key
       - labels
       - number
+      - outages
       - parent
       - priority
+      - request_template
       - requester
       - resolution_code
       - resolved_by
@@ -8749,6 +10702,115 @@ components:
           $ref: '#/components/schemas/TicketListSerializersTicketListPagination'
       required:
       - pagination
+    TicketOutage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        resource:
+          allOf:
+          - $ref: '#/components/schemas/ResourceRelation'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_open:
+          type: boolean
+          readOnly: true
+          description: The resource is still out of service.
+        reason:
+          type: string
+        started_at:
+          type: string
+          format: date-time
+        started_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        repaired_at:
+          type: string
+          format: date-time
+          nullable: true
+        repaired_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        repair_notes:
+          type: string
+        verified_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Last verification, passed or failed.
+        verified_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        verification_notes:
+          type: string
+        ended_at:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - id
+      - is_open
+      - reason
+      - repaired_by
+      - resource
+      - started_at
+      - started_by
+      - status
+      - verified_by
+      x-embedded-resource: true
+    TicketOutageCancelSerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
+      required:
+      - data
+    TicketOutageRecordRepairSerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
+      required:
+      - data
+    TicketOutageVerifySerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
+      required:
+      - data
+    TicketPresence:
+      type: object
+      properties:
+        viewers:
+          type: array
+          items:
+            $ref: '#/components/schemas/PresenceViewer'
+          readOnly: true
+          description: Other agents on the ticket right now.
+      required:
+      - viewers
+    TicketPresenceWorkflowSerializersTicketPresenceDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketPresence'
+      required:
+      - data
     TicketRef:
       type: object
       description: 'REL-3 relation to another ticket; ``name`` is ``"<key>: <subject>"``.'
@@ -8762,6 +10824,14 @@ components:
       required:
       - id
       - name
+    TicketRejectSerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
+      required:
+      - data
     TicketResourceLink:
       type: object
       description: A resource link owned by the ticket (REL-15).
@@ -8818,6 +10888,14 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/TicketResourceLink'
+      required:
+      - data
+    TicketStartOutageSerializersTicketDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketDetail'
       required:
       - data
     TicketTransitionRequest:
@@ -9046,6 +11124,41 @@ components:
       - display_name
       - id
       - username
+    VerifyRepairRequest:
+      type: object
+      properties:
+        is_passed:
+          type: boolean
+        notes:
+          type: string
+          default: ''
+          maxLength: 1000
+        service_kind:
+          allOf:
+          - $ref: '#/components/schemas/ServiceRecordCreateKindEnum'
+          default: inspection
+          description: 'Kind of the service record written when the check passed.
+
+
+            * `calibration` - Calibration
+
+            * `inspection` - Inspection
+
+            * `maintenance` - Maintenance
+
+            * `safety_test` - Safety test'
+        next_due_at:
+          type: string
+          format: date-time
+          nullable: true
+          description: Next service of this kind; the current due date is kept when
+            omitted.
+        certificate_no:
+          type: string
+          default: ''
+          maxLength: 100
+      required:
+      - is_passed
     VisibilityEnum:
       enum:
       - public

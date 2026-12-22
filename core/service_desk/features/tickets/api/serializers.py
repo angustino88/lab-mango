@@ -32,8 +32,17 @@ from core.service_desk.contracts import (
     SystemState,
     TicketSource,
 )
+from core.service_desk.features.tickets.api.workflow_serializers import (
+    FormAnswerSerializer,
+    TicketApprovalSerializer,
+    TicketChecklistItemSerializer,
+    TicketOutageSerializer,
+)
 from core.service_desk.features.tickets.application.adapters import compute_resource_badge, get_adapter
+from core.service_desk.features.tickets.application.business_time import WorkCalendar, work_calendar
 from core.service_desk.features.tickets.application.policies import (
+    approval_of,
+    can_manage_outages,
     can_view_internal_notes,
     can_view_restricted_attachments,
     is_csat_submission_open,
@@ -216,11 +225,32 @@ class StatusTransitionSerializer(serializers.ModelSerializer):
         )
 
 
+@embedded_resource
+class BusinessWindowSerializer(serializers.Serializer):
+    """One working window of a weekday, in local wall-clock time."""
+
+    weekday = serializers.IntegerField(min_value=0, max_value=6, help_text="0 is Monday, 6 is Sunday.")
+    open_time = serializers.RegexField(r"^([01][0-9]|2[0-3]):[0-5][0-9]$", help_text="HH:MM")
+    close_time = serializers.RegexField(
+        r"^([01][0-9]|2[0-3]):[0-5][0-9]$", help_text="HH:MM; 00:00 is the end of the day."
+    )
+
+
+@embedded_resource
+class HolidaySerializer(serializers.Serializer):
+    holiday_date = serializers.DateField()
+    name = serializers.CharField(required=False, allow_blank=True, max_length=100, default="")
+
+
 class ServiceDeskSettingsSerializer(serializers.ModelSerializer):
     can_requesters_set_priority = serializers.BooleanField(source="requesters_can_set_priority", read_only=True)
     is_sla_enabled = serializers.BooleanField(source="sla_enabled", read_only=True)
     is_csat_enabled = serializers.BooleanField(source="csat_enabled", read_only=True)
     default_ticket_type = choice_field(TICKET_TYPE_CHOICES)
+    is_business_hours_enabled = serializers.BooleanField(source="business_hours_enabled", read_only=True)
+    business_hours = BusinessWindowSerializer(many=True, read_only=True)
+    holidays = HolidaySerializer(many=True, read_only=True)
+    is_repair_verification_required = serializers.BooleanField(source="repair_verification_required", read_only=True)
 
     class Meta:
         model = ServiceDeskSettings
@@ -237,6 +267,12 @@ class ServiceDeskSettingsSerializer(serializers.ModelSerializer):
             "is_csat_enabled",
             "csat_window_days",
             "default_ticket_type",
+            "sla_escalation_percent",
+            "is_business_hours_enabled",
+            "business_timezone",
+            "business_hours",
+            "holidays",
+            "is_repair_verification_required",
             "updated_at",
         )
 
@@ -532,10 +568,15 @@ class TicketListSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(SlaSummarySerializer)
     def get_sla(self, obj: Ticket) -> dict[str, Any]:
-        # at_risk_percent is cached on the serializer context to avoid one settings query per row.
-        if "sla_at_risk_percent" not in self.context:
-            self.context["sla_at_risk_percent"] = ServiceDeskSettings.get_solo().sla_at_risk_percent
-        return SlaSummarySerializer(sla_summary(obj, at_risk_percent=self.context["sla_at_risk_percent"])).data
+        # Settings are cached on the serializer context to avoid one settings query per row.
+        if "sla_calendar" not in self.context:
+            app_settings = ServiceDeskSettings.get_solo()
+            self.context["sla_at_risk_percent"] = app_settings.sla_at_risk_percent
+            self.context["sla_calendar"] = work_calendar(app_settings)
+        summary = sla_summary(
+            obj, at_risk_percent=self.context["sla_at_risk_percent"], calendar=self.context["sla_calendar"]
+        )
+        return SlaSummarySerializer(summary).data
 
 
 @embedded_resource
@@ -583,6 +624,14 @@ class TicketDetailSerializer(serializers.ModelSerializer):
     can_submit_csat = serializers.SerializerMethodField()
     client_context = serializers.DictField(child=serializers.CharField(), read_only=True)
     sla = serializers.SerializerMethodField()
+    request_template = RelationSerializer(read_only=True, allow_null=True)
+    form_answers = FormAnswerSerializer(many=True, read_only=True)
+    checklist_items = TicketChecklistItemSerializer(many=True, read_only=True)
+    approval = serializers.SerializerMethodField(help_text="Null when the request needs no approval.")
+    outages = serializers.SerializerMethodField(help_text="Resources taken out of service through this ticket.")
+    can_manage_outages = serializers.SerializerMethodField(
+        help_text="The caller may take linked resources out of service and verify repairs."
+    )
     resource_links = TicketResourceLinkSerializer(many=True, read_only=True)
     comments = serializers.SerializerMethodField()
     attachments = serializers.SerializerMethodField()
@@ -637,6 +686,12 @@ class TicketDetailSerializer(serializers.ModelSerializer):
             "csat_submitted_at",
             "sla",
             "version",
+            "request_template",
+            "form_answers",
+            "checklist_items",
+            "approval",
+            "outages",
+            "can_manage_outages",
             "resource_links",
             "comments",
             "attachments",
@@ -654,7 +709,24 @@ class TicketDetailSerializer(serializers.ModelSerializer):
 
     @extend_schema_field(SlaSummarySerializer)
     def get_sla(self, obj: Ticket) -> dict[str, Any]:
-        return SlaSummarySerializer(sla_summary(obj, at_risk_percent=self._settings().sla_at_risk_percent)).data
+        app_settings = self._settings()
+        calendar: WorkCalendar = work_calendar(app_settings)
+        summary = sla_summary(obj, at_risk_percent=app_settings.sla_at_risk_percent, calendar=calendar)
+        return SlaSummarySerializer(summary).data
+
+    @extend_schema_field(TicketApprovalSerializer(allow_null=True))
+    def get_approval(self, obj: Ticket) -> dict[str, Any] | None:
+        approval = approval_of(obj)
+        return TicketApprovalSerializer(approval, context=self.context).data if approval else None
+
+    @extend_schema_field(TicketOutageSerializer(many=True))
+    def get_outages(self, obj: Ticket) -> list[dict[str, Any]]:
+        snapshots = {(link.resource_type, link.resource_id): link.snapshot for link in obj.resource_links.all()}
+        context = {**self.context, "resource_snapshots": snapshots}
+        return TicketOutageSerializer(obj.outages.all(), many=True, context=context).data
+
+    def get_can_manage_outages(self, obj: Ticket) -> bool:
+        return can_manage_outages(self._user())
 
     @extend_schema_field(AvailableTicketTransitionSerializer(many=True))
     def get_available_transitions(self, obj: Ticket) -> list[dict[str, Any]]:
@@ -757,6 +829,15 @@ class TicketCreateRequestSerializer(serializers.Serializer):
     assignee_id = serializers.IntegerField(required=False, allow_null=True)
     on_behalf_of_id = serializers.IntegerField(required=False, allow_null=True)
     idempotency_key = serializers.CharField(required=False, max_length=128, allow_null=True)
+    request_template_id = serializers.IntegerField(
+        required=False, allow_null=True, help_text="Request form this ticket was filed with."
+    )
+    form_answers = serializers.DictField(
+        child=serializers.JSONField(allow_null=True),
+        required=False,
+        default=dict,
+        help_text="Answers to the template's questions by question key: text, number, true/false or YYYY-MM-DD.",
+    )
 
 
 class TicketUpdateRequestSerializer(serializers.Serializer):
@@ -1071,6 +1152,12 @@ class AdminSettingsUpdateSerializer(serializers.Serializer):
     is_csat_enabled = serializers.BooleanField(required=False, source="csat_enabled")
     csat_window_days = serializers.IntegerField(required=False, min_value=0)
     default_ticket_type = serializers.ChoiceField(choices=TICKET_TYPE_CHOICES, required=False)
+    sla_escalation_percent = serializers.IntegerField(required=False, min_value=1, max_value=100)
+    is_business_hours_enabled = serializers.BooleanField(required=False, source="business_hours_enabled")
+    business_timezone = serializers.CharField(required=False, max_length=64)
+    business_hours = BusinessWindowSerializer(many=True, required=False)
+    holidays = HolidaySerializer(many=True, required=False)
+    is_repair_verification_required = serializers.BooleanField(required=False, source="repair_verification_required")
 
 
 class AdminTeamCreateSerializer(serializers.Serializer):

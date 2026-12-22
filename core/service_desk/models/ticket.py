@@ -76,6 +76,20 @@ class Ticket(models.Model):
         help_text="Optional sanitized client diagnostics (browser, os, viewport, theme, app_version, language).",
     )
 
+    request_template = models.ForeignKey(
+        "service_desk.RequestTemplate",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="tickets",
+    )
+    form_answers = models.JSONField(
+        default=list,
+        db_default=models.Value([], models.JSONField()),  # inserts of the previous release keep working
+        blank=True,
+        help_text="Snapshot of the template questions and answers: [{key, label, value}].",
+    )
+
     category = models.ForeignKey(
         "service_desk.TicketCategory",
         on_delete=models.PROTECT,

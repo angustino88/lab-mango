@@ -87,6 +87,8 @@ from core.service_desk.features.tickets.application import (
     add_watcher,
     assign_ticket,
     can_manage_configuration,
+    clean_checklist,
+    clean_template_fields,
     create_canned_response,
     create_category,
     create_label,
@@ -122,6 +124,7 @@ from core.service_desk.features.tickets.application import (
     update_team,
     update_ticket,
     update_transition,
+    validate_sla_settings,
     validate_status_flags,
 )
 from core.service_desk.features.tickets.queries import (
@@ -219,6 +222,8 @@ __all__ = (
     "add_watcher",
     "assign_ticket",
     "can_manage_configuration",
+    "clean_checklist",
+    "clean_template_fields",
     "create_canned_response",
     "create_category",
     "create_label",
@@ -263,5 +268,6 @@ __all__ = (
     "update_team",
     "update_ticket",
     "update_transition",
+    "validate_sla_settings",
     "validate_status_flags",
 )

@@ -430,6 +430,31 @@ CELERY_BEAT_SCHEDULE = {
         "task": "labs.analytics.snapshot_daily_active_benches",
         "schedule": crontab(minute=15, hour=0),
     },
+    # Service desk. Every task is idempotent, claims its rows and works in bounded batches.
+    "service-desk-notification-outbox": {
+        "task": "service_desk.process_notification_outbox",
+        "schedule": 30.0,
+    },
+    "service-desk-sla-breaches": {
+        "task": "service_desk.flag_sla_breaches",
+        "schedule": 60.0,
+    },
+    "service-desk-sla-warnings": {
+        "task": "service_desk.send_sla_warnings",
+        "schedule": 300.0,
+    },
+    "service-desk-attachment-scan": {
+        "task": "service_desk.scan_pending_attachments",
+        "schedule": 60.0,
+    },
+    "service-desk-auto-close": {
+        "task": "service_desk.auto_close_resolved_tickets",
+        "schedule": crontab(minute=20),
+    },
+    "service-desk-presence-purge": {
+        "task": "service_desk.purge_ticket_presence",
+        "schedule": crontab(minute=50, hour=2),
+    },
     # Purge expired device-observation receipts and long-detached device rows. Idempotent and
     # chunked; see core/labs/features/monitoring/application/retention.py.
     "monitoring-purge-device-observation-history": {
