@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import Any, cast
+from typing import Any
 
 from django.conf import settings
 from django.core import signing
@@ -18,8 +18,10 @@ from core.labs.features.benches.public import (
 from core.labs.features.equipment.public import (
     bench_equipment_categories,
     equipment_footprint,
+    equipment_height_mm,
     equipment_mapping_rows,
     get_equipment_for_mapping,
+    known_size_mm,
     model_dimensions_from_row,
     rack_compartment_surfaces_by_station,
     rack_mounted_rows,
@@ -140,9 +142,9 @@ def _materialize(
         else:
             queryset = queryset.filter(pk__lt=anchor)
 
-    ordering = ("_mapping_root_order", "pk") if pin_root else ("pk",)
+    ordering: tuple[str, ...] = ("_mapping_root_order", "pk") if pin_root else ("pk",)
     if direction == "previous":
-        ordering = cast(tuple[str, ...], tuple(f"-{field}" for field in ordering))
+        ordering = tuple(f"-{field}" for field in ordering)
     rows = list(queryset.order_by(*ordering)[: page_size + 1])
     has_more = len(rows) > page_size
     rows = rows[:page_size]
@@ -425,6 +427,9 @@ def _attach_dcim(data: dict[str, list[dict[str, Any]]], *, with_load: bool = Tru
                 "mount_type": item["rack_mount_type"] or "rails",
                 "zero_u_side": item["rack_zero_u_side"] or None,
                 "depth_mm": item["rack_depth_mm"],
+                "size_mm": known_size_mm(
+                    item["equipment__dimensions"], model_dimensions_from_row(item, "equipment__product_model__")
+                ),
                 "shelf_offset_mm": item["rack_shelf_offset_mm"],
                 "visual_model_id": item_models.get(item["equipment_id"]),
             }
@@ -570,6 +575,7 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
             ),
         }
     if collection == "equipment":
+        model_size = model_dimensions_from_row(row)
         return {
             "id": row["id"],
             "uid": row["uid"],
@@ -582,9 +588,8 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
                 ]))}
                 if row["product_model_id"] is not None else None
             ),
-            "footprint_mm": equipment_footprint(
-                row["dimensions"], row["kind__category__name"], model_dimensions_from_row(row)
-            ),
+            "footprint_mm": equipment_footprint(row["dimensions"], row["kind__category__name"], model_size),
+            "height_mm": equipment_height_mm(row["dimensions"], row["kind__category__name"], model_size),
             "bench_id": row["mapping_bench_id"],
             "bench_assignment": (
                 {

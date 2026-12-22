@@ -65,3 +65,10 @@ A room or station read lists everything inside its stations, each unit once:
 (`rack`, `capacity`, `storage_items_count`, `conditions`) and equipment as the operator mapping, except that it leaves
 out licenses, `capacity.power_installed_w` and `capacity.load_installed_kg`, and sends `rack[].power_draw_w` as null.
 Licenses active on units in the second group are not part of a room or station mapping.
+
+### 3.4 Real sizes
+
+- A station's `layout` holds its recorded width, depth and height. `equipment[].footprint_mm` and `height_mm` are the
+  unit's recorded size, else its product model's published size, else a typical size for its category.
+- `stations[].rack[].size_mm` is the recorded or published size of a mounted unit and is null when neither is known;
+  it is never an estimate. `rack[].depth_mm` stays the depth entered for the mount.

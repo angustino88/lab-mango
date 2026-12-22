@@ -572,9 +572,9 @@ def list_equipment_options(
     # Has / has-not filter using Exists(...)
     if assigned is not None:
         if assigned:
-            cond &= Exists(active_assignment)
+            cond &= Q(Exists(active_assignment))
         else:
-            cond &= ~Exists(active_assignment)
+            cond &= ~Q(Exists(active_assignment))
 
     # Assignable: available right now (in service, operational, not on a bench, calibrated).
     if assignable is not None or status:

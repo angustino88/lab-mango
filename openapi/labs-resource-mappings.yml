@@ -929,11 +929,18 @@ components:
           description: 3D library model shown for this resource, after catalog defaults.
         footprint_mm:
           $ref: '#/components/schemas/EquipmentFootprint'
+        height_mm:
+          type: number
+          format: double
+          nullable: true
+          description: Recorded or manufacturer height, else typical for the category,
+            else null.
       required:
       - bench_assignment
       - bench_id
       - category
       - footprint_mm
+      - height_mm
       - id
       - name
       - sku
@@ -1084,6 +1091,12 @@ components:
           type: integer
           nullable: true
           description: Depth from the mounting face, when known.
+        size_mm:
+          allOf:
+          - $ref: '#/components/schemas/MappingRackItemSize'
+          nullable: true
+          description: The unit's recorded or manufacturer size; null when neither
+            is known.
         shelf_offset_mm:
           type: integer
           nullable: true
@@ -1105,9 +1118,29 @@ components:
       - rack_unit
       - rack_unit_height
       - shelf_offset_mm
+      - size_mm
       - sku
       - visual_model_id
       - zero_u_side
+    MappingRackItemSize:
+      type: object
+      properties:
+        width:
+          type: number
+          format: double
+          nullable: true
+        depth:
+          type: number
+          format: double
+          nullable: true
+        height:
+          type: number
+          format: double
+          nullable: true
+      required:
+      - depth
+      - height
+      - width
     MappingRoom:
       type: object
       properties:

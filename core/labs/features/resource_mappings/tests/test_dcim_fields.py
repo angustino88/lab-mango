@@ -10,7 +10,7 @@ from rest_framework.test import APIClient
 
 from core.labs.features.equipment.public import PlaceEquipmentInput, place_equipment
 from core.labs.features.resource_mappings.queries import get_resource_mapping
-from core.labs.models import Equipment, Room, Station
+from core.labs.models import Equipment, EquipmentManufacturer, EquipmentProductModel, EquipmentType, Room, Station
 from core.labs.models.resource.equipment.assignment import EquipmentAssignment
 from core.labs.models.resource.location.room_slot import RoomSlot
 from tests.factories import ComputingEquipmentFactory, UserFactory, grant_labs_role
@@ -33,7 +33,7 @@ def test_room_mapping_has_floor_plan_capacity_and_rack_rows():
         actor=actor,
     )
 
-    data = get_resource_mapping(resource_type="rooms", resource_id=room.pk)["data"]
+    data = _mapping("rooms", room.pk)["data"]
 
     [room_row] = data["rooms"]
     assert (room_row["length_m"], room_row["width_m"], room_row["conditions"]) == (Decimal("12.5"), Decimal("8"), None)
@@ -131,6 +131,12 @@ def furnished_room():
     return {"actor": actor, "room": room, "rack": rack, "cabinet": cabinet, "units": units}
 
 
+def _mapping(resource_type, resource_id, **options):
+    result = get_resource_mapping(resource_type=resource_type, resource_id=resource_id, **options)
+    assert result is not None
+    return result
+
+
 def _client_for(user):
     client = APIClient()
     client.force_authenticate(user=user)
@@ -168,7 +174,7 @@ def test_room_mapping_lists_equipment_stored_directly_in_a_station(furnished_roo
 def test_station_mapping_lists_only_its_own_stored_equipment(furnished_room):
     cabinet, units = furnished_room["cabinet"], furnished_room["units"]
 
-    data = get_resource_mapping(resource_type="stations", resource_id=cabinet.pk)["data"]
+    data = _mapping("stations", cabinet.pk)["data"]
 
     assert [row["id"] for row in data["equipment"]] == [units["stored"].pk]
 
@@ -199,16 +205,52 @@ def test_equipment_of_a_deleted_station_is_not_listed(furnished_room):
     room, cabinet, units = furnished_room["room"], furnished_room["cabinet"], furnished_room["units"]
     Station.objects.filter(pk=cabinet.pk).update(deleted_at=timezone.now())
 
-    data = get_resource_mapping(resource_type="rooms", resource_id=room.pk)["data"]
+    data = _mapping("rooms", room.pk)["data"]
 
     assert [row["id"] for row in data["equipment"]] == [units["loose"].pk]
 
 
+def test_units_are_sent_at_their_real_size(furnished_room):
+    room, units = furnished_room["room"], furnished_room["units"]
+
+    def read():
+        data = _mapping("rooms", room.pk)["data"]
+        rack = next(row for row in data["stations"] if row["id"] == furnished_room["rack"].pk)
+        stored = next(row for row in data["equipment"] if row["id"] == units["stored"].pk)
+        return rack["rack"][0]["size_mm"], stored["footprint_mm"], stored["height_mm"]
+
+    # Nothing recorded: a mounted unit has no size, a stored one a typical size for its category.
+    assert read() == (None, {"width": 180, "depth": 360}, 350)
+    for name, size in (("mounted", (482, 700, 88)), ("stored", (300, 150, 60))):
+        Equipment.objects.filter(pk=units[name].pk).update(
+            dimensions=dict(zip(("width_mm", "length_mm", "height_mm"), size, strict=True))
+        )
+    assert read() == ({"width": 482, "depth": 700, "height": 88}, {"width": 300, "depth": 150}, 60)
+
+    # A height on its own is known too; the product model fills in what the unit does not record.
+    mounted = Equipment.objects.filter(pk=units["mounted"].pk)
+    mounted.update(dimensions={"height_mm": 44})
+    assert read()[0] == {"width": None, "depth": None, "height": 44}
+    maker = EquipmentManufacturer.objects.create(name="Size maker")
+    maker.categories.add(units["mounted"].kind.category)
+    product_model = EquipmentProductModel.objects.create(
+        manufacturer=maker,
+        equipment_type=EquipmentType.objects.create(kind=units["mounted"].kind, name="Size type"),
+        name="SIZE-1",
+        width_mm=440,
+        depth_mm=300,
+        height_mm=50,
+    )
+    mounted.update(dimensions={}, product_model=product_model)
+    assert read()[0] == {"width": 440, "depth": 300, "height": 50}
+
+
 def test_paging_reaches_every_stored_unit_once(furnished_room):
     room, units = furnished_room["room"], furnished_room["units"]
-    seen, cursors = [], {}
+    seen: list[int] = []
+    cursors: dict[str, str] = {}
     for _ in range(3):
-        page = get_resource_mapping(resource_type="rooms", resource_id=room.pk, page_size=1, cursors=cursors)
+        page = _mapping("rooms", room.pk, page_size=1, cursors=cursors)
         seen += [row["id"] for row in page["data"]["equipment"]]
         cursor = page["meta"]["pagination"]["equipment"].get("next_cursor")
         if not cursor:

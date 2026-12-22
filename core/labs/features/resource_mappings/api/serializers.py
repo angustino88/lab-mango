@@ -105,6 +105,12 @@ class MappingStationCapacitySerializer(serializers.Serializer):
     installed_units = serializers.IntegerField(required=False)
 
 
+class MappingRackItemSizeSerializer(serializers.Serializer):
+    width = serializers.FloatField(allow_null=True)
+    depth = serializers.FloatField(allow_null=True)
+    height = serializers.FloatField(allow_null=True)
+
+
 class MappingRackItemSerializer(serializers.Serializer):
     equipment_id = serializers.IntegerField()
     sku = serializers.CharField()
@@ -117,6 +123,9 @@ class MappingRackItemSerializer(serializers.Serializer):
     mount_type = choice_field(RackMountType.choices)  # rails, shelf, ears or zero_u
     zero_u_side = choice_field(RackSide.choices, allow_null=True)  # left or right for a 0U unit, else null
     depth_mm = serializers.IntegerField(allow_null=True, help_text="Depth from the mounting face, when known.")
+    size_mm = MappingRackItemSizeSerializer(
+        allow_null=True, help_text="The unit's recorded or manufacturer size; null when neither is known."
+    )
     shelf_offset_mm = serializers.IntegerField(
         allow_null=True, help_text="A unit on a shelf: how far behind the mounting face its front sits."
     )
@@ -290,6 +299,9 @@ class MappingEquipmentSerializer(serializers.Serializer):
         allow_null=True, required=False, help_text="3D library model shown for this resource, after catalog defaults."
     )
     footprint_mm = EquipmentFootprintSerializer()
+    height_mm = serializers.FloatField(
+        allow_null=True, help_text="Recorded or manufacturer height, else typical for the category, else null."
+    )
 
 
 @embedded_resource

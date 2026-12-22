@@ -86,6 +86,8 @@ def test_public_module_exports_supported_queries_and_commands():
         "bench_equipment_categories",
         "shown_compartments",
         "equipment_footprint",
+        "equipment_height_mm",
+        "known_size_mm",
         "model_dimensions_from_row",
         "DIMENSIONS_SOURCE_CHOICES",
         "lookup_equipment",
@@ -225,7 +227,7 @@ def test_commands_have_atomic_transactions_and_no_transport_imports():
     for source_file in application.glob("*.py"):
         imports = _absolute_imports(source_file)
         assert not any("rest_framework" in name or "equipment.api" in name for name in imports)
-        if source_file.name not in {"__init__.py", "_placement.py", "_category.py", "computing_profile.py"}:
+        if source_file.name not in {"__init__.py", "_placement.py", "_category.py", "_dimensions.py", "computing_profile.py"}:
             tree = _module(source_file)
             command_functions = [
                 node
