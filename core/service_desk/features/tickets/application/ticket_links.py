@@ -34,6 +34,8 @@ class UnlinkTicketsInput:
 
 
 def link_tickets(command: LinkTicketsInput, *, actor: Any) -> TicketLink:
+    # A ticket the caller cannot see answers 404 before any role check (ERR-5).
+    source = get_ticket_for_actor(command.ticket_key, actor)
     if not can_link_tickets(actor):
         raise PermissionDeniedError("Only service desk agents and administrators can link tickets.")
     if command.link_type not in _LINK_TYPES:
@@ -41,7 +43,6 @@ def link_tickets(command: LinkTicketsInput, *, actor: Any) -> TicketLink:
     if command.ticket_key == command.target_key:
         raise InvalidTicketLinkError("A ticket cannot be linked to itself.")
 
-    source = get_ticket_for_actor(command.ticket_key, actor)
     target = get_ticket_for_actor(command.target_key, actor)
 
     # "relates to" is symmetric: refuse the mirrored duplicate.
@@ -73,9 +74,9 @@ def link_tickets(command: LinkTicketsInput, *, actor: Any) -> TicketLink:
 
 
 def unlink_tickets(command: UnlinkTicketsInput, *, actor: Any) -> None:
+    ticket = get_ticket_for_actor(command.ticket_key, actor)
     if not can_link_tickets(actor):
         raise PermissionDeniedError("Only service desk agents and administrators can unlink tickets.")
-    ticket = get_ticket_for_actor(command.ticket_key, actor)
     link = (
         TicketLink.objects.select_related("source", "target").filter(pk=command.link_id).filter(source=ticket).first()
     ) or (TicketLink.objects.select_related("source", "target").filter(pk=command.link_id, target=ticket).first())

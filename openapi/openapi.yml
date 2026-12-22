@@ -632,10 +632,14 @@ paths:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1expenses~1{expense_id}~1payments
   /api/labs/expenses/report:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1expenses~1report
+  /api/labs/expenses/report/items:
+    $ref: ./labs-expense.yml#/paths/~1api~1labs~1expenses~1report~1items
   /api/labs/rooms/{room_id}/expenses:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses
   /api/labs/rooms/{room_id}/expenses/report:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses~1report
+  /api/labs/rooms/{room_id}/expenses/report/items:
+    $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses~1report~1items
   /api/labs/goods-receipts:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1goods-receipts
   /api/labs/goods-receipts/actions/record-delivery:
@@ -1004,8 +1008,12 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1links~1{link_id}
   /api/service-desk/tickets/{key}/resources:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1resources
+  /api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1resources~1{resource_type}~1{resource_id}
   /api/service-desk/tickets/{key}/watchers:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1watchers
+  /api/service-desk/tickets/{key}/watchers/{user_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1watchers~1{user_id}
   /api/service-desk/tickets/{key}/work-logs:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1work-logs
   /api/service-desk/tickets/{key}/work-logs/{work_log_id}:

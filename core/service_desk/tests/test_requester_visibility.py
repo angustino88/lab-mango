@@ -198,7 +198,7 @@ class TestSnapshotLookupCost:
         body = {"resource_type": "bench", "resource_id": str(bench.id)}
         for _ in range(3):  # link, unlink, link again: three history rows for one resource
             assert agent_client.post(path, body, format="json").status_code == 201
-            assert agent_client.delete(path, body, format="json").status_code in (200, 204)
+            assert agent_client.delete(f"{path}/bench/{bench.id}").status_code in (200, 204)
         calls = []
         real = BenchAdapter.can_view
         monkeypatch.setattr(

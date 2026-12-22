@@ -19,6 +19,11 @@ urlpatterns = [
     path("tickets/<str:key>/actions/transition", views.TicketTransitionAPIView.as_view(), name="ticket-transition"),
     path("tickets/<str:key>/actions/submit-csat", views.TicketCsatAPIView.as_view(), name="ticket-csat"),
     path("tickets/<str:key>/resources", views.TicketResourceLinkAPIView.as_view(), name="ticket-resources"),
+    path(
+        "tickets/<str:key>/resources/<str:resource_type>/<str:resource_id>",
+        views.TicketResourceLinkDetailAPIView.as_view(),
+        name="ticket-resource-detail",
+    ),
     path("tickets/<str:key>/comments", views.TicketCommentListCreateAPIView.as_view(), name="ticket-comments"),
     path(
         "tickets/<str:key>/comments/<int:comment_id>",
@@ -40,6 +45,11 @@ urlpatterns = [
         name="ticket-attachment-detail",
     ),
     path("tickets/<str:key>/watchers", views.TicketWatcherAPIView.as_view(), name="ticket-watchers"),
+    path(
+        "tickets/<str:key>/watchers/<int:user_id>",
+        views.TicketWatcherDetailAPIView.as_view(),
+        name="ticket-watcher-detail",
+    ),
     path("tickets/<str:key>/links", views.TicketLinkListCreateAPIView.as_view(), name="ticket-links"),
     path("tickets/<str:key>/links/<int:link_id>", views.TicketLinkDetailAPIView.as_view(), name="ticket-link-detail"),
     path("tickets/<str:key>/activity", views.TicketActivityListAPIView.as_view(), name="ticket-activity"),

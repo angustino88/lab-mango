@@ -4,6 +4,8 @@ import uuid
 from datetime import timedelta
 
 import pytest
+from django.db import connection
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
@@ -253,3 +255,66 @@ def test_missing_license_found_then_lost_again_sends_a_second_teams_card(owner, 
     assert send_missing_license_alerts() == 1  # same day
 
     assert TeamsMessage.objects.filter(event_type="license_check.missing").count() == 2
+
+
+def test_runs_list_the_newest_run_per_computer_one_page_at_a_time(owner):
+    first, second = ComputingEquipmentFactory(), ComputingEquipmentFactory()
+    check, older = _check_with_run(owner, first)
+    newest = LicenseCheckRun.objects.create(
+        license_check=check,
+        computing=first,
+        agent_uid=uuid.uuid4(),
+        idempotency_key=uuid.uuid4(),
+        content_hash="y",
+        revision=1,
+        sequence=2,
+        status="ok",
+        started_at=timezone.now(),
+        received_at=timezone.now(),
+    )
+    other = LicenseCheckRun.objects.create(
+        license_check=check,
+        computing=second,
+        agent_uid=uuid.uuid4(),
+        idempotency_key=uuid.uuid4(),
+        content_hash="z",
+        revision=1,
+        sequence=1,
+        status="failed",
+        started_at=timezone.now(),
+        received_at=timezone.now(),
+    )
+    grant_labs_role(owner, "admin")
+    client = APIClient()
+    client.force_authenticate(owner)
+    url = f"/api/labs/license-checks/{check.pk}/runs"
+
+    page = client.get(url, {"page_size": 1})
+    assert page.status_code == 200, page.data
+    assert page.data["meta"]["pagination"]["count"] == 2
+    assert [run["id"] for run in page.data["data"]] == [newest.pk]
+    with CaptureQueriesContext(connection) as two_computers:
+        listed = client.get(url)
+    assert {run["id"] for run in listed.data["data"]} == {newest.pk, other.pk}
+    assert older.pk not in {run["id"] for run in listed.data["data"]}
+    for computer in ComputingEquipmentFactory.create_batch(3):
+        LicenseCheckRun.objects.create(
+            license_check=check,
+            computing=computer,
+            agent_uid=uuid.uuid4(),
+            idempotency_key=uuid.uuid4(),
+            content_hash="w",
+            revision=1,
+            sequence=1,
+            status="ok",
+            started_at=timezone.now(),
+            received_at=timezone.now(),
+        )
+    with CaptureQueriesContext(connection) as five_computers:
+        assert len(client.get(url).data["data"]) == 5
+    # Constant (PRF-2): computers are joined, not loaded per run.
+    assert len(five_computers) == len(two_computers) <= 8
+
+    assert client.get(url, {"page_size": 0}).status_code == 400
+    assert client.get(url, {"bogus": 1}).status_code == 400
+    assert client.get("/api/labs/license-checks/999999/runs").status_code == 404

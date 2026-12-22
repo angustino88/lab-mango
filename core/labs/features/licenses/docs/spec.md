@@ -54,7 +54,7 @@ The Licenses feature tracks commercial software and firmware entitlements, seat 
 | `GET /api/labs/licenses/status-summary` | `LicenseStatusSummaryAPIView` | Status count distribution. |
 | `GET /api/labs/licenses/categories/summary` | `LicenseCategorySummaryAPIView` | License counts per category. |
 | `POST /api/labs/licenses/{license_id}/actions/assign` | `LicenseAssignActionAPIView` | Bind license to computing unit. |
-| `DELETE /api/labs/licenses/{license_id}/actions/assign` | `LicenseAssignActionAPIView` | Standard unassign command. |
+| `POST /api/labs/licenses/{license_id}/actions/unassign` | `LicenseUnassignActionAPIView` | Release the license from the equipment (`{equipment_id}`); `200` with the assignment, `409 invalid_state_transition` when it does not hold a seat. |
 | `POST /api/labs/licenses/{license_id}/actions/change-status` | `LicenseStatusAPIView` | Update lifecycle state. |
 | `GET /api/labs/licenses/{license_id}/history` | `LicenseHistoryAPIView` | Status records (`status`, `metadata`, `actor`, `created_at`), newest first, paginated; 404 for a missing or deleted license. |
 | `GET` / `PUT` / `DELETE /api/labs/licenses/{license_id}/image` | `LicenseImageAPIView` | Read, replace (multipart, one `file` part: JPEG/PNG/GIF/WebP, at most 5 MB) or remove the image; license reads return `image_url` (see `core/labs/features/base/docs/resource-images.md`). |
@@ -111,7 +111,8 @@ their own routes.
   `assigned_equipment`: the live equipment items that hold a seat, as `{id, uid, sku, name}`, oldest assignment
   first. Deleted equipment is left out. It is loaded with one extra query per page, not one per license.
 - Assigning is the action `POST /licenses/{id}/actions/assign` with `{equipment_id}`; releasing is
-  `DELETE` on the same route. It is idempotent for the same equipment.
+  `POST /licenses/{id}/actions/unassign` with the same body (`DELETE` on the assign route is removed, `405`).
+  Assigning is idempotent for the same equipment.
 - `seats` is the number of equipment items that may hold the license at once. An assignment beyond it is
   `409 license_conflict`, checked under the license row lock, so concurrent assignments cannot overshoot.
 - A client that wants "create and assign" or "change the assigned equipment" calls the create or update

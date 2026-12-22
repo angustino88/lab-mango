@@ -19,6 +19,8 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     "AuditSessionStatusEnum": "core.labs.models.auditing.audit_session.AuditSessionStatus",
     "BookingStatusEnum": "core.labs.models.BookingStatus",
     "RequisitionCollaboratorRoleEnum": "core.labs.models.RequisitionCollaboratorRole",
+    # The requisition item resource kinds; one stable name for the write field and the `{id, name, type}` read.
+    "RequisitionItemResourceCreateResourceKindEnum": ["bench", "equipment", "license", "station"],
     "ComputingActivityStatusEnum": "core.labs.models.ComputingActivityStatus",
     "DcimLinkTypeEnum": "core.labs.models.DcimLinkType",
     "DcimNodeKindEnum": "core.labs.models.DcimNodeKind",

@@ -96,23 +96,22 @@ def test_unassign_license(equipment, license_record, test_user):
 
 
 @pytest.mark.django_db
-def test_delete_action_assign_unassigns_license(equipment, license_record, test_user):
+def test_delete_on_assign_action_is_gone(equipment, license_record, test_user):
+    """Release is ``POST .../actions/unassign`` only; DELETE with a body is no longer accepted."""
     from rest_framework.test import APIClient
 
     client = APIClient()
     grant_labs_role(test_user, "coord")
     client.force_authenticate(user=test_user)
-
-    cmd_assign = AssignLicenseInput(equipment_id=equipment.pk, license_id=license_record.pk)
-    assign_license(cmd_assign, actor=test_user)
+    assign_license(AssignLicenseInput(equipment_id=equipment.pk, license_id=license_record.pk), actor=test_user)
 
     resp = client.delete(
         f"/api/labs/licenses/{license_record.pk}/actions/assign",
         data={"equipment_id": equipment.pk},
         format="json",
     )
-    assert resp.status_code == 204
-    assert not LicenseAssignment.objects.filter(license=license_record, unassigned_at__isnull=True).exists()
+    assert resp.status_code == 405
+    assert LicenseAssignment.objects.filter(license=license_record, unassigned_at__isnull=True).exists()
 
 
 @pytest.mark.django_db

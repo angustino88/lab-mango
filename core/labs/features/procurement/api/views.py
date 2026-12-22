@@ -157,10 +157,10 @@ class RequisitionPriorityOptionsAPIView(FeatureAPIView):
     )
 
     def handle_get(self, request, *args, **kwargs):
-        query = RequisitionPriorityQuerySerializer(data=request.query_params, context={"request": request})
-        if not query.is_valid():
-            return self.respond_problem("bad_request", code="invalid_query", errors=query.errors)
-        include_inactive = query.validated_data.get("include_inactive") == "true"
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        include_inactive = query.get("include_inactive") == "true"
         return self.respond(
             RequisitionPriorityOptionSerializer(
                 public.list_requisition_priorities(include_inactive=include_inactive), many=True
@@ -195,11 +195,11 @@ class RequisitionSourcePeopleAPIView(FeatureAPIView):
     )
 
     def handle_get(self, request, *args, **kwargs):
-        query = SourcePeopleQuerySerializer(data=request.query_params, context={"request": request})
-        if not query.is_valid():
-            return self.respond_problem("bad_request", code="invalid_query", errors=query.errors)
+        query, error = self.validate_query()
+        if error is not None:
+            return error
         # Users; the response serializer renders each as the standard user relation.
-        return self.respond(public.list_source_people(search=query.validated_data.get("q", "")))
+        return self.respond(public.list_source_people(search=query.get("q", "")))
 
 
 class RequisitionDetailAPIView(ProcurementAPIView):
@@ -651,12 +651,14 @@ class RequisitionDocumentListCreateAPIView(_RequisitionEvidenceAPIView):
     # Storekeepers receive deliveries and their evidence too.
     requisition_write_capability = Capability.RECEIVE
 
-    pagination_class = None
     # Uploads are multipart only: a form-encoded body cannot carry the file (req SAF-3, UPL).
     parser_classes = [MultiPartParser]
     schema_tags = ("Procurement",)
+    # Paged, never silently cut (audit E-29).
     get_contract = OperationContract(
-        success=ResponseContract.success("RequisitionDocumentList", RequisitionDocumentSerializer, many=True),
+        query=PageNumberQuerySerializer,
+        success=ResponseContract.paginated("RequisitionDocumentList", RequisitionDocumentSerializer),
+        bad_request=ResponseContract.bad_request(),
         not_found=ResponseContract.not_found(),
     )
     post_contract = OperationContract(
@@ -669,9 +671,10 @@ class RequisitionDocumentListCreateAPIView(_RequisitionEvidenceAPIView):
     )
 
     def handle_get(self, request, requisition_id: int, *args, **kwargs):
-        return self._execute(
-            lambda: list(public.list_requisition_documents(requisition_id=requisition_id)[:500]),
-        )
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: public.list_requisition_documents(requisition_id=requisition_id))
 
     def handle_post(self, request, requisition_id: int, *args, **kwargs):
         self._require_user_write()
@@ -814,10 +817,12 @@ class GoodsReceiptListCreateAPIView(_RequisitionEvidenceAPIView):
     # Storekeepers receive deliveries and their evidence too.
     requisition_write_capability = Capability.RECEIVE
 
-    pagination_class = None
     schema_tags = ("Procurement",)
+    # Paged, never silently cut (audit E-29).
     get_contract = OperationContract(
-        success=ResponseContract.success("GoodsReceiptList", GoodsReceiptSerializer, many=True),
+        query=PageNumberQuerySerializer,
+        success=ResponseContract.paginated("GoodsReceiptList", GoodsReceiptSerializer),
+        bad_request=ResponseContract.bad_request(),
         not_found=ResponseContract.not_found(),
     )
     post_contract = OperationContract(
@@ -830,9 +835,10 @@ class GoodsReceiptListCreateAPIView(_RequisitionEvidenceAPIView):
     )
 
     def handle_get(self, request, requisition_id: int, *args, **kwargs):
-        return self._execute(
-            lambda: list(public.list_goods_receipts(requisition_id=requisition_id)[:500]),
-        )
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: public.list_goods_receipts(requisition_id=requisition_id))
 
     def handle_post(self, request, requisition_id: int, *args, **kwargs):
         self._require_user_write()
@@ -1041,19 +1047,24 @@ class RequisitionPriceRevisionAPIView(_RequisitionEvidenceAPIView):
 
 
 class RequisitionAuditEventListAPIView(ProcurementAPIView):
-    """Hash-chained audit trail of every change to the requisition, oldest first."""
+    """Hash-chained audit trail of every change to the requisition, newest first and paged (audit E-07).
 
-    pagination_class = None
+    ``audit-integrity`` verifies the whole chain in order; this list is for reading it.
+    """
+
     schema_tags = ("Procurement",)
     get_contract = OperationContract(
-        success=ResponseContract.success("RequisitionAuditEventList", RequisitionAuditEventSerializer, many=True),
+        query=PageNumberQuerySerializer,
+        success=ResponseContract.paginated("RequisitionAuditEventList", RequisitionAuditEventSerializer),
+        bad_request=ResponseContract.bad_request(),
         not_found=ResponseContract.not_found(),
     )
 
     def handle_get(self, request, requisition_id: int, *args, **kwargs):
-        return self._execute(
-            lambda: list(public.list_requisition_audit_events(requisition_id=requisition_id)[:2000]),
-        )
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: public.list_requisition_audit_events(requisition_id=requisition_id))
 
 
 class RequisitionLineCellChangeListAPIView(ProcurementAPIView):
@@ -1109,7 +1120,8 @@ class RequisitionCollaboratorListAPIView(_RequisitionCollaborationAPIView):
     def handle_get(self, request, requisition_id: int, *args, **kwargs):
         def load():
             requisition = public.get_requisition(requisition_id=requisition_id)
-            collaborators = list(public.list_requisition_collaborators(requisition_id=requisition_id)[:100])
+            # At most MAX_COLLABORATORS (50), so the list is whole (audit E-29).
+            collaborators = list(public.list_requisition_collaborators(requisition_id=requisition_id))
             access = public.requisition_access(requisition, self.acting_user)
             return {
                 "owner": public.draft_owner(requisition),
@@ -1186,7 +1198,7 @@ class RequisitionCollaboratorCandidateListAPIView(_RequisitionCollaborationAPIVi
     )
 
     def handle_get(self, request, requisition_id: int, *args, **kwargs):
-        # Only those who manage sharing see the candidates' names and emails (audit E-01).
+        # Only those who manage sharing see the candidates, and never their emails (audit E-01).
         self._require_user()
         query, error = self.validate_query()
         if error is not None:
@@ -1196,13 +1208,10 @@ class RequisitionCollaboratorCandidateListAPIView(_RequisitionCollaborationAPIVi
             lambda: public.list_collaborator_candidates(
                 requisition_id=requisition_id, actor=self.acting_user, search=search
             ),
-            project=self._project,
+            project=lambda users: [_candidate(user) for user in users],
         )
         response["Cache-Control"] = "private, no-store"
         return response
-
-    def _project(self, users):
-        return [{**_candidate(user), "email": user.email} for user in users]
 
 
 class RequisitionApproverCandidateListAPIView(_RequisitionCollaborationAPIView):

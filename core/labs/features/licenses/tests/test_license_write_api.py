@@ -135,6 +135,20 @@ def test_create_rejects_unknown_fields_and_bad_seats(client, catalog):
 
 
 @pytest.mark.django_db
+def test_server_managed_fields_are_read_only_not_unknown(client, catalog):
+    """BDY-7: keys the server sets, like the status or the seats in use, are 422 read_only_field."""
+    license_id = _create(client, catalog).data["data"]["id"]
+
+    response = client.patch(f"{LIST_URL}/{license_id}", {"status": "retired", "seats_in_use": 0}, format="json")
+    created = client.post(LIST_URL, _body(catalog, sku="LIC-WRITE-RO", id=1), format="json")
+
+    assert response.status_code == 422 and created.status_code == 422
+    codes = {(d["field"], d["code"]) for d in response.data["error"]["details"]}
+    assert codes == {("status", "read_only_field"), ("seats_in_use", "read_only_field")}
+    assert [(d["field"], d["code"]) for d in created.data["error"]["details"]] == [("id", "read_only_field")]
+
+
+@pytest.mark.django_db
 def test_duplicate_sku_among_live_licenses_is_a_conflict(client, catalog):
     _create(client, catalog)
 

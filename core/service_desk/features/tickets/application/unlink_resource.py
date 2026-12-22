@@ -10,12 +10,11 @@ from core.service_desk.contracts import ActivityEventType
 from core.service_desk.exceptions import (
     PermissionDeniedError,
     ResourceNotFoundError,
-    TicketNotFoundError,
 )
 from core.service_desk.features.tickets.application.policies import can_unlink_resource
+from core.service_desk.features.tickets.application.shared import get_ticket_for_actor
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.resource_link import TicketResourceLink
-from core.service_desk.models.ticket import Ticket
 
 
 @dataclass(frozen=True, slots=True)
@@ -28,12 +27,10 @@ class UnlinkResourceInput:
 
 def unlink_resource(command: UnlinkResourceInput, *, actor: Any) -> TicketResourceLink:
     """Soft-unlink a resource from a service desk ticket (never hard-deleted)."""
+    # A ticket the caller cannot see answers 404 before any role check (ERR-5).
+    ticket = get_ticket_for_actor(command.ticket_key, actor)
     if not can_unlink_resource(actor):
         raise PermissionDeniedError("Only service desk agents and administrators can unlink resources.")
-
-    ticket = Ticket.objects.filter(key=command.ticket_key).first()
-    if not ticket:
-        raise TicketNotFoundError(f"Ticket {command.ticket_key} not found.")
 
     link = TicketResourceLink.objects.filter(
         ticket=ticket,

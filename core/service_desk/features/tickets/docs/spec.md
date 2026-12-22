@@ -28,7 +28,7 @@ Constraints: a ticket cannot be its own parent; sub-tickets are at most one leve
 - `TicketCategory` (`name`, `code` → options `sku`, `default_team`, `default_assignee` = category delegate), `TicketPriority` (`rank`, `code`, `color_hex`, `response_target_minutes`, `resolution_target_minutes`, `is_default`).
 - `TicketStatus` (`system_state` ∈ `open|active|waiting|done`, `color_hex`, `is_initial`, **`is_final`** = closed terminal status, **`pauses_sla`**). Validation: final ⇒ `done`; initial ⇒ `open`; `done` cannot pause SLA.
 - `TicketStatusTransition` (`allowed_roles`, `requires_reason`, `requires_resolution`) - the only way status may change.
-- `ServiceDeskTeam` (`code`, `lead`, `members`, `assignment_strategy` ∈ `manual|round_robin|load_balanced` (DB check), `max_open_tickets_per_member` (null or ≥ 1, DB check), `last_auto_assignee` = round-robin cursor, not exposed), `TicketLabel` (case-insensitively unique), `CannedResponse` (optional team scope; placeholders `{{requester_name}}`, `{{ticket_key}}`, `{{agent_name}}`).
+- `ServiceDeskTeam` (`code`, `lead`, `members`, `assignment_strategy` ∈ `manual|round_robin|load_balanced` (DB check), `max_open_tickets_per_member` (null or ≥ 1, DB check), `last_auto_assignee` = round-robin cursor, not exposed), `TicketLabel` (case-insensitively unique), `CannedResponse` (optional team scope; one active title per team and one for every agent (team empty); placeholders `{{requester_name}}`, `{{ticket_key}}`, `{{agent_name}}`).
 - `ServiceDeskSettings` singleton: reopen/auto-close windows, attachment limits, comment edit window, `requesters_can_set_priority`, `sla_enabled`, `sla_at_risk_percent`, `csat_enabled`, `csat_window_days`, `default_ticket_type`.
 - **Baseline configuration** (`defaults.py`): every `migrate` (or `provision_reference_data`) creates, for each group whose table is empty, the workflow Open → In Progress ⇄ Waiting for Customer (pauses SLA) → Resolved → Closed (final) with its transitions, priorities Critical/High/Medium (default)/Low with SLA targets, and a `General` category. Groups that already hold any row are never touched, so admin edits are kept. Statuses are also editable in the Django admin.
 
@@ -114,35 +114,36 @@ Base `/api/service-desk/`. All responses use the [standard envelope](../../../..
 |---|---|---|
 | `GET/POST tickets` | any / any | List (scoped, filterable) / create |
 | `GET tickets/stats?days=30` | agent | Workload, SLA health, throughput, CSAT |
-| `GET/PATCH tickets/{key}` | visible (requester may edit only while `open`) | Detail / partial update (`version` required); `labels`, `team_id`, `parent_key` are agent-only; `null` clears `team_id`, `due_date`; empty `parent_key` clears parent |
+| `GET/PATCH tickets/{key}` | visible (requester may edit only while `open`) | Detail / partial update (`version` required); `label_ids`, `team_id`, `parent_key` are agent-only; labels read as `{id, name}` and are written only by `label_ids`; `null` clears `team_id`, `due_date`; empty `parent_key` clears parent |
 | `POST tickets/{key}/actions/assign` | agent | Assign / reassign (`version` optional) |
 | `POST tickets/{key}/actions/transition` | per `TicketStatusTransition.allowed_roles` | Change status; accepts `reason`, `resolution_code` as the transition requires |
-| `POST/DELETE tickets/{key}/resources` | link: agent, or a requester who can view the resource; unlink: agent | Link / unlink lab resources |
-| `POST/DELETE tickets/{key}/watchers` | visible (self) / agent (others) | Follow / unfollow (`user_id` optional) |
-| `GET/POST tickets/{key}/links`, `DELETE …/links/{id}` | read: visible; write: agent | Ticket links; each link carries the other ticket (`ticket`) and its `ticket_status` and `ticket_system_state` |
+| `POST tickets/{key}/resources`, `DELETE …/resources/{type}/{id}` | link: agent, or a requester who can view the resource; unlink: agent | Link / unlink lab resources |
+| `POST tickets/{key}/watchers`, `DELETE …/watchers/{user_id}` | visible (self) / agent (others) | Follow (`user_id` optional) / unfollow by path |
+| `GET/POST tickets/{key}/links`, `GET/DELETE …/links/{id}` | read: visible; write: agent | Ticket links; each link carries the other ticket (`ticket`) and its `ticket_status` and `ticket_system_state` |
 | `POST tickets/{key}/csat` | requester | Rate 1-5 within `csat_window_days` of resolution |
-| `GET/POST tickets/{key}/comments`, `PATCH/DELETE …/comments/{id}` | visible; edit/delete by author within the edit window | Public replies and agent-only internal notes |
+| `GET/POST tickets/{key}/comments`, `GET/PATCH/DELETE …/comments/{id}` | visible (internal notes: staff); edit/delete by author within the edit window | Public replies and agent-only internal notes (list paged) |
 | `GET people/options` | agent | Search active people for watchers, or service desk staff with `is_assignee=true` |
 | `GET work-logs` | scoped | Paginated entries, with links to their tickets |
 | `GET work-logs/summary` | scoped | Time, entry, distinct ticket, and contributor totals for all matching entries |
 | `GET work-logs/contributors` | scoped | Paginated contributor totals, ordered by logged time |
 | `GET/POST tickets/{key}/work-logs`, `GET/PATCH/DELETE …/work-logs/{id}` | visible; edit/delete by author or service desk staff | Track effort and audit changes (§3.7) |
-| `GET/POST tickets/{key}/attachments`, `DELETE …/attachments/{id}`, `GET attachments/{id}/download` | visible | Upload, remove, download (blocked until scanned clean, §3.5) |
+| `GET/POST tickets/{key}/attachments`, `GET/DELETE …/attachments/{id}`, `GET attachments/{id}/download` | visible (restricted files: staff) | Upload (multipart only), read, remove, download (blocked until scanned clean, §3.5) |
 | `GET tickets/{key}/activity` | visible | Audit trail (agent-only entries hidden from requesters) |
 | `GET resources/{type}/{id}/tickets` | any (scoped) | Resource incident history |
-| `GET {categories,priorities,statuses,teams,labels}/options` | any | Flat `{id, sku, name}` selectors ([ADR 002](../../../../../docs/architecture/decisions/002-catalog-and-selector-api.md)); category/team `sku` = `code`, priority `sku` = `code` or `null`, label/status `sku` = `null` |
-| `GET {categories,priorities,statuses,teams,labels}`, `GET …/{id}` | admin | Catalog read (configuration view; other callers use the `/options` selectors above) |
+| `GET {categories,priorities,statuses,teams,labels}/options` | any | Flat `{id, sku, name}` selectors; `labels/options` needs `q` or `include_ids` ([ADR 002](../../../../../docs/architecture/decisions/002-catalog-and-selector-api.md)); category/team `sku` = `code`, priority `sku` = `code` or `null`, label/status `sku` = `null` |
+| `GET {categories,priorities,statuses,teams,labels}`, `GET …/{id}` | admin | Catalog read (paged; configuration view, other callers use the `/options` selectors above) |
 | `POST {categories,…}`, `PATCH/DELETE …/{id}` | admin | Catalog configuration |
-| `GET canned-responses[?ticket=KEY]` | agent | Usable templates, optionally rendered for a ticket |
-| `GET/POST admin/{transitions,canned-responses}`, `PATCH/DELETE …/{id}` | admin | Workflow and canned-response configuration |
+| `GET canned-responses[?ticket=KEY]` | agent | Usable templates (paged), with `rendered_body` filled for a ticket, else `null` |
+| `GET/POST admin/{transitions,canned-responses}`, `GET/PATCH/DELETE …/{id}` | admin | Workflow and canned-response configuration |
 | `GET/PATCH admin/settings` | admin | Singleton settings |
 
 ### Ticket list filters
-`key, status, status_id, system_state, priority_id, category_id, requester_id, assignee_id, unassigned, team_id, no_team, ticket_type, source, impact, urgency, label, parent_key, watcher_id, resolution_code, external_reference, resource_type, resource_id, created_at_gte/_lt, updated_at_gte/_lt, resolution_due_at_gte/_lt` (`_gte` included, `_lt` excluded, QRY-5); search over `key, subject, description, external_reference`; ordering by `priority, created_at, updated_at, last_activity_at, resolution_due_at, number, id`.
+`key, status, status_id, system_state, priority_id, category_id, requester_id, assignee_id, unassigned, team_id, no_team, ticket_type, source, impact, urgency, label, parent_key, watcher_id, resolution_code, external_reference, resource_type, resource_id, created_at_gte/_lt, updated_at_gte/_lt, resolution_due_at_gte/_lt` (`_gte` included, `_lt` excluded, QRY-5; enum filters accept only their listed values, else `400`); search over `key, subject, description, external_reference`; ordering by `priority, created_at, updated_at, last_activity_at, resolution_due_at, number, id`.
 
 ## 5. Background Tasks (Celery)
 `process_notification_outbox`, `auto_close_resolved_tickets` (moves to the `is_final` status), `scan_pending_attachments`, **`flag_sla_breaches`** (schedule every 1-5 minutes).
 
 ## 6. Operational notes
 - Migrations: one squashed `0001_initial` (2026-11-12, before production) creates the schema, the `pg_trgm` label search index, the ticket number sequence and the activity immutability triggers. Existing tickets get **no retroactive SLA**. `0005` adds the `pg_trgm` label search index (ADR 002).
+- `0002_canned_response_title_unique_for_all_teams` makes the active canned-response title unique for responses without a team too (`nulls_distinct=False`, same constraint name, 5 s lock timeout). If active team-less responses already share a title it stops with a message and changes no data: rename or deactivate the extras, then migrate again. Reverse restores the old constraint.
 - Not yet implemented (deliberate follow-ups): business-hours calendars, automatic assignment (round-robin / load based), e-mail-to-ticket ingestion, automation rules.
