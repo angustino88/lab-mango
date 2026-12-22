@@ -23,6 +23,7 @@ from core.service_desk.exceptions import (
     TicketNotFoundError,
 )
 from core.service_desk.features.tickets.application.adapters import get_adapter
+from core.service_desk.features.tickets.application.approvals import request_approval
 from core.service_desk.features.tickets.application.auto_assign import AutoAssignment, pick_auto_assignee
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
 from core.service_desk.features.tickets.application.policies import (
@@ -31,6 +32,7 @@ from core.service_desk.features.tickets.application.policies import (
     can_link_resource,
     can_triage_ticket,
 )
+from core.service_desk.features.tickets.application.request_templates import copy_checklist, snapshot_answers
 from core.service_desk.features.tickets.application.shared import actor_display_name
 from core.service_desk.features.tickets.application.sla import compute_deadlines, sla_applies
 from core.service_desk.features.tickets.application.triage import (
@@ -47,6 +49,7 @@ from core.service_desk.features.tickets.application.triage import (
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.category import TicketCategory
 from core.service_desk.models.priority import TicketPriority
+from core.service_desk.models.request_template import RequestTemplate
 from core.service_desk.models.resource_link import TicketResourceLink
 from core.service_desk.models.settings import ServiceDeskSettings
 from core.service_desk.models.status import TicketStatus
@@ -84,6 +87,8 @@ class CreateTicketInput:
     label_ids: tuple[int, ...] = ()
     parent_key: str | None = None
     watcher_ids: tuple[int, ...] = ()
+    request_template_id: int | None = None
+    form_answers: Mapping[str, Any] | None = None
 
 
 _NO_STATUS_MESSAGE = (
@@ -137,7 +142,22 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
 
     is_agent = can_triage_ticket(actor)
 
-    ticket_type = command.ticket_type or app_settings.default_ticket_type
+    template: RequestTemplate | None = None
+    form_answers: list[dict[str, Any]] = []
+    if command.request_template_id is not None:
+        template = (
+            RequestTemplate.objects.select_related("category", "priority", "team")
+            .prefetch_related("approvers")
+            .filter(pk=command.request_template_id, is_active=True)
+            .first()
+        )
+        if template is None:
+            raise InvalidFieldValueError(f"Request template {command.request_template_id} is not available.")
+        form_answers = snapshot_answers(template, command.form_answers or {})
+    elif command.form_answers:
+        raise InvalidFieldValueError("Answers need the request template they belong to.")
+
+    ticket_type = command.ticket_type or (template.ticket_type if template else app_settings.default_ticket_type)
     if ticket_type not in _TICKET_TYPES:
         raise InvalidFieldValueError(f"Invalid ticket type '{ticket_type}'.")
     if command.source not in _SOURCES:
@@ -146,12 +166,23 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
     page_path = sanitize_page_path(command.page_path)
     client_context = sanitize_client_context(command.client_context)
 
-    category = resolve_category(explicit_id=command.category_id, ticket_type=ticket_type)
+    category_id = command.category_id
+    if category_id is None and template and template.category and template.category.is_active:
+        category_id = template.category_id
+    category = resolve_category(explicit_id=category_id, ticket_type=ticket_type)
 
     # Priority: requesters may be restricted to describing impact/urgency only.
     explicit_priority_id = command.priority_id
     if explicit_priority_id and not is_agent and not app_settings.requesters_can_set_priority:
         explicit_priority_id = None
+    if (
+        not explicit_priority_id
+        and not (command.impact or command.urgency)
+        and template
+        and template.priority
+        and template.priority.is_active
+    ):
+        explicit_priority_id = template.priority_id
     priority = resolve_priority(
         explicit_id=explicit_priority_id,
         impact=command.impact,
@@ -195,6 +226,8 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
         team = ServiceDeskTeam.objects.filter(pk=command.team_id, is_active=True).first()
         if not team:
             raise InvalidFieldValueError(f"Team {command.team_id} is not active or does not exist.")
+    elif template and template.team and template.team.is_active:
+        team = template.team
     elif category.default_team_id and category.default_team.is_active:
         team = category.default_team
 
@@ -236,15 +269,24 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
                 team=team,
                 parent=parent,
                 idempotency_key=command.idempotency_key,
+                request_template=template,
+                form_answers=form_answers,
+                is_sla_in_working_hours=app_settings.business_hours_enabled,
+                is_priority_set_by_hand=bool(explicit_priority_id),
             )
 
             # SLA deadlines are measured from the moment the ticket was created, except for non-SLA feedback types.
             clocks_on = sla_applies(ticket_type, app_settings=app_settings)
             deadlines = compute_deadlines(priority, start=ticket.created_at, enabled=clocks_on)
-            for field, value in deadlines.items():
+            clock_values: dict[str, Any] = dict(deadlines)
+            if clocks_on and (initial_status.pauses_sla or (template and template.approvers.all())):
+                clock_values["sla_paused_at"] = ticket.created_at  # the clocks wait for the approval
+            for field, value in clock_values.items():
                 setattr(ticket, field, value)
-            if any(deadlines.values()):
-                ticket.save(update_fields=list(deadlines))
+            if any(clock_values.values()):
+                ticket.save(update_fields=list(clock_values))
+            if template:
+                copy_checklist(ticket, template)
 
             if command.label_ids:
                 ticket.labels.set(lock_labels_for_ids(command.label_ids) + get_or_create_labels(command.labels))
@@ -292,6 +334,8 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
             if command.impact or command.urgency:
                 activity_payload["impact"] = command.impact
                 activity_payload["urgency"] = command.urgency
+            if template:
+                activity_payload["request_template"] = template.name
             if parent:
                 activity_payload["parent"] = parent.key
             if command.on_behalf_of_id and requester.pk != actor.pk:
@@ -307,6 +351,8 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
 
             # Outbox notifications
             queue_ticket_notifications(ticket, "ticket_created", actor)
+            if template:
+                request_approval(ticket, template)
     except IntegrityError:
         # Concurrent retry with the same idempotency key lost the race: hand back the winner.
         if existing := previous_creation():

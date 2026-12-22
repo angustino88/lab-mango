@@ -115,3 +115,20 @@ def test_slot_alert_jobs_are_scheduled_without_a_manual_step():
         task = PeriodicTask.objects.get(name=name)
         assert (task.task, task.enabled, task.queue) == (task_name, True, settings.BOOKING_NOTIFICATIONS_QUEUE)
         assert (task.interval.every, task.interval.period) == (seconds, IntervalSchedule.SECONDS)
+
+
+@pytest.mark.parametrize(
+    "name,task",
+    [
+        ("service-desk-notification-outbox", "service_desk.process_notification_outbox"),
+        ("service-desk-sla-breaches", "service_desk.flag_sla_breaches"),
+        ("service-desk-sla-warnings", "service_desk.send_sla_warnings"),
+        ("service-desk-attachment-scan", "service_desk.scan_pending_attachments"),
+        ("service-desk-auto-close", "service_desk.auto_close_resolved_tickets"),
+        ("service-desk-presence-purge", "service_desk.purge_ticket_presence"),
+    ],
+)
+def test_service_desk_jobs_are_scheduled_and_registered(name, task):
+    assert settings.CELERY_BEAT_SCHEDULE[name]["task"] == task
+    app.loader.import_default_modules()
+    assert task in app.tasks

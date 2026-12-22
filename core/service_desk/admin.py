@@ -1,6 +1,6 @@
-"""Django admin for ticket categories, priorities and statuses.
+"""Django admin for ticket categories, priorities, statuses, request templates and settings.
 
-All three are admin-defined configuration. Saves go through the application commands (which enforce the
+All of them are admin-defined configuration. Saves go through the application commands (which enforce the
 support-admin policy and the single-default rule), and the screens are visible to service desk admins only.
 Rows are deactivated rather than deleted because tickets reference them.
 """
@@ -15,17 +15,22 @@ from core.service_desk.features.tickets.public import (
     CreateStatusInput,
     UpdateCategoryInput,
     UpdatePriorityInput,
+    UpdateSettingsInput,
     UpdateStatusInput,
     can_manage_configuration,
+    clean_checklist,
+    clean_template_fields,
     create_category,
     create_priority,
     create_status,
     update_category,
     update_priority,
+    update_settings,
     update_status,
+    validate_sla_settings,
     validate_status_flags,
 )
-from core.service_desk.models import TicketCategory, TicketPriority, TicketStatus
+from core.service_desk.models import RequestTemplate, ServiceDeskSettings, TicketCategory, TicketPriority, TicketStatus
 
 
 class _ServiceDeskConfigAdmin(admin.ModelAdmin):
@@ -215,4 +220,92 @@ class TicketStatusAdmin(_ServiceDeskConfigAdmin):
         else:
             saved = create_status(CreateStatusInput(**values), actor=request.user)
         obj.pk = saved.pk
+        obj.refresh_from_db()
+
+
+class RequestTemplateAdminForm(forms.ModelForm):
+    class Meta:
+        model = RequestTemplate
+        fields = "__all__"
+
+    def clean_fields(self):  # noqa: D102 - Django's per-field hook for the model field named "fields"
+        return self._cleaned("fields", clean_template_fields)
+
+    def clean_checklist(self):
+        return self._cleaned("checklist", clean_checklist)
+
+    def _cleaned(self, name, clean):
+        try:
+            return clean(self.cleaned_data.get(name) or [])
+        except ValueError as exc:
+            raise forms.ValidationError(str(exc)) from exc
+
+
+@admin.register(RequestTemplate)
+class RequestTemplateAdmin(_ServiceDeskConfigAdmin):
+    """Request forms: questions, checklist and approvers. No approvers means no approval."""
+
+    form = RequestTemplateAdminForm
+    list_display = ("name", "code", "ticket_type", "category", "is_active", "sort_order")
+    list_filter = ("is_active", "ticket_type")
+    list_select_related = ("category",)
+    search_fields = ("name", "code")
+    ordering = ("sort_order", "name", "id")
+    raw_id_fields = ("approvers",)
+    fields = (
+        "name",
+        "code",
+        "description",
+        "ticket_type",
+        "category",
+        "priority",
+        "team",
+        "fields",
+        "checklist",
+        "approvers",
+        "is_active",
+        "sort_order",
+    )
+
+
+class ServiceDeskSettingsAdminForm(forms.ModelForm):
+    class Meta:
+        model = ServiceDeskSettings
+        fields = "__all__"
+
+    def clean(self):
+        cleaned = super().clean() or {}
+        if not self.errors:
+            candidate = ServiceDeskSettings(**{name: cleaned[name] for name in cleaned})
+            try:
+                validate_sla_settings(candidate)
+            except ServiceDeskError as exc:
+                raise forms.ValidationError(str(exc)) from exc
+        return cleaned
+
+
+@admin.register(ServiceDeskSettings)
+class ServiceDeskSettingsAdmin(_ServiceDeskConfigAdmin):
+    """The single settings row: SLA clocks, working hours, holidays and the repair rule."""
+
+    form = ServiceDeskSettingsAdminForm
+    list_display = ("__str__", "sla_enabled", "business_hours_enabled", "updated_at")
+    fields = (
+        "sla_enabled",
+        "sla_at_risk_percent",
+        "sla_escalation_percent",
+        "business_hours_enabled",
+        "business_timezone",
+        "business_hours",
+        "holidays",
+        "repair_verification_required",
+    )
+
+    def has_add_permission(self, request) -> bool:
+        return False
+
+    def save_model(self, request, obj, form, change) -> None:
+        update_settings(
+            UpdateSettingsInput(**{name: form.cleaned_data[name] for name in self.fields}), actor=request.user
+        )
         obj.refresh_from_db()

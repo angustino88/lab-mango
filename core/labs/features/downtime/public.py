@@ -1,4 +1,4 @@
-"""Supported downtime commands and queries for other features (nothing imports this feature today)."""
+"""Supported downtime commands and queries for other features (used by the service desk repair workflow)."""
 
 from .application import (
     ChangeDowntimeBookingAccessInput,

@@ -279,3 +279,11 @@ def test_range_filters_use_gte_lt_for_dates_and_min_max_for_numbers():
         ("QRY-5", "GET /api/events ?date_from_gte"),
         ("QRY-5", "GET /api/events ?since_min"),
     }
+
+
+def test_bulk_operation_names_its_target_by_id():
+    """ACB-4: `{action, id, data}` is the one request object that carries an `id`."""
+    properties = {"action": {"type": "string"}, "id": {"type": "integer"}, "data": {"type": "object"}}
+    components = {"OperationRequest": {"type": "object", "properties": properties}}
+    rules = _rules(_document(components, request_ref="OperationRequest"))
+    assert not {rule for rule in rules if rule[0] == "BDY-7"}

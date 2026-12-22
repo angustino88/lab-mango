@@ -6,8 +6,8 @@ cannot be confirmed as visible (deny by default), so rows written before the pay
 ``visibility`` / ``is_restricted`` are checked against the comment or attachment itself.
 """
 
-import copy
 from collections.abc import Iterable
+from copy import copy
 from typing import Any
 
 from core.service_desk.contracts import ActivityEventType, CommentVisibility
@@ -31,6 +31,14 @@ _COMMENT_EVENTS = frozenset(
     }
 )
 _ATTACHMENT_EVENTS = frozenset({ActivityEventType.ATTACHMENT_ADDED.value, ActivityEventType.ATTACHMENT_REMOVED.value})
+_OUTAGE_EVENTS = frozenset(
+    {
+        ActivityEventType.OUTAGE_STARTED.value,
+        ActivityEventType.OUTAGE_REPAIRED.value,
+        ActivityEventType.OUTAGE_VERIFIED.value,
+        ActivityEventType.OUTAGE_CANCELLED.value,
+    }
+)
 _TICKET_LINK_EVENTS = frozenset({ActivityEventType.TICKET_LINKED.value, ActivityEventType.TICKET_UNLINKED.value})
 
 
@@ -88,9 +96,23 @@ def activities_for_viewer(user: Any, ticket: Ticket, activities: Iterable[Ticket
     if not show_restricted:
         rows = _without_restricted_attachments(ticket, rows)
     if not is_service_desk_agent(user):
+        rows = _without_work_notes(rows)
         rows = _with_redacted_snapshots(user, rows)
         rows = _with_hidden_ticket_keys(user, rows)
     return rows
+
+
+def _without_work_notes(rows: list[TicketActivity]) -> list[TicketActivity]:
+    """Hide checklist steps, and the staff notes of a repair; that the resource was out of service stays visible."""
+    kept = []
+    for row in rows:
+        if row.event_type == ActivityEventType.CHECKLIST_UPDATED.value:
+            continue
+        if row.event_type in _OUTAGE_EVENTS:
+            row = copy(row)
+            row.payload = {key: value for key, value in _payload(row).items() if key not in ("reason", "notes")}
+        kept.append(row)
+    return kept
 
 
 def _payload(row: TicketActivity) -> dict[str, Any]:
@@ -206,6 +228,6 @@ def _with_hidden_ticket_keys(user: Any, rows: list[TicketActivity]) -> list[Tick
 
 
 def _copy_with(row: TicketActivity, payload: dict[str, Any]) -> TicketActivity:
-    clone = copy.copy(row)
+    clone = copy(row)
     clone.payload = payload
     return clone

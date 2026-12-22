@@ -61,6 +61,10 @@ def attachment_boundary(monkeypatch, tmp_path):
         "core.service_desk.features.tickets.application.policies.TicketWatcher.objects",
         SimpleNamespace(filter=lambda **kwargs: SimpleNamespace(exists=lambda: False)),
     )
+    monkeypatch.setattr(
+        "core.service_desk.features.tickets.application.policies.TicketApproval.objects",
+        SimpleNamespace(filter=lambda **kwargs: SimpleNamespace(exists=lambda: False)),
+    )
     return state
 
 
