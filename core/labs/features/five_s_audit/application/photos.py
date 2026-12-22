@@ -15,6 +15,7 @@ from typing import IO, Any
 from django.conf import settings
 from django.core.files.base import ContentFile
 from django.db import IntegrityError, transaction
+from django.db.models import QuerySet
 from django.utils import timezone
 
 from core.labs.features.five_s_audit.application.access import five_s_actor
@@ -22,6 +23,7 @@ from core.labs.features.five_s_audit.application.audits import ensure_in_progres
 from core.labs.features.five_s_audit.application.fixes import lock_fix
 from core.labs.features.five_s_audit.application.photo_files import process_photo
 from core.labs.features.five_s_audit.application.policies import (
+    FiveSActor,
     ensure_can_add_after_photo,
     ensure_can_change_photo,
     ensure_can_delete_photo,
@@ -36,6 +38,7 @@ from core.labs.features.five_s_audit.exceptions import (
 )
 from core.labs.models.auditing.five_s import (
     FiveSAnswer,
+    FiveSAudit,
     FiveSFixStatus,
     FiveSPhoto,
     FiveSPhotoKind,
@@ -43,6 +46,7 @@ from core.labs.models.auditing.five_s import (
 )
 
 MAX_MARKUP_SHAPES = 20
+_EDGE_TOLERANCE = 0.001  # rounding of the client's coordinates
 MARKUP_TYPES = frozenset({"circle", "arrow", "rect"})
 _COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 _UNSAFE_FILENAME = re.compile(r"[\\/\x00-\x1f]")
@@ -50,6 +54,7 @@ UPLOAD_KINDS = (FiveSPhotoKind.OVERVIEW, FiveSPhotoKind.BEFORE, FiveSPhotoKind.G
 #: Kinds a photo can be switched to while the audit is entered (after photos belong to a fix).
 AUDIT_PHOTO_KINDS = (FiveSPhotoKind.OVERVIEW, FiveSPhotoKind.BEFORE, FiveSPhotoKind.GENERAL)
 _UNSET: Any = object()
+_DEDUPE_CONSTRAINTS = frozenset({"five_s_photo_original_uniq", "five_s_photo_after_original_uniq"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -81,7 +86,10 @@ class UpdatePhotoInput:
 
 
 def validate_markup(markup: Any) -> list[dict[str, Any]]:
-    """Shapes in normalized 0-1 coordinates, at most 20; stored as data, never rendered as HTML."""
+    """Shapes in normalized 0-1 coordinates, at most 20; stored as data, never rendered as HTML.
+
+    An arrow runs from ``(x, y)`` to ``(x + w, y + h)``, so its ``w`` and ``h`` are negative when it points left or up.
+    """
     if not isinstance(markup, list) or len(markup) > MAX_MARKUP_SHAPES:
         raise InvalidMarkupError(details={"markup": f"Send a list of at most {MAX_MARKUP_SHAPES} shapes."})
     cleaned = []
@@ -91,9 +99,15 @@ def validate_markup(markup: Any) -> list[dict[str, Any]]:
         values: dict[str, Any] = {"type": shape["type"]}
         for key in ("x", "y", "w", "h"):
             number = shape.get(key)
-            if isinstance(number, bool) or not isinstance(number, (int, float)) or not 0 <= number <= 1:
-                raise InvalidMarkupError(details={"markup": {str(index): f"{key} must be a number from 0 to 1."}})
+            low = -1 if shape["type"] == "arrow" and key in ("w", "h") else 0
+            if isinstance(number, bool) or not isinstance(number, (int, float)) or not low <= number <= 1:
+                raise InvalidMarkupError(details={"markup": {str(index): f"{key} must be a number from {low} to 1."}})
             values[key] = float(number)
+        if shape["type"] == "arrow" and not all(
+            -_EDGE_TOLERANCE <= values[start] + values[delta] <= 1 + _EDGE_TOLERANCE
+            for start, delta in (("x", "w"), ("y", "h"))
+        ):
+            raise InvalidMarkupError(details={"markup": {str(index): "The arrow must end on the photo."}})
         color = shape.get("color", "#ff3b30")
         if not isinstance(color, str) or not _COLOR.match(color):
             raise InvalidMarkupError(details={"markup": {str(index): "color must look like #ff3b30."}})
@@ -146,8 +160,9 @@ def _storage():
 def add_photo(command: AddPhotoInput, *, actor: Any) -> AddedPhoto:
     """Attach one photo to an in-progress audit (AC3, AC13).
 
-    The same file (same bytes) is attached once per audit: a retried or repeated upload returns the stored photo
-    (unique ``five_s_photo_original_uniq``). Many parallel uploads are numbered under the audit row lock.
+    The same file (same bytes) is attached once per audit, and an after photo once per fix: a retried or repeated
+    upload returns the stored photo (uniques in ``_DEDUPE_CONSTRAINTS``). Many parallel uploads are numbered under the
+    audit row lock. Access is checked before the file is decoded and stored, and again under the lock that inserts it.
     """
     facts = five_s_actor(actor)
     if command.kind not in UPLOAD_KINDS:
@@ -155,6 +170,8 @@ def add_photo(command: AddPhotoInput, *, actor: Any) -> AddedPhoto:
     if (command.kind == FiveSPhotoKind.AFTER) != (command.fix_id is not None):
         raise InvalidMarkupError(details={"fix_id": "After photos belong to a fix, and only after photos do."})
     markup = validate_markup(command.markup)
+    with transaction.atomic():
+        _lock_photo_parent(command, facts=facts)
     processed = process_photo(
         command.file,
         max_bytes=int(getattr(settings, "FIVE_S_PHOTO_MAX_BYTES", 15 * 1024 * 1024)),
@@ -184,6 +201,30 @@ def add_photo(command: AddPhotoInput, *, actor: Any) -> AddedPhoto:
     return added
 
 
+def _lock_photo_parent(command: AddPhotoInput, *, facts: FiveSActor) -> FiveSAudit:
+    """Lock the audit (and the fix of an after photo) and check that the actor may add this photo now."""
+    if command.fix_id is not None:
+        # After photos (I8): the fix owner adds them while the fix is open, whatever the audit's status.
+        audit, fix = lock_fix(command.fix_id, actor=facts)
+        if fix.audit_id != command.audit_id:
+            raise FiveSFixNotFoundError()
+        ensure_can_add_after_photo(facts, fix_owner_id=fix.owner_id)
+        if fix.status != FiveSFixStatus.OPEN:
+            raise FiveSFixClosedError()
+        return audit
+    audit = lock_audit(command.audit_id, actor=facts)
+    ensure_can_enter(facts, auditor_id=audit.auditor_id)
+    ensure_in_progress(audit)
+    return audit
+
+
+def _same_file(command: AddPhotoInput, original_sha256: str) -> QuerySet[FiveSPhoto]:
+    """The live photo with the same bytes on the same fix (after photos) or among the audit's own photos."""
+    return FiveSPhoto.objects.filter(
+        audit_id=command.audit_id, fix_id=command.fix_id, original_sha256=original_sha256, deleted_at__isnull=True
+    )
+
+
 def _insert_photo(
     command: AddPhotoInput,
     *,
@@ -196,23 +237,9 @@ def _insert_photo(
     markup: list[dict[str, Any]],
 ) -> AddedPhoto:
     with transaction.atomic():
-        answer_id = command.answer_id
-        if command.fix_id is not None:
-            # After photos (I8): the fix owner adds them while the fix is open, whatever the audit's status.
-            audit, fix = lock_fix(command.fix_id, actor=facts)
-            if fix.audit_id != command.audit_id:
-                raise FiveSFixNotFoundError()
-            ensure_can_add_after_photo(facts, fix_owner_id=fix.owner_id)
-            if fix.status != FiveSFixStatus.OPEN:
-                raise FiveSFixClosedError()
-            answer_id = None
-        else:
-            audit = lock_audit(command.audit_id, actor=facts)
-            ensure_can_enter(facts, auditor_id=audit.auditor_id)
-            ensure_in_progress(audit)
-        existing = FiveSPhoto.objects.filter(
-            audit=audit, original_sha256=processed.original_sha256, deleted_at__isnull=True
-        ).first()
+        audit = _lock_photo_parent(command, facts=facts)
+        answer_id = command.answer_id if command.fix_id is None else None
+        existing = _same_file(command, processed.original_sha256).first()
         if existing is not None:
             return AddedPhoto(photo=existing, existing=True)
         if answer_id is not None and not FiveSAnswer.objects.filter(pk=answer_id, audit=audit).exists():
@@ -244,12 +271,9 @@ def _insert_photo(
                 photo.save()
         except IntegrityError as exc:
             constraint = getattr(getattr(exc.__cause__, "diag", None), "constraint_name", None)
-            if constraint != "five_s_photo_original_uniq":
+            if constraint not in _DEDUPE_CONSTRAINTS:
                 raise
-            existing = FiveSPhoto.objects.get(
-                audit=audit, original_sha256=processed.original_sha256, deleted_at__isnull=True
-            )
-            return AddedPhoto(photo=existing, existing=True)
+            return AddedPhoto(photo=_same_file(command, processed.original_sha256).get(), existing=True)
         if command.fix_id is None:
             renumber_photos(audit.pk)
     photo.refresh_from_db()

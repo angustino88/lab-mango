@@ -38562,7 +38562,7 @@
     "/api/labs/five-s/templates/{template_id}": {
       "get": {
         "operationId": "labs_five_s_templates_retrieve_by_template_id",
-        "description": "One checklist with every version; 5S managers rename it, change its target types or switch it off.",
+        "description": "One checklist with every version; 5S managers rename it, change its target types or switch it off.\n\n``409 template_in_use`` while an active schedule needs what the change takes away.",
         "parameters": [
           {
             "in": "path",
@@ -38653,7 +38653,7 @@
       },
       "patch": {
         "operationId": "labs_five_s_templates_partial_update_by_template_id",
-        "description": "One checklist with every version; 5S managers rename it, change its target types or switch it off.",
+        "description": "One checklist with every version; 5S managers rename it, change its target types or switch it off.\n\n``409 template_in_use`` while an active schedule needs what the change takes away.",
         "parameters": [
           {
             "in": "path",
@@ -38729,6 +38729,16 @@
             "description": ""
           },
           "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
             "content": {
               "application/json": {
                 "schema": {
@@ -104626,6 +104636,11 @@
         "type": "object",
         "description": "What the caller may do on this audit now; the server still decides on every request.",
         "properties": {
+          "can_start": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "The audit is scheduled; starting it, or printing its sheet, moves it to in progress."
+          },
           "can_enter": {
             "type": "boolean",
             "readOnly": true
@@ -104653,7 +104668,8 @@
           "can_enter",
           "can_raise_fix",
           "can_review",
-          "can_set_reference_photo"
+          "can_set_reference_photo",
+          "can_start"
         ]
       },
       "FiveSAuditCreateSerializersFiveSAuditDetailDetailResponse": {
@@ -105724,6 +105740,11 @@
           "can_raise_ticket": {
             "type": "boolean",
             "readOnly": true
+          },
+          "can_read_audit": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "The caller may open the audit; a fix owner who is neither auditor nor owner may not."
           }
         },
         "required": [
@@ -105732,6 +105753,7 @@
           "can_complete",
           "can_edit",
           "can_raise_ticket",
+          "can_read_audit",
           "can_reopen",
           "can_verify"
         ]
@@ -106239,13 +106261,15 @@
             "type": "number",
             "format": "double",
             "maximum": 1,
-            "minimum": 0
+            "minimum": -1,
+            "description": "Negative only for an arrow that points left."
           },
           "h": {
             "type": "number",
             "format": "double",
             "maximum": 1,
-            "minimum": 0
+            "minimum": -1,
+            "description": "Negative only for an arrow that points up."
           },
           "color": {
             "type": "string",

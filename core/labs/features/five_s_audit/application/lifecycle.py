@@ -17,8 +17,10 @@ from core.labs.features.five_s_audit.application.audits import (
     lock_audit,
     refresh_time_mismatch,
     reload_audit,
+    save_as_open_audit,
     validate_conducted_date,
 )
+from core.labs.features.five_s_audit.application.fixes import cancel_open_fixes
 from core.labs.features.five_s_audit.application.hints import compute_submit_hints
 from core.labs.features.five_s_audit.application.notifications import notify_audit_returned, notify_audit_submitted
 from core.labs.features.five_s_audit.application.policies import (
@@ -90,6 +92,10 @@ def _ensure_submittable(audit: FiveSAudit, answers: list[FiveSAnswer], photos: l
     }
     if missing:
         raise AnswersMissingError(details={"answers": missing})
+    if all(a.not_applicable for a in answers):
+        raise AnswersMissingError(
+            "Score at least one check: an audit with every check marked N/A has no result. Cancel it instead."
+        )
     with_photo = {photo.answer_id for photo in photos if photo.answer_id is not None}
     threshold = audit.template_version.photo_threshold
     lacking: dict[str, Any] = {
@@ -218,8 +224,11 @@ def review_audit(command: ReviewAuditInput, *, actor: Any) -> FiveSAudit:
                 "band",
                 "capped_by_critical",
             ]
-        audit.save(actor=actor, update_fields=fields)
-        if command.decision == REVIEW_RETURN:
+        if command.decision == REVIEW_APPROVE:
+            audit.save(actor=actor, update_fields=fields)
+        else:
+            # The target may have a newer open audit by now (I1): a conflict that names it, never a server error.
+            save_as_open_audit(audit, actor=actor, update_fields=fields)
             notify_audit_returned(audit, actor=actor)
     logger.info(
         "five_s.audit.reviewed" if command.decision == REVIEW_APPROVE else "five_s.audit.returned",
@@ -229,7 +238,10 @@ def review_audit(command: ReviewAuditInput, *, actor: Any) -> FiveSAudit:
 
 
 def cancel_audit(command: CancelAuditInput, *, actor: Any) -> FiveSAudit:
-    """Cancel a scheduled or in-progress audit; answers and photos stay for history (I6)."""
+    """Cancel a scheduled or in-progress audit; answers and photos stay for history (I6).
+
+    Its open fixes are cancelled with it, because a fix does not move on a cancelled audit (I2).
+    """
     facts = five_s_actor(actor)
     with transaction.atomic():
         audit = lock_audit(command.audit_id, actor=facts)
@@ -242,6 +254,7 @@ def cancel_audit(command: CancelAuditInput, *, actor: Any) -> FiveSAudit:
         audit.cancelled_at = timezone.now()
         audit.cancel_reason = command.reason.strip()[:255]
         audit.save(actor=actor, update_fields=["status", "cancelled_at", "cancel_reason", "modified"])
+        cancel_open_fixes(audit, actor=actor)
     logger.info("five_s.audit.cancelled", extra={"audit_uid": str(audit.uid)})
     return reload_audit(audit)
 

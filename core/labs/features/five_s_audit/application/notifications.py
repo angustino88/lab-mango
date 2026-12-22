@@ -15,6 +15,7 @@ from typing import Any
 from django.db import transaction
 from django.utils import timezone
 
+from core.users.public import LabsPermission, users_with_permission
 from core.websocket.models import Notification
 from core.websocket.public import queue_teams_message
 from core.websocket.publish_service import publish_user_notification
@@ -82,11 +83,19 @@ def user_name(user: Any) -> str:
     return getattr(user, "display_name", "") or user.get_full_name() or user.get_username()
 
 
+def _reviewer_ids(audit: Any, *, owner_id: int | None) -> list[int]:
+    """Who is asked to review: the target's owner, or the lab operators when there is none or they audited it."""
+    if owner_id is not None and owner_id != audit.auditor_id:
+        return [owner_id]
+    operators = users_with_permission(LabsPermission.FIVE_S_AUDIT_CONDUCT).exclude(pk=audit.auditor_id)
+    return list(operators.order_by("pk").values_list("pk", flat=True)[:MAX_RECIPIENTS])
+
+
 def notify_audit_submitted(audit: Any, *, actor: Any, owner_id: int | None) -> None:
-    """The target owner learns the score (D2, D5: scores are not shown lab-wide)."""
+    """The target owner learns the score (D2, D5: scores are not shown lab-wide), and a reviewer hears of it."""
     band = audit.get_band_display() if audit.band else ""
     notify(
-        [owner_id],
+        {owner_id, *_reviewer_ids(audit, owner_id=owner_id)},
         actor_id=getattr(actor, "pk", None),
         message=f"5S audit of {target_name(audit)}: {audit.total_pct}% ({band})",
         details=f"Submitted by {user_name(actor)}. It waits for review.",

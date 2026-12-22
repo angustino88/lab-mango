@@ -24,6 +24,7 @@ from core.infrastructure.storage.urls import get_media_url
 from core.labs.features.five_s_audit.application.access import five_s_actor, target_owner_id
 from core.labs.features.five_s_audit.application.fixes import FIX_AUDIT_STATUSES
 from core.labs.features.five_s_audit.application.policies import (
+    can_read_audit,
     ensure_can_add_after_photo,
     ensure_can_cancel,
     ensure_can_cancel_fix,
@@ -36,7 +37,7 @@ from core.labs.features.five_s_audit.application.policies import (
     ensure_can_verify_fix,
 )
 from core.labs.features.five_s_audit.exceptions import FiveSAuditError
-from core.labs.features.five_s_audit.queries import current_reference_photo, target_location
+from core.labs.features.five_s_audit.queries import reference_photo_for, target_location
 from core.labs.models.auditing.five_s import (
     PILLAR_ORDER,
     FiveSAudit,
@@ -289,8 +290,8 @@ class FiveSMarkupShapeSerializer(serializers.Serializer):
     type = serializers.CharField(max_length=8, help_text="Shape: circle, arrow or rect.")
     x = serializers.FloatField(min_value=0, max_value=1)
     y = serializers.FloatField(min_value=0, max_value=1)
-    w = serializers.FloatField(min_value=0, max_value=1)
-    h = serializers.FloatField(min_value=0, max_value=1)
+    w = serializers.FloatField(min_value=-1, max_value=1, help_text="Negative only for an arrow that points left.")
+    h = serializers.FloatField(min_value=-1, max_value=1, help_text="Negative only for an arrow that points up.")
     color = serializers.RegexField(r"^#[0-9a-fA-F]{6}$", required=False)
 
     class Meta:
@@ -342,6 +343,10 @@ class FiveSFixSummarySerializer(serializers.Serializer):
 class FiveSAuditCapabilitiesSerializer(serializers.Serializer):
     """What the caller may do on this audit now; the server still decides on every request."""
 
+    can_start = serializers.BooleanField(
+        read_only=True,
+        help_text="The audit is scheduled; starting it, or printing its sheet, moves it to in progress.",
+    )
     can_enter = serializers.BooleanField(read_only=True)
     can_review = serializers.BooleanField(read_only=True)
     can_cancel = serializers.BooleanField(read_only=True)
@@ -366,6 +371,7 @@ def audit_capabilities(audit: FiveSAudit, request: Any) -> dict[str, bool]:
     user = getattr(request, "user", None)
     if user is None or not getattr(user, "is_authenticated", False):
         return {
+            "can_start": False,
             "can_enter": False,
             "can_review": False,
             "can_cancel": False,
@@ -376,6 +382,8 @@ def audit_capabilities(audit: FiveSAudit, request: Any) -> dict[str, bool]:
     owner_id = target_owner_id(audit)
     open_states = (FiveSAuditStatus.SCHEDULED, FiveSAuditStatus.IN_PROGRESS)
     return {
+        "can_start": audit.status == FiveSAuditStatus.SCHEDULED
+        and _allowed(lambda: ensure_can_enter(actor, auditor_id=audit.auditor_id)),
         "can_enter": audit.status == FiveSAuditStatus.IN_PROGRESS
         and _allowed(lambda: ensure_can_enter(actor, auditor_id=audit.auditor_id)),
         "can_review": audit.status == FiveSAuditStatus.SUBMITTED
@@ -477,7 +485,7 @@ class FiveSAuditDetailSerializer(FiveSAuditSerializer):
 
     @extend_schema_field(FiveSReferencePhotoSerializer(allow_null=True))
     def get_reference_photo(self, obj: FiveSAudit) -> dict[str, Any] | None:
-        photo = current_reference_photo(obj.target_kind, obj.target_id)
+        photo = reference_photo_for(obj)
         return FiveSReferencePhotoSerializer(photo, context=self.context).data if photo is not None else None
 
     @extend_schema_field(FiveSAuditCapabilitiesSerializer)
@@ -755,6 +763,10 @@ class FiveSFixCapabilitiesSerializer(serializers.Serializer):
     can_reopen = serializers.BooleanField(read_only=True)
     can_cancel = serializers.BooleanField(read_only=True)
     can_raise_ticket = serializers.BooleanField(read_only=True)
+    can_read_audit = serializers.BooleanField(
+        read_only=True,
+        help_text="The caller may open the audit; a fix owner who is neither auditor nor owner may not.",
+    )
 
     class Meta:
         ref_name = "FiveSFixCapabilities"
@@ -762,31 +774,45 @@ class FiveSFixCapabilitiesSerializer(serializers.Serializer):
 
 def fix_capabilities(fix: FiveSFix, request: Any) -> dict[str, bool]:
     user = getattr(request, "user", None)
-    keys = ("can_edit", "can_complete", "can_add_photo", "can_verify", "can_reopen", "can_cancel", "can_raise_ticket")
+    keys = (
+        "can_edit",
+        "can_complete",
+        "can_add_photo",
+        "can_verify",
+        "can_reopen",
+        "can_cancel",
+        "can_raise_ticket",
+        "can_read_audit",
+    )
     if user is None or not getattr(user, "is_authenticated", False):
         return dict.fromkeys(keys, False)
     actor = five_s_actor(user)
     audit = fix.audit
     owner_id = target_owner_id(audit)
     is_open = fix.status == FiveSFixStatus.OPEN
+    is_live = audit.status != FiveSAuditStatus.CANCELLED  # I2: a fix of a cancelled audit does not move
     return {
         "can_edit": is_open
         and _allowed(lambda: ensure_can_edit_fix(actor, auditor_id=audit.auditor_id, raised_by_id=fix.creator_id)),
         "can_complete": is_open and _allowed(lambda: ensure_can_complete_fix(actor, fix_owner_id=fix.owner_id)),
         "can_add_photo": is_open and _allowed(lambda: ensure_can_add_after_photo(actor, fix_owner_id=fix.owner_id)),
-        "can_verify": fix.status == FiveSFixStatus.DONE
+        "can_verify": is_live
+        and fix.status == FiveSFixStatus.DONE
         and _allowed(
             lambda: ensure_can_verify_fix(
                 actor, auditor_id=audit.auditor_id, target_owner_id=owner_id, completed_by_id=fix.completed_by_id
             )
         ),
-        "can_reopen": fix.status in (FiveSFixStatus.DONE, FiveSFixStatus.VERIFIED)
+        "can_reopen": is_live
+        and fix.status in (FiveSFixStatus.DONE, FiveSFixStatus.VERIFIED)
         and _allowed(lambda: ensure_can_reopen_fix(actor, auditor_id=audit.auditor_id, target_owner_id=owner_id)),
         "can_cancel": is_open
         and _allowed(lambda: ensure_can_cancel_fix(actor, auditor_id=audit.auditor_id, raised_by_id=fix.creator_id)),
         "can_raise_ticket": actor.can_manage
+        and is_live
         and not fix.ticket_key
         and fix.status in (FiveSFixStatus.OPEN, FiveSFixStatus.DONE),
+        "can_read_audit": can_read_audit(actor, auditor_id=audit.auditor_id, target_owner_id=owner_id),
     }
 
 

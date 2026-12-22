@@ -15,7 +15,8 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from core.common.api.wire_names import relation_name
-from core.labs.features.five_s_audit.queries.audits import can_conduct
+from core.labs.features.five_s_audit.queries.audits import can_conduct, visible_audit_filter
+from core.labs.features.five_s_audit.queries.fixes import visible_fix_filter
 from core.labs.features.five_s_audit.queries.targets import TARGET_MODELS, target_location
 from core.labs.models.auditing.five_s import (
     OPEN_AUDIT_STATUSES,
@@ -71,11 +72,15 @@ def _rows_for_kind(
     field = _target_field(kind)
     model = TARGET_MODELS[kind]
     same_target = {field: OuterRef("pk")}
-    scored = FiveSAudit.objects.filter(**same_target, status__in=SCORED_AUDIT_STATUSES).order_by(
+    # Someone who once audited a place they don't own sees their own audits of it, not later ones (D5).
+    audits = FiveSAudit.objects.filter(visible_audit_filter(actor))
+    scored = audits.filter(**same_target, status__in=SCORED_AUDIT_STATUSES).order_by(
         F("conducted_date").desc(nulls_last=True), F("submitted_at").desc(nulls_last=True), "-id"
     )
-    open_audit = FiveSAudit.objects.filter(**same_target, status__in=OPEN_AUDIT_STATUSES).order_by("-id")
-    fixes = FiveSFix.objects.filter(**{f"audit__{field}": OuterRef("pk")}, status=FiveSFixStatus.OPEN)
+    open_audit = audits.filter(**same_target, status__in=OPEN_AUDIT_STATUSES).order_by("-id")
+    fixes = FiveSFix.objects.filter(visible_fix_filter(actor)).filter(
+        **{f"audit__{field}": OuterRef("pk")}, status=FiveSFixStatus.OPEN
+    )
     audited_ids = FiveSAudit.objects.filter(**{f"{field}__isnull": False}).exclude(status="cancelled")
     schedules = FiveSSchedule.objects.filter(**{f"{field}__isnull": False}, is_active=True)
     active_schedule = FiveSSchedule.objects.filter(**same_target, is_active=True).order_by("next_due_date")
@@ -104,7 +109,7 @@ def _rows_for_kind(
         next_due=Subquery(active_schedule.values("next_due_date")[:1]),
         open_fixes=_count(fixes),
         overdue_fixes=_count(fixes.filter(due_date__lt=today)),
-        scored_count=_count(FiveSAudit.objects.filter(**same_target, status__in=SCORED_AUDIT_STATUSES)),
+        scored_count=_count(audits.filter(**same_target, status__in=SCORED_AUDIT_STATUSES)),
     )
     if band:
         targets = targets.filter(latest_band=band)
