@@ -9247,7 +9247,12 @@ components:
           nullable: true
           description: Output capacity in watts (power).
         dimensions:
-          description: Keys length_mm, width_mm, height_mm (mechanical, furniture).
+          allOf:
+          - $ref: '#/components/schemas/EquipmentDimensionsWrite'
+          description: 'Real size of this unit in millimetres: width_mm (side to side),
+            length_mm (depth, front to back) and height_mm. Used to draw and place
+            the unit; without it the product model''s size, then a typical size, is
+            used.'
         computing:
           $ref: '#/components/schemas/EquipmentComputingProfileCreate'
         kind_id:
@@ -9492,7 +9497,10 @@ components:
           description: Output capacity in watts (power).
         dimensions:
           readOnly: true
-          description: Keys length_mm, width_mm, height_mm (mechanical, furniture).
+          description: 'Real size of this unit in millimetres: width_mm (side to side),
+            length_mm (depth, front to back) and height_mm. Used to draw and place
+            the unit; without it the product model''s size, then a typical size, is
+            used.'
         material:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -9617,6 +9625,30 @@ components:
           $ref: '#/components/schemas/EquipmentDetail'
       required:
       - data
+    EquipmentDimensionsWrite:
+      type: object
+      description: 'Written as a whole: a size left out is cleared, and ``{}`` clears
+        them all.'
+      properties:
+        length_mm:
+          type: number
+          format: double
+          maximum: 20000
+          minimum: 1
+          nullable: true
+          description: Depth, front to back.
+        width_mm:
+          type: number
+          format: double
+          maximum: 20000
+          minimum: 1
+          nullable: true
+        height_mm:
+          type: number
+          format: double
+          maximum: 20000
+          minimum: 1
+          nullable: true
     EquipmentDisplayResolutionOption:
       type: object
       properties:
@@ -10259,7 +10291,10 @@ components:
           description: Output capacity in watts (power).
         dimensions:
           readOnly: true
-          description: Keys length_mm, width_mm, height_mm (mechanical, furniture).
+          description: 'Real size of this unit in millimetres: width_mm (side to side),
+            length_mm (depth, front to back) and height_mm. Used to draw and place
+            the unit; without it the product model''s size, then a typical size, is
+            used.'
         material:
           allOf:
           - $ref: '#/components/schemas/LabsNamedReference'
@@ -12981,7 +13016,12 @@ components:
           nullable: true
           description: Output capacity in watts (power).
         dimensions:
-          description: Keys length_mm, width_mm, height_mm (mechanical, furniture).
+          allOf:
+          - $ref: '#/components/schemas/EquipmentDimensionsWrite'
+          description: 'Real size of this unit in millimetres: width_mm (side to side),
+            length_mm (depth, front to back) and height_mm. Used to draw and place
+            the unit; without it the product model''s size, then a typical size, is
+            used.'
         computing:
           $ref: '#/components/schemas/EquipmentComputingProfileUpdate'
         kind_id:

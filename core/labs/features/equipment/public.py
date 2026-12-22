@@ -130,6 +130,8 @@ from .queries.summaries import (
 from .surface_geometry import (
     DIMENSIONS_SOURCE_CHOICES,
     equipment_footprint,
+    equipment_height_mm,
+    known_size_mm,
     model_dimensions_from_row,
     resolve_surfaces,
     shown_compartments,
@@ -146,6 +148,8 @@ __all__ = (
     "save_station_storage_layout",
     "SaveStationStorageLayoutInput",
     "equipment_footprint",
+    "equipment_height_mm",
+    "known_size_mm",
     "model_dimensions_from_row",
     "DIMENSIONS_SOURCE_CHOICES",
     "resolve_surfaces",
