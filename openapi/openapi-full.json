@@ -9,7 +9,7 @@
     "/agent/app-key": {
       "put": {
         "operationId": "agent_app_key_update",
-        "description": "Set the key the desktop app signs with; the enrolled key signs this request.\n\nThe app's key works on every agent route except this one and the command routes (`403`). A new key replaces the\nearlier one; enrolling again removes it.",
+        "description": "Set the key the desktop app signs with; the enrolled key signs this request.\n\nThe app's key works on every agent route except this one, the command routes and the telemetry routes (`403`). A new\nkey replaces the earlier one; enrolling again removes it.",
         "tags": [
           "Agents"
         ],

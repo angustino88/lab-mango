@@ -3,16 +3,24 @@
 from __future__ import annotations
 
 import json
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
+from django.db import connection, transaction
+from django.utils import timezone
 
+from core.agents.application import agent_write, record_agent_heartbeat, set_app_key
 from core.agents.exceptions import AgentRequestUnauthenticated
+from core.agents.features.commands import application as command_application
 from core.agents.features.commands.application import dispatch_pending_commands, report_command
 from core.agents.features.commands.contracts import CommandReportInput
 from core.agents.models import AgentCommand, AgentIdentity
 from core.agents.models.agent_command import MAX_RESULT_CHARS
 
-from .test_restart_commands import commands_url, queue_signed, report
+from .conftest import make_agent
+from .test_restart_commands import agent_post, commands_url, queue_signed, report
 
 
 def _acked(client, agent, capture, body):
@@ -113,3 +121,59 @@ def test_a_request_of_the_old_key_gets_and_reports_nothing(
         report_command(identity, CommandReportInput(command_id=command.pk, status="rejected_by_agent"))
     command.refresh_from_db()
     assert command.status == "queued"
+
+
+def test_a_refused_old_key_does_not_block_the_same_report_with_the_new_key(
+    signing_key, operator_client, agent, django_capture_on_commit_callbacks, monkeypatch
+):
+    """The agent repeats a report with the same Idempotency-Key; a stored 401 would refuse it for a day."""
+    identity, device_key = agent
+    command = queue_signed(operator_client, identity, django_capture_on_commit_callbacks, RUN)
+    dispatch_pending_commands(identity)
+    key = {"HTTP_IDEMPOTENCY_KEY": str(uuid.uuid4())}
+    path = f"/agent/commands/{command.pk}/actions/report"
+
+    def refuse(_identity):
+        raise AgentRequestUnauthenticated("Agent request authentication failed.")
+
+    with monkeypatch.context() as replaced:
+        replaced.setattr(command_application, "lock_current_identity", refuse)
+        assert agent_post(identity, device_key, path, {"status": "acked"}, **key).status_code == 401
+    assert agent_post(identity, device_key, path, {"status": "acked"}, **key).status_code == 200
+
+
+@pytest.mark.django_db(transaction=True)
+@pytest.mark.parametrize("change", [{"public_key_sha256": "0" * 64}, {"enrolled_at": timezone.now()}])
+@pytest.mark.parametrize("action", ["claim", "report", "app_key", "heartbeat", "agent_write"])
+def test_a_request_waits_for_a_running_enrollment_and_is_then_refused(signing_key, settings, action, change):
+    """The row lock, not only the check: the new key is not committed yet when the old request arrives."""
+    identity, _ = make_agent()
+
+    def request():
+        try:
+            if action == "claim":
+                dispatch_pending_commands(identity)
+            elif action == "report":
+                report_command(identity, CommandReportInput(command_id=uuid.uuid4(), status="acked"))
+            elif action == "app_key":
+                set_app_key(identity, public_key="unused")
+            elif action == "heartbeat":
+                record_agent_heartbeat(identity)
+            else:
+                with agent_write(identity):
+                    pass
+            return "accepted"
+        except AgentRequestUnauthenticated:
+            return "refused"
+        except Exception as error:  # the lock was not taken: the request went on with the old key
+            return repr(error)
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=1) as executor:
+        with transaction.atomic():
+            AgentIdentity.objects.filter(pk=identity.pk).update(**change)
+            running = executor.submit(request)
+            time.sleep(0.5)
+            assert not running.done()
+        assert running.result(timeout=20) == "refused"

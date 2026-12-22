@@ -11,10 +11,10 @@ paths:
         this request.
 
 
-        The app''s key works on every agent route except this one and the command
-        routes (`403`). A new key replaces the
+        The app''s key works on every agent route except this one, the command routes
+        and the telemetry routes (`403`). A new
 
-        earlier one; enrolling again removes it.'
+        key replaces the earlier one; enrolling again removes it.'
       tags:
       - Agents
       requestBody:

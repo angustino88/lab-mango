@@ -23,8 +23,8 @@ class AgentAppKeyResultSerializer(serializers.Serializer):
 class AgentAppKeyAPIView(CommandAPIView):
     """Set the key the desktop app signs with; the enrolled key signs this request.
 
-    The app's key works on every agent route except this one and the command routes (`403`). A new key replaces the
-    earlier one; enrolling again removes it.
+    The app's key works on every agent route except this one, the command routes and the telemetry routes (`403`). A new
+    key replaces the earlier one; enrolling again removes it.
     """
 
     authentication_classes = [ObservationSignatureAuthentication]

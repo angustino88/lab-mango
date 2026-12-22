@@ -4,6 +4,8 @@ import base64
 import binascii
 import hashlib
 import secrets
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -168,6 +170,20 @@ def lock_current_identity(identity: AgentIdentity) -> AgentIdentity:
     ):
         raise AgentRequestUnauthenticated("Agent request authentication failed.")
     return current
+
+
+@contextmanager
+def agent_write(identity: AgentIdentity) -> Iterator[None]:
+    """A transaction for what an agent writes about its own computer: refused if its key was replaced meanwhile.
+
+    Locks the computer, then the identity, as device and license reports do; the write locks its rows after these.
+    Telemetry batches do not use it: each sample is its own transaction there, and a sample accepted in the moment
+    of a new enrollment still comes from the same computer.
+    """
+    with transaction.atomic():
+        Equipment.objects.select_for_update(of=("self",)).filter(pk=identity.equipment_id).first()
+        lock_current_identity(identity)
+        yield
 
 
 @transaction.atomic

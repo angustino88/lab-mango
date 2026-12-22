@@ -25,7 +25,8 @@ What it does, so features never hand-build it again (the mechanism gate counts e
   gets ``409 request_in_progress``;
 - runs the write in a savepoint inside a transaction that holds the lock, so external effects (network calls,
   ``delay()``) go through ``transaction.on_commit``. Every completed outcome is stored (status, body, ``Location``)
-  except ``429`` and ``5xx``, which may be retried: a ``4xx`` rolls its writes back but is stored, whether returned
+  except ``429`` and ``5xx``, which may be retried, and ``401``, which says nothing about the request and is over once
+  the caller signs in again or gets a new key: any other ``4xx`` rolls its writes back but is stored, whether returned
   or raised as any exception the view's exception handler maps below ``500``;
 - replays a stored outcome with ``Idempotency-Replayed: true`` without running the write or re-checking its
   preconditions; an error body carries the current request's ``request_id``.
@@ -67,7 +68,7 @@ HEADER = "Idempotency-Key"
 REPLAYED_HEADER = "Idempotency-Replayed"
 _META_KEY = "HTTP_IDEMPOTENCY_KEY"
 _UUID = re.compile(r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")
-_NOT_STORED = frozenset({429})
+_NOT_STORED = frozenset({401, 429})
 _SERVER_ERROR = 500
 
 IdempotencyMode = Literal["optional", "required"]

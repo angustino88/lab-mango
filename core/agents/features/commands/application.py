@@ -6,6 +6,8 @@ Race guards (write-safety section 2):
   limit (two concurrent requests at the edge may both pass); the one-open-command index is the hard limit.
 - sign, dispatch, report, cancel, reconcile: the command row is locked (``select_for_update``) or the update is
   conditional on the current status, so a lost race is a ``409`` or a no-op, never a double transition.
+- dispatch, report: the agent row is locked before the command row, as in queue, and must still have the key that
+  signed the request (``lock_current_identity``); a request of a replaced key is a ``401`` and changes nothing.
 
 The agent carries out a command only after the backend has accepted its ``acked`` report; a cancel that wins the
 race therefore stops it (the ``acked`` report gets ``409``).

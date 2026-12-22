@@ -15,6 +15,7 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from core.agents.api import authentication
 from core.agents.api.authentication import AgentPrincipal
 from core.agents.application import (
     ENROLLMENT_CONTEXT,
@@ -190,3 +191,25 @@ def test_a_heartbeat_of_the_old_key_does_nothing_after_enrolling_again(enrolled)
     with pytest.raises(AgentRequestUnauthenticated):
         record_agent_heartbeat(identity)
     assert AgentIdentity.objects.get(pk=identity.pk).service_last_seen_at is None
+
+
+@pytest.mark.parametrize(
+    ("method", "path", "body"),
+    [
+        ("PATCH", "/agent/equipment/activity", {"status": "free"}),
+        ("POST", "/agent/bookings/actions/check-in", {"booking_code": "BK-1"}),
+    ],
+)
+def test_other_writes_of_a_replaced_key_are_refused(enrolled, monkeypatch, method, path, body):
+    """The key is replaced after the signature was checked."""
+    identity, key, _ = enrolled
+    authenticate = authentication.authenticate_agent_request
+
+    def then_replaced(*args, **kwargs):
+        caller = authenticate(*args, **kwargs)
+        AgentIdentity.objects.filter(pk=identity.pk).update(public_key_sha256="0" * 64)
+        return caller
+
+    monkeypatch.setattr(authentication, "authenticate_agent_request", then_replaced)
+    response = send(method, path, key, identity.agent_uid, body)
+    assert response.status_code == 401, response.content
