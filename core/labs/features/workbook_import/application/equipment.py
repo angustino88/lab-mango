@@ -73,6 +73,7 @@ _ID_ATTRIBUTES = {
     "owner": "owner_id",
 }
 
+
 def _equipment_state(run: ImportRun, row: Row) -> tuple[str, str | None]:
     lifecycle = row.get("lifecycle_state") or "in_service"
     condition = row.get("condition")
@@ -111,7 +112,9 @@ def _detail_fields(run: ImportRun, catalog: Catalog, row: Row) -> tuple[dict[str
     for key in ("channels", "power_rating"):
         if row.get(key) is not None:
             fields[key] = row.get(key)
-    dimensions = {key: row.get(key) for key in ("length_mm", "width_mm", "height_mm") if row.get(key) is not None}
+    dimensions = {
+        key: float(row.get(key)) for key in ("length_mm", "width_mm", "height_mm") if row.get(key) is not None
+    }
     if dimensions:
         fields["dimensions"] = dimensions
     return fields, computing

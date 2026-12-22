@@ -9,6 +9,7 @@ from django.db import transaction
 from core.labs.models import ComputingProfile, Equipment
 
 from ._category import validate_category_fields
+from ._dimensions import clean_dimensions
 from .computing_profile import update_profile
 
 
@@ -33,6 +34,8 @@ def update_equipment(command: UpdateEquipmentInput, *, actor):
     values = dict(command.fields)
     computing = values.pop("computing", None)
     _validate_fields(values)
+    if "dimensions" in values:
+        values["dimensions"] = clean_dimensions(values["dimensions"])
     previous_sku = instance.sku
     previous_kind_id = instance.kind_id
     had_profile = ComputingProfile.objects.filter(equipment=instance).exists()

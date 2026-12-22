@@ -87,6 +87,61 @@ def test_typed_field_the_category_does_not_use_is_refused(client):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize("key", ["instrument", "computing", "furniture", "made-at-runtime"])
+def test_every_category_records_a_real_size(client, settings, tmp_path, key):
+    settings.MEDIA_ROOT = tmp_path
+    kind = _kind(key, monitored=key == "computing")
+    size = {"width_mm": 380, "length_mm": 142.5, "height_mm": 204.0}
+    created = client.post(
+        ROOT, {"kind_id": kind.pk, "sku": f"SIZE-{key}", "name": "Unit", "dimensions": size}, format="json"
+    )
+    assert created.status_code == 201, created.data
+    unit_url = f"{ROOT}/{created.data['data']['id']}"
+    assert created.data["data"]["dimensions"] == size
+
+    changed = client.patch(unit_url, {"dimensions": {"height_mm": 90}}, format="json")
+    assert changed.status_code == 200, changed.data
+    assert client.get(unit_url).data["data"]["dimensions"] == {"height_mm": 90}
+    # Leaving the field out keeps the size; an empty object clears it.
+    assert client.patch(unit_url, {"name": "Unit 2"}, format="json").data["data"]["dimensions"] == {"height_mm": 90}
+    assert client.patch(unit_url, {"dimensions": {}}, format="json").data["data"]["dimensions"] == {}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "size",
+    [
+        {"width_mm": 380},
+        {"length_mm": 200, "height_mm": 100},
+        {"width_mm": 0, "length_mm": 200},
+        {"width_mm": -5, "length_mm": 200},
+        {"width_mm": 20_001, "length_mm": 200},
+        {"width_mm": "wide", "length_mm": 200},
+        {"width_mm": 380, "length_mm": 200, "depth_mm": 200},
+    ],
+)
+def test_a_size_that_cannot_be_real_is_refused(client, size):
+    unit = Equipment.objects.create(
+        sku="SIZE-BAD", name="Unit", kind=_kind("instrument"), dimensions={"width_mm": 1, "length_mm": 1}
+    )
+    response = client.patch(f"{ROOT}/{unit.pk}", {"dimensions": size}, format="json")
+    assert response.status_code == 422, response.data
+    unit.refresh_from_db()
+    assert unit.dimensions == {"width_mm": 1, "length_mm": 1}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    "size", [["wide"], {"width_mm": True}, {"width_mm": "10"}, {"width_mm": float("nan")}, {"w": 1}]
+)
+def test_the_command_refuses_a_bad_size_from_any_caller(size):
+    unit = Equipment.objects.create(sku="SIZE-CMD", name="Unit", kind=_kind("instrument"))
+    with pytest.raises(ValidationError) as error:
+        update_equipment(UpdateEquipmentInput(equipment_id=unit.pk, fields=(("dimensions", size),)), actor=None)
+    assert "dimensions" in error.value.message_dict
+
+
+@pytest.mark.django_db
 def test_moving_to_a_category_that_does_not_use_a_stored_value_is_refused():
     unit = Equipment.objects.create(
         sku="COL-MOVE-1", name="Monitor", kind=_kind("display"), size=DisplaySize.objects.create(size='32"')

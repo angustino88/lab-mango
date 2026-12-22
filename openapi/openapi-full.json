@@ -95049,7 +95049,12 @@
             "description": "Output capacity in watts (power)."
           },
           "dimensions": {
-            "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentDimensionsWrite"
+              }
+            ],
+            "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used."
           },
           "computing": {
             "$ref": "#/components/schemas/EquipmentComputingProfileCreate"
@@ -95402,7 +95407,7 @@
           },
           "dimensions": {
             "readOnly": true,
-            "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+            "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used."
           },
           "material": {
             "allOf": [
@@ -95575,6 +95580,34 @@
         "required": [
           "data"
         ]
+      },
+      "EquipmentDimensionsWrite": {
+        "type": "object",
+        "description": "Written as a whole: a size left out is cleared, and ``{}`` clears them all.",
+        "properties": {
+          "length_mm": {
+            "type": "number",
+            "format": "double",
+            "maximum": 20000,
+            "minimum": 1,
+            "nullable": true,
+            "description": "Depth, front to back."
+          },
+          "width_mm": {
+            "type": "number",
+            "format": "double",
+            "maximum": 20000,
+            "minimum": 1,
+            "nullable": true
+          },
+          "height_mm": {
+            "type": "number",
+            "format": "double",
+            "maximum": 20000,
+            "minimum": 1,
+            "nullable": true
+          }
+        }
       },
       "EquipmentDisplayResolutionOption": {
         "type": "object",
@@ -96490,7 +96523,7 @@
           },
           "dimensions": {
             "readOnly": true,
-            "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+            "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used."
           },
           "material": {
             "allOf": [
@@ -108768,6 +108801,15 @@
             ],
             "nullable": true
           },
+          "station_placement": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MappingStationPlacement"
+              }
+            ],
+            "nullable": true,
+            "description": "Set when the unit is placed directly at a station (a cabinet, a shelf, a rack) and not on a bench. Rack-mounted units of a room or station are in stations[].rack instead."
+          },
           "visual_model_id": {
             "type": "integer",
             "nullable": true,
@@ -108775,6 +108817,12 @@
           },
           "footprint_mm": {
             "$ref": "#/components/schemas/EquipmentFootprint"
+          },
+          "height_mm": {
+            "type": "number",
+            "format": "double",
+            "nullable": true,
+            "description": "Recorded or manufacturer height, else typical for the category, else null."
           }
         },
         "required": [
@@ -108782,9 +108830,11 @@
           "bench_id",
           "category",
           "footprint_mm",
+          "height_mm",
           "id",
           "name",
           "sku",
+          "station_placement",
           "uid"
         ],
         "x-embedded-resource": true
@@ -109000,6 +109050,15 @@
             "nullable": true,
             "description": "Depth from the mounting face, when known."
           },
+          "size_mm": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MappingRackItemSize"
+              }
+            ],
+            "nullable": true,
+            "description": "The unit's recorded or manufacturer size; null when neither is known."
+          },
           "shelf_offset_mm": {
             "type": "integer",
             "nullable": true,
@@ -109022,9 +109081,35 @@
           "rack_unit",
           "rack_unit_height",
           "shelf_offset_mm",
+          "size_mm",
           "sku",
           "visual_model_id",
           "zero_u_side"
+        ]
+      },
+      "MappingRackItemSize": {
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "depth": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          },
+          "height": {
+            "type": "number",
+            "format": "double",
+            "nullable": true
+          }
+        },
+        "required": [
+          "depth",
+          "height",
+          "width"
         ]
       },
       "MappingRoom": {
@@ -109334,6 +109419,33 @@
           "width_mm"
         ]
       },
+      "MappingStationPlacement": {
+        "type": "object",
+        "properties": {
+          "station_id": {
+            "type": "integer"
+          },
+          "compartment_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "Storage compartment (drawer, shelf, locker, tray); null when not set."
+          },
+          "position": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/MappingStoragePosition"
+              }
+            ],
+            "nullable": true,
+            "description": "Place inside the compartment from its front-left corner; null when not arranged."
+          }
+        },
+        "required": [
+          "compartment_id",
+          "position",
+          "station_id"
+        ]
+      },
       "MappingStationSlot": {
         "type": "object",
         "properties": {
@@ -109395,6 +109507,25 @@
           "name"
         ],
         "x-embedded-resource": true
+      },
+      "MappingStoragePosition": {
+        "type": "object",
+        "properties": {
+          "x_mm": {
+            "type": "integer"
+          },
+          "y_mm": {
+            "type": "integer"
+          },
+          "rotation_deg": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rotation_deg",
+          "x_mm",
+          "y_mm"
+        ]
       },
       "MappingVisualModel": {
         "type": "object",
@@ -111764,7 +111895,12 @@
             "description": "Output capacity in watts (power)."
           },
           "dimensions": {
-            "description": "Keys length_mm, width_mm, height_mm (mechanical, furniture)."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/EquipmentDimensionsWrite"
+              }
+            ],
+            "description": "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. Used to draw and place the unit; without it the product model's size, then a typical size, is used."
           },
           "computing": {
             "$ref": "#/components/schemas/EquipmentComputingProfileUpdate"

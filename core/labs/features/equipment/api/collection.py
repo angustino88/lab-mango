@@ -23,6 +23,7 @@ from core.labs.features.equipment.categories.computing.api import ComputingActiv
 from core.labs.features.equipment.queries import equipment_form_reference_data, equipment_queryset
 from core.labs.models import ComputingProfile, Equipment, TechnicalUser
 
+from ..application._dimensions import MAX_DIMENSION_MM, MIN_DIMENSION_MM
 from .category_serializers import (
     EQUIPMENT_CREATE_ONLY_FIELDS,
     EQUIPMENT_WRITE_FIELDS,
@@ -36,7 +37,8 @@ from .retrieve_update_delete import EquipmentRetrieveUpdateDeleteAPIView
 from .serializers import EquipmentCategorySerializer, EquipmentSerializer
 from .views import EquipmentStateActionAPIView, state_action_contract
 
-# Typed columns on Equipment (decision A); which category uses which is in application/_category.py.
+# Typed columns on Equipment (decision A); which category uses which is in application/_category.py. Every category
+# uses ``dimensions``.
 TYPED_SCALAR_FIELDS = ("mac_address", "channels", "power_rating", "dimensions")
 TYPED_REFERENCE_FIELDS = ("material", "size", "resolution", "protocol", "customer")
 TYPED_MANY_FIELDS = ("interfaces", "characteristics")
@@ -121,6 +123,40 @@ class ComputingProfileSerializer(serializers.ModelSerializer):
         ref_name = "EquipmentComputingProfile"
 
 
+DIMENSIONS_HELP = (
+    "Real size of this unit in millimetres: width_mm (side to side), length_mm (depth, front to back) and height_mm. "
+    "Used to draw and place the unit; without it the product model's size, then a typical size, is used."
+)
+
+
+class EquipmentDimensionsSerializer(serializers.Serializer):
+    """Written as a whole: a size left out is cleared, and ``{}`` clears them all."""
+
+    length_mm = serializers.FloatField(
+        required=False,
+        allow_null=True,
+        min_value=MIN_DIMENSION_MM,
+        max_value=MAX_DIMENSION_MM,
+        help_text="Depth, front to back.",
+    )
+    width_mm = serializers.FloatField(
+        required=False, allow_null=True, min_value=MIN_DIMENSION_MM, max_value=MAX_DIMENSION_MM
+    )
+    height_mm = serializers.FloatField(
+        required=False, allow_null=True, min_value=MIN_DIMENSION_MM, max_value=MAX_DIMENSION_MM
+    )
+
+    class Meta:
+        ref_name = "EquipmentDimensionsWrite"
+
+    def validate(self, attrs):
+        # A footprint needs both; one alone would be stored and never used.
+        if (attrs.get("width_mm") is None) != (attrs.get("length_mm") is None):
+            missing = "width_mm" if attrs.get("width_mm") is None else "length_mm"
+            raise serializers.ValidationError({missing: "Give the width and the length (depth) together."})
+        return attrs
+
+
 class EquipmentItemSerializer(EquipmentSerializer):
     """One unit in the equipment list: shared fields, typed fields, and its computing profile."""
 
@@ -130,6 +166,7 @@ class EquipmentItemSerializer(EquipmentSerializer):
     protocol = NamedReferenceSerializer(read_only=True, allow_null=True)
     customer = NamedReferenceSerializer(read_only=True, allow_null=True)
     interfaces = NamedReferenceSerializer(many=True, read_only=True)
+    dimensions = serializers.JSONField(read_only=True, help_text=DIMENSIONS_HELP)
     characteristics = NamedReferenceSerializer(many=True, read_only=True)
     computing = ComputingProfileSerializer(source="computing_profile", read_only=True, allow_null=True)
 
@@ -165,6 +202,7 @@ class ComputingProfileUpdateSerializer(serializers.Serializer):
 
 
 class EquipmentCreateSerializer(EquipmentWriteSerializer):
+    dimensions = EquipmentDimensionsSerializer(required=False, help_text=DIMENSIONS_HELP)
     computing = ComputingProfileCreateSerializer(required=False)
 
     class Meta:
@@ -173,6 +211,7 @@ class EquipmentCreateSerializer(EquipmentWriteSerializer):
 
 
 class EquipmentUpdateSerializer(EquipmentWriteSerializer):
+    dimensions = EquipmentDimensionsSerializer(required=False, help_text=DIMENSIONS_HELP)
     computing = ComputingProfileUpdateSerializer(required=False)
 
     class Meta:
