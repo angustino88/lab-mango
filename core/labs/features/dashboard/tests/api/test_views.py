@@ -859,7 +859,9 @@ class TestDashboardBenchWithSeveralComputers:
         EquipmentAssignment.objects.filter(equipment=removed).update(unassigned_at=now + timedelta(minutes=1))
         Equipment.objects.filter(pk=deleted.pk).update(deleted_at=now)
 
+        detail = client.get(f"/api/labs/dashboard/benches/{bench.id}").json()["data"]
         assert [c["id"] for c in self._listed(client, bench)["computers"]] == [kept.id]
+        assert [c["id"] for c in detail["computers"]] == [kept.id]
 
     def test_maintenance_of_one_computer_leaves_the_other_alone(self, client_and_user):
         client, _ = client_and_user
@@ -924,8 +926,13 @@ class TestDashboardBenchWithSeveralComputers:
             EquipmentAssignment.objects.filter(bench=bench).order_by("pk").values_list("equipment_id", flat=True)
         )
 
+        # Rewriting the first row moves it on disk, so only an explicit order still returns it first.
+        EquipmentAssignment.objects.filter(equipment_id=by_assignment[0]).update(role="primary")
+
+        detail = client.get(f"/api/labs/dashboard/benches/{bench.id}").json()["data"]
         assert by_assignment == [c.id for c in reversed(computers)]
         assert [c["id"] for c in self._listed(client, bench)["computers"]] == by_assignment
+        assert [c["id"] for c in detail["computers"]] == by_assignment
 
     @pytest.mark.parametrize("path", ["/api/labs/dashboard/benches/{bench}", "/api/labs/dashboard/summary"])
     def test_detail_and_summary_queries_do_not_grow_with_the_computers(self, client_and_user, path):
