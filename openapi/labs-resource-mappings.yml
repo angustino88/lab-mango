@@ -916,6 +916,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/MappingEquipmentAssignment'
           nullable: true
+        station_placement:
+          allOf:
+          - $ref: '#/components/schemas/MappingStationPlacement'
+          nullable: true
+          description: Set when the unit is placed directly at a station (a cabinet,
+            a shelf, a rack) and not on a bench. Rack-mounted units of a room or station
+            are in stations[].rack instead.
         visual_model_id:
           type: integer
           nullable: true
@@ -930,6 +937,7 @@ components:
       - id
       - name
       - sku
+      - station_placement
       - uid
       x-embedded-resource: true
     MappingEquipmentAssignment:
@@ -1324,6 +1332,26 @@ components:
       - height_mm
       - orientation_degrees
       - width_mm
+    MappingStationPlacement:
+      type: object
+      properties:
+        station_id:
+          type: integer
+        compartment_id:
+          type: string
+          nullable: true
+          description: Storage compartment (drawer, shelf, locker, tray); null when
+            not set.
+        position:
+          allOf:
+          - $ref: '#/components/schemas/MappingStoragePosition'
+          nullable: true
+          description: Place inside the compartment from its front-left corner; null
+            when not arranged.
+      required:
+      - compartment_id
+      - position
+      - station_id
     MappingStationSlot:
       type: object
       properties:
@@ -1368,6 +1396,19 @@ components:
       - kind
       - name
       x-embedded-resource: true
+    MappingStoragePosition:
+      type: object
+      properties:
+        x_mm:
+          type: integer
+        y_mm:
+          type: integer
+        rotation_deg:
+          type: integer
+      required:
+      - rotation_deg
+      - x_mm
+      - y_mm
     MappingVisualModel:
       type: object
       properties:

@@ -271,9 +271,8 @@ def get_resource_mapping(
         )
         data[collection] = [_shape_row(collection, row) for row in rows]
         pagination[collection] = page_meta
-    model_ids = _attach_visual_models(data)
-    if not floorplan_only:
-        model_ids |= _attach_dcim(data)
+    # Dashboard readers see what stations contain and their live conditions, but not power and weight figures.
+    model_ids = _attach_visual_models(data) | _attach_dcim(data, with_load=not floorplan_only)
     if resource_type == "rooms":
         data["visual_models"] = [dict(asset) for asset in visual_render_assets(model_ids)]
 
@@ -395,10 +394,11 @@ def _conditions(value) -> dict[str, Any] | None:
     }
 
 
-def _attach_dcim(data: dict[str, list[dict[str, Any]]]) -> set[int]:
+def _attach_dcim(data: dict[str, list[dict[str, Any]]], *, with_load: bool = True) -> set[int]:
     """Live conditions per room and station, and installed load and rack contents per station.
 
-    Returns the 3D models of the rack items, so a room read can send their assets.
+    Returns the 3D models of the rack items, so a room read can send their assets. Without ``with_load`` the
+    rated power of rack items is null and the installed power and weight totals are left out.
     Fixed cost: telemetry rollup (2-6 queries) plus three equipment queries, whatever the page size.
     """
     station_ids = [row["id"] for row in data["stations"]]
@@ -418,7 +418,7 @@ def _attach_dcim(data: dict[str, list[dict[str, Any]]]) -> set[int]:
                 "sku": item["equipment__sku"],
                 "name": item["equipment__name"],
                 "category": item["equipment__kind__category__name"],
-                "power_draw_w": item["equipment__power_draw_w"],
+                "power_draw_w": item["equipment__power_draw_w"] if with_load else None,
                 "rack_unit": item["rack_unit"],
                 "rack_unit_height": item["rack_unit_height"],
                 "rack_face": item["rack_face"],
@@ -440,8 +440,6 @@ def _attach_dcim(data: dict[str, list[dict[str, Any]]]) -> set[int]:
         items = rack_items.get(row["id"], [])
         row["conditions"] = _conditions(conditions["stations"].get(row["id"]))
         row["capacity"].update(
-            power_installed_w=round(totals.get("power_w", 0.0), 1),
-            load_installed_kg=round(totals.get("weight_kg", 0.0), 2),
             installed_units=totals.get("units", 0),
             # Units taken by mounted equipment and rack shelves (benches with a unit position) loaded on this page.
             # A unit used on both faces counts once; 0U units sit in side channels and use none.
@@ -450,6 +448,11 @@ def _attach_dcim(data: dict[str, list[dict[str, Any]]]) -> set[int]:
                 + shelf_units.get(row["id"], [])
             ),
         )
+        if with_load:
+            row["capacity"].update(
+                power_installed_w=round(totals.get("power_w", 0.0), 1),
+                load_installed_kg=round(totals.get("weight_kg", 0.0), 2),
+            )
         row["rack"] = items
         row["storage_items_count"] = int(totals.get("storage_units", 0))
     return {model_id for model_id in item_models.values() if model_id is not None}
@@ -457,6 +460,20 @@ def _attach_dcim(data: dict[str, list[dict[str, Any]]]) -> set[int]:
 
 def _units_used(spans: list[tuple[int, int]]) -> int:
     return len({unit for bottom, height in spans for unit in range(bottom, bottom + height)})
+
+
+def _station_placement(placement: dict[str, Any] | None) -> dict[str, Any] | None:
+    if placement is None:
+        return None
+    return {
+        "station_id": placement["station_id"],
+        "compartment_id": placement["compartment_id"] or None,
+        "position": (
+            {key: placement[key] for key in ("x_mm", "y_mm", "rotation_deg")}
+            if placement["x_mm"] is not None
+            else None
+        ),
+    }
 
 
 def _shape_row(collection: str, row: Any) -> dict[str, Any]:
@@ -581,6 +598,7 @@ def _shape_row(collection: str, row: Any) -> dict[str, Any]:
                 if row["mapping_assignment_id"] is not None
                 else None
             ),
+            "station_placement": _station_placement(row["mapping_station_placement"]),
         }
     if collection == "licenses":
         return {

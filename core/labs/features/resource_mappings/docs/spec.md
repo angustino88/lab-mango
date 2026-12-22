@@ -50,3 +50,18 @@ on that page. Clients join models by ID and deduplicate IDs while following coll
 Each entry has the download URL, content hash, yaw correction, and work-surface reference. The
 dashboard endpoint serves dashboard readers without exposing the editable model library. Mapped
 stations include their type and recorded dimensions so readers and operators share the same view.
+
+### 3.3 What a station contains
+
+A room or station read lists everything inside its stations, each unit once:
+
+| Where the unit is | Where it is listed |
+|---|---|
+| On a bench of the station | `equipment[]` with `bench_id` and `bench_assignment` |
+| Placed directly at the station (cabinet, shelf, or a rack with no rack unit) | `equipment[]` with `station_placement` (`station_id`, `compartment_id`, `position`); `bench_id` is null |
+| Mounted at a rack unit | `stations[].rack[]` only |
+
+`stations[].storage_items_count` counts the second group. The dashboard floor plan carries the same station fields
+(`rack`, `capacity`, `storage_items_count`, `conditions`) and equipment as the operator mapping, except that it leaves
+out licenses, `capacity.power_installed_w` and `capacity.load_installed_kg`, and sends `rack[].power_draw_w` as null.
+Licenses active on units in the second group are not part of a room or station mapping.

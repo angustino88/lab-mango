@@ -255,6 +255,22 @@ class MappingEquipmentAssignmentSerializer(serializers.Serializer):
     layout = SurfacePositionSerializer(allow_null=True)
 
 
+class MappingStoragePositionSerializer(serializers.Serializer):
+    x_mm = serializers.IntegerField()
+    y_mm = serializers.IntegerField()
+    rotation_deg = serializers.IntegerField()
+
+
+class MappingStationPlacementSerializer(serializers.Serializer):
+    station_id = serializers.IntegerField()
+    compartment_id = serializers.CharField(
+        allow_null=True, help_text="Storage compartment (drawer, shelf, locker, tray); null when not set."
+    )
+    position = MappingStoragePositionSerializer(
+        allow_null=True, help_text="Place inside the compartment from its front-left corner; null when not arranged."
+    )
+
+
 @embedded_resource
 class MappingEquipmentSerializer(serializers.Serializer):
     id = serializers.IntegerField()
@@ -265,6 +281,11 @@ class MappingEquipmentSerializer(serializers.Serializer):
     product_model = MappingEquipmentCategorySerializer(allow_null=True, required=False)
     bench_id = serializers.IntegerField(allow_null=True)
     bench_assignment = MappingEquipmentAssignmentSerializer(allow_null=True)
+    station_placement = MappingStationPlacementSerializer(
+        allow_null=True,
+        help_text="Set when the unit is placed directly at a station (a cabinet, a shelf, a rack) and not on a bench. "
+        "Rack-mounted units of a room or station are in stations[].rack instead.",
+    )
     visual_model_id = serializers.IntegerField(
         allow_null=True, required=False, help_text="3D library model shown for this resource, after catalog defaults."
     )
