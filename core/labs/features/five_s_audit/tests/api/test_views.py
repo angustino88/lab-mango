@@ -41,7 +41,7 @@ def start(client, target, kind="room", entry_mode="live"):
 
 
 def complete(client, audit):
-    """Score every check 5 and add the overview photo and the photo the "always" check needs."""
+    """Score every check 5 and add the overview photo and a photo on the first safety check."""
     for answer in audit["answers"]:
         response = client.put(
             f"{BASE}/audits/{audit['id']}/answers/{answer['id']}",
@@ -55,10 +55,10 @@ def complete(client, audit):
         format="multipart",
     )
     assert overview.status_code == 201, overview.json()
-    always = next(a for a in audit["answers"] if a["photo_rule"]["value"] == "always")
+    safety = next(a for a in audit["answers"] if a["is_critical"])
     evidence = client.post(
         f"{BASE}/audits/{audit['id']}/photos",
-        {"file": photo_upload(color=(40, 9, 9)), "answer_id": always["id"]},
+        {"file": photo_upload(color=(40, 9, 9)), "answer_id": safety["id"]},
         format="multipart",
     )
     assert evidence.status_code == 201, evidence.json()

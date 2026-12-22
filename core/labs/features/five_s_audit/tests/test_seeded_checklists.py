@@ -28,6 +28,13 @@ def test_every_check_has_a_counting_rule_and_every_pillar_has_checks(kind):
 
 
 @pytest.mark.parametrize("kind", ["room", "bench"])
+def test_only_a_safety_problem_needs_a_photo(kind):
+    version = seed_template(kind).versions.get(status="published")
+    assert (version.photo_threshold, version.require_overview_photo) == (4, False)
+    assert all(check.photo_rule == ("on_low" if check.is_critical else "never") for check in checks(kind))
+
+
+@pytest.mark.parametrize("kind", ["room", "bench"])
 def test_one_problem_on_any_safety_check_rules_out_good(kind):
     seeded = checks(kind)
     safety = [check for check in seeded if check.is_critical]

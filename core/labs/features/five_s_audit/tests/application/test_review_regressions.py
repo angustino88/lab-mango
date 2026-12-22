@@ -452,7 +452,7 @@ def test_overview_shows_a_former_auditor_only_their_own_audits(operator):
     room.save()
     later = submittable(operator, room)
     raise_fix(later, operator, owner)
-    later.answers.update(score=3)
+    later.answers.update(score=3, photo_rule="never")
     submit(later, operator)
     running = start(operator, room)
 

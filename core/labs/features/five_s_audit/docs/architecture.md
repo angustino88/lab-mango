@@ -44,6 +44,8 @@ owner of its room, station or bench. Others get `404`. `five_s_audit.manage` (La
   checks), so nobody answers room questions, such as exits, for a bench. Being on schedule and the score trend are shown
   by the app and are no longer scored.
 - **Any problem on a critical (safety) check caps the band** at `needs_work`; the spec capped it from three problems on.
+- **Photos are needed only for a problem on a safety check** in the seeded checklists; the overview photo is optional. The
+  spec asked for one overview photo and one for every score of 2 or less. A manager can change both per checklist.
 - **Owners see their own targets** in the list and the overview (the spec gave the overview to operators only), so a
   self-auditing owner has a screen to work from.
 - Auto hints (`hint`, `hint_score`) are empty until phase 4.
