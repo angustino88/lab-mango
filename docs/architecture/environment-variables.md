@@ -83,6 +83,7 @@ Details and sizing: [database-connections.md](database-connections.md).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
+| `IDEMPOTENCY_KEY_RETENTION_HOURS` | `24` | How long an `Idempotency-Key` and its stored response are kept; must be greater than 0 |
 | `API_MAX_CONCURRENT_SYNC_HANDLERS` | `16` | Concurrent sync (ORM) dispatches per ASGI worker (0 = unlimited) |
 | `API_READ_CACHE_ENABLED` | `True` (tests: `False`) | Read-through cache with ETag/304 for opted-in GET views |
 | `API_READ_CACHE_STALE_SECONDS` | `300` | Serve the previous entry this long while a slow rebuild runs (0 = off) |
@@ -139,6 +140,11 @@ Rates use DRF syntax (`10/min`). Counters live in the default cache.
 | `AGENT_REQUEST_MAX_SKEW_S` | `300` | Accepted clock skew for signed agent requests |
 | `AGENT_HEALTH_ONLINE_S` | `180` | Agent shown online if seen within this |
 | `AGENT_HEALTH_OFFLINE_S` | `900` | Agent shown offline if not seen within this |
+| `AGENT_COMMAND_VERIFY_KEYS` | empty | Public keys published to agents: `key_id=base64url_spki;...` |
+| `AGENT_COMMAND_KEY_ID` | empty | Key that signs agent commands. Commands are off until it names a key in `AGENT_COMMAND_VERIFY_KEYS` |
+| `AGENT_COMMAND_SIGNING_KEY_PATH` | empty | Ed25519 private key file. Set only on workers that consume the signer queue, never on the web process |
+| `AGENT_COMMAND_SIGNER_QUEUE` | `agent_command_signer` | Celery queue of the command signer |
+| `AGENT_COMMAND_RESULT_RETENTION_DAYS` | `30` | Days a finished agent command keeps its result; `0` keeps it forever |
 | `ROUTING_SYNC_AUDIENCE` | `api://labmango-<BACKEND_ID>` | Token audience for the routing sync API |
 | `ROUTING_SYNC_REQUIRED_ROLE` | `Routing.Sync.Read` | App role required for routing sync |
 | `ROUTING_SYNC_ENTRA_TENANT_IDS` | `AAD_TENANT_ID` | Tenants accepted for routing sync tokens |
