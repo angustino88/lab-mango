@@ -300,8 +300,10 @@ POST /api/labs/benches/{id}/actions/change-lifecycle    { "lifecycle_status": "i
 Rooms and stations accept `lifecycle_status` and/or `access_policy` (and optional `metadata`). Benches accept
 `lifecycle_status`. The response is the updated resource.
 
-- Allowed moves: `planned → in_service`, `planned → retired`, `in_service → retired`. Anything else is 422.
-  Offer only the allowed targets.
+- Allowed moves: `planned → in_service`, `planned → retired`, `in_service → retired`. Offer only the allowed
+  targets. Another move between known values (for example `retired → in_service` or `in_service → planned`) is
+  409 `invalid_state_transition` with a `details[]` entry on `lifecycle_status`, for rooms, stations and benches;
+  an unknown value is 422.
 - Retiring is final: ask for confirmation. It ends current downtime and cancels planned windows.
 - A room can be retired only after all its stations are retired; a station only after its benches are (409).
 - "Out of service" is not a lifecycle value: use downtime (6.1).

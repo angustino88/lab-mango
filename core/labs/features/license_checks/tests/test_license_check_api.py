@@ -118,6 +118,22 @@ def test_invalid_configuration_is_a_field_error(admin):
     assert not LicenseCheck.objects.exists()
 
 
+def test_server_managed_fields_are_read_only_not_unknown(admin):
+    """BDY-7: keys the server sets, like the revision, are 422 read_only_field; a stray key stays unknown_field."""
+    check_id = admin.post(CHECKS, {"preset_key": "vector-license-client"}, format="json").data["data"]["id"]
+
+    response = admin.patch(f"{CHECKS}/{check_id}", {"revision": 9, "license_count": 0, "colour": "red"}, format="json")
+
+    assert response.status_code == 422, response.data
+    codes = {(d["field"], d["code"]) for d in response.data["error"]["details"]}
+    assert codes == {
+        ("revision", "read_only_field"),
+        ("license_count", "read_only_field"),
+        ("colour", "unknown_field"),
+    }
+    assert LicenseCheck.objects.get(pk=check_id).revision == 1
+
+
 def test_targets_resolve_through_bench_station_and_room():
     computer = ComputingEquipmentFactory()
     bench = BenchFactory()

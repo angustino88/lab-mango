@@ -111,7 +111,7 @@ class TestFeedbackTicketWorkflow:
         assert data["category"]["id"] == service_desk_setup["category"].id
         assert data["page_path"] == "/booking-calendar"
         assert data["client_context"] == {"browser": "Chrome 131", "theme": "dark", "viewport": "1440x900"}
-        assert data["sla"]["state"] == "none"
+        assert data["sla"]["state"]["value"] == "none"
         assert data["sla"]["response"]["due_at"] is None
         assert data["sla"]["resolution"]["due_at"] is None
         assert data["can_submit_csat"] is False
@@ -182,7 +182,7 @@ class TestFeedbackTicketWorkflow:
         )
         assert resp_feat.status_code == 200, resp_feat.json()
         feat_data = resp_feat.json()["data"]
-        assert feat_data["sla"]["state"] == "none"
+        assert feat_data["sla"]["state"]["value"] == "none"
         assert feat_data["sla"]["response"]["due_at"] is None
         assert feat_data["sla"]["resolution"]["due_at"] is None
 

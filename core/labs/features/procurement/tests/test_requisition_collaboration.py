@@ -155,6 +155,12 @@ def test_only_active_coordinators_and_administrators_can_be_invited():
     person("coord-one", display_name="Coordinator One")
     names = [row["username"] for row in api(owner).get(f"{ROOT}/{rid}/collaborator-candidates").json()["data"]]
     assert "coord-one" in names and "buyer" not in names and "member" not in names and "gone" not in names
+    # Candidates never carry an email, and an email cannot be found by searching for part of it (audit E-01).
+    assert all("email" not in row for row in api(owner).get(f"{ROOT}/{rid}/collaborator-candidates").json()["data"])
+    person("coord-two", display_name="Coordinator Two", email="zq-private-mailbox@example.org")
+    search = f"{ROOT}/{rid}/collaborator-candidates"
+    assert api(owner).get(search, {"q": "private-mailbox"}).json()["data"] == []
+    assert [row["username"] for row in api(owner).get(search, {"q": "coord-two"}).json()["data"]] == ["coord-two"]
 
 
 def test_repeated_invitation_is_a_no_op():

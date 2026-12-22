@@ -16233,7 +16233,7 @@
     "/api/labs/buildings/options": {
       "get": {
         "operationId": "labs_buildings_options_retrieve",
-        "description": "Shared base view for dropdown selector endpoints (ADR 002).\n\nValidates query parameters, enforces the size class and result cap,\ncalls the feature's query selector, handles ETag generation / 304 Not Modified,\nand returns {\"data\": [{\"id\": ..., \"sku\": ..., \"name\": ...}]}.",
+        "description": "Large building selector: send q or at least one parent filter (city_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -16556,7 +16556,7 @@
     "/api/labs/cities/options": {
       "get": {
         "operationId": "labs_cities_options_retrieve",
-        "description": "Shared base view for dropdown selector endpoints (ADR 002).\n\nValidates query parameters, enforces the size class and result cap,\ncalls the feature's query selector, handles ETag generation / 304 Not Modified,\nand returns {\"data\": [{\"id\": ..., \"sku\": ..., \"name\": ...}]}.",
+        "description": "Large city selector: send q or at least one parent filter (country_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -33351,26 +33351,46 @@
             "in": "query",
             "name": "billing_period",
             "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
           },
           {
             "in": "query",
             "name": "currency",
             "schema": {
               "type": "string",
+              "pattern": "^[A-Z]{3}$",
               "minLength": 1
             },
-            "description": "ISO 4217 code; defaults to the default currency."
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
           },
           {
             "in": "query",
             "name": "expense_type",
             "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
           },
           {
             "in": "query",
@@ -33424,9 +33444,16 @@
             "in": "query",
             "name": "status",
             "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
           }
         ],
         "tags": [
@@ -33505,6 +33532,213 @@
         "summary": "Get Expenses Report"
       }
     },
+    "/api/labs/expenses/report/items": {
+      "get": {
+        "operationId": "labs_expenses_report_items_retrieve",
+        "description": "The expense rows of the financial report, a page at a time, newest start date first (audit E-08).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "billing_period",
+            "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "minLength": 1
+            },
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
+          },
+          {
+            "in": "query",
+            "name": "expense_type",
+            "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_kind",
+            "schema": {
+              "enum": [
+                "room",
+                "station",
+                "bench",
+                "equipment",
+                "license"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License"
+          },
+          {
+            "in": "query",
+            "name": "room_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day."
+          },
+          {
+            "in": "query",
+            "name": "start_date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
+          }
+        ],
+        "tags": [
+          "Expenses"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Expenses Report Items"
+      }
+    },
     "/api/labs/goods-receipts": {
       "get": {
         "operationId": "labs_goods_receipts_retrieve",
@@ -33532,8 +33766,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
-            }
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Free-text search term."
           },
           {
             "in": "query",
@@ -38329,7 +38565,7 @@
     "/api/labs/license-checks/{check_id}/runs": {
       "get": {
         "operationId": "labs_license_checks_runs_retrieve_by_check_id",
-        "description": "The newest run of a check on each computer it reached.",
+        "description": "The newest run of a check on each computer it reached, one page at a time.",
         "parameters": [
           {
             "in": "path",
@@ -38338,6 +38574,23 @@
               "type": "integer"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -38356,7 +38609,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse"
+                  "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -40376,7 +40639,7 @@
     "/api/labs/licenses/{license_id}/actions/assign": {
       "post": {
         "operationId": "labs_licenses_actions_assign_create_by_license_id",
-        "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
+        "description": "Assign a license to an equipment item. Release it with ``POST .../actions/unassign``.",
         "parameters": [
           {
             "in": "path",
@@ -40478,97 +40741,6 @@
               }
             },
             "description": "The request body uses a media type this operation does not accept (SAF-3)."
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "429": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
-          }
-        },
-        "summary": "Assign Licenses by License ID"
-      },
-      "delete": {
-        "operationId": "labs_licenses_actions_assign_destroy_by_license_id",
-        "description": "Assign a license to an equipment via action endpoint.\n\nDELETE on this route still releases a license for existing callers; use ``POST .../actions/unassign``.",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "license_id",
-            "schema": {
-              "type": "integer"
-            },
-            "required": true
-          }
-        ],
-        "tags": [
-          "Licenses"
-        ],
-        "security": [
-          {
-            "jwtAuth": []
-          },
-          {
-            "cookieAuth": []
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "No response body"
-          },
-          "400": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
-          "401": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": "Credentials are missing, invalid, or expired (SEC-1)."
-          },
-          "403": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
-          },
-          "404": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
           },
           "422": {
             "content": {
@@ -40717,7 +40889,7 @@
     "/api/labs/licenses/{license_id}/actions/unassign": {
       "post": {
         "operationId": "labs_licenses_actions_unassign_create_by_license_id",
-        "description": "Release a license from equipment.\n\nReplaces ``DELETE .../actions/assign``, whose JSON body generated clients cannot send. Answers the released\nassignment (ACT-2); releasing equipment the license is not assigned to is 409 ``invalid_state_transition``.",
+        "description": "Release a license from equipment.\n\nAnswers the released assignment (ACT-2); releasing equipment the license is not assigned to is 409\n``invalid_state_transition``.",
         "parameters": [
           {
             "in": "path",
@@ -45193,8 +45365,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
-            }
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Free-text search term."
           },
           {
             "in": "query",
@@ -45452,9 +45626,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
-            "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description."
+            "description": "Free-text search term."
           },
           {
             "in": "query",
@@ -47328,9 +47503,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
-            "description": "Matches username, name or email."
+            "description": "Free-text search term."
           },
           {
             "in": "path",
@@ -47420,8 +47596,25 @@
     "/api/labs/requisitions/{requisition_id}/audit-events": {
       "get": {
         "operationId": "labs_requisitions_audit_events_retrieve_by_requisition_id",
-        "description": "Hash-chained audit trail of every change to the requisition, oldest first.",
+        "description": "Hash-chained audit trail of every change to the requisition, newest first and paged (audit E-07).\n\n``audit-integrity`` verifies the whole chain in order; this list is for reading it.",
         "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
           {
             "in": "path",
             "name": "requisition_id",
@@ -47447,7 +47640,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventListResponse"
+                  "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -47587,9 +47790,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
-            "description": "Matches username, name or email."
+            "description": "Free-text search term."
           },
           {
             "in": "path",
@@ -47996,6 +48200,23 @@
         "description": "List (including voided) and upload evidence documents of a requisition.",
         "parameters": [
           {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
             "in": "path",
             "name": "requisition_id",
             "schema": {
@@ -48020,7 +48241,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentListResponse"
+                  "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -49550,6 +49781,23 @@
         "description": "List goods receipts (GRN) and record a delivery against the requisition.",
         "parameters": [
           {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
             "in": "path",
             "name": "requisition_id",
             "schema": {
@@ -49574,7 +49822,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptListResponse"
+                  "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -50383,9 +50641,11 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 100,
+              "minLength": 2
             },
-            "description": "Name, username or email."
+            "description": "Name or username, at least 2 characters (email is not searched).",
+            "required": true
           }
         ],
         "tags": [
@@ -50540,9 +50800,10 @@
             "name": "q",
             "schema": {
               "type": "string",
-              "maxLength": 100
+              "maxLength": 200,
+              "minLength": 1
             },
-            "description": "Number (RQN-000042), supplier, company request or PO number, notes or a line description."
+            "description": "Free-text search term."
           },
           {
             "in": "query",
@@ -53437,26 +53698,46 @@
             "in": "query",
             "name": "billing_period",
             "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
           },
           {
             "in": "query",
             "name": "currency",
             "schema": {
               "type": "string",
+              "pattern": "^[A-Z]{3}$",
               "minLength": 1
             },
-            "description": "ISO 4217 code; defaults to the default currency."
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
           },
           {
             "in": "query",
             "name": "expense_type",
             "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
           },
           {
             "in": "query",
@@ -53518,9 +53799,16 @@
             "in": "query",
             "name": "status",
             "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
               "type": "string",
               "minLength": 1
-            }
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
           }
         ],
         "tags": [
@@ -53597,6 +53885,221 @@
           }
         },
         "summary": "Get Rooms Expenses Report by Room ID"
+      }
+    },
+    "/api/labs/rooms/{room_id}/expenses/report/items": {
+      "get": {
+        "operationId": "labs_rooms_expenses_report_items_retrieve_by_room_id",
+        "description": "The expense rows of a room's financial report, a page at a time (audit E-08).",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "billing_period",
+            "schema": {
+              "enum": [
+                "one_time",
+                "monthly",
+                "quarterly",
+                "annual"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `one_time` - One-time\n* `monthly` - Monthly\n* `quarterly` - Quarterly\n* `annual` - Annual"
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "minLength": 1
+            },
+            "description": "ISO 4217 code in upper case; defaults to the default currency."
+          },
+          {
+            "in": "query",
+            "name": "expense_type",
+            "schema": {
+              "enum": [
+                "rent",
+                "utilities",
+                "maintenance",
+                "calibration",
+                "repair",
+                "service_contract",
+                "license_fee",
+                "insurance",
+                "other"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `rent` - Rent\n* `utilities` - Utilities\n* `maintenance` - Maintenance\n* `calibration` - Calibration\n* `repair` - Repair\n* `service_contract` - Service contract\n* `license_fee` - License fee\n* `insurance` - Insurance\n* `other` - Other"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "resource_kind",
+            "schema": {
+              "enum": [
+                "room",
+                "station",
+                "bench",
+                "equipment",
+                "license"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment\n* `license` - License"
+          },
+          {
+            "in": "path",
+            "name": "room_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "room_id",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "start_date_gte",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date is on or after this day."
+          },
+          {
+            "in": "query",
+            "name": "start_date_lt",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date is before this day. For all of 2026, send start_date_gte=2026-01-01 and start_date_lt=2027-01-01."
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "enum": [
+                "paid",
+                "partially_paid",
+                "overdue",
+                "unpaid"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Payment status.\n\n* `paid` - Paid\n* `partially_paid` - Partially paid\n* `overdue` - Overdue\n* `unpaid` - Unpaid"
+          }
+        ],
+        "tags": [
+          "Expenses"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Rooms Expenses Report Items by Room ID"
       }
     },
     "/api/labs/rooms/{room_id}/history": {
@@ -54780,7 +55283,7 @@
     "/api/labs/rooms/options": {
       "get": {
         "operationId": "labs_rooms_options_retrieve",
-        "description": "Selector options for rooms (ADR 002).",
+        "description": "Large room selector: send q or at least one parent filter (building_id, city_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -59538,7 +60041,7 @@
     "/api/labs/stations/options": {
       "get": {
         "operationId": "labs_stations_options_retrieve",
-        "description": "Selector options for stations (ADR 002).",
+        "description": "Large station selector: send q or at least one parent filter (room_id, station_type_id). include_ids alone does not satisfy this requirement.",
         "parameters": [
           {
             "in": "query",
@@ -65902,6 +66405,25 @@
       "get": {
         "operationId": "service_desk_admin_canned_responses_retrieve",
         "description": "List all canned responses or create a new one.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -65918,7 +66440,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponseListResponse"
+                  "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -66097,6 +66629,121 @@
       }
     },
     "/api/service-desk/admin/canned-responses/{response_id}": {
+      "get": {
+        "operationId": "service_desk_admin_canned_responses_retrieve_by_response_id",
+        "description": "Update or delete a canned response.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "response_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCannedResponseDetailSerializersCannedResponseDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Service Desk Admin Canned Responses by Response ID"
+      },
       "patch": {
         "operationId": "service_desk_admin_canned_responses_partial_update_by_response_id",
         "description": "Update or delete a canned response.",
@@ -66507,6 +67154,25 @@
       "get": {
         "operationId": "service_desk_admin_transitions_retrieve",
         "description": "List all status transitions or define a new allowed transition.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -66523,7 +67189,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionListResponse"
+                  "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -66702,6 +67378,121 @@
       }
     },
     "/api/service-desk/admin/transitions/{transition_id}": {
+      "get": {
+        "operationId": "service_desk_admin_transitions_retrieve_by_transition_id",
+        "description": "Update or remove a status transition.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "transition_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTransitionDetailSerializersStatusTransitionDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Service Desk Admin Transitions by Transition ID"
+      },
       "patch": {
         "operationId": "service_desk_admin_transitions_partial_update_by_transition_id",
         "description": "Update or remove a status transition.",
@@ -67016,6 +67807,35 @@
       "get": {
         "operationId": "service_desk_canned_responses_retrieve",
         "description": "Canned responses the calling agent may use; ``?ticket=KEY`` renders the placeholders.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "ticket",
+            "schema": {
+              "type": "string",
+              "maxLength": 32,
+              "minLength": 1
+            },
+            "description": "Ticket key; fills each response's placeholders for that ticket."
+          }
+        ],
         "tags": [
           "Service Desk"
         ],
@@ -67032,7 +67852,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListResponse"
+                  "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -67096,6 +67926,25 @@
       "get": {
         "operationId": "service_desk_categories_retrieve",
         "description": "List all categories or create a new category.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -67112,7 +67961,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryListResponse"
+                  "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -67291,6 +68150,121 @@
       }
     },
     "/api/service-desk/categories/{category_id}": {
+      "get": {
+        "operationId": "service_desk_categories_retrieve_by_category_id",
+        "description": "Update or delete a category.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "category_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCategoryDetailSerializersCategoryDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Service Desk Categories by Category ID"
+      },
       "patch": {
         "operationId": "service_desk_categories_partial_update_by_category_id",
         "description": "Update or delete a category.",
@@ -67606,6 +68580,25 @@
       "get": {
         "operationId": "service_desk_labels_retrieve",
         "description": "List all labels or create a new label.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -67622,7 +68615,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminLabelListSerializersLabelListResponse"
+                  "$ref": "#/components/schemas/AdminLabelListSerializersLabelPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -67801,6 +68804,121 @@
       }
     },
     "/api/service-desk/labels/{label_id}": {
+      "get": {
+        "operationId": "service_desk_labels_retrieve_by_label_id",
+        "description": "Rename, recolour or delete a label.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "label_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminLabelDetailSerializersLabelDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Service Desk Labels by Label ID"
+      },
       "patch": {
         "operationId": "service_desk_labels_partial_update_by_label_id",
         "description": "Rename, recolour or delete a label.",
@@ -68226,6 +69344,25 @@
       "get": {
         "operationId": "service_desk_priorities_retrieve",
         "description": "List all priorities or create a new priority.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -68242,7 +69379,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityListResponse"
+                  "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -68421,6 +69568,121 @@
       }
     },
     "/api/service-desk/priorities/{priority_id}": {
+      "get": {
+        "operationId": "service_desk_priorities_retrieve_by_priority_id",
+        "description": "Update or delete a priority.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "priority_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPriorityDetailSerializersPriorityDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Service Desk Priorities by Priority ID"
+      },
       "patch": {
         "operationId": "service_desk_priorities_partial_update_by_priority_id",
         "description": "Update or delete a priority.",
@@ -68834,6 +70096,25 @@
       "get": {
         "operationId": "service_desk_statuses_retrieve",
         "description": "List all workflow statuses or create a new status.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -68850,7 +70131,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminStatusListSerializersStatusListResponse"
+                  "$ref": "#/components/schemas/AdminStatusListSerializersStatusPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -69029,6 +70320,121 @@
       }
     },
     "/api/service-desk/statuses/{status_id}": {
+      "get": {
+        "operationId": "service_desk_statuses_retrieve_by_status_id",
+        "description": "Update a workflow status.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "status_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStatusDetailSerializersStatusDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Service Desk Statuses by Status ID"
+      },
       "patch": {
         "operationId": "service_desk_statuses_partial_update_by_status_id",
         "description": "Update a workflow status.",
@@ -69278,6 +70684,25 @@
       "get": {
         "operationId": "service_desk_teams_retrieve",
         "description": "List all service desk teams or create a new team.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "tags": [
           "Service Desk Administration"
         ],
@@ -69294,7 +70719,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AdminTeamListSerializersTeamListResponse"
+                  "$ref": "#/components/schemas/AdminTeamListSerializersTeamPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -69473,6 +70908,121 @@
       }
     },
     "/api/service-desk/teams/{team_id}": {
+      "get": {
+        "operationId": "service_desk_teams_retrieve_by_team_id",
+        "description": "Update or delete a service desk team.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "team_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Service Desk Administration"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminTeamDetailSerializersTeamDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Service Desk Teams by Team ID"
+      },
       "patch": {
         "operationId": "service_desk_teams_partial_update_by_team_id",
         "description": "Update or delete a service desk team.",
@@ -69840,10 +71390,15 @@
             "in": "query",
             "name": "impact",
             "schema": {
+              "enum": [
+                "1",
+                "2",
+                "3"
+              ],
               "type": "string",
-              "maxLength": 1,
               "minLength": 1
-            }
+            },
+            "description": "* `1` - High\n* `2` - Medium\n* `3` - Low"
           },
           {
             "in": "query",
@@ -69953,10 +71508,25 @@
             "in": "query",
             "name": "resolution_code",
             "schema": {
+              "enum": [
+                "fixed",
+                "workaround",
+                "cannot_reproduce",
+                "duplicate",
+                "wont_fix",
+                "user_error",
+                "vendor",
+                "fulfilled",
+                "partially_fulfilled",
+                "guidance_provided",
+                "change_implemented",
+                "declined",
+                "withdrawn"
+              ],
               "type": "string",
-              "maxLength": 20,
               "minLength": 1
-            }
+            },
+            "description": "* `fixed` - Fixed\n* `workaround` - Workaround\n* `cannot_reproduce` - Cannot Reproduce\n* `duplicate` - Duplicate\n* `wont_fix` - Won't Fix\n* `user_error` - User Error\n* `vendor` - Vendor\n* `fulfilled` - Fulfilled\n* `partially_fulfilled` - Partially Fulfilled\n* `guidance_provided` - Guidance Provided\n* `change_implemented` - Change Implemented\n* `declined` - Declined\n* `withdrawn` - Withdrawn"
           },
           {
             "in": "query",
@@ -69998,10 +71568,18 @@
             "in": "query",
             "name": "source",
             "schema": {
+              "enum": [
+                "web",
+                "email",
+                "phone",
+                "walk_in",
+                "api",
+                "system"
+              ],
               "type": "string",
-              "maxLength": 20,
               "minLength": 1
-            }
+            },
+            "description": "* `web` - Web\n* `email` - Email\n* `phone` - Phone\n* `walk_in` - Walk In\n* `api` - Api\n* `system` - System"
           },
           {
             "in": "query",
@@ -70026,10 +71604,16 @@
             "in": "query",
             "name": "system_state",
             "schema": {
+              "enum": [
+                "open",
+                "active",
+                "waiting",
+                "done"
+              ],
               "type": "string",
-              "maxLength": 20,
               "minLength": 1
-            }
+            },
+            "description": "* `open` - Open\n* `active` - Active\n* `waiting` - Waiting\n* `done` - Done"
           },
           {
             "in": "query",
@@ -70045,10 +71629,20 @@
             "in": "query",
             "name": "ticket_type",
             "schema": {
+              "enum": [
+                "incident",
+                "service_request",
+                "problem",
+                "change",
+                "question",
+                "bug",
+                "feature_request",
+                "feedback"
+              ],
               "type": "string",
-              "maxLength": 20,
               "minLength": 1
-            }
+            },
+            "description": "* `incident` - Incident\n* `service_request` - Service Request\n* `problem` - Problem\n* `change` - Change\n* `question` - Question\n* `bug` - Bug\n* `feature_request` - Feature Request\n* `feedback` - Feedback"
           },
           {
             "in": "query",
@@ -70079,10 +71673,15 @@
             "in": "query",
             "name": "urgency",
             "schema": {
+              "enum": [
+                "1",
+                "2",
+                "3"
+              ],
               "type": "string",
-              "maxLength": 1,
               "minLength": 1
-            }
+            },
+            "description": "* `1` - High\n* `2` - Medium\n* `3` - Low"
           },
           {
             "in": "query",
@@ -70918,6 +72517,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -70936,7 +72552,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityListResponse"
+                  "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -71127,9 +72753,132 @@
       }
     },
     "/api/service-desk/tickets/{key}/attachments/{attachment_id}": {
+      "get": {
+        "operationId": "service_desk_tickets_attachments_retrieve_by_key_attachment_id",
+        "description": "Read or soft-delete an attachment of a ticket.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "attachment_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketAttachmentDetailSerializersTicketAttachmentDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Service Desk Tickets Attachments by Key Attachment ID"
+      },
       "delete": {
         "operationId": "service_desk_tickets_attachments_destroy_by_key_attachment_id",
-        "description": "Soft-delete an attachment from a ticket.",
+        "description": "Read or soft-delete an attachment of a ticket.",
         "parameters": [
           {
             "in": "path",
@@ -71229,6 +72978,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -71247,7 +73013,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentListResponse"
+                  "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -71436,6 +73212,129 @@
       }
     },
     "/api/service-desk/tickets/{key}/comments/{comment_id}": {
+      "get": {
+        "operationId": "service_desk_tickets_comments_retrieve_by_key_comment_id",
+        "description": "Edit or soft-delete a comment within the allowed edit window.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "comment_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketCommentDetailSerializersTicketCommentDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Service Desk Tickets Comments by Key Comment ID"
+      },
       "patch": {
         "operationId": "service_desk_tickets_comments_partial_update_by_key_comment_id",
         "description": "Edit or soft-delete a comment within the allowed edit window.",
@@ -71673,6 +73572,23 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "tags": [
@@ -71691,7 +73607,17 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkListResponse"
+                  "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
                 }
               }
             },
@@ -71880,9 +73806,132 @@
       }
     },
     "/api/service-desk/tickets/{key}/links/{link_id}": {
+      "get": {
+        "operationId": "service_desk_tickets_links_retrieve_by_key_link_id",
+        "description": "Read or remove a ticket link.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "link_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Service Desk"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TicketLinkDetailSerializersTicketLinkDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Service Desk Tickets Links by Key Link ID"
+      },
       "delete": {
         "operationId": "service_desk_tickets_links_destroy_by_key_link_id",
-        "description": "Remove a ticket link.",
+        "description": "Read or remove a ticket link.",
         "parameters": [
           {
             "in": "path",
@@ -71973,7 +74022,7 @@
     "/api/service-desk/tickets/{key}/resources": {
       "post": {
         "operationId": "service_desk_tickets_resources_create_by_key",
-        "description": "Link or unlink a Lab Mango resource on a service desk ticket.",
+        "description": "Link a Lab Mango resource to a service desk ticket; unlinking is by path (audit F09).",
         "parameters": [
           {
             "in": "path",
@@ -72098,14 +74147,49 @@
           }
         },
         "summary": "Create Service Desk Tickets Resources by Key"
-      },
+      }
+    },
+    "/api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}": {
       "delete": {
-        "operationId": "service_desk_tickets_resources_destroy_by_key",
-        "description": "Link or unlink a Lab Mango resource on a service desk ticket.",
+        "operationId": "service_desk_tickets_resources_destroy_by_key_resource_type_resource_id",
+        "description": "Unlink one Lab Mango resource from a ticket; the link is kept as history (audit F09).",
         "parameters": [
           {
             "in": "path",
             "name": "key",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "resource_id",
+            "schema": {
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "resource_type",
             "schema": {
               "type": "string"
             },
@@ -72177,16 +74261,6 @@
             },
             "description": ""
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
           "429": {
             "content": {
               "application/json": {
@@ -72198,13 +74272,13 @@
             "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
           }
         },
-        "summary": "Delete Service Desk Tickets Resources by Key"
+        "summary": "Delete Service Desk Tickets Resources by Key Resource Type Resource ID"
       }
     },
     "/api/service-desk/tickets/{key}/watchers": {
       "post": {
         "operationId": "service_desk_tickets_watchers_create_by_key",
-        "description": "Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents may manage other users via ``user_id``.",
+        "description": "Subscribe to a ticket (POST). Agents may add other users via ``user_id``; removal is by path (audit F09).",
         "parameters": [
           {
             "in": "path",
@@ -72328,16 +74402,43 @@
           }
         },
         "summary": "Create Service Desk Tickets Watchers by Key"
-      },
+      }
+    },
+    "/api/service-desk/tickets/{key}/watchers/{user_id}": {
       "delete": {
-        "operationId": "service_desk_tickets_watchers_destroy_by_key",
-        "description": "Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents may manage other users via ``user_id``.",
+        "operationId": "service_desk_tickets_watchers_destroy_by_key_user_id",
+        "description": "Stop one user watching a ticket. Requesters may remove only themselves (audit F09).",
         "parameters": [
           {
             "in": "path",
             "name": "key",
             "schema": {
               "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "schema": {
+              "type": "integer"
             },
             "required": true
           }
@@ -72407,16 +74508,6 @@
             },
             "description": ""
           },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
-                }
-              }
-            },
-            "description": ""
-          },
           "429": {
             "content": {
               "application/json": {
@@ -72428,7 +74519,7 @@
             "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
           }
         },
-        "summary": "Delete Service Desk Tickets Watchers by Key"
+        "summary": "Delete Service Desk Tickets Watchers by Key User ID"
       }
     },
     "/api/service-desk/tickets/{key}/work-logs": {
@@ -75589,10 +77680,25 @@
           "data"
         ]
       },
-      "AdminCannedResponseListSerializersCannedResponseListResponse": {
+      "AdminCannedResponseDetailSerializersCannedResponseDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CannedResponse"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminCannedResponseListSerializersCannedResponsePaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -75601,7 +77707,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminCannedResponseListSerializersCannedResponsePagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminCannedResponseListSerializersCannedResponsePaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminCannedResponseListSerializersCannedResponsePagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminCannedResponseUpdateSerializersCannedResponseDetailResponse": {
@@ -75675,10 +77825,25 @@
           "data"
         ]
       },
-      "AdminCategoryListSerializersCategoryListResponse": {
+      "AdminCategoryDetailSerializersCategoryDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Category"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminCategoryListSerializersCategoryPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -75687,7 +77852,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminCategoryListSerializersCategoryPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminCategoryListSerializersCategoryPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminCategoryListSerializersCategoryPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminCategoryUpdateSerializersCategoryDetailResponse": {
@@ -75739,10 +77948,25 @@
           "data"
         ]
       },
-      "AdminLabelListSerializersLabelListResponse": {
+      "AdminLabelDetailSerializersLabelDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Label"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminLabelListSerializersLabelPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminLabelListSerializersLabelPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -75751,7 +77975,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminLabelListSerializersLabelPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminLabelListSerializersLabelPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminLabelListSerializersLabelPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminLabelUpdateSerializersLabelDetailResponse": {
@@ -75840,10 +78108,25 @@
           "data"
         ]
       },
-      "AdminPriorityListSerializersPriorityListResponse": {
+      "AdminPriorityDetailSerializersPriorityDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Priority"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminPriorityListSerializersPriorityPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -75852,7 +78135,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminPriorityListSerializersPriorityPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminPriorityListSerializersPriorityPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminPriorityListSerializersPriorityPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminPriorityUpdateSerializersPriorityDetailResponse": {
@@ -75952,10 +78279,25 @@
           "data"
         ]
       },
-      "AdminStatusListSerializersStatusListResponse": {
+      "AdminStatusDetailSerializersStatusDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Status"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminStatusListSerializersStatusPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminStatusListSerializersStatusPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -75964,7 +78306,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminStatusListSerializersStatusPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminStatusListSerializersStatusPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminStatusListSerializersStatusPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminStatusUpdateSerializersStatusDetailResponse": {
@@ -76050,10 +78436,25 @@
           "data"
         ]
       },
-      "AdminTeamListSerializersTeamListResponse": {
+      "AdminTeamDetailSerializersTeamDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Team"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminTeamListSerializersTeamPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminTeamListSerializersTeamPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -76062,7 +78463,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminTeamListSerializersTeamPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminTeamListSerializersTeamPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminTeamListSerializersTeamPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminTeamUpdateSerializersTeamDetailResponse": {
@@ -76118,10 +78563,25 @@
           "data"
         ]
       },
-      "AdminTransitionListSerializersStatusTransitionListResponse": {
+      "AdminTransitionDetailSerializersStatusTransitionDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/StatusTransition"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AdminTransitionListSerializersStatusTransitionPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -76130,7 +78590,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "AdminTransitionListSerializersStatusTransitionPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AdminTransitionListSerializersStatusTransitionPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AdminTransitionListSerializersStatusTransitionPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "AdminTransitionUpdateSerializersStatusTransitionDetailResponse": {
@@ -84540,19 +87044,121 @@
           "updated_at"
         ]
       },
-      "CannedResponseListSerializersCannedResponseListResponse": {
+      "CannedResponseListItem": {
+        "type": "object",
+        "description": "An agent's canned response; ``rendered_body`` is filled only when ``?ticket=`` is sent.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 120
+          },
+          "body": {
+            "type": "string"
+          },
+          "team": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TeamSummary"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "is_active": {
+            "type": "boolean",
+            "default": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "rendered_body": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "The body with placeholders filled for the ticket in ?ticket=; null without it."
+          }
+        },
+        "required": [
+          "body",
+          "created_at",
+          "id",
+          "rendered_body",
+          "team",
+          "title",
+          "updated_at"
+        ]
+      },
+      "CannedResponseListSerializersCannedResponseListItemPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/CannedResponse"
+              "$ref": "#/components/schemas/CannedResponseListItem"
             }
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "CannedResponseListSerializersCannedResponseListItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "CannedResponseListSerializersCannedResponseListItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/CannedResponseListSerializersCannedResponseListItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "CarrierId": {
@@ -89048,6 +91654,61 @@
       "DeviceProfileCreate": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "reference": {
+            "type": "string",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "approved_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "updated_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "key": {
             "type": "string",
             "description": "Model code; an existing key gets a new version.",
@@ -89085,9 +91746,19 @@
           }
         },
         "required": [
+          "approved_at",
+          "channel_count",
+          "created_at",
+          "created_by",
+          "id",
           "key",
           "protocol",
-          "read_map"
+          "read_map",
+          "reference",
+          "status",
+          "updated_at",
+          "updated_by",
+          "version"
         ]
       },
       "DigestResponse": {
@@ -89514,6 +92185,22 @@
         },
         "required": [
           "pagination"
+        ]
+      },
+      "DocumentChecksum": {
+        "type": "object",
+        "properties": {
+          "algorithm": {
+            "type": "string",
+            "description": "Digest algorithm; always `sha256`."
+          },
+          "value": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "algorithm",
+          "value"
         ]
       },
       "Downtime": {
@@ -95486,18 +98173,10 @@
             "type": "integer",
             "readOnly": true
           },
-          "resource_kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Choice"
-              }
-            ],
-            "readOnly": true
-          },
           "resource": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LabsNamedReference"
+                "$ref": "#/components/schemas/ExpenseResourceReference"
               }
             ],
             "readOnly": true
@@ -95584,7 +98263,6 @@
           "notes",
           "reference",
           "resource",
-          "resource_kind",
           "room",
           "start_date",
           "supplier",
@@ -95856,7 +98534,12 @@
         "description": "Write shape for payments (RW-1). The expense is taken from the URL, never the body.",
         "properties": {
           "transaction_type": {
-            "$ref": "#/components/schemas/TransactionTypeEnum"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TransactionTypeEnum"
+              }
+            ],
+            "default": "payment"
           },
           "total": {
             "allOf": [
@@ -95882,6 +98565,37 @@
           "paid_date",
           "total"
         ]
+      },
+      "ExpenseResourceReference": {
+        "type": "object",
+        "description": "The resource an expense belongs to: ``{id, name, type}`` (REL-13).",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ExpenseResourceReferenceTypeEnum"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
+      "ExpenseResourceReferenceTypeEnum": {
+        "enum": [
+          "room",
+          "station",
+          "bench",
+          "equipment",
+          "license"
+        ],
+        "type": "string",
+        "description": "* `room` - room\n* `station` - station\n* `bench` - bench\n* `equipment` - equipment\n* `license` - license"
       },
       "ExpenseSerializersExpenseDetailResponse": {
         "type": "object",
@@ -96350,7 +99064,7 @@
       },
       "FinancialReportItem": {
         "type": "object",
-        "description": "One expense row of the report (REL-15).",
+        "description": "One expense row of the report (REL-15), from ``list_financial_report_items``.",
         "properties": {
           "id": {
             "type": "integer"
@@ -96421,18 +99135,10 @@
             "format": "date",
             "nullable": true
           },
-          "resource_kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/Choice"
-              }
-            ],
-            "readOnly": true
-          },
           "resource": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/LabsNamedReference"
+                "$ref": "#/components/schemas/ExpenseResourceReference"
               }
             ],
             "readOnly": true
@@ -96459,12 +99165,73 @@
           "pending",
           "reference",
           "resource",
-          "resource_kind",
           "room",
           "start_date",
           "supplier"
         ],
         "x-embedded-resource": true
+      },
+      "FinancialReportItemListSerializersFinancialReportItemPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialReportItem"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "FinancialReportItemListSerializersFinancialReportItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "FinancialReportItemListSerializersFinancialReportItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
       },
       "FinancialReportPeriodBreakdown": {
         "type": "object",
@@ -96536,12 +99303,6 @@
             "items": {
               "$ref": "#/components/schemas/FinancialReportPeriodBreakdown"
             }
-          },
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/FinancialReportItem"
-            }
           }
         },
         "required": [
@@ -96550,7 +99311,6 @@
           "by_room",
           "by_status",
           "currency",
-          "items",
           "summary"
         ]
       },
@@ -97020,7 +99780,104 @@
       },
       "GatewayCreate": {
         "type": "object",
+        "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the device actions."
+          },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "config_version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "config_version_applied": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_address": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
+          },
+          "reported_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "equipment_id": {
             "type": "integer",
             "minimum": 1,
@@ -97031,8 +99888,25 @@
           }
         },
         "required": [
+          "channel_count",
+          "channels",
+          "config_version",
+          "config_version_applied",
+          "connectivity",
+          "created_at",
           "equipment_id",
-          "kind"
+          "first_seen_at",
+          "id",
+          "kind",
+          "last_probe",
+          "last_probe_at",
+          "last_seen_address",
+          "last_seen_at",
+          "reported_by",
+          "role",
+          "scan_requested_at",
+          "state",
+          "updated_at"
         ]
       },
       "GatewayCreateKindEnum": {
@@ -97190,7 +100064,8 @@
         "properties": {
           "received_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused."
           },
           "received_by_name": {
             "type": "string",
@@ -97352,10 +100227,13 @@
           "quantity_accepted"
         ]
       },
-      "GoodsReceiptListSerializersGoodsReceiptListResponse": {
+      "GoodsReceiptListSerializersGoodsReceiptPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -97364,7 +100242,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "GoodsReceiptListSerializersGoodsReceiptPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "GoodsReceiptListSerializersGoodsReceiptPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/GoodsReceiptListSerializersGoodsReceiptPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "GoodsReceiptRegister": {
@@ -102127,10 +105049,14 @@
           "sequence"
         ]
       },
-      "LicenseCheckRunList": {
+      "LicenseCheckRunListSerializersLicenseCheckRunPaginatedResponse": {
         "type": "object",
+        "description": "Base serializer for successful API responses.",
         "properties": {
-          "items": {
+          "meta": {
+            "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta"
+          },
+          "data": {
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/LicenseCheckRun"
@@ -102138,19 +105064,51 @@
           }
         },
         "required": [
-          "items"
+          "data",
+          "meta"
         ]
       },
-      "LicenseCheckRunListSerializersLicenseCheckRunListDetailResponse": {
+      "LicenseCheckRunListSerializersLicenseCheckRunPagination": {
         "type": "object",
-        "description": "Base serializer for successful API responses.",
         "properties": {
-          "data": {
-            "$ref": "#/components/schemas/LicenseCheckRunList"
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
           }
         },
         "required": [
-          "data"
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "LicenseCheckRunListSerializersLicenseCheckRunPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/LicenseCheckRunListSerializersLicenseCheckRunPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "LicenseCheckRunReport": {
@@ -102288,6 +105246,32 @@
         "type": "object",
         "description": "Create (from scratch or a preset) or change a check. Admin-only: vendor, probe, extract, carrier.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "revision": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "license_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "attention_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "preset_key": {
             "type": "string",
             "description": "Create from this preset; probe, extract and carrier are copied.",
@@ -102341,7 +105325,15 @@
             "description": "Licenses this check should find; one no run reports is flagged missing.",
             "maxItems": 200
           }
-        }
+        },
+        "required": [
+          "attention_count",
+          "created_at",
+          "id",
+          "license_count",
+          "revision",
+          "updated_at"
+        ]
       },
       "LicenseCreate": {
         "type": "object",
@@ -102417,13 +105409,77 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the change-status action."
+          },
+          "seats_in_use": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "assigned_equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignedEquipment"
+            },
+            "readOnly": true
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri",
+            "readOnly": true,
+            "nullable": true
+          },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLastAudit"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Most recent audit (date and result); null when the resource has never been audited."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
           }
         },
         "required": [
+          "assigned_equipment",
           "category_id",
+          "created_at",
+          "id",
+          "image_url",
+          "last_audit",
           "product_id",
+          "seats_in_use",
           "sku",
+          "status",
           "type_id",
+          "uid",
+          "updated_at",
           "vendor_id"
         ]
       },
@@ -104041,7 +107097,8 @@
         "properties": {
           "returned_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused."
           },
           "document_ids": {
             "type": "array",
@@ -104184,8 +107241,12 @@
             "type": "integer"
           },
           "rack_face": {
-            "type": "string",
-            "description": "front or rear."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           }
         },
         "required": [
@@ -104481,16 +107542,29 @@
             "type": "integer"
           },
           "rack_face": {
-            "type": "string"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "mount_type": {
-            "type": "string",
-            "description": "rails, shelf, ears or zero_u."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "zero_u_side": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
             "nullable": true,
-            "description": "left or right for a 0U unit, else null."
+            "readOnly": true
           },
           "depth_mm": {
             "type": "integer",
@@ -104637,12 +107711,20 @@
             "type": "integer"
           },
           "slot_type": {
-            "type": "string",
-            "description": "station, storage, aisle, safety, utility or reserved."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "status": {
-            "type": "string",
-            "description": "usable, blocked or retired."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "reserved_for": {
             "type": "string",
@@ -104663,6 +107745,8 @@
           "room_id",
           "row_index",
           "slot_code",
+          "slot_type",
+          "status",
           "width_mm",
           "x_mm",
           "y_mm"
@@ -104864,8 +107948,12 @@
             "type": "string"
           },
           "kind": {
-            "type": "string",
-            "description": "rack, table, cabinet, shelf or generic. Only rack stations have rack units."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "default_rack_units": {
             "type": "integer",
@@ -104874,6 +107962,7 @@
         },
         "required": [
           "id",
+          "kind",
           "name"
         ],
         "x-embedded-resource": true
@@ -106931,6 +110020,56 @@
       "PatchedChannelUpdate": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "metric": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Relation `{id, name}`; `id` is the metric key."
+          },
+          "unit": {
+            "type": "string",
+            "readOnly": true
+          },
+          "unit_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "profile": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "measures": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "What the channel measures now, and since when."
+          },
+          "field_device": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "is_enabled": {
             "type": "boolean"
           },
@@ -106941,6 +110080,14 @@
           "label": {
             "type": "string",
             "maxLength": 120
+          },
+          "source": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
           }
         }
       },
@@ -107395,7 +110542,104 @@
       },
       "PatchedGatewayUpdate": {
         "type": "object",
+        "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the device actions."
+          },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "config_version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "config_version_applied": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_address": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
+          },
+          "reported_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "poll_interval_s": {
             "type": "integer",
             "maximum": 3600,
@@ -107433,6 +110677,32 @@
         "type": "object",
         "description": "Create (from scratch or a preset) or change a check. Admin-only: vendor, probe, extract, carrier.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "revision": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "license_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "attention_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "preset_key": {
             "type": "string",
             "description": "Create from this preset; probe, extract and carrier are copied.",
@@ -107562,6 +110832,61 @@
             "type": "string",
             "format": "date-time",
             "nullable": true
+          },
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "uid": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the change-status action."
+          },
+          "seats_in_use": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "assigned_equipment": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssignedEquipment"
+            },
+            "readOnly": true
+          },
+          "image_url": {
+            "type": "string",
+            "format": "uri",
+            "readOnly": true,
+            "nullable": true
+          },
+          "last_audit": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ResourceLastAudit"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Most recent audit (date and result); null when the resource has never been audited."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
           }
         }
       },
@@ -107786,7 +111111,104 @@
       },
       "PatchedSourceUpdate": {
         "type": "object",
+        "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the device actions."
+          },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "config_version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "config_version_applied": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_address": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
+          },
+          "reported_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "modbus": {
             "$ref": "#/components/schemas/TelemetryModbusSettingsPatch"
           },
@@ -108081,6 +111503,32 @@
       "PatchedThresholdUpdate": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "metric": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Relation `{id, name}`; `id` is the metric key."
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Relation `{id, name, type}`."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "relative_to": {
             "description": "Empty: absolute.\n\n* `` - Absolute (metric unit)\n* `power_capacity` - Percent of the target's power capacity",
             "oneOf": [
@@ -108119,6 +111567,18 @@
             "pattern": "^-?\\d{0,10}(?:\\.\\d{0,4})?$",
             "nullable": true,
             "description": "In the metric's unit, or percent of power capacity when relative to it."
+          },
+          "metric_id": {
+            "type": "string",
+            "readOnly": true
+          },
+          "target_type": {
+            "type": "string",
+            "readOnly": true
+          },
+          "target_id": {
+            "type": "integer",
+            "readOnly": true
           }
         }
       },
@@ -108177,12 +111637,14 @@
             "type": "integer",
             "nullable": true
           },
-          "labels": {
+          "label_ids": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 50
-            }
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Existing label ids; replaces the ticket's labels (REL-9).",
+            "maxItems": 50
           },
           "parent_key": {
             "type": "string",
@@ -109644,6 +113106,26 @@
           "role"
         ]
       },
+      "RequisitionAllocationResource": {
+        "type": "object",
+        "description": "A relation to one of several resource kinds: ``{id, name, type}`` (REL-13).",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/RequisitionItemResourceCreateResourceKindEnum"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "type"
+        ]
+      },
       "RequisitionApprovalSummary": {
         "type": "object",
         "description": "Approval of the requisition before it is committed (segregation of duties).",
@@ -109858,10 +113340,13 @@
           "request_id"
         ]
       },
-      "RequisitionAuditEventListSerializersRequisitionAuditEventListResponse": {
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -109870,7 +113355,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RequisitionAuditEventListSerializersRequisitionAuditEventPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RequisitionAuditEventListSerializersRequisitionAuditEventPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "RequisitionAuditIntegrity": {
@@ -109975,14 +113504,9 @@
           "username": {
             "type": "string",
             "readOnly": true
-          },
-          "email": {
-            "type": "string",
-            "readOnly": true
           }
         },
         "required": [
-          "email",
           "id",
           "name",
           "username"
@@ -110455,7 +113979,7 @@
             "type": "string",
             "readOnly": true
           },
-          "original_filename": {
+          "name": {
             "type": "string",
             "readOnly": true
           },
@@ -110463,12 +113987,24 @@
             "type": "string",
             "readOnly": true
           },
-          "size": {
+          "size_bytes": {
             "type": "integer",
             "readOnly": true
           },
-          "sha256": {
-            "type": "string",
+          "checksum": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DocumentChecksum"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
             "readOnly": true
           },
           "receipt": {
@@ -110502,10 +114038,6 @@
             "format": "date-time",
             "readOnly": true
           },
-          "is_voided": {
-            "type": "boolean",
-            "readOnly": true
-          },
           "voided_at": {
             "type": "string",
             "format": "date-time",
@@ -110531,18 +114063,18 @@
           }
         },
         "required": [
+          "checksum",
           "content_type",
           "description",
           "document_date",
           "document_type",
           "download_url",
           "id",
-          "is_voided",
-          "original_filename",
+          "name",
           "receipt",
           "reference_number",
-          "sha256",
-          "size",
+          "size_bytes",
+          "status",
           "uploaded_at",
           "uploaded_by",
           "void_reason",
@@ -110550,10 +114082,13 @@
           "voided_by"
         ]
       },
-      "RequisitionDocumentListSerializersRequisitionDocumentListResponse": {
+      "RequisitionDocumentListSerializersRequisitionDocumentPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -110562,7 +114097,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "RequisitionDocumentListSerializersRequisitionDocumentPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RequisitionDocumentListSerializersRequisitionDocumentPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RequisitionDocumentListSerializersRequisitionDocumentPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "RequisitionDocumentSerializersRequisitionDocumentDetailResponse": {
@@ -110997,17 +114576,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -111034,9 +114607,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -111210,17 +114787,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -111247,9 +114818,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -111330,26 +114905,12 @@
             "readOnly": true
           },
           "resource": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
-            "nullable": true,
-            "readOnly": true
-          },
-          "resource_kind": {
             "allOf": [
               {
-                "$ref": "#/components/schemas/Choice"
+                "$ref": "#/components/schemas/RequisitionAllocationResource"
               }
             ],
+            "nullable": true,
             "readOnly": true
           },
           "acquisition_price": {
@@ -111382,8 +114943,7 @@
           "created_at",
           "id",
           "requisition_item",
-          "resource",
-          "resource_kind"
+          "resource"
         ]
       },
       "RequisitionItemResourceCreate": {
@@ -111921,17 +115481,11 @@
             "readOnly": true
           },
           "priority": {
-            "type": "object",
-            "additionalProperties": {
-              "oneOf": [
-                {
-                  "type": "integer"
-                },
-                {
-                  "type": "string"
-                }
-              ]
-            },
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
             "nullable": true,
             "readOnly": true
           },
@@ -111958,9 +115512,13 @@
             "description": "Units closed as never coming."
           },
           "close_reason": {
-            "type": "string",
-            "readOnly": true,
-            "description": "Why the closed units will not come (out_of_stock, no_vendor, discontinued, short_delivery, supplier_cancelled, not_needed, other); empty while nothing is closed."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "replaces_id": {
             "type": "integer",
@@ -112271,7 +115829,8 @@
           },
           "settled_at": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time",
+            "description": "RFC 3339 with a UTC offset; a naive time is refused (audit E-20)."
           },
           "reference": {
             "type": "string",
@@ -113500,6 +117059,68 @@
           "data"
         ]
       },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FinancialReportItem"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
       "RoomFinancialReportSerializersFinancialReportResponseDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -113745,7 +117366,7 @@
             "type": "integer",
             "readOnly": true
           },
-          "room": {
+          "room_id": {
             "type": "integer",
             "readOnly": true
           },
@@ -113789,7 +117410,7 @@
           "id",
           "observed_at",
           "power_usage_w",
-          "room",
+          "room_id",
           "source",
           "temperature_c"
         ]
@@ -114352,7 +117973,7 @@
             "type": "integer",
             "readOnly": true
           },
-          "room": {
+          "room_id": {
             "type": "integer",
             "readOnly": true
           },
@@ -114387,7 +118008,7 @@
           "created_at",
           "id",
           "metadata",
-          "room",
+          "room_id",
           "status"
         ]
       },
@@ -115632,6 +119253,76 @@
           "updated"
         ]
       },
+      "SlaSummary": {
+        "type": "object",
+        "description": "Live SLA health; every state is ENU-1 ``{value, label}`` (audit F17).",
+        "properties": {
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "response": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaWindow"
+              }
+            ],
+            "readOnly": true
+          },
+          "resolution": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaWindow"
+              }
+            ],
+            "readOnly": true
+          },
+          "is_paused": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "is_paused",
+          "resolution",
+          "response",
+          "state"
+        ]
+      },
+      "SlaWindow": {
+        "type": "object",
+        "properties": {
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "due_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "breached_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "breached_at",
+          "due_at",
+          "state"
+        ]
+      },
       "SlotAvailability": {
         "type": "object",
         "description": "Live view of the watched time: who-free (anonymous) busy blocks, next free gap, and demand.",
@@ -115774,7 +119465,104 @@
       },
       "SourceClaim": {
         "type": "object",
+        "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the device actions."
+          },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "config_version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "config_version_applied": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_address": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
+          },
+          "reported_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "modbus": {
             "allOf": [
               {
@@ -115812,14 +119600,128 @@
           }
         },
         "required": [
+          "channel_count",
+          "channels",
+          "config_version",
+          "config_version_applied",
+          "connectivity",
+          "created_at",
           "equipment_id",
+          "first_seen_at",
+          "id",
           "install_location_id",
-          "install_location_type"
+          "install_location_type",
+          "last_probe",
+          "last_probe_at",
+          "last_seen_address",
+          "last_seen_at",
+          "reported_by",
+          "role",
+          "scan_requested_at",
+          "state",
+          "updated_at"
         ]
       },
       "SourceCreate": {
         "type": "object",
+        "description": "BDY-7: keys the server sets on a device. A request that sends one is refused with 422 read_only_field.",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "role": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Changes through the device actions."
+          },
+          "connectivity": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "config_version": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "config_version_applied": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "first_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "last_seen_address": {
+            "type": "string",
+            "readOnly": true
+          },
+          "last_probe": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "last_probe_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "scan_requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "channel_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "channels": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": {}
+            },
+            "readOnly": true
+          },
+          "reported_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsNamedReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "modbus": {
             "allOf": [
               {
@@ -115865,11 +119767,28 @@
           }
         },
         "required": [
+          "channel_count",
+          "channels",
+          "config_version",
+          "config_version_applied",
+          "connectivity",
+          "created_at",
           "device_uid",
           "equipment_id",
+          "first_seen_at",
+          "id",
           "install_location_id",
           "install_location_type",
-          "kind"
+          "kind",
+          "last_probe",
+          "last_probe_at",
+          "last_seen_address",
+          "last_seen_at",
+          "reported_by",
+          "role",
+          "scan_requested_at",
+          "state",
+          "updated_at"
         ]
       },
       "SourceCreateKindEnum": {
@@ -117376,7 +121295,7 @@
             "type": "integer",
             "readOnly": true
           },
-          "station": {
+          "station_id": {
             "type": "integer",
             "readOnly": true
           },
@@ -117411,7 +121330,7 @@
           "created_at",
           "id",
           "metadata",
-          "station",
+          "station_id",
           "status"
         ]
       },
@@ -117471,8 +121390,12 @@
             "nullable": true
           },
           "spec_source": {
-            "type": "string",
-            "description": "Origin of the compartment spec: visual_model or fallback."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "compartments": {
             "type": "array",
@@ -118100,7 +122023,16 @@
             "readOnly": true
           },
           "allowed_roles": {
-            "description": "List of roles allowed to trigger this transition, e.g. ['agent', 'admin']."
+            "type": "array",
+            "items": {
+              "allOf": [
+                {
+                  "$ref": "#/components/schemas/Choice"
+                }
+              ],
+              "readOnly": true
+            },
+            "readOnly": true
           },
           "is_reason_required": {
             "type": "boolean",
@@ -118117,6 +122049,7 @@
           }
         },
         "required": [
+          "allowed_roles",
           "created_at",
           "from_status",
           "id",
@@ -118132,8 +122065,12 @@
             "type": "string"
           },
           "kind": {
-            "type": "string",
-            "description": "Actuator motion kind: slide or hinge."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "axis": {
             "type": "string",
@@ -118171,8 +122108,12 @@
             "type": "string"
           },
           "kind": {
-            "type": "string",
-            "description": "Compartment kind: drawer, shelf, locker, or tray."
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
           },
           "width_mm": {
             "type": "integer"
@@ -120672,6 +124613,32 @@
       "ThresholdCreate": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "metric": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Relation `{id, name}`; `id` is the metric key."
+          },
+          "target": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true,
+            "description": "Relation `{id, name, type}`."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
           "relative_to": {
             "description": "Empty: absolute.\n\n* `` - Absolute (metric unit)\n* `power_capacity` - Percent of the target's power capacity",
             "oneOf": [
@@ -120730,7 +124697,12 @@
           }
         },
         "required": [
-          "metric_id"
+          "created_at",
+          "id",
+          "metric",
+          "metric_id",
+          "target",
+          "updated_at"
         ]
       },
       "TicketActivity": {
@@ -120772,10 +124744,13 @@
         ],
         "x-embedded-resource": true
       },
-      "TicketActivityListSerializersTicketActivityListResponse": {
+      "TicketActivityListSerializersTicketActivityPaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -120784,7 +124759,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "TicketActivityListSerializersTicketActivityPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "TicketActivityListSerializersTicketActivityPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/TicketActivityListSerializersTicketActivityPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "TicketAssignRequest": {
@@ -120817,36 +124836,35 @@
       },
       "TicketAttachment": {
         "type": "object",
+        "description": "A ticket file (FIL-1, audit F20): ``name``, ``size_bytes`` and the scan ``status``.",
         "properties": {
           "id": {
             "type": "integer",
             "readOnly": true
           },
-          "filename": {
+          "name": {
             "type": "string",
-            "maxLength": 255
+            "readOnly": true
           },
           "content_type": {
             "type": "string",
             "maxLength": 100
           },
-          "size": {
+          "size_bytes": {
             "type": "integer",
-            "maximum": 9223372036854775807,
-            "minimum": 0,
-            "format": "int64"
+            "readOnly": true
           },
-          "is_restricted": {
-            "type": "boolean",
-            "description": "Restricted attachments are visible only to service desk agents and administrators."
-          },
-          "scan_status": {
+          "status": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/Choice"
               }
             ],
             "readOnly": true
+          },
+          "is_restricted": {
+            "type": "boolean",
+            "description": "Restricted attachments are visible only to service desk agents and administrators."
           },
           "created_at": {
             "type": "string",
@@ -120870,15 +124888,27 @@
           "content_type",
           "created_at",
           "download_url",
-          "filename",
           "id",
-          "scan_status",
-          "size",
+          "name",
+          "size_bytes",
+          "status",
           "uploaded_by"
         ],
         "x-embedded-resource": true
       },
       "TicketAttachmentCreateSerializersTicketAttachmentDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TicketAttachment"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TicketAttachmentDetailSerializersTicketAttachmentDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
@@ -120948,10 +124978,25 @@
           "data"
         ]
       },
-      "TicketCommentListSerializersTicketCommentListResponse": {
+      "TicketCommentDetailSerializersTicketCommentDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TicketComment"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TicketCommentListSerializersTicketCommentPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -120960,7 +125005,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "TicketCommentListSerializersTicketCommentPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "TicketCommentListSerializersTicketCommentPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/TicketCommentListSerializersTicketCommentPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "TicketCommentUpdateSerializersTicketCommentDetailResponse": {
@@ -121056,12 +125145,14 @@
             "type": "integer",
             "nullable": true
           },
-          "labels": {
+          "label_ids": {
             "type": "array",
             "items": {
-              "type": "string",
-              "maxLength": 50
-            }
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Existing label ids to tag the ticket with (REL-9).",
+            "maxItems": 50
           },
           "parent_key": {
             "type": "string",
@@ -121162,24 +125253,22 @@
             "readOnly": true
           },
           "impact": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "urgency": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "external_reference": {
             "type": "string",
@@ -121267,7 +125356,7 @@
           "labels": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Relation"
             },
             "readOnly": true
           },
@@ -121372,14 +125461,13 @@
             "minimum": 0
           },
           "resolution_code": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/ResolutionCodeEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "resolution_summary": {
             "type": "string"
@@ -121402,8 +125490,11 @@
             "nullable": true
           },
           "sla": {
-            "type": "object",
-            "additionalProperties": {},
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaSummary"
+              }
+            ],
             "readOnly": true
           },
           "version": {
@@ -121457,6 +125548,7 @@
           "created_by",
           "description",
           "id",
+          "impact",
           "is_status_final",
           "is_watching",
           "key",
@@ -121465,6 +125557,7 @@
           "parent",
           "priority",
           "requester",
+          "resolution_code",
           "resolved_by",
           "resource_links",
           "sla",
@@ -121476,6 +125569,7 @@
           "ticket_links",
           "ticket_type",
           "updated_at",
+          "urgency",
           "watchers"
         ]
       },
@@ -121571,10 +125665,25 @@
           "data"
         ]
       },
-      "TicketLinkListSerializersTicketLinkListResponse": {
+      "TicketLinkDetailSerializersTicketLinkDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
+          "data": {
+            "$ref": "#/components/schemas/TicketLink"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "TicketLinkListSerializersTicketLinkPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkPaginationMeta"
+          },
           "data": {
             "type": "array",
             "items": {
@@ -121583,7 +125692,51 @@
           }
         },
         "required": [
-          "data"
+          "data",
+          "meta"
+        ]
+      },
+      "TicketLinkListSerializersTicketLinkPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "TicketLinkListSerializersTicketLinkPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/TicketLinkListSerializersTicketLinkPagination"
+          }
+        },
+        "required": [
+          "pagination"
         ]
       },
       "TicketLinkRequest": {
@@ -121638,24 +125791,22 @@
             "readOnly": true
           },
           "impact": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "urgency": {
-            "oneOf": [
+            "allOf": [
               {
-                "$ref": "#/components/schemas/UrgencyEnum"
-              },
-              {
-                "$ref": "#/components/schemas/BlankEnum"
+                "$ref": "#/components/schemas/Choice"
               }
-            ]
+            ],
+            "nullable": true,
+            "readOnly": true
           },
           "category": {
             "allOf": [
@@ -121712,7 +125863,7 @@
           "labels": {
             "type": "array",
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/Relation"
             },
             "readOnly": true
           },
@@ -121747,8 +125898,11 @@
             "nullable": true
           },
           "sla": {
-            "type": "object",
-            "additionalProperties": {},
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SlaSummary"
+              }
+            ],
             "readOnly": true
           },
           "version": {
@@ -121762,6 +125916,7 @@
           "category",
           "created_at",
           "id",
+          "impact",
           "key",
           "labels",
           "number",
@@ -121773,7 +125928,8 @@
           "subject",
           "team",
           "ticket_type",
-          "updated_at"
+          "updated_at",
+          "urgency"
         ]
       },
       "TicketListSerializersTicketListPaginatedResponse": {
@@ -121911,7 +126067,12 @@
             "type": "string"
           },
           "badge": {
-            "type": "string",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
             "readOnly": true
           }
         },

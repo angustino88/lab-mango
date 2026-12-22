@@ -20,7 +20,8 @@ from ..queries.checks import get_license_check, latest_runs, list_license_checks
 from .serializers import (
     LicenseCheckPresetListSerializer,
     LicenseCheckQuerySerializer,
-    LicenseCheckRunListSerializer,
+    LicenseCheckRunQuerySerializer,
+    LicenseCheckRunSerializer,
     LicenseCheckSerializer,
     LicenseCheckWriteSerializer,
     LicenseObservationQuerySerializer,
@@ -143,16 +144,21 @@ class LicenseCheckPresetListAPIView(_LicenseCheckAPIView):
         return self._execute(lambda: {"items": list(PRESETS.values())})
 
 
-class LicenseCheckRunListAPIView(_LicenseCheckAPIView):
-    """The newest run of a check on each computer it reached."""
+class LicenseCheckRunListAPIView(AppListAPIView, _LicenseCheckAPIView):
+    """The newest run of a check on each computer it reached, one page at a time."""
 
     get_contract = OperationContract(
-        success=ResponseContract.success("LicenseCheckRunList", LicenseCheckRunListSerializer),
+        query=LicenseCheckRunQuerySerializer,
+        success=ResponseContract.paginated("LicenseCheckRunList", LicenseCheckRunSerializer),
+        bad_request=ResponseContract.problem(400),
         not_found=ResponseContract.not_found(),
     )
 
     def handle_get(self, request, check_id, **kwargs):
-        return self._execute(lambda: {"items": latest_runs(check_id=check_id)})
+        _params, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._execute(lambda: latest_runs(check_id=check_id))
 
 
 class LicenseObservationListAPIView(AppListAPIView, _LicenseCheckAPIView):

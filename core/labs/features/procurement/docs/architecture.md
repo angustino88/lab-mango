@@ -53,18 +53,18 @@ Models used but owned elsewhere: resource models referenced by `RequisitionItemR
 | GET | `/api/labs/requisitions/<requisition_id>/receipts/<id>/record` | Printable bilingual PDF record for signature |
 | POST | `/api/labs/requisitions/<requisition_id>/receipts/<id>/actions/void` | `If-Match`; reason; reverts `received` to `ordered` |
 | POST | `/api/labs/requisitions/<requisition_id>/actions/revise-prices` | `If-Match`; reason; ordered/received requisitions |
-| GET | `/api/labs/requisitions/<requisition_id>/audit-events` | Hash-chained audit trail, oldest first (max 2,000) |
+| GET | `/api/labs/requisitions/<requisition_id>/audit-events` | Hash-chained audit trail, newest first, paged (25 per page by default) |
 | GET | `/api/labs/requisitions/<requisition_id>/audit-integrity` | Recomputes the chain; `is_valid`, `first_broken_event_id` |
 
 Evidence and lifecycle writes reject API-key callers (403) because every event must be attributable to a person.
 
 **Verified (routing).** `core/labs/api_urls.py` includes this URL module under `labs/`, so the routes are active.
 
-**Approved additive contract.** Allocation create accepts `resource_kind` (`bench`, `equipment`, `license`, or `station`) as the stable public resource identifier. The server maps each value to the corresponding canonical Labs `ContentType`; clients do not discover these values through a GET endpoint. The legacy `resource_type_id` input remains accepted. At least one identifier is required, and when both are present they must resolve to the same content type. Allocation reads expose the read-only `resource_kind`; storage remains the existing generic relation (`resource_type` plus `resource_id`).
+**Allocation resource identifier.** Allocation create requires `resource_kind` (`bench`, `equipment`, `license`, or `station`) with `resource_id`. The server maps each kind to the corresponding canonical Labs `ContentType`. There is no `resource_type_id` input. Allocation reads expose the resource as `resource: {id, name, type}` (REL-13), where `type` is the same kind value; storage remains the existing generic relation (`resource_type` plus `resource_id`).
 
 **Verified (permissions).** `ProcurementAPIView` sets `permission_classes = FINANCE_ACCESS` (`finance.manage`, or an API key). Writes: holders of `finance.manage` (Lab Coordinators and Lab Administrators) and API keys. Plain-user writes and unauthenticated requests without an API key get 403. Reads: holders of `finance.manage` only (owner decision 2026-11-11); plain users and users without a Labs role get 403. API-key writes record no creator because the actor is `None`. Permissions resolve from the user's roles (`core/users/permissions.py`). Access-control change: requires human approval before merge (T2).
 
-**Verified (OpenAPI).** Responses are declared with `drf_api_contracts`. The allocation-create schema publishes the supported `resource_kind` enum, documents legacy `resource_type_id`, and applies `anyOf` to require at least one identifier. Runtime validation additionally requires both identifiers to agree when both are supplied; this data-dependent comparison is documented on the schema but is not expressible as a static schema constraint.
+**Verified (OpenAPI).** Responses are declared with `drf_api_contracts`. The allocation-create schema publishes the required `resource_kind` enum (`RequisitionItemResourceCreateResourceKindEnum`); allocation reads publish `resource` as `PolymorphicReference`.
 
 ## 4. Dependencies
 

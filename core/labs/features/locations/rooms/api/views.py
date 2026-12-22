@@ -89,7 +89,12 @@ class RoomOptionsAPIView(OptionsAPIView):
     """Selector options for rooms (ADR 002)."""
 
     query_serializer = RoomOptionsQuerySerializer
+    schema_description = (
+        "Large room selector: send q or at least one parent filter (building_id, city_id). "
+        "include_ids alone does not satisfy this requirement."
+    )
     size_class = SizeClass.LARGE
+    required_any = ("q", "building_id", "city_id")
     owner = "locations"
     schema_tags = ("Locations",)
 

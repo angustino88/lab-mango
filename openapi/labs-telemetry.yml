@@ -2837,6 +2837,42 @@ components:
     DeviceProfileCreate:
       type: object
       properties:
+        id:
+          type: integer
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        reference:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        approved_at:
+          type: string
+          format: date-time
+          readOnly: true
+        channel_count:
+          type: integer
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        updated_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         key:
           type: string
           description: Model code; an existing key gets a new version.
@@ -2865,9 +2901,19 @@ components:
           default: ''
           maxLength: 4000
       required:
+      - approved_at
+      - channel_count
+      - created_at
+      - created_by
+      - id
       - key
       - protocol
       - read_map
+      - reference
+      - status
+      - updated_at
+      - updated_by
+      - version
     EnergyBucket:
       type: object
       properties:
@@ -2906,7 +2952,75 @@ components:
         * `rtu_over_tcp` - Modbus RTU frames over a TCP socket'
     GatewayCreate:
       type: object
+      description: 'BDY-7: keys the server sets on a device. A request that sends
+        one is refused with 422 read_only_field.'
       properties:
+        id:
+          type: integer
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Changes through the device actions.
+        connectivity:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        config_version:
+          type: integer
+          readOnly: true
+        config_version_applied:
+          type: integer
+          readOnly: true
+        first_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_address:
+          type: string
+          readOnly: true
+        last_probe:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        last_probe_at:
+          type: string
+          format: date-time
+          readOnly: true
+        scan_requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+        channel_count:
+          type: integer
+          readOnly: true
+        channels:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        reported_by:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         equipment_id:
           type: integer
           minimum: 1
@@ -2914,8 +3028,25 @@ components:
         kind:
           $ref: '#/components/schemas/GatewayCreateKindEnum'
       required:
+      - channel_count
+      - channels
+      - config_version
+      - config_version_applied
+      - connectivity
+      - created_at
       - equipment_id
+      - first_seen_at
+      - id
       - kind
+      - last_probe
+      - last_probe_at
+      - last_seen_address
+      - last_seen_at
+      - reported_by
+      - role
+      - scan_requested_at
+      - state
+      - updated_at
     GatewayCreateKindEnum:
       enum:
       - room_host
@@ -3167,6 +3298,41 @@ components:
     PatchedChannelUpdate:
       type: object
       properties:
+        id:
+          type: integer
+          readOnly: true
+        metric:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: Relation `{id, name}`; `id` is the metric key.
+        unit:
+          type: string
+          readOnly: true
+        unit_id:
+          type: integer
+          readOnly: true
+        profile:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        measures:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: What the channel measures now, and since when.
+        field_device:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         is_enabled:
           type: boolean
         field_device_equipment_id:
@@ -3175,9 +3341,81 @@ components:
         label:
           type: string
           maxLength: 120
+        source:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
     PatchedGatewayUpdate:
       type: object
+      description: 'BDY-7: keys the server sets on a device. A request that sends
+        one is refused with 422 read_only_field.'
       properties:
+        id:
+          type: integer
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Changes through the device actions.
+        connectivity:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        config_version:
+          type: integer
+          readOnly: true
+        config_version_applied:
+          type: integer
+          readOnly: true
+        first_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_address:
+          type: string
+          readOnly: true
+        last_probe:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        last_probe_at:
+          type: string
+          format: date-time
+          readOnly: true
+        scan_requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+        channel_count:
+          type: integer
+          readOnly: true
+        channels:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        reported_by:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         poll_interval_s:
           type: integer
           maximum: 3600
@@ -3188,7 +3426,75 @@ components:
           minimum: 1
     PatchedSourceUpdate:
       type: object
+      description: 'BDY-7: keys the server sets on a device. A request that sends
+        one is refused with 422 read_only_field.'
       properties:
+        id:
+          type: integer
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Changes through the device actions.
+        connectivity:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        config_version:
+          type: integer
+          readOnly: true
+        config_version_applied:
+          type: integer
+          readOnly: true
+        first_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_address:
+          type: string
+          readOnly: true
+        last_probe:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        last_probe_at:
+          type: string
+          format: date-time
+          readOnly: true
+        scan_requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+        channel_count:
+          type: integer
+          readOnly: true
+        channels:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        reported_by:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         modbus:
           $ref: '#/components/schemas/TelemetryModbusSettingsPatch'
         manufacturer:
@@ -3216,6 +3522,27 @@ components:
     PatchedThresholdUpdate:
       type: object
       properties:
+        id:
+          type: integer
+          readOnly: true
+        metric:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: Relation `{id, name}`; `id` is the metric key.
+        target:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: Relation `{id, name, type}`.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         relative_to:
           description: 'Empty: absolute.
 
@@ -3254,6 +3581,15 @@ components:
           nullable: true
           description: In the metric's unit, or percent of power capacity when relative
             to it.
+        metric_id:
+          type: string
+          readOnly: true
+        target_type:
+          type: string
+          readOnly: true
+        target_id:
+          type: integer
+          readOnly: true
     ProblemDetail:
       type: object
       properties:
@@ -3343,7 +3679,75 @@ components:
         * `rs232` - RS232'
     SourceClaim:
       type: object
+      description: 'BDY-7: keys the server sets on a device. A request that sends
+        one is refused with 422 read_only_field.'
       properties:
+        id:
+          type: integer
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Changes through the device actions.
+        connectivity:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        config_version:
+          type: integer
+          readOnly: true
+        config_version_applied:
+          type: integer
+          readOnly: true
+        first_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_address:
+          type: string
+          readOnly: true
+        last_probe:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        last_probe_at:
+          type: string
+          format: date-time
+          readOnly: true
+        scan_requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+        channel_count:
+          type: integer
+          readOnly: true
+        channels:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        reported_by:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         modbus:
           allOf:
           - $ref: '#/components/schemas/TelemetryModbusSettingsInput'
@@ -3377,12 +3781,97 @@ components:
           type: integer
           minimum: 1
       required:
+      - channel_count
+      - channels
+      - config_version
+      - config_version_applied
+      - connectivity
+      - created_at
       - equipment_id
+      - first_seen_at
+      - id
       - install_location_id
       - install_location_type
+      - last_probe
+      - last_probe_at
+      - last_seen_address
+      - last_seen_at
+      - reported_by
+      - role
+      - scan_requested_at
+      - state
+      - updated_at
     SourceCreate:
       type: object
+      description: 'BDY-7: keys the server sets on a device. A request that sends
+        one is refused with 422 read_only_field.'
       properties:
+        id:
+          type: integer
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Changes through the device actions.
+        connectivity:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        config_version:
+          type: integer
+          readOnly: true
+        config_version_applied:
+          type: integer
+          readOnly: true
+        first_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_at:
+          type: string
+          format: date-time
+          readOnly: true
+        last_seen_address:
+          type: string
+          readOnly: true
+        last_probe:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        last_probe_at:
+          type: string
+          format: date-time
+          readOnly: true
+        scan_requested_at:
+          type: string
+          format: date-time
+          readOnly: true
+        channel_count:
+          type: integer
+          readOnly: true
+        channels:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+          readOnly: true
+        reported_by:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         modbus:
           allOf:
           - $ref: '#/components/schemas/TelemetryModbusSettingsInput'
@@ -3422,11 +3911,28 @@ components:
           type: integer
           minimum: 1
       required:
+      - channel_count
+      - channels
+      - config_version
+      - config_version_applied
+      - connectivity
+      - created_at
       - device_uid
       - equipment_id
+      - first_seen_at
+      - id
       - install_location_id
       - install_location_type
       - kind
+      - last_probe
+      - last_probe_at
+      - last_seen_address
+      - last_seen_at
+      - reported_by
+      - role
+      - scan_requested_at
+      - state
+      - updated_at
     SourceCreateKindEnum:
       enum:
       - modbus_tcp
@@ -4478,6 +4984,27 @@ components:
     ThresholdCreate:
       type: object
       properties:
+        id:
+          type: integer
+          readOnly: true
+        metric:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: Relation `{id, name}`; `id` is the metric key.
+        target:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+          description: Relation `{id, name, type}`.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
         relative_to:
           description: 'Empty: absolute.
 
@@ -4537,7 +5064,12 @@ components:
           type: integer
           minimum: 1
       required:
+      - created_at
+      - id
+      - metric
       - metric_id
+      - target
+      - updated_at
     UserReference:
       type: object
       description: 'REL-3 user relation ``{id, username, display_name}``.

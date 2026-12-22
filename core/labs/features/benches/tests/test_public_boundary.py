@@ -35,7 +35,7 @@ def _public_names(path: Path) -> list[str]:
 def test_exceptions_export_only_implementation_free_error_types():
     exceptions_path = FEATURE_ROOT / "exceptions.py"
     policy_path = FEATURE_ROOT / "application" / "policies.py"
-    assert _public_names(exceptions_path) == ["BenchConflict"]
+    assert _public_names(exceptions_path) == ["BenchConflict", "InvalidBenchTransition"]
 
     imports = _absolute_imports(exceptions_path.read_text(encoding="utf-8-sig"))
     assert not any(".application" in module or ".queries" in module for module in imports)

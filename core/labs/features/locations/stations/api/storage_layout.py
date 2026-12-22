@@ -18,6 +18,11 @@ from core.labs.features.equipment.public import (
 )
 from core.users.public import LabsPermission, has_permission
 
+# ENU-1: the spec values the storage layout sends, each as {value, label}.
+COMPARTMENT_KIND_CHOICES = (("drawer", "Drawer"), ("shelf", "Shelf"), ("locker", "Locker"), ("tray", "Tray"))
+ACTUATOR_KIND_CHOICES = (("slide", "Slide"), ("hinge", "Hinge"), ("detach", "Detach"))
+SPEC_SOURCE_CHOICES = (("visual_model", "Visual model"), ("fallback", "Fallback"))
+
 
 class StorageLayoutPositionSerializer(serializers.Serializer):
     x_mm = serializers.IntegerField(min_value=0, max_value=10000)
@@ -60,7 +65,7 @@ class StorageLayoutItemSerializer(StorageLayoutPlacementSerializer):
 @embedded_resource
 class StorageCompartmentSerializer(serializers.Serializer):
     id = serializers.CharField()
-    kind = serializers.CharField(help_text="Compartment kind: drawer, shelf, locker, or tray.")
+    kind = choice_field(COMPARTMENT_KIND_CHOICES)  # drawer, shelf, locker or tray
     width_mm = serializers.IntegerField()
     depth_mm = serializers.IntegerField()
     height_mm = serializers.IntegerField()
@@ -80,7 +85,7 @@ class StorageCompartmentSerializer(serializers.Serializer):
 
 class StorageActuatorSerializer(serializers.Serializer):
     node = serializers.CharField()
-    kind = serializers.CharField(help_text="Actuator motion kind: slide or hinge.")
+    kind = choice_field(ACTUATOR_KIND_CHOICES)  # slide, hinge, or detach (storage spec v2)
     axis = serializers.CharField(help_text="Local motion axis: x, y, or z.")
     travel_m = serializers.FloatField(required=False)
     compartment_id = serializers.CharField(allow_null=True, required=False)
@@ -125,7 +130,7 @@ class StationStorageLayoutSerializer(serializers.Serializer):
     version = serializers.IntegerField()
     revision = serializers.CharField()
     visual_model_id = serializers.IntegerField(allow_null=True)
-    spec_source = serializers.CharField(help_text="Origin of the compartment spec: visual_model or fallback.")
+    spec_source = choice_field(SPEC_SOURCE_CHOICES)  # visual_model or fallback
     compartments = StorageCompartmentSerializer(many=True)
     actuators = StorageActuatorSerializer(many=True)
     items = StorageLayoutItemSerializer(many=True)

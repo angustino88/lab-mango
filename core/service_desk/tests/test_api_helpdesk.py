@@ -65,7 +65,7 @@ class TestHelpdeskEndpoints:
         assert res.status_code == 201
         data = res.json()["data"]
         assert data["ticket_type"]["value"] == "incident" and data["external_reference"] == "VENDOR-9"
-        assert data["sla"]["state"] in {"none", "ok"}
+        assert data["sla"]["state"]["value"] in {"none", "ok"}
 
     def test_watch_link_and_csat_flow(self, service_desk_setup, requester_client, agent_client, agent_user):
         a = _create(requester_client, service_desk_setup)
