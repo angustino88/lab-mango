@@ -1020,8 +1020,16 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1priorities~1{priority_id}
   /api/service-desk/priorities/options:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1priorities~1options
+  /api/service-desk/reports:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1reports
+  /api/service-desk/request-templates:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1request-templates
   /api/service-desk/resources/{resource_type}/{resource_id}/tickets:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1resources~1{resource_type}~1{resource_id}~1tickets
+  /api/service-desk/saved-views:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1saved-views
+  /api/service-desk/saved-views/{view_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1saved-views~1{view_id}
   /api/service-desk/statuses:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1statuses
   /api/service-desk/statuses/{status_id}:
@@ -1038,8 +1046,14 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets
   /api/service-desk/tickets/{key}:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}
+  /api/service-desk/tickets/{key}/actions/approve:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1approve
   /api/service-desk/tickets/{key}/actions/assign:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1assign
+  /api/service-desk/tickets/{key}/actions/reject:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1reject
+  /api/service-desk/tickets/{key}/actions/start-outage:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1start-outage
   /api/service-desk/tickets/{key}/actions/submit-csat:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1submit-csat
   /api/service-desk/tickets/{key}/actions/transition:
@@ -1050,6 +1064,8 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1attachments
   /api/service-desk/tickets/{key}/attachments/{attachment_id}:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1attachments~1{attachment_id}
+  /api/service-desk/tickets/{key}/checklist-items/{item_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1checklist-items~1{item_id}
   /api/service-desk/tickets/{key}/comments:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1comments
   /api/service-desk/tickets/{key}/comments/{comment_id}:
@@ -1058,6 +1074,14 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1links
   /api/service-desk/tickets/{key}/links/{link_id}:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1links~1{link_id}
+  /api/service-desk/tickets/{key}/outages/{outage_id}/actions/cancel:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1outages~1{outage_id}~1actions~1cancel
+  /api/service-desk/tickets/{key}/outages/{outage_id}/actions/record-repair:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1outages~1{outage_id}~1actions~1record-repair
+  /api/service-desk/tickets/{key}/outages/{outage_id}/actions/verify:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1outages~1{outage_id}~1actions~1verify
+  /api/service-desk/tickets/{key}/presence:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1presence
   /api/service-desk/tickets/{key}/resources:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1resources
   /api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}:
@@ -1070,6 +1094,8 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1work-logs
   /api/service-desk/tickets/{key}/work-logs/{work_log_id}:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1work-logs~1{work_log_id}
+  /api/service-desk/tickets/bulk:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1bulk
   /api/service-desk/tickets/stats:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1stats
   /api/service-desk/work-logs:

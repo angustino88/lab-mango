@@ -8,10 +8,11 @@ from django.db import transaction
 from core.service_desk.contracts import ActivityEventType
 from core.service_desk.exceptions import (
     DuplicateResourceLinkError,
+    PermissionDeniedError,
     ResourceAccessDeniedError,
 )
 from core.service_desk.features.tickets.application.adapters import get_adapter
-from core.service_desk.features.tickets.application.policies import can_link_resource
+from core.service_desk.features.tickets.application.policies import can_link_resource, is_ticket_participant
 from core.service_desk.features.tickets.application.shared import get_ticket_for_actor
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.resource_link import TicketResourceLink
@@ -27,6 +28,8 @@ class LinkResourceInput:
 def link_resource(command: LinkResourceInput, *, actor: Any) -> TicketResourceLink:
     """Link a Lab Mango resource to a service desk ticket, capturing a point-in-time snapshot."""
     ticket = get_ticket_for_actor(command.ticket_key, actor)
+    if not is_ticket_participant(actor, ticket):
+        raise PermissionDeniedError("An approver can read and decide this request, but not add to it.")
 
     if not can_link_resource(actor, command.resource_type, command.resource_id):
         raise ResourceAccessDeniedError(

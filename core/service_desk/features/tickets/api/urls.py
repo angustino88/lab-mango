@@ -2,7 +2,7 @@
 
 from django.urls import path
 
-from . import views, work_logs
+from . import views, work_logs, workflow
 
 urlpatterns = [
     # Ticket collections and detail
@@ -14,10 +14,43 @@ urlpatterns = [
     ),
     path("people/options", views.ServiceDeskPeopleOptionsAPIView.as_view(), name="service-desk-people-options"),
     path("tickets/stats", views.QueueStatsAPIView.as_view(), name="ticket-queue-stats"),
+    path("tickets/bulk", workflow.TicketBulkAPIView.as_view(), name="ticket-bulk"),
+    path("reports", workflow.ServiceDeskReportAPIView.as_view(), name="service-desk-report"),
+    path("request-templates", workflow.RequestTemplateListAPIView.as_view(), name="request-template-list"),
+    path("saved-views", workflow.SavedViewListCreateAPIView.as_view(), name="saved-view-list-create"),
+    path("saved-views/<int:view_id>", workflow.SavedViewDetailAPIView.as_view(), name="saved-view-detail"),
     path("tickets/<str:key>", views.TicketDetailAPIView.as_view(), name="ticket-detail"),
     path("tickets/<str:key>/actions/assign", views.TicketAssignAPIView.as_view(), name="ticket-assign"),
     path("tickets/<str:key>/actions/transition", views.TicketTransitionAPIView.as_view(), name="ticket-transition"),
     path("tickets/<str:key>/actions/submit-csat", views.TicketCsatAPIView.as_view(), name="ticket-csat"),
+    path("tickets/<str:key>/actions/approve", workflow.TicketApproveAPIView.as_view(), name="ticket-approve"),
+    path("tickets/<str:key>/actions/reject", workflow.TicketRejectAPIView.as_view(), name="ticket-reject"),
+    path(
+        "tickets/<str:key>/actions/start-outage",
+        workflow.TicketStartOutageAPIView.as_view(),
+        name="ticket-start-outage",
+    ),
+    path(
+        "tickets/<str:key>/outages/<int:outage_id>/actions/record-repair",
+        workflow.TicketOutageRecordRepairAPIView.as_view(),
+        name="ticket-outage-record-repair",
+    ),
+    path(
+        "tickets/<str:key>/outages/<int:outage_id>/actions/verify",
+        workflow.TicketOutageVerifyAPIView.as_view(),
+        name="ticket-outage-verify",
+    ),
+    path(
+        "tickets/<str:key>/outages/<int:outage_id>/actions/cancel",
+        workflow.TicketOutageCancelAPIView.as_view(),
+        name="ticket-outage-cancel",
+    ),
+    path(
+        "tickets/<str:key>/checklist-items/<int:item_id>",
+        workflow.TicketChecklistItemAPIView.as_view(),
+        name="ticket-checklist-item",
+    ),
+    path("tickets/<str:key>/presence", workflow.TicketPresenceAPIView.as_view(), name="ticket-presence"),
     path("tickets/<str:key>/resources", views.TicketResourceLinkAPIView.as_view(), name="ticket-resources"),
     path(
         "tickets/<str:key>/resources/<str:resource_type>/<str:resource_id>",

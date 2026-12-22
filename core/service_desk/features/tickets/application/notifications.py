@@ -11,7 +11,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from core.service_desk.contracts import TICKET_TYPE_CHOICES, OutboxChannel, OutboxStatus
-from core.service_desk.features.tickets.application.policies import can_view_ticket
+from core.service_desk.features.tickets.application.policies import can_view_ticket, is_service_desk_admin
 from core.service_desk.features.tickets.application.power_automate import flow_body
 from core.service_desk.features.tickets.application.shared import actor_display_name
 from core.service_desk.models.outbox import NotificationOutbox
@@ -485,6 +485,78 @@ def queue_ticket_notifications(
                 payload(
                     f"SLA breached ({sla_kind}): {ticket.subject}",
                     f"Ticket [{ticket.key}] has breached its {sla_kind} SLA.",
+                ),
+            )
+
+        elif event_name == "sla_warning":
+            sla_kind = (extra or {}).get("sla_kind", "resolution")
+            lead = ticket.team.lead if getattr(ticket, "team", None) else None
+            is_escalation = bool((extra or {}).get("is_escalation"))
+            if is_escalation:
+                recipients = [lead] if lead and lead.is_active else []
+            else:
+                recipients = [assignee] if assignee else _team_or_all_agents(ticket)
+            due = (extra or {}).get("due_at", "")
+            due_text = f"{timezone.localtime(datetime.fromisoformat(due)):%a %d %b, %H:%M}" if due else ""
+            owner = actor_display_name(ticket.assignee) if ticket.assignee_id else "nobody"
+            send(
+                recipients,
+                BOTH_CHANNELS,
+                payload(
+                    f"SLA at risk ({sla_kind}): {ticket.subject}",
+                    f"Ticket [{ticket.key}] will breach its {sla_kind} SLA on {due_text}. Assigned to {owner}.",
+                ),
+            )
+
+        elif event_name == "approval_requested":
+            approvers = [user for user in ticket.approval.approvers.all() if user.is_active]
+            if not approvers:  # every approver is the requester or left: administrators decide
+                approvers = [user for user in _get_service_desk_agents_and_admins() if is_service_desk_admin(user)]
+            send(
+                approvers,
+                BOTH_CHANNELS,
+                payload(
+                    f"Approval needed: {ticket.subject}",
+                    f"{actor_display_name(ticket.requester)} asks for your approval of request [{ticket.key}]. "
+                    "Work starts after you approve it.",
+                ),
+            )
+
+        elif event_name == "approval_decided":
+            is_approved = bool((extra or {}).get("is_approved"))
+            comment = (extra or {}).get("comment", "")
+            word = "approved" if is_approved else "rejected"
+            send(
+                [ticket.requester, *([assignee] if assignee else _team_or_all_agents(ticket))],
+                BOTH_CHANNELS,
+                payload(
+                    f"Request {word}: {ticket.subject}",
+                    f"Request [{ticket.key}] was {word} by {base_payload['actor_name']}."
+                    + (f"\n\nComment:\n{comment}" if comment else ""),
+                ),
+            )
+
+        elif event_name == "repair_ready":
+            lead = ticket.team.lead if getattr(ticket, "team", None) else None
+            send(
+                [assignee, lead] if assignee or lead else _team_or_all_agents(ticket),
+                IN_APP_ONLY,
+                payload(
+                    f"Repair needs verification: {ticket.subject}",
+                    f"A repair on ticket [{ticket.key}] is finished. Verify it to put the resource back in use.",
+                ),
+            )
+
+        elif event_name == "repair_verified":
+            is_passed = bool((extra or {}).get("is_passed"))
+            send(
+                [ticket.requester, assignee, *_watchers(ticket)] if is_passed else [assignee],
+                IN_APP_ONLY,
+                payload(
+                    f"{'Back in use' if is_passed else 'Repair check failed'}: {ticket.subject}",
+                    f"The resource on ticket [{ticket.key}] passed its check and is back in use."
+                    if is_passed
+                    else f"The repair on ticket [{ticket.key}] did not pass its check.",
                 ),
             )
 

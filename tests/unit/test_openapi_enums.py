@@ -14,6 +14,7 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
     # These hashes capture the choice values and labels. A broken import path,
     # duplicate choice set, or renamed enum must fail this test.
     assert load_enum_name_overrides() == {
+        "cda5526802170f41": "ActionEnum",  # monitoring event action (kept as before)
         "c3b949c1cf9f0405": "AuditScopeKindEnum",
         "b0cc9ff316268127": "AuditSessionItemMembershipEnum",
         "8370d3fadbc40665": "AuditSessionItemStatusEnum",
@@ -49,6 +50,7 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
         "97a4e000e0a9174d": "RequisitionItemResourceCreateResourceKindEnum",  # bench, equipment, license, station
         "78b67d9b17c01d9e": "RequisitionStatusEnum",  # draft, submitted (sent to company), ordered, received, returned, cancelled
         "5e6901926c14a85f": "ResourceAuditResultEnum",  # PASS, FAIL, MISSING, NOT_ASSESSED
+        "3d3b763dccf05b05": "ServiceRecordCreateKindEnum",  # calibration, inspection, maintenance, safety_test (kept)
         "241789807f273812": "ResourceTypeEnum",
         "36424dd3c434b095": "SourceEnum",
         "37b72c7090c531d2": "SpecRequirementOpEnum",  # equipment match: eq, neq, gte, lte, between, in, contains
