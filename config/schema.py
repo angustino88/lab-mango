@@ -28,9 +28,21 @@ class ProjectAutoSchema(AutoSchema):
                 ),
                 "404",
             )
+        if operation and getattr(self.view, "documents_created_location", False):
+            self._document_created_location(operation)
         if operation:
             self._document_problem_responses(operation)
         return operation
+
+    @staticmethod
+    def _document_created_location(operation):
+        """resp HTTP-4, opt-in per view: ``AppAPIView`` sends ``Location`` on ``201``; document the header."""
+        created = operation.get("responses", {}).get("201")
+        if isinstance(created, dict):
+            created.setdefault("headers", {})["Location"] = {
+                "description": "URL of the created resource.",
+                "schema": {"type": "string", "format": "uri"},
+            }
 
     def _document_problem_responses(self, operation):
         """resp DOC-2: add each reachable problem response the operation does not declare yet."""

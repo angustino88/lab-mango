@@ -11,7 +11,8 @@ unchanged from the previous file:
   `labs_telemetryreading` table (the model is `managed = False`; partitions for the last 2 days and the next 7, a
   default partition, no foreign keys: an append-only snapshot written only by ingest,
   docs/proposals/environment-telemetry.md); the default telemetry thresholds and the `energy_wh` metric; the
-  seeded currency list with its default (core/labs/features/currencies/docs/architecture.md).
+  seeded currency list with its default (core/labs/features/currencies/docs/architecture.md); the default 5S
+  checklist (core/labs/features/five_s_audit/docs/architecture.md).
 
 The un-seed steps run deferred FK checks immediately so `migrate labs zero` can alter the tables afterwards.
 
@@ -20,6 +21,10 @@ file and one with this one, and comparing `pg_dump --schema-only` (columns compa
 order differs) and the seeded rows; `makemigrations --check` is clean; `migrate labs zero` and back succeeds.
 A local database that applied the previous 0001 has the same schema and needs nothing. Rollback: restore the
 previous file from git history and recreate the database.
+
+2026-12-22: the 5S audit tables (generated, before the hand-written operations) and the default 5S checklist (last)
+were added here instead of in new files, on the owner's request, since no database is deployed (ADR 005). A database
+that applied an earlier version of this file must be dropped and recreated.
 """
 
 import datetime
@@ -43,6 +48,7 @@ from django.conf import settings
 from django.db import migrations, models
 
 import core.infrastructure.storage.uploads
+import core.labs.models.auditing.five_s
 import core.labs.models.booking.base
 import core.labs.models.finance.billing
 import core.labs.models.resource.equipment.assignment
@@ -320,6 +326,296 @@ def seed_currencies(apps, schema_editor):
 
 def unseed_currencies(apps, schema_editor):
     """Nothing to undo: the table is dropped by the reverse of CreateModel."""
+
+
+# The default 5S checklist, "E/E test lab 5S" version 1, published (docs/proposals/five-s-audit.md, Appendix A).
+FIVE_S_TEMPLATE_CODE = "ee-test-lab"
+
+# (pillar, prompt, weight, is_critical, photo_rule, auto_source, guidance)
+FIVE_S_CHECKS = (
+    (
+        "sort",
+        "Only equipment needed for current work is on benches; idle devices returned or tagged",
+        2,
+        False,
+        "on_low",
+        "none",
+        "Count each idle device on a bench that has no tag and no current job.",
+    ),
+    (
+        "sort",
+        "No unused cables, adapters, broken parts or packaging on benches or floor",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each loose cable, adapter, broken part or box that is not in use.",
+    ),
+    (
+        "sort",
+        "Prototype ECUs and harnesses are labelled with owner and project",
+        2,
+        False,
+        "on_low",
+        "none",
+        "Count each prototype ECU or harness without an owner and project label.",
+    ),
+    (
+        "sort",
+        "Personal items are in lockers, not on benches",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each personal item (bag, jacket, food, drink) on a bench.",
+    ),
+    (
+        "sort",
+        "Red-tag area has nothing past its decision date",
+        1,
+        False,
+        "on_low",
+        "previous_fixes",
+        "Count each red-tagged item past its decision date.",
+    ),
+    (
+        "set_in_order",
+        "Every device is in its recorded place",
+        2,
+        False,
+        "on_low",
+        "placement",
+        "Count each device found somewhere other than its recorded place.",
+    ),
+    (
+        "set_in_order",
+        "Shelves, drawers and tool boards are labelled; shadow boards complete",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each unlabelled shelf or drawer and each empty shadow without a note.",
+    ),
+    (
+        "set_in_order",
+        "Cables routed and tied; no trip hazards; no chained power strips",
+        3,
+        True,
+        "on_low",
+        "none",
+        "Count each untied cable run, trip hazard and power strip plugged into another strip.",
+    ),
+    (
+        "set_in_order",
+        "Bench and room QR labels present and readable",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each missing or unreadable QR label.",
+    ),
+    (
+        "set_in_order",
+        "Common tools within reach; any item found in 30 seconds",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Pick three items; count each one not found within 30 seconds.",
+    ),
+    (
+        "shine",
+        "Bench tops, ESD mats and floor free of dust, solder residue and debris",
+        2,
+        False,
+        "on_low",
+        "none",
+        "Count each bench or floor area with dust, solder residue or debris.",
+    ),
+    (
+        "shine",
+        "Equipment vents, fans and screens clean",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each device with blocked vents, dusty fans or dirty screens.",
+    ),
+    (
+        "shine",
+        "Bins emptied; e-waste and batteries in the right containers",
+        3,
+        True,
+        "on_low",
+        "none",
+        "Count each full bin and each piece of e-waste or battery in the wrong container.",
+    ),
+    (
+        "shine",
+        "Cleaning schedule posted and signed for this period",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each missing signature on this period's cleaning schedule.",
+    ),
+    (
+        "shine",
+        "ESD mats and wrist straps tested and in date",
+        2,
+        False,
+        "on_low",
+        "none",
+        "Count each mat or strap that is untested or out of date.",
+    ),
+    (
+        "standardize",
+        "Bench layout matches its reference photo",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each difference from the bench's reference photo.",
+    ),
+    (
+        "standardize",
+        "Labels, colour codes and floor markings consistent across the room",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each label, colour code or floor marking that breaks the room's standard.",
+    ),
+    (
+        "standardize",
+        "Setup documents and SOPs are one scan away",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each bench whose setup document or SOP cannot be reached from its QR label.",
+    ),
+    (
+        "standardize",
+        "Emergency stop, extinguisher, exits and safety signs visible and unobstructed",
+        3,
+        True,
+        "always",
+        "none",
+        "Count each emergency stop, extinguisher, exit or sign that is blocked or hidden.",
+    ),
+    (
+        "standardize",
+        "Calibration stickers in date on measuring equipment",
+        2,
+        False,
+        "on_low",
+        "calibration",
+        "Count each measuring device with a missing or expired calibration sticker.",
+    ),
+    (
+        "sustain",
+        "Fixes from the last audit are closed and still held",
+        2,
+        False,
+        "on_low",
+        "previous_fixes",
+        "Count each fix from the last audit that is open or has slipped back.",
+    ),
+    (
+        "sustain",
+        "Audit done on schedule",
+        1,
+        False,
+        "on_low",
+        "schedule",
+        "Score 5 when on schedule; take one point off for each week late.",
+    ),
+    (
+        "sustain",
+        "Target owner and team know their 5S roles",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Ask two people; count each one who cannot say their 5S role.",
+    ),
+    (
+        "sustain",
+        "Daily five-minute tidy happens and is signed",
+        1,
+        False,
+        "on_low",
+        "none",
+        "Count each missing day on this period's tidy sheet.",
+    ),
+    (
+        "sustain",
+        "Score steady or rising over the last three audits",
+        1,
+        False,
+        "on_low",
+        "trend",
+        "Count each drop in total score over the last three audits.",
+    ),
+)
+
+
+def seed_five_s_template(apps, schema_editor):
+    FiveSTemplate = apps.get_model("labs", "FiveSTemplate")
+    FiveSTemplateVersion = apps.get_model("labs", "FiveSTemplateVersion")
+    FiveSCheck = apps.get_model("labs", "FiveSCheck")
+    if FiveSTemplate.objects.filter(code=FIVE_S_TEMPLATE_CODE).exists():
+        return
+    template = FiveSTemplate.objects.create(
+        code=FIVE_S_TEMPLATE_CODE,
+        name="E/E test lab 5S",
+        description="Default 5S checklist for E/E test rooms, stations and benches.",
+        target_kinds=["room", "station", "bench"],
+        is_active=True,
+    )
+    version = FiveSTemplateVersion.objects.create(
+        template=template,
+        version=1,
+        status="published",
+        good_from=80,
+        poor_below=60,
+        photo_threshold=2,
+        require_overview_photo=True,
+        published_at=django.utils.timezone.now(),
+    )
+    positions: dict[str, int] = {}
+    rows = []
+    for pillar, prompt, weight, is_critical, photo_rule, auto_source, guidance in FIVE_S_CHECKS:
+        positions[pillar] = positions.get(pillar, 0) + 1
+        rows.append(
+            FiveSCheck(
+                version=version,
+                pillar=pillar,
+                position=positions[pillar],
+                prompt=prompt,
+                guidance=guidance,
+                weight=weight,
+                photo_rule=photo_rule,
+                is_critical=is_critical,
+                auto_source=auto_source,
+            )
+        )
+    FiveSCheck.objects.bulk_create(rows)
+
+
+def remove_five_s_template(apps, schema_editor):
+    FiveSTemplate = apps.get_model("labs", "FiveSTemplate")
+    FiveSAudit = apps.get_model("labs", "FiveSAudit")
+    template = FiveSTemplate.objects.filter(code=FIVE_S_TEMPLATE_CODE).first()
+    if template is None or FiveSAudit.objects.filter(template_version__template=template).exists():
+        return
+    for version in template.versions.all():
+        version.checks.all().delete()
+        version.delete()
+    template.delete()
+    # As in remove_metrics: run deferred FK checks before the schema changes that follow.
+    schema_editor.execute("SET CONSTRAINTS ALL IMMEDIATE")
 
 
 class Migration(migrations.Migration):
@@ -16289,6 +16585,1815 @@ class Migration(migrations.Migration):
                 name="telemetry_modbus_unit_range",
             ),
         ),
+        migrations.CreateModel(
+            name="FiveSCheck",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "pillar",
+                    models.CharField(
+                        choices=[
+                            ("sort", "Sort"),
+                            ("set_in_order", "Set in order"),
+                            ("shine", "Shine"),
+                            ("standardize", "Standardize"),
+                            ("sustain", "Sustain"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                ("position", models.PositiveSmallIntegerField()),
+                ("prompt", models.CharField(max_length=255)),
+                (
+                    "guidance",
+                    models.TextField(
+                        blank=True,
+                        default="",
+                        help_text="What counts as a problem; shown to auditors.",
+                    ),
+                ),
+                ("weight", models.PositiveSmallIntegerField(default=1)),
+                (
+                    "photo_rule",
+                    models.CharField(
+                        choices=[
+                            ("never", "Never"),
+                            ("on_low", "When the score is low"),
+                            ("always", "Always"),
+                        ],
+                        default="on_low",
+                        max_length=16,
+                    ),
+                ),
+                ("is_critical", models.BooleanField(default=False)),
+                (
+                    "auto_source",
+                    models.CharField(
+                        choices=[
+                            ("none", "None"),
+                            ("placement", "Equipment placement"),
+                            ("calibration", "Calibration status"),
+                            ("previous_fixes", "Previous fixes"),
+                            ("schedule", "Schedule"),
+                            ("trend", "Score trend"),
+                        ],
+                        default="none",
+                        max_length=16,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("version_id", "pillar", "position"),
+            },
+        ),
+        migrations.CreateModel(
+            name="FiveSAudit",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "target_kind",
+                    models.CharField(
+                        choices=[
+                            ("room", "Room"),
+                            ("station", "Station"),
+                            ("bench", "Bench"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "uid",
+                    models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
+                ),
+                ("due_date", models.DateField(blank=True, null=True)),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("scheduled", "Scheduled"),
+                            ("in_progress", "In progress"),
+                            ("submitted", "Submitted"),
+                            ("reviewed", "Reviewed"),
+                            ("cancelled", "Cancelled"),
+                        ],
+                        default="in_progress",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "entry_mode",
+                    models.CharField(
+                        choices=[
+                            ("live", "Direct entry"),
+                            ("paper", "Print and enter later"),
+                        ],
+                        help_text="live: entered on a company device in the room; paper: printed, walked, entered later.",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "conducted_date",
+                    models.DateField(
+                        blank=True,
+                        help_text="The day the auditor walked the target.",
+                        null=True,
+                    ),
+                ),
+                ("sheet_printed_at", models.DateTimeField(blank=True, null=True)),
+                ("started_at", models.DateTimeField(blank=True, null=True)),
+                ("submitted_at", models.DateTimeField(blank=True, null=True)),
+                ("reviewed_at", models.DateTimeField(blank=True, null=True)),
+                ("cancelled_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "cancel_reason",
+                    models.CharField(blank=True, default="", max_length=255),
+                ),
+                ("returned_count", models.PositiveSmallIntegerField(default=0)),
+                ("review_comment", models.TextField(blank=True, default="")),
+                ("notes", models.TextField(blank=True, default="")),
+                ("total_pct", models.PositiveSmallIntegerField(blank=True, null=True)),
+                (
+                    "pillar_pct",
+                    models.JSONField(
+                        blank=True,
+                        help_text='Per-pillar percent, e.g. {"sort": 84}.',
+                        null=True,
+                    ),
+                ),
+                (
+                    "band",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("good", "Good"),
+                            ("needs_work", "Needs work"),
+                            ("poor", "Poor"),
+                        ],
+                        default="",
+                        max_length=16,
+                    ),
+                ),
+                ("capped_by_critical", models.BooleanField(default=False)),
+                (
+                    "auditor",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="five_s_audits",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "previous_audit",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="next_audits",
+                        to="labs.fivesaudit",
+                    ),
+                ),
+                (
+                    "reviewer",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="reviewed_five_s_audits",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "submitted_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="submitted_five_s_audits",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "target_bench",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="%(app_label)s_%(class)s_targets",
+                        to="labs.bench",
+                    ),
+                ),
+                (
+                    "target_room",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="%(app_label)s_%(class)s_targets",
+                        to="labs.room",
+                    ),
+                ),
+                (
+                    "target_station",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="%(app_label)s_%(class)s_targets",
+                        to="labs.station",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("-created", "-id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="FiveSAnswer",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "pillar",
+                    models.CharField(
+                        choices=[
+                            ("sort", "Sort"),
+                            ("set_in_order", "Set in order"),
+                            ("shine", "Shine"),
+                            ("standardize", "Standardize"),
+                            ("sustain", "Sustain"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                ("position", models.PositiveSmallIntegerField()),
+                ("prompt", models.CharField(max_length=255)),
+                ("guidance", models.TextField(blank=True, default="")),
+                ("weight", models.PositiveSmallIntegerField()),
+                (
+                    "photo_rule",
+                    models.CharField(
+                        choices=[
+                            ("never", "Never"),
+                            ("on_low", "When the score is low"),
+                            ("always", "Always"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                ("is_critical", models.BooleanField(default=False)),
+                ("score", models.PositiveSmallIntegerField(blank=True, null=True)),
+                ("not_applicable", models.BooleanField(default=False)),
+                ("remark", models.CharField(blank=True, default="", max_length=500)),
+                ("hint", models.CharField(blank=True, default="", max_length=255)),
+                ("hint_score", models.PositiveSmallIntegerField(blank=True, null=True)),
+                ("answered_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "answered_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="five_s_answers",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "audit",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="answers",
+                        to="labs.fivesaudit",
+                    ),
+                ),
+                (
+                    "template_check",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="answers",
+                        to="labs.fivescheck",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("audit_id", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="FiveSFix",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "uid",
+                    models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
+                ),
+                (
+                    "kind",
+                    models.CharField(
+                        choices=[("fix", "Fix"), ("red_tag", "Red tag")],
+                        default="fix",
+                        max_length=16,
+                    ),
+                ),
+                ("title", models.CharField(max_length=160)),
+                ("description", models.TextField(blank=True, default="")),
+                ("due_date", models.DateField()),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("open", "Open"),
+                            ("done", "Done"),
+                            ("verified", "Verified"),
+                            ("cancelled", "Cancelled"),
+                        ],
+                        default="open",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "red_tag_decision",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("dispose", "Dispose"),
+                            ("move", "Move"),
+                            ("keep", "Keep"),
+                            ("return_to_owner", "Return to owner"),
+                        ],
+                        default="",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "resource_uid",
+                    models.UUIDField(
+                        blank=True,
+                        help_text="Optional inventory resource of a red tag.",
+                        null=True,
+                    ),
+                ),
+                ("ticket_key", models.CharField(blank=True, default="", max_length=32)),
+                ("reopened_count", models.PositiveSmallIntegerField(default=0)),
+                ("completed_at", models.DateTimeField(blank=True, null=True)),
+                ("verified_at", models.DateTimeField(blank=True, null=True)),
+                ("last_comment", models.TextField(blank=True, default="")),
+                (
+                    "answer",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="fixes",
+                        to="labs.fivesanswer",
+                    ),
+                ),
+                (
+                    "audit",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="fixes",
+                        to="labs.fivesaudit",
+                    ),
+                ),
+                (
+                    "completed_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="completed_five_s_fixes",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "owner",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="five_s_fixes",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "verified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="verified_five_s_fixes",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("due_date", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="FiveSFixEvent",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "event",
+                    models.CharField(
+                        choices=[
+                            ("raised", "Raised"),
+                            ("updated", "Updated"),
+                            ("completed", "Completed"),
+                            ("verified", "Verified"),
+                            ("reopened", "Reopened"),
+                            ("cancelled", "Cancelled"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                ("comment", models.TextField(blank=True, default="")),
+                ("at", models.DateTimeField()),
+                (
+                    "actor",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="five_s_fix_events",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "fix",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="events",
+                        to="labs.fivesfix",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("fix_id", "at", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="FiveSPhoto",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "uid",
+                    models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
+                ),
+                (
+                    "kind",
+                    models.CharField(
+                        choices=[
+                            ("overview", "Overview"),
+                            ("before", "Before"),
+                            ("after", "After"),
+                            ("general", "General"),
+                        ],
+                        default="general",
+                        max_length=16,
+                    ),
+                ),
+                ("storage_key", models.CharField(max_length=255, unique=True)),
+                (
+                    "original_filename",
+                    models.CharField(blank=True, default="", max_length=255),
+                ),
+                (
+                    "original_format",
+                    models.CharField(
+                        choices=[
+                            ("jpeg", "JPEG"),
+                            ("png", "PNG"),
+                            ("webp", "WebP"),
+                            ("heif", "HEIC/HEIF"),
+                        ],
+                        max_length=8,
+                    ),
+                ),
+                (
+                    "sequence",
+                    models.PositiveSmallIntegerField(blank=True, help_text="P-number within the audit.", null=True),
+                ),
+                (
+                    "file",
+                    models.ImageField(
+                        max_length=255,
+                        upload_to=core.labs.models.auditing.five_s.five_s_photo_upload_path,
+                    ),
+                ),
+                ("content_type", models.CharField(default="image/jpeg", max_length=64)),
+                ("size", models.PositiveIntegerField()),
+                (
+                    "sha256",
+                    models.CharField(
+                        help_text="SHA-256 of the stored (re-encoded) file.",
+                        max_length=64,
+                    ),
+                ),
+                (
+                    "original_sha256",
+                    models.CharField(
+                        help_text="SHA-256 of the uploaded bytes; the same file is attached once per audit or fix.",
+                        max_length=64,
+                    ),
+                ),
+                ("width", models.PositiveIntegerField()),
+                ("height", models.PositiveIntegerField()),
+                ("taken_at", models.DateTimeField()),
+                (
+                    "taken_at_source",
+                    models.CharField(
+                        choices=[
+                            ("exif", "Camera (EXIF)"),
+                            ("client", "File time"),
+                            ("upload", "Upload time"),
+                        ],
+                        max_length=8,
+                    ),
+                ),
+                ("time_mismatch", models.BooleanField(default=False)),
+                ("caption", models.CharField(blank=True, default="", max_length=255)),
+                (
+                    "markup",
+                    models.JSONField(
+                        blank=True,
+                        default=list,
+                        help_text="Shapes in 0-1 coordinates, at most 20.",
+                    ),
+                ),
+                (
+                    "scan_status",
+                    models.CharField(
+                        choices=[
+                            ("pending", "Pending"),
+                            ("clean", "Clean"),
+                            ("infected", "Infected"),
+                            ("failed", "Failed"),
+                        ],
+                        default="clean",
+                        max_length=16,
+                    ),
+                ),
+                ("deleted_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "answer",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="photos",
+                        to="labs.fivesanswer",
+                    ),
+                ),
+                (
+                    "audit",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="photos",
+                        to="labs.fivesaudit",
+                    ),
+                ),
+                (
+                    "fix",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="photos",
+                        to="labs.fivesfix",
+                    ),
+                ),
+                (
+                    "uploaded_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="five_s_photos",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("audit_id", "sequence", "id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="FiveSReferencePhoto",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "target_kind",
+                    models.CharField(
+                        choices=[
+                            ("room", "Room"),
+                            ("station", "Station"),
+                            ("bench", "Bench"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "uid",
+                    models.UUIDField(default=uuid.uuid4, editable=False, unique=True),
+                ),
+                ("storage_key", models.CharField(max_length=255, unique=True)),
+                (
+                    "file",
+                    models.ImageField(
+                        max_length=255,
+                        upload_to=core.labs.models.auditing.five_s.five_s_reference_upload_path,
+                    ),
+                ),
+                ("content_type", models.CharField(default="image/jpeg", max_length=64)),
+                ("size", models.PositiveIntegerField()),
+                ("sha256", models.CharField(max_length=64)),
+                ("width", models.PositiveIntegerField()),
+                ("height", models.PositiveIntegerField()),
+                ("caption", models.CharField(blank=True, default="", max_length=255)),
+                ("replaced_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "target_bench",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="%(app_label)s_%(class)s_targets",
+                        to="labs.bench",
+                    ),
+                ),
+                (
+                    "target_room",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="%(app_label)s_%(class)s_targets",
+                        to="labs.room",
+                    ),
+                ),
+                (
+                    "target_station",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="%(app_label)s_%(class)s_targets",
+                        to="labs.station",
+                    ),
+                ),
+                (
+                    "uploaded_by",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="five_s_reference_photos",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("-created", "-id"),
+            },
+        ),
+        migrations.CreateModel(
+            name="FiveSSchedule",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "target_kind",
+                    models.CharField(
+                        choices=[
+                            ("room", "Room"),
+                            ("station", "Station"),
+                            ("bench", "Bench"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "cadence",
+                    models.CharField(
+                        choices=[
+                            ("weekly", "Weekly"),
+                            ("every_2_weeks", "Every 2 weeks"),
+                            ("monthly", "Monthly"),
+                            ("every_2_months", "Every 2 months"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                ("start_date", models.DateField()),
+                ("next_due_date", models.DateField()),
+                ("lead_days", models.PositiveSmallIntegerField(default=2)),
+                (
+                    "rotation",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.BigIntegerField(),
+                        blank=True,
+                        default=list,
+                        help_text="Auditor user ids in order.",
+                        size=None,
+                    ),
+                ),
+                ("rotation_index", models.PositiveSmallIntegerField(default=0)),
+                ("is_active", models.BooleanField(default=True)),
+                ("missed_count", models.PositiveIntegerField(default=0)),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "target_bench",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="%(app_label)s_%(class)s_targets",
+                        to="labs.bench",
+                    ),
+                ),
+                (
+                    "target_room",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="%(app_label)s_%(class)s_targets",
+                        to="labs.room",
+                    ),
+                ),
+                (
+                    "target_station",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="%(app_label)s_%(class)s_targets",
+                        to="labs.station",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("next_due_date", "id"),
+            },
+        ),
+        migrations.AddField(
+            model_name="fivesaudit",
+            name="schedule",
+            field=models.ForeignKey(
+                blank=True,
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="audits",
+                to="labs.fivesschedule",
+            ),
+        ),
+        migrations.CreateModel(
+            name="FiveSTemplate",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "code",
+                    models.SlugField(
+                        help_text="Stable key; the seed migration looks it up.",
+                        max_length=64,
+                        unique=True,
+                    ),
+                ),
+                ("name", models.CharField(max_length=120)),
+                ("description", models.TextField(blank=True, default="")),
+                (
+                    "target_kinds",
+                    django.contrib.postgres.fields.ArrayField(
+                        base_field=models.CharField(
+                            choices=[
+                                ("room", "Room"),
+                                ("station", "Station"),
+                                ("bench", "Bench"),
+                            ],
+                            max_length=16,
+                        ),
+                        help_text="Target kinds this template may audit (room, station, bench).",
+                        size=None,
+                    ),
+                ),
+                (
+                    "is_active",
+                    models.BooleanField(
+                        default=True,
+                        help_text="Inactive templates cannot start audits.",
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("name", "id"),
+            },
+        ),
+        migrations.AddField(
+            model_name="fivesschedule",
+            name="template",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="schedules",
+                to="labs.fivestemplate",
+            ),
+        ),
+        migrations.CreateModel(
+            name="FiveSTemplateVersion",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("version", models.PositiveSmallIntegerField()),
+                (
+                    "status",
+                    models.CharField(
+                        choices=[
+                            ("draft", "Draft"),
+                            ("published", "Published"),
+                            ("retired", "Retired"),
+                        ],
+                        default="draft",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "good_from",
+                    models.PositiveSmallIntegerField(
+                        default=80,
+                        help_text="Total percent from which the band is good.",
+                    ),
+                ),
+                (
+                    "poor_below",
+                    models.PositiveSmallIntegerField(
+                        default=60,
+                        help_text="Total percent below which the band is poor.",
+                    ),
+                ),
+                (
+                    "photo_threshold",
+                    models.PositiveSmallIntegerField(
+                        default=2,
+                        help_text="Answers scoring at or below this need a photo when the check's rule is on_low.",
+                    ),
+                ),
+                ("require_overview_photo", models.BooleanField(default=True)),
+                ("published_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "published_by",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="published_five_s_template_versions",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+                (
+                    "template",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="versions",
+                        to="labs.fivestemplate",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("template_id", "-version"),
+            },
+        ),
+        migrations.AddField(
+            model_name="fivescheck",
+            name="version",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="checks",
+                to="labs.fivestemplateversion",
+            ),
+        ),
+        migrations.AddField(
+            model_name="fivesaudit",
+            name="template_version",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="audits",
+                to="labs.fivestemplateversion",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesanswer",
+            constraint=models.UniqueConstraint(fields=("audit", "template_check"), name="five_s_answer_check_uniq"),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesanswer",
+            constraint=models.CheckConstraint(condition=models.Q(("score__lte", 5)), name="five_s_answer_score_range"),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesanswer",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("not_applicable", True), ("score__isnull", False), _negated=True),
+                name="five_s_answer_score_or_na",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesanswer",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("hint_score__lte", 5)),
+                name="five_s_answer_hint_score_range",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="fivesfix",
+            index=models.Index(fields=["owner", "status", "due_date"], name="five_s_fix_owner_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="fivesfix",
+            index=models.Index(fields=["audit", "status"], name="five_s_fix_audit_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesfix",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("kind__in", ["fix", "red_tag"])),
+                name="five_s_fix_kind_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesfix",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("status__in", ["open", "done", "verified", "cancelled"])),
+                name="five_s_fix_status_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesfix",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("red_tag_decision", ""),
+                    models.Q(
+                        ("kind", "red_tag"),
+                        (
+                            "red_tag_decision__in",
+                            ["dispose", "move", "keep", "return_to_owner"],
+                        ),
+                    ),
+                    _connector="OR",
+                ),
+                name="five_s_fix_red_tag_decision",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesfixevent",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "event__in",
+                        [
+                            "raised",
+                            "updated",
+                            "completed",
+                            "verified",
+                            "reopened",
+                            "cancelled",
+                        ],
+                    )
+                ),
+                name="five_s_fix_event_valid",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="fivesphoto",
+            index=models.Index(fields=["audit", "deleted_at"], name="five_s_photo_audit_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesphoto",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("kind__in", ["overview", "before", "after", "general"])),
+                name="five_s_photo_kind_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesphoto",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("kind", "after"), _negated=True),
+                    ("fix__isnull", False),
+                    _connector="OR",
+                ),
+                name="five_s_photo_after_has_fix",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesphoto",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("original_format__in", ["jpeg", "png", "webp", "heif"])),
+                name="five_s_photo_format_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesphoto",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("taken_at_source__in", ["exif", "client", "upload"])),
+                name="five_s_photo_taken_source_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesphoto",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("deleted_at__isnull", True), ("sequence__isnull", False)),
+                fields=("audit", "sequence"),
+                name="five_s_photo_sequence_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesphoto",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("deleted_at__isnull", True), ("fix__isnull", True)),
+                fields=("audit", "original_sha256"),
+                name="five_s_photo_original_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesphoto",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("deleted_at__isnull", True), ("fix__isnull", False)),
+                fields=("fix", "original_sha256"),
+                name="five_s_photo_after_original_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesreferencephoto",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("target_bench__isnull", True),
+                        ("target_kind", "room"),
+                        ("target_room__isnull", False),
+                        ("target_station__isnull", True),
+                    ),
+                    models.Q(
+                        ("target_bench__isnull", True),
+                        ("target_kind", "station"),
+                        ("target_room__isnull", True),
+                        ("target_station__isnull", False),
+                    ),
+                    models.Q(
+                        ("target_bench__isnull", False),
+                        ("target_kind", "bench"),
+                        ("target_room__isnull", True),
+                        ("target_station__isnull", True),
+                    ),
+                    _connector="OR",
+                ),
+                name="five_s_reference_exactly_one_target",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesreferencephoto",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("replaced_at__isnull", True), ("target_room__isnull", False)),
+                fields=("target_room",),
+                name="five_s_reference_one_current_per_room",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesreferencephoto",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("replaced_at__isnull", True), ("target_station__isnull", False)),
+                fields=("target_station",),
+                name="five_s_reference_one_current_per_station",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesreferencephoto",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("replaced_at__isnull", True), ("target_bench__isnull", False)),
+                fields=("target_bench",),
+                name="five_s_reference_one_current_per_bench",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivestemplate",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("target_kinds__len__gt", 0)),
+                name="five_s_template_target_kinds_nonempty",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivestemplate",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("target_kinds__contained_by", ["room", "station", "bench"])),
+                name="five_s_template_target_kinds_valid",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="fivesschedule",
+            index=models.Index(fields=["is_active", "next_due_date"], name="five_s_schedule_due_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesschedule",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("target_bench__isnull", True),
+                        ("target_kind", "room"),
+                        ("target_room__isnull", False),
+                        ("target_station__isnull", True),
+                    ),
+                    models.Q(
+                        ("target_bench__isnull", True),
+                        ("target_kind", "station"),
+                        ("target_room__isnull", True),
+                        ("target_station__isnull", False),
+                    ),
+                    models.Q(
+                        ("target_bench__isnull", False),
+                        ("target_kind", "bench"),
+                        ("target_room__isnull", True),
+                        ("target_station__isnull", True),
+                    ),
+                    _connector="OR",
+                ),
+                name="five_s_schedule_exactly_one_target",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesschedule",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "cadence__in",
+                        ["weekly", "every_2_weeks", "monthly", "every_2_months"],
+                    )
+                ),
+                name="five_s_schedule_cadence_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesschedule",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("is_active", True), ("target_room__isnull", False)),
+                fields=("target_room", "template"),
+                name="five_s_schedule_one_active_per_room",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesschedule",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("is_active", True), ("target_station__isnull", False)),
+                fields=("target_station", "template"),
+                name="five_s_schedule_one_active_per_station",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesschedule",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("is_active", True), ("target_bench__isnull", False)),
+                fields=("target_bench", "template"),
+                name="five_s_schedule_one_active_per_bench",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivestemplateversion",
+            constraint=models.UniqueConstraint(fields=("template", "version"), name="five_s_template_version_uniq"),
+        ),
+        migrations.AddConstraint(
+            model_name="fivestemplateversion",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("status", "published")),
+                fields=("template",),
+                name="five_s_one_published_version",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivestemplateversion",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("status__in", ["draft", "published", "retired"])),
+                name="five_s_template_version_status_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivestemplateversion",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("good_from__lte", 100), ("poor_below__lt", models.F("good_from"))),
+                name="five_s_template_version_bands_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivestemplateversion",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("photo_threshold__lte", 5)),
+                name="five_s_template_version_threshold",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivestemplateversion",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("status", "published"), _negated=True),
+                    ("published_at__isnull", False),
+                    _connector="OR",
+                ),
+                name="five_s_template_version_published_at",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivescheck",
+            constraint=models.UniqueConstraint(
+                fields=("version", "pillar", "position"),
+                name="five_s_check_position_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivescheck",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "pillar__in",
+                        ["sort", "set_in_order", "shine", "standardize", "sustain"],
+                    )
+                ),
+                name="five_s_check_pillar_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivescheck",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("weight__gte", 1), ("weight__lte", 3)),
+                name="five_s_check_weight_range",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivescheck",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("photo_rule__in", ["never", "on_low", "always"])),
+                name="five_s_check_photo_rule_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivescheck",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "auto_source__in",
+                        [
+                            "none",
+                            "placement",
+                            "calibration",
+                            "previous_fixes",
+                            "schedule",
+                            "trend",
+                        ],
+                    )
+                ),
+                name="five_s_check_auto_source_valid",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="fivesaudit",
+            index=models.Index(
+                fields=["target_room", "-conducted_date"],
+                name="five_s_audit_room_walk_idx",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="fivesaudit",
+            index=models.Index(
+                fields=["target_station", "-conducted_date"],
+                name="five_s_audit_station_walk_idx",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="fivesaudit",
+            index=models.Index(
+                fields=["target_bench", "-conducted_date"],
+                name="five_s_audit_bench_walk_idx",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="fivesaudit",
+            index=models.Index(
+                fields=["status", "entry_mode", "sheet_printed_at"],
+                name="five_s_audit_entry_idx",
+            ),
+        ),
+        migrations.AddIndex(
+            model_name="fivesaudit",
+            index=models.Index(fields=["status", "due_date"], name="five_s_audit_status_due_idx"),
+        ),
+        migrations.AddIndex(
+            model_name="fivesaudit",
+            index=models.Index(fields=["auditor", "status"], name="five_s_audit_auditor_idx"),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(
+                        ("target_bench__isnull", True),
+                        ("target_kind", "room"),
+                        ("target_room__isnull", False),
+                        ("target_station__isnull", True),
+                    ),
+                    models.Q(
+                        ("target_bench__isnull", True),
+                        ("target_kind", "station"),
+                        ("target_room__isnull", True),
+                        ("target_station__isnull", False),
+                    ),
+                    models.Q(
+                        ("target_bench__isnull", False),
+                        ("target_kind", "bench"),
+                        ("target_room__isnull", True),
+                        ("target_station__isnull", True),
+                    ),
+                    _connector="OR",
+                ),
+                name="five_s_audit_exactly_one_target",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "status__in",
+                        [
+                            "scheduled",
+                            "in_progress",
+                            "submitted",
+                            "reviewed",
+                            "cancelled",
+                        ],
+                    )
+                ),
+                name="five_s_audit_status_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("entry_mode__in", ["live", "paper"])),
+                name="five_s_audit_entry_mode_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("band", ""),
+                    ("band__in", ["good", "needs_work", "poor"]),
+                    _connector="OR",
+                ),
+                name="five_s_audit_band_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(
+                    ("status__in", ("scheduled", "in_progress")),
+                    ("target_room__isnull", False),
+                ),
+                fields=("target_room",),
+                name="five_s_audit_one_open_per_room",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(
+                    ("status__in", ("scheduled", "in_progress")),
+                    ("target_station__isnull", False),
+                ),
+                fields=("target_station",),
+                name="five_s_audit_one_open_per_station",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(
+                    ("status__in", ("scheduled", "in_progress")),
+                    ("target_bench__isnull", False),
+                ),
+                fields=("target_bench",),
+                name="five_s_audit_one_open_per_bench",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.UniqueConstraint(
+                condition=models.Q(("schedule__isnull", False)),
+                fields=("schedule", "due_date"),
+                name="five_s_audit_schedule_due_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("returned_count__lte", 1)),
+                name="five_s_audit_returned_once",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("status__in", ("submitted", "reviewed")), _negated=True),
+                    models.Q(
+                        ("conducted_date__isnull", False),
+                        ("submitted_at__isnull", False),
+                        ("total_pct__isnull", False),
+                    ),
+                    _connector="OR",
+                ),
+                name="five_s_audit_scored_fields",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("status__in", ("submitted", "reviewed")),
+                    models.Q(("pillar_pct__isnull", True), ("total_pct__isnull", True)),
+                    _connector="OR",
+                ),
+                name="five_s_audit_scores_only_when_scored",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("total_pct__lte", 100)),
+                name="five_s_audit_total_pct_range",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("status", "reviewed"), _negated=True),
+                    ("reviewed_at__isnull", False),
+                    _connector="OR",
+                ),
+                name="five_s_audit_reviewed_at",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("status", "cancelled"), _negated=True),
+                    ("cancelled_at__isnull", False),
+                    _connector="OR",
+                ),
+                name="five_s_audit_cancelled_at",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="fivesaudit",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("status__in", ("scheduled", "cancelled")),
+                    ("started_at__isnull", False),
+                    _connector="OR",
+                ),
+                name="five_s_audit_started_at",
+            ),
+        ),
         # Hand-written, last: triggers, seeds and the partitioned telemetry table (see the module docstring).
         migrations.RunSQL(APPEND_ONLY_SQL, reverse_sql=APPEND_ONLY_REVERSE_SQL),
         migrations.RunPython(seed_requisition_priorities, unseed_requisition_priorities),
@@ -16297,4 +18402,5 @@ class Migration(migrations.Migration):
         migrations.RunPython(seed_thresholds, unseed_thresholds),
         migrations.RunPython(seed_energy_metric, unseed_energy_metric),
         migrations.RunPython(seed_currencies, unseed_currencies),
+        migrations.RunPython(seed_five_s_template, remove_five_s_template),
     ]

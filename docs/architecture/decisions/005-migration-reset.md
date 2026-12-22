@@ -128,3 +128,26 @@ constraints, indexes, triggers, functions, sequences, extensions, content types,
 `makemigrations --check` reports no changes. A database that already applied `service_desk.0001_initial` must be dropped
 and recreated: `migrate` reports nothing to do there and the new tables and columns are missing.
 `websocket.0002_teams_message` is not part of this change.
+
+## Addendum (2026-12-22): 5S audit folded into `labs.0001_initial`
+
+On the owner's request ("use a initial 0001 migration since the database is blank"), the 5S audit adds no migration
+files of its own. Its tables were generated with `makemigrations` in their final form and placed before the hand-written
+operations; the default checklist seed is the last operation.
+
+| Removed file (never on `main`) | Handling |
+|---|---|
+| `labs.0002_five_s_audit`, `labs.0005_five_s_reference_photo` | Tables, constraints and indexes folded. |
+| `labs.0003_seed_five_s_template` | `seed_five_s_template` ("E/E test lab 5S" v1, 25 checks), last. Its un-seed step runs `SET CONSTRAINTS ALL IMMEDIATE`, as `remove_metrics` does. |
+| `labs.0004_five_s_audit_expired_unstarted`, `labs.0006_five_s_after_photo_per_fix` | Final constraints folded. |
+
+Verified: a blank database migrated with the old files and one migrated with the new file have the same schema dump,
+constraints, indexes, triggers, functions, sequences, extensions, content types, permissions, row counts and seeded
+checks; `makemigrations --check` reports no changes; `migrate labs zero` followed by `migrate` restores the same
+database. A database that already applied `labs.0001_initial` must be dropped and recreated: `migrate` reports nothing to
+do there and the 5S tables are missing.
+
+On the owner's request ("fold it as well"), `websocket.0002_teams_message` is folded the same way: its one table
+(`TeamsMessage`, with its indexes and constraints) is appended unchanged to `websocket.0001_initial`, and the same
+comparison found no difference. `websocket` again has one `0001_initial`. A database that already applied
+`websocket.0002_teams_message` must be dropped and recreated too.

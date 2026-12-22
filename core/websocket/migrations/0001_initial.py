@@ -1,3 +1,5 @@
+import uuid
+
 import django.db.models.deletion
 import django.utils.timezone
 import model_utils.fields
@@ -227,5 +229,92 @@ class Migration(migrations.Migration):
         migrations.AddConstraint(
             model_name="notificationread",
             constraint=models.UniqueConstraint(fields=("user", "notification"), name="notification_read_unique"),
+        ),
+        migrations.CreateModel(
+            name="TeamsMessage",
+            fields=[
+                (
+                    "id",
+                    models.UUIDField(
+                        default=uuid.uuid4,
+                        editable=False,
+                        primary_key=True,
+                        serialize=False,
+                    ),
+                ),
+                ("event_id", models.UUIDField()),
+                ("dedupe_key", models.CharField(max_length=64, unique=True)),
+                ("event_type", models.CharField(max_length=64)),
+                (
+                    "audience",
+                    models.CharField(choices=[("user", "user"), ("channel", "channel")], max_length=8),
+                ),
+                ("channel", models.CharField(blank=True, default="", max_length=32)),
+                ("body", models.JSONField()),
+                ("created_at", models.DateTimeField(default=django.utils.timezone.now)),
+                (
+                    "available_at",
+                    models.DateTimeField(default=django.utils.timezone.now),
+                ),
+                ("expires_at", models.DateTimeField()),
+                ("state", models.CharField(default="pending", max_length=12)),
+                ("attempts", models.PositiveSmallIntegerField(default=0)),
+                ("lease_token", models.UUIDField(blank=True, null=True)),
+                ("lease_until", models.DateTimeField(blank=True, null=True)),
+                ("finished_at", models.DateTimeField(blank=True, null=True)),
+                ("outcome", models.CharField(blank=True, default="", max_length=32)),
+                (
+                    "recipient",
+                    models.ForeignKey(
+                        blank=True,
+                        null=True,
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="teams_messages",
+                        to=settings.AUTH_USER_MODEL,
+                    ),
+                ),
+            ],
+            options={
+                "verbose_name": "Teams message",
+                "verbose_name_plural": "Teams messages",
+                "indexes": [
+                    models.Index(fields=["state", "available_at"], name="teams_message_ready_idx"),
+                    models.Index(fields=["finished_at"], name="teams_message_finished_idx"),
+                ],
+                "constraints": [
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(
+                                ("audience", "user"),
+                                ("channel", ""),
+                                ("recipient__isnull", False),
+                            ),
+                            models.Q(
+                                ("audience", "channel"),
+                                ("channel__in", ["lab_operations", "lab_management"]),
+                                ("recipient__isnull", True),
+                            ),
+                            _connector="OR",
+                        ),
+                        name="teams_message_one_destination",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            (
+                                "state__in",
+                                [
+                                    "pending",
+                                    "leased",
+                                    "sent",
+                                    "failed",
+                                    "skipped",
+                                    "expired",
+                                ],
+                            )
+                        ),
+                        name="teams_message_state",
+                    ),
+                ],
+            },
         ),
     ]

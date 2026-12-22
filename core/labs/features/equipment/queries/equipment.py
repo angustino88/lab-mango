@@ -88,6 +88,34 @@ def _latest_calibration(queryset) -> QuerySet:
     ).order_by("-performed_at", "-id")
 
 
+def count_calibration_overdue_at(
+    *, room_id: int | None = None, station_id: int | None = None, bench_id: int | None = None
+) -> int:
+    """Units placed under this room, station or bench whose calibration is past due (one query).
+
+    A placement names one place only, so a room also counts the units at its stations and on their benches, and a
+    station the units on its benches.
+
+    Mirrors ``Equipment.calibration_overdue``: calibration required and the latest calibration's due date passed.
+    """
+    if sum(value is not None for value in (room_id, station_id, bench_id)) != 1:
+        raise ValueError("Pass exactly one of room_id, station_id or bench_id.")
+    if room_id is not None:
+        under = Q(room_id=room_id) | Q(station__room_id=room_id) | Q(bench__setup_location__room_id=room_id)
+    elif station_id is not None:
+        under = Q(station_id=station_id) | Q(bench__setup_location_id=station_id)
+    else:
+        under = Q(bench_id=bench_id)
+    placed = EquipmentAssignment.all_placements.filter(
+        under, unassigned_at__isnull=True, equipment__deleted_at__isnull=True
+    ).values("equipment_id")
+    queryset = Equipment.objects.filter(pk__in=placed, calibration_required=True)
+    queryset = queryset.annotate(
+        latest_calibration_due_at=Subquery(_latest_calibration(queryset).values("next_due_at")[:1])
+    )
+    return queryset.filter(latest_calibration_due_at__lt=Now()).count()
+
+
 def with_condition(queryset):
     """Annotate the computed ``condition`` (``ResourceDowntime`` window covering now; RS2)."""
     if "condition" in queryset.query.annotations:

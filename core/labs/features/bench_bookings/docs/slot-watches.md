@@ -76,8 +76,8 @@ window ("Today 14:00 – 16:00", local time), says the slot is not reserved, and
 opens the booking form with bench and times prefilled:
 `/booking-calendar?action=create&bench_ids=<id>&starts_at=<free from>&ends_at=<min(free from + 2 h, free until)>`.
 
-* Web: the notification carries `action_path` (new `websocket.Notification` field, additive migration
-  `websocket.0002`); the banner shows **Book now**. A database check (`notification_action_path_internal`) only
+* Web: the notification carries `action_path` (new `websocket.Notification` field, in
+  `websocket.0001_initial`); the banner shows **Book now**. A database check (`notification_action_path_internal`) only
   allows in-app paths (`/…`, never `//…` or a URL). The field is not editable in the admin.
 * Email and Teams: absolute links need `BOOKING_SLOT_WATCH_APP_URL` (the Lab Mango web address). Without it the
   messages say "Open Lab Mango to book" and contain no dead link. Teams text is plain text (no HTML escaping).

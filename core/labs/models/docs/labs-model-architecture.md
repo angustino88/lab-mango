@@ -165,6 +165,40 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
 - `ResourceAudit` records immutable per-resource inspection history (`PASS`, `FAIL`, `MISSING`, `NOT_ASSESSED`, checked by `resource_audit_result_valid`), keyed by `(resource_content_type, resource_object_id)` and indexed `resource_uid` (`resource_audit_uid_latest_idx`), with an optional `session` (`SET_NULL`) and per-auditor `Idempotency-Key` uniqueness (`resource_audit_idempotency_uniq`). Audit findings remain strictly separate from resource lifecycle, downtime condition, booking, and placement state machines.
 - `ResourceChangeLog` records generic content-type/object-id field mutations. Generic target references can become orphaned; retention and audit immutability depend on policy beyond the FK layer.
 
+### 5S workplace audits
+
+**Models** (`core/labs/models/auditing/five_s.py`, owner `core/labs/features/five_s_audit`, design
+`docs/proposals/five-s-audit.md`): `FiveSTemplate`, `FiveSTemplateVersion`, `FiveSCheck`, `FiveSSchedule`,
+`FiveSAudit`, `FiveSAnswer`, `FiveSPhoto`, `FiveSFix`, `FiveSFixEvent`. All nine tables exist from phase 1 so later phases
+add behavior without schema churn.
+
+- `FiveSTemplate` (unique `code`, non-empty `target_kinds` subset of room/station/bench) has `FiveSTemplateVersion`s;
+  at most one version per template is `published` (`five_s_one_published_version`), bands are checked
+  (`five_s_template_version_bands_valid`: `poor_below < good_from <= 100`). `FiveSCheck` rows belong to a version
+  (`CASCADE`, which matters only for drafts; answers `PROTECT` published checks), one per `(version, pillar, position)`,
+  weight 1 to 3. `labs.0001_initial` seeds "E/E test lab 5S" v1 (25 checks) once.
+- `FiveSAudit` targets exactly one room, station or bench (`FiveSTargetMixin`, `five_s_audit_exactly_one_target`).
+  Lifecycle `scheduled -> in_progress -> submitted -> reviewed`, `submitted -> in_progress` once (`five_s_audit_returned_once`),
+  `scheduled | in_progress -> cancelled` (`FIVE_S_AUDIT_STATUS_TRANSITIONS`). At most one `scheduled` or `in_progress`
+  audit per target (`five_s_audit_one_open_per_room/station/bench`). Scores (`total_pct`, `pillar_pct`, `band`,
+  `capped_by_critical`) exist only on submitted or reviewed audits, which also need `conducted_date` (the walk date) and
+  `submitted_at` (`five_s_audit_scored_fields`, `five_s_audit_scores_only_when_scored`). `entry_mode` is `live` or `paper`.
+  `(schedule, due_date)` is unique for scheduled audits. `previous_audit` (`SET_NULL`) points at the latest scored audit of
+  the target at start.
+- `FiveSAnswer` snapshots its check (`pillar`, `position`, `prompt`, `guidance`, `weight`, `photo_rule`, `is_critical`) at
+  start; one per `(audit, template_check)`; `score` 0 to 5 or `not_applicable`, never both (`five_s_answer_score_or_na`).
+  The FK is `template_check`, not `check`, to avoid shadowing `Model.check()`.
+- `FiveSPhoto` stores only the server's re-encoded JPEG (`storage_key`, never the client filename) with `taken_at` and
+  its source (EXIF, file time or upload time), `sequence` (the P-number, unique per audit among live photos,
+  `five_s_photo_sequence_uniq`) and soft delete (`deleted_at`). The same uploaded file is attached once per audit
+  (`five_s_photo_original_uniq` on `original_sha256`), an after photo once per fix
+  (`five_s_photo_after_original_uniq`). An `after` photo needs a fix (`five_s_photo_after_has_fix`).
+- `FiveSFix` (kind `fix` or `red_tag`; `open -> done -> verified`, reopen, cancel; `FIVE_S_FIX_STATUS_TRANSITIONS`) is raised
+  from an answer; `red_tag_decision` only on red tags. `FiveSFixEvent` is the append-only log of fix transitions.
+- `FiveSSchedule` audits one target with one template on a cadence; one active schedule per target and template.
+- Audits, answers, photos and fixes reference each other with `PROTECT` (operational records, section 5 of the model
+  conventions); 5S findings never change resource lifecycle, placement or booking state.
+
 ### Analytics and measured events
 
 **Abstract models/choices:** `AnalyticsObservation`, `AnalyticsEvent`, `AnalyticsSource`, `AnalyticsGranularity`.
