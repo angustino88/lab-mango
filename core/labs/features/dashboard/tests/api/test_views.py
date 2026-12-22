@@ -703,6 +703,83 @@ class TestDashboardBenchDetailAPI:
 
 
 @pytest.mark.django_db
+class TestDashboardComputerThatNeverReported:
+    """A computer without an activity row reads the same in the list, the filter and the summary."""
+
+    @staticmethod
+    def _bench_with_silent_computer():
+        bench, comp = make_bench(), ComputingEquipmentFactory()
+        ComputingActivity.objects.filter(computing=comp).delete()
+        EquipmentAssignment.objects.create(bench=bench, equipment=comp, assigned_at=timezone.now())
+        return bench, comp
+
+    @staticmethod
+    def _filtered_ids(client, status):
+        return [i["id"] for i in client.get(f"/api/labs/dashboard?activity_status={status}").json()["data"]]
+
+    def test_list_filter_and_summary_all_say_offline(self, client_and_user):
+        client, _ = client_and_user
+        bench, _comp = self._bench_with_silent_computer()
+
+        listed = client.get(f"/api/labs/dashboard?q={bench.sku}").json()["data"][0]
+        distribution = client.get("/api/labs/dashboard/summary").json()["data"]["activity_distribution"]
+
+        assert listed["computing"]["activity_status"] == ComputingActivityStatus.OFFLINE
+        assert self._filtered_ids(client, "offline") == [bench.id]
+        assert self._filtered_ids(client, "free") == []
+        assert distribution == {"free": 0, "active": 0, "inactive": 0, "maintaining": 0, "offline": 1}
+
+    def test_maintenance_still_overrides_a_silent_computer(self, client_and_user):
+        client, _ = client_and_user
+        bench, comp = self._bench_with_silent_computer()
+        set_condition(comp, "in_maintenance")
+
+        distribution = client.get("/api/labs/dashboard/summary").json()["data"]["activity_distribution"]
+
+        assert self._filtered_ids(client, "maintaining") == [bench.id]
+        assert self._filtered_ids(client, "offline") == []
+        assert (distribution["maintaining"], distribution["offline"]) == (1, 0)
+
+    def test_deleted_unassigned_and_non_computing_equipment_do_not_count(self, client_and_user):
+        client, _ = client_and_user
+        now = timezone.now()
+        _bench, deleted = self._bench_with_silent_computer()
+        Equipment.objects.filter(pk=deleted.pk).update(deleted_at=now)
+        _bench, moved = self._bench_with_silent_computer()
+        EquipmentAssignment.objects.filter(equipment=moved).update(unassigned_at=now + timedelta(minutes=1))
+        other = ComputingEquipmentFactory()
+        other.computing_profile.delete()
+        EquipmentAssignment.objects.create(bench=make_bench(), equipment=other, assigned_at=now)
+        # An activity row does not bring them back.
+        for computer in (deleted, moved, other):
+            ComputingActivity.objects.update_or_create(
+                computing=computer, defaults={"status": ComputingActivityStatus.FREE}
+            )
+
+        distribution = client.get("/api/labs/dashboard/summary").json()["data"]["activity_distribution"]
+
+        assert self._filtered_ids(client, "offline") == []
+        assert sum(distribution.values()) == 0
+
+    def test_a_moved_computer_counts_once_on_its_current_bench(self, client_and_user):
+        client, _ = client_and_user
+        now = timezone.now()
+        bench, comp = self._bench_with_silent_computer()
+        for days in (3, 2):
+            EquipmentAssignment.objects.create(
+                bench=make_bench(),
+                equipment=comp,
+                assigned_at=now - timedelta(days=days),
+                unassigned_at=now - timedelta(days=days - 1),
+            )
+
+        distribution = client.get("/api/labs/dashboard/summary").json()["data"]["activity_distribution"]
+
+        assert self._filtered_ids(client, "offline") == [bench.id]
+        assert distribution["offline"] == 1
+
+
+@pytest.mark.django_db
 class TestDashboardMaintenanceFollowsDowntime:
     """``maintaining`` is derived from Downtime windows, never from what an agent reported."""
 

@@ -17,13 +17,12 @@ from django.db.models import (
 from django.utils import timezone
 
 from core.common.queries.text_search import text_search_q
-from core.labs.features.equipment.public import annotate_effective_activity_status
+from core.labs.features.equipment.public import annotate_effective_activity_status, computing_equipment
 from core.labs.models import (
     Bench,
     BenchBooking,
     BenchFavorite,
     BookingStatus,
-    ComputingActivity,
     ComputingActivityStatus,
     Equipment,
     LicenseAssignment,
@@ -179,14 +178,14 @@ def list_dashboard_benches(
         queryset = queryset.filter(mapping_condition if is_mapped else ~mapping_condition)
 
     if activity_status is not None:
-        # The effective status: ``maintaining`` follows Downtime, every other value is what the agent reported.
+        # The effective status, as the list shows it: ``maintaining`` follows Downtime, a computer that has never
+        # reported is ``offline``, every other value is what the agent reported.
         queryset = queryset.filter(
             Exists(
                 annotate_effective_activity_status(
-                    ComputingActivity.objects.filter(
-                        computing__deleted_at__isnull=True,
-                        computing__bench_assignments__bench_id=OuterRef("pk"),
-                        computing__bench_assignments__unassigned_at__isnull=True,
+                    computing_equipment().filter(
+                        bench_assignments__bench_id=OuterRef("pk"),
+                        bench_assignments__unassigned_at__isnull=True,
                     )
                 ).filter(effective_status=activity_status)
             )
@@ -275,10 +274,10 @@ def get_dashboard_summary(actor: Any = None) -> dict[str, Any]:
     }
     activity_rows = (
         annotate_effective_activity_status(
-            ComputingActivity.objects.filter(
-                computing__bench_assignments__unassigned_at__isnull=True,
-                computing__bench_assignments__bench__isnull=False,
-                computing__bench_assignments__bench__deleted_at__isnull=True,
+            computing_equipment().filter(
+                bench_assignments__unassigned_at__isnull=True,
+                bench_assignments__bench__isnull=False,
+                bench_assignments__bench__deleted_at__isnull=True,
             )
         )
         .values("effective_status")

@@ -5,6 +5,7 @@ from datetime import datetime, timedelta
 from typing import Any
 
 from django.db.models import Case, CharField, F, OuterRef, QuerySet, Subquery, Value, When
+from django.db.models.functions import Coalesce
 
 from core.labs.models import (
     Bench,
@@ -17,7 +18,7 @@ from core.labs.models import (
 from core.labs.models.resource.base.downtime import condition_expression
 
 
-def computing_equipment():
+def computing_equipment() -> QuerySet[Equipment]:
     """Active units that carry a computing profile (category ``monitored``)."""
     return Equipment.objects.filter(deleted_at__isnull=True, computing_profile__isnull=False)
 
@@ -34,19 +35,21 @@ def effective_activity_status(stored: str | None, *conditions: str | None) -> st
     return stored or ComputingActivityStatus.OFFLINE.value
 
 
-def annotate_effective_activity_status(queryset: "QuerySet[ComputingActivity]") -> "QuerySet[ComputingActivity]":
-    """Annotate ``effective_status`` (see ``effective_activity_status``) on a ``ComputingActivity`` queryset.
+def annotate_effective_activity_status(queryset: QuerySet[Equipment]) -> QuerySet[Equipment]:
+    """Annotate ``effective_status`` (see ``effective_activity_status``) on a queryset of computers.
 
-    The bench is the one the computer is actively assigned to. Two correlated subqueries per row, no joins.
+    It starts from the computer, not from its activity row: a computer that has never reported has no row and
+    counts as offline, as in ``effective_activity_status``. The bench is the one the computer is actively assigned to.
+    Correlated subqueries and one one-to-one join, so no row is multiplied.
     """
     return queryset.annotate(
         _assigned_bench_id=Subquery(
             EquipmentAssignment.objects.filter(
-                equipment_id=OuterRef("computing_id"), unassigned_at__isnull=True
+                equipment_id=OuterRef("pk"), unassigned_at__isnull=True
             ).values("bench_id")[:1]
         ),
     ).annotate(
-        _equipment_condition=condition_expression(Equipment, outer_ref="computing_id"),
+        _equipment_condition=condition_expression(Equipment),
         _bench_condition=condition_expression(Bench, outer_ref="_assigned_bench_id"),
     ).annotate(
         effective_status=Case(
@@ -58,7 +61,7 @@ def annotate_effective_activity_status(queryset: "QuerySet[ComputingActivity]") 
                 _bench_condition=ResourceCondition.IN_MAINTENANCE,
                 then=Value(ComputingActivityStatus.MAINTAINING.value),
             ),
-            default=F("status"),
+            default=Coalesce(F("activity__status"), Value(ComputingActivityStatus.OFFLINE.value)),
             output_field=CharField(),
         )
     )

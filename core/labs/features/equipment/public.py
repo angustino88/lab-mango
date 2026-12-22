@@ -67,6 +67,7 @@ from .categories.computing.application import SyncComputingActivityInput, sync_c
 from .categories.computing.queries import (
     annotate_effective_activity_status,
     computing_activity_projection,
+    computing_equipment,
     effective_activity_status,
 )
 from .contracts import ActiveEquipmentBenchAssignment, SaveStationStorageLayoutInput
@@ -244,6 +245,7 @@ __all__ = (
     "change_lifecycle",
     "annotate_effective_activity_status",
     "computing_activity_projection",
+    "computing_equipment",
     "effective_activity_status",
     "SyncComputingActivityInput",
     "SyncComputingProfileInput",

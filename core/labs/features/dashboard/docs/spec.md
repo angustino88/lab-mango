@@ -18,7 +18,9 @@ The Dashboard feature is the primary mission-control deck for lab coordinators a
 - Serves as the single source of truth for dashboard KPI cards:
   - Total benches, active benches, available benches, maintenance benches.
   - Total active bookings and occupancy rate.
-  - Online vs offline computing units.
+  - Online vs offline computing units. A unit that has never reported counts as offline, as in the bench list and
+    the `activity_status` filter. A bench with two computers counts twice, and the filter
+    matches it on either computer while the list shows the first.
 
 ---
 

@@ -381,6 +381,8 @@ Where each value comes from:
 
 - `free`, `active`, `inactive` and `offline` are what the computer's agent observes and reports
   (`PATCH /agent/equipment/activity`). `offline` is also set by the backend when the agent stops reporting.
+  A computer that has never reported counts as `offline` in the dashboard list, the summary
+  `activity_distribution` and the `activity_status` filter.
 - `maintaining` is **never reported by an agent**. It is derived from Downtime: a computer shows `maintaining`
   while the computer, or the bench it is assigned to, has a current `in_maintenance` window, whatever the
   agent last reported (a computer being serviced is often offline). `out_of_service` windows do not change it.
