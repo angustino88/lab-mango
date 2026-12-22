@@ -63,6 +63,10 @@ class LabsPermission(models.TextChoices):
     )
     AGENT_MANAGE = "agent.manage", "Read, register, grant, revoke and decommission agents"
     SERVICE_DESK_HANDLE = "service_desk.handle", "Handle service desk tickets as an agent"
+    FIVE_S_AUDIT_CONDUCT = (
+        "five_s_audit.conduct",
+        "Start and run 5S audits of any room, station or bench; read every 5S audit and the 5S overview",
+    )
 
     # Lab Administrator
     EQUIPMENT_REFERENCE_MANAGE = (
@@ -82,6 +86,10 @@ class LabsPermission(models.TextChoices):
         "procurement.view_all",
         "Read every requisition (audit); acting on one still needs it to be shared, except reassigning one whose "
         "creator left",
+    )
+    FIVE_S_AUDIT_MANAGE = (
+        "five_s_audit.manage",
+        "Manage 5S templates and schedules, cancel any 5S audit and act on any 5S fix",
     )
 
     # Lab Storekeeper (extra role)
@@ -117,6 +125,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[LabsPermission]] = {
             _P.REFERENCE_DATA_IMPORT,
             _P.AGENT_MANAGE,
             _P.SERVICE_DESK_HANDLE,
+            _P.FIVE_S_AUDIT_CONDUCT,
         }
     ),
     LabsRole.ADMIN: frozenset(
@@ -129,6 +138,7 @@ ROLE_PERMISSIONS: dict[str, frozenset[LabsPermission]] = {
             _P.DIRECTORY_READ,
             _P.REQUISITION_APPROVE,
             _P.PROCUREMENT_VIEW_ALL,
+            _P.FIVE_S_AUDIT_MANAGE,
         }
     ),
     LabsRole.STOREKEEPER: frozenset({_P.PROCUREMENT_RECEIVE}),

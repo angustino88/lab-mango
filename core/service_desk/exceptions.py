@@ -158,3 +158,54 @@ class InvalidConfigurationError(ValidationFailed, ServiceDeskError):
 
     def __init__(self, field: str, message: str, *, detail_code: str = "invalid") -> None:
         super().__init__(message, details={field: DetailMessage(message, detail_code)})
+
+
+class ApprovalRequiredError(Conflict, ServiceDeskError):
+    """Raised when work would start or finish on a ticket whose approval is not granted."""
+
+    code = "approval_required"
+
+
+class RequestLockedByApprovalError(Conflict, ServiceDeskError):
+    """Raised when a requester would change the text an approver decides, or decided, on."""
+
+    code = "request_locked_by_approval"
+
+
+class ApprovalAlreadyDecidedError(Conflict, ServiceDeskError):
+    """Raised when a decided approval would be decided differently."""
+
+    code = "invalid_state_transition"
+
+
+class InvalidOutageTransitionError(Conflict, ServiceDeskError):
+    """Raised when a repair step does not fit the outage's current state."""
+
+    code = "invalid_state_transition"
+
+
+class ResourceAlreadyOutOfServiceError(Conflict, ServiceDeskError):
+    """Raised when the resource already has an open outage."""
+
+    code = "resource_already_out_of_service"
+
+
+class RepairVerificationRequiredError(Conflict, ServiceDeskError):
+    """Raised when a ticket would be resolved while a linked resource is still out of service."""
+
+    code = "repair_verification_required"
+
+
+class SavedViewNameConflictError(Conflict, ServiceDeskError):
+    """Raised when the user already has a saved view with this name."""
+
+    code = "conflict"
+
+
+class InvalidFormAnswersError(ValidationFailed, ServiceDeskError):
+    """Raised when answers to a request template's questions are missing or invalid (one detail per question)."""
+
+    code = "validation_failed"
+
+    def __init__(self, problems: dict[str, DetailMessage]) -> None:
+        super().__init__("Check the answers to the questions.", details={"form_answers": problems})

@@ -43,6 +43,8 @@ class User(AbstractUser):
     display_name = CharField(max_length=255, blank=True)
     department = CharField(max_length=255, blank=True)
     is_urs_managed = BooleanField(default=True)
+    # Set once, by the first Microsoft sign-in; empty for people who signed in before it was recorded.
+    first_signed_in_at = models.DateTimeField(_("first sign-in"), null=True, blank=True, editable=False)
     # Extra Labs roles given to this person directly, on top of their URS groups. URS sync never changes them.
     extra_labs_roles = ArrayField(
         CharField(max_length=20, choices=[(role, LabsRole(role).label) for role in EXTRA_LABS_ROLES]),

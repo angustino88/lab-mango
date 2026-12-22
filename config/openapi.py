@@ -29,6 +29,19 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     # Downtime window state (core.labs.features.downtime.queries.STATES); keeps the agents StateEnum name.
     "DowntimeStateEnum": ["scheduled", "current", "ended", "cancelled"],
     "EquipmentConditionEnum": "core.labs.models.EquipmentCondition",
+    # 5S audit (core/labs/features/five_s_audit): pinned so generic ``entry_mode``, ``decision`` and ``kind``
+    # fields keep stable names and never rename another feature's enum.
+    "FiveSEntryModeEnum": "core.labs.models.auditing.five_s.FiveSEntryMode",
+    "FiveSPhotoUploadKindEnum": "core.labs.features.five_s_audit.api.serializers.FiveSPhotoUploadKind",
+    "FiveSTargetTypeEnum": "core.labs.models.auditing.five_s.FiveSTargetKind",
+    "FiveSReviewDecisionEnum": "core.labs.features.five_s_audit.api.serializers.FiveSReviewDecision",
+    "FiveSAutoSourceEnum": "core.labs.models.auditing.five_s.FiveSAutoSource",
+    "FiveSCadenceEnum": "core.labs.models.auditing.five_s.FiveSCadence",
+    "FiveSFixKindEnum": "core.labs.models.auditing.five_s.FiveSFixKind",
+    "FiveSFixStatusEnum": "core.labs.models.auditing.five_s.FiveSFixStatus",
+    "FiveSPhotoRuleEnum": "core.labs.models.auditing.five_s.FiveSPhotoRule",
+    "FiveSPillarEnum": "core.labs.models.auditing.five_s.FiveSPillar",
+    "FiveSRedTagDecisionEnum": "core.labs.models.auditing.five_s.FiveSRedTagDecision",
     "EquipmentDisplayStatusEnum": "core.labs.models.EquipmentDisplayStatus",
     # Hardware ID kinds (equipment and agent observations): pinned so ``kind`` does not rename KindEnum.
     "EquipmentHardwareIdKindEnum": "core.labs.models.EquipmentHardwareIdKind",
@@ -46,6 +59,8 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     "ModeEnum": ["delta", "reset"],
     "RequisitionStatusEnum": "core.labs.models.procurement.requisition.RequisitionStatus",
     "ResourceAuditResultEnum": "core.labs.models.auditing.resource_audit.ResourceAudit.Result",
+    # Service record ``kind``: pinned so the service desk's ``service_kind`` (same choices) does not rename it.
+    "ServiceRecordCreateKindEnum": "core.labs.models.resource.base.service_record.ResourceServiceRecord.Kind",
     "ResourceTypeEnum": "core.service_desk.contracts.ResourceType.choices",
     # Routing sync change ``op`` (core/routing): pinned so the equipment match ``op`` does not rename it.
     "OpEnum": ["upsert", "delete"],

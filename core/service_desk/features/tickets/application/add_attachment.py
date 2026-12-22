@@ -17,7 +17,7 @@ from core.service_desk.exceptions import (
     PermissionDeniedError,
 )
 from core.service_desk.features.tickets.application.attachment_scanner import initial_scan_status
-from core.service_desk.features.tickets.application.policies import is_service_desk_agent
+from core.service_desk.features.tickets.application.policies import is_service_desk_agent, is_ticket_participant
 from core.service_desk.features.tickets.application.shared import get_ticket_for_actor
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.attachment import TicketAttachment
@@ -84,6 +84,8 @@ def _validate_real_bytes(content_bytes: bytes, filename: str) -> None:
 def add_attachment(command: AddAttachmentInput, *, actor: Any) -> TicketAttachment:
     """Validate, store, and record a file attachment on a ticket."""
     ticket = get_ticket_for_actor(command.ticket_key, actor)
+    if not is_ticket_participant(actor, ticket):
+        raise PermissionDeniedError("An approver can read and decide this request, but not add to it.")
 
     if command.is_restricted and not is_service_desk_agent(actor):
         raise PermissionDeniedError("Only service desk agents and administrators can mark attachments as restricted.")

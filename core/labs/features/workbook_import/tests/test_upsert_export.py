@@ -179,3 +179,37 @@ def test_unknown_mode_is_a_field_error(admin_client):
 
     assert response.status_code == 422
     assert any(item["field"] == "mode" for item in response.json()["error"]["details"])
+
+
+def _furniture(length: Any, width: Any, height: Any) -> bytes:
+    return build_xlsx(
+        {
+            "Equipment Kinds": (["Category *", "Name *", "Active"], [["Furniture", "Desk", "Yes"]]),
+            "Equipment": (["Asset Tag *", "Name", "Category *", "Kind *"], [["DSK-001", "Desk", "Furniture", "Desk"]]),
+            "Furniture": (
+                ["Asset Tag *", "Length (mm)", "Width (mm)", "Height (mm)"],
+                [["DSK-001", length, width, height]],
+            ),
+        }
+    )
+
+
+def test_real_sizes_import_with_fractions_or_in_part_and_survive_an_export(admin_client):
+    response = _post(admin_client, _furniture(800, 1600.5, None), apply=True)
+    assert response.status_code == 200, response.json()
+    desk = Equipment.objects.get(sku="DSK-001")
+    assert desk.dimensions == {"length_mm": 800, "width_mm": 1600.5}
+
+    # The export has no category details, so importing it back must leave the size alone.
+    response = _post(admin_client, admin_client.get(EXPORT_URL).content, mode="upsert", apply=True)
+    assert response.status_code == 200, response.json()
+    desk.refresh_from_db()
+    assert desk.dimensions == {"length_mm": 800, "width_mm": 1600.5}
+
+    # One size alone is accepted here, as stored data may have it; an impossible one is a row error.
+    response = _post(admin_client, _furniture(None, 1500, None), mode="upsert", apply=True)
+    assert response.status_code == 200, response.json()
+    desk.refresh_from_db()
+    assert desk.dimensions == {"width_mm": 1500}
+    refused = _post(admin_client, _furniture(800, 0, None), mode="upsert")
+    assert any("between 1 and 20000" in problem["message"] for problem in _errors(refused))

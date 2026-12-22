@@ -175,6 +175,53 @@ class AutoAssignmentRule(StrEnum):
     LOAD_BALANCED = "load_balanced"
 
 
+class SlaClock(_ChoiceEnum):
+    """The two clocks of a ticket."""
+
+    RESPONSE = "response"
+    RESOLUTION = "resolution"
+
+
+class SlaAlertStage(_ChoiceEnum):
+    """Early warnings sent before a clock breaches."""
+
+    WARNING = "warning"  # assignee (or the team while nobody is assigned)
+    ESCALATION = "escalation"  # team lead
+
+
+class ApprovalStatus(_ChoiceEnum):
+    """Decision state of a ticket that needs approval."""
+
+    PENDING = "pending"
+    APPROVED = "approved"
+    REJECTED = "rejected"
+
+
+class OutageStatus(_ChoiceEnum):
+    """Repair workflow of a resource taken out of service through a ticket."""
+
+    OUT_OF_SERVICE = "out_of_service"
+    REPAIRED = "repaired"  # waiting for verification; still out of service
+    RETURNED = "returned"
+    CANCELLED = "cancelled"  # recorded by mistake
+    RELEASED = "released"  # put back in use on the labs screens, so nobody verified the repair here
+
+
+#: The resource is still out of service in these states.
+OPEN_OUTAGE_STATUSES: tuple[str, ...] = (OutageStatus.OUT_OF_SERVICE.value, OutageStatus.REPAIRED.value)
+
+
+class RequestFieldType(_ChoiceEnum):
+    """Input kinds of a request template question."""
+
+    TEXT = "text"
+    TEXTAREA = "textarea"
+    SELECT = "select"
+    NUMBER = "number"
+    DATE = "date"
+    CHECKBOX = "checkbox"
+
+
 TICKET_TYPE_CHOICES = TicketType.choices()
 IMPACT_CHOICES = Impact.choices()
 URGENCY_CHOICES = Urgency.choices()
@@ -233,6 +280,16 @@ class ActivityEventType(StrEnum):
     WORK_LOGGED = "work_logged"
     WORK_LOG_UPDATED = "work_log_updated"
     WORK_LOG_DELETED = "work_log_deleted"
+    SLA_WARNING = "sla_warning"
+    APPROVAL_REQUESTED = "approval_requested"
+    APPROVAL_GRANTED = "approval_granted"
+    APPROVAL_REJECTED = "approval_rejected"
+    CHECKLIST_UPDATED = "checklist_updated"
+    OUTAGE_STARTED = "outage_started"
+    OUTAGE_REPAIRED = "outage_repaired"
+    OUTAGE_VERIFIED = "outage_verified"
+    OUTAGE_CANCELLED = "outage_cancelled"
+    OUTAGE_RELEASED = "outage_released"
 
     @classmethod
     def choices(cls) -> list[tuple[str, str]]:

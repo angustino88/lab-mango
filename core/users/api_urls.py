@@ -8,5 +8,6 @@ from django.urls import include, path
 urlpatterns = [
     path("", include("core.users.features.auth.urls")),
     path("", include("core.users.features.profile.urls")),
+    path("", include("core.users.features.onboarding.urls")),
     path("", include("core.users.features.groups.urls")),
 ]

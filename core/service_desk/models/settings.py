@@ -38,6 +38,11 @@ DEFAULT_ALLOWED_EXTENSIONS = [
 ]
 
 
+def default_business_hours() -> list[dict[str, object]]:
+    """Monday to Friday, 08:00 to 17:00."""
+    return [{"weekday": day, "open_time": "08:00", "close_time": "17:00"} for day in range(5)]
+
+
 class ServiceDeskSettings(models.Model):
     """Admin-managed singleton configuration for Service Desk."""
 
@@ -76,6 +81,32 @@ class ServiceDeskSettings(models.Model):
     sla_at_risk_percent = models.PositiveSmallIntegerField(
         default=80,
         help_text="A ticket is 'at risk' once this percentage of its SLA window has elapsed.",
+    )
+    sla_escalation_percent = models.PositiveSmallIntegerField(
+        default=90,
+        help_text="The team lead is alerted once this percentage of an SLA window has elapsed.",
+    )
+    business_hours_enabled = models.BooleanField(
+        default=False,
+        help_text="Count SLA time only during the working hours below. Off: clocks run 24/7.",
+    )
+    business_timezone = models.CharField(
+        max_length=64,
+        default="Asia/Ho_Chi_Minh",
+        help_text="IANA time zone of the working hours, e.g. Asia/Ho_Chi_Minh.",
+    )
+    business_hours = models.JSONField(
+        default=default_business_hours,
+        help_text='Working windows: [{"weekday": 0-6 (0 = Monday), "open_time": "08:00", "close_time": "17:00"}].',
+    )
+    holidays = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='Days without SLA time: [{"holiday_date": "2027-01-01", "name": "New Year"}].',
+    )
+    repair_verification_required = models.BooleanField(
+        default=False,
+        help_text="Refuse to resolve a ticket while a resource it took out of service is not verified (off: warn).",
     )
     csat_enabled = models.BooleanField(
         default=True,

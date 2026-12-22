@@ -460,6 +460,31 @@ CELERY_BEAT_SCHEDULE = {
         "task": "labs.analytics.snapshot_daily_active_benches",
         "schedule": crontab(minute=15, hour=0),
     },
+    # Service desk. Every task is idempotent, and claims or re-checks its rows before acting.
+    "service-desk-notification-outbox": {
+        "task": "service_desk.process_notification_outbox",
+        "schedule": 30.0,
+    },
+    "service-desk-sla-breaches": {
+        "task": "service_desk.flag_sla_breaches",
+        "schedule": 60.0,
+    },
+    "service-desk-sla-warnings": {
+        "task": "service_desk.send_sla_warnings",
+        "schedule": 300.0,
+    },
+    "service-desk-attachment-scan": {
+        "task": "service_desk.scan_pending_attachments",
+        "schedule": 60.0,
+    },
+    "service-desk-auto-close": {
+        "task": "service_desk.auto_close_resolved_tickets",
+        "schedule": crontab(minute=20),
+    },
+    "service-desk-presence-purge": {
+        "task": "service_desk.purge_ticket_presence",
+        "schedule": crontab(minute=50, hour=2),
+    },
     # Purge expired device-observation receipts and long-detached device rows. Idempotent and
     # chunked; see core/labs/features/monitoring/application/retention.py.
     "monitoring-purge-device-observation-history": {
@@ -477,6 +502,23 @@ CELERY_BEAT_SCHEDULE = {
     "licenses-send-alerts": {
         "task": "labs.licenses.send_alerts",
         "schedule": crontab(minute=5, hour=7),
+    },
+    # 5S fixes due tomorrow or overdue: one in-app reminder per owner per day, Monday Teams digest for owners
+    # of the places (spec docs/proposals/five-s-audit.md, "Async and integration behavior").
+    "five-s-fix-reminders": {
+        "task": "labs.five_s_audit.remind_fixes",
+        "schedule": crontab(minute=0, hour=8),
+    },
+    # 5S schedules: expire stale scheduled audits, then create the audits that are due. Idempotent (unique
+    # schedule + due date) and safe on two workers (skip_locked).
+    "five-s-schedule-tick": {
+        "task": "labs.five_s_audit.tick_schedules",
+        "schedule": crontab(minute=5),
+    },
+    # Printed 5S sheets not entered after FIVE_S_ENTRY_REMINDER_DAYS: one in-app reminder per audit per day.
+    "five-s-entry-reminders": {
+        "task": "labs.five_s_audit.remind_entries",
+        "schedule": crontab(minute=0, hour=9),
     },
     # Purge license-check runs older than LICENSE_CHECK_RUN_RETENTION_DAYS (current ones are kept).
     "license-checks-purge-run-history": {
@@ -671,3 +713,16 @@ globals().update(service_desk_settings(env))
 from .notifications_teams import notifications_teams_settings  # noqa: E402
 
 globals().update(notifications_teams_settings(env))
+
+# 5S AUDIT (core/labs/features/five_s_audit, docs/proposals/five-s-audit.md)
+# ------------------------------------------------------------------------------
+# Camera originals reach the company computer at 2 to 8 MB; resource images keep their own 5 MB cap.
+FIVE_S_PHOTO_MAX_BYTES = env.int("FIVE_S_PHOTO_MAX_BYTES", default=15 * 1024 * 1024)
+# The lab's photo rule, printed on the audit sheet (question Q5). Empty prints nothing.
+FIVE_S_SHEET_PHOTO_NOTICE = env.str("FIVE_S_SHEET_PHOTO_NOTICE", default="")
+# iPhone HEIC/HEIF photos are read with pillow-heif (bundled libheif); False refuses them with a JPEG hint.
+FIVE_S_ACCEPT_HEIF = env.bool("FIVE_S_ACCEPT_HEIF", default=True)
+# A scheduled 5S audit this many days past due is cancelled as expired; the schedule counts a miss (I7).
+FIVE_S_SCHEDULED_EXPIRY_DAYS = env.int("FIVE_S_SCHEDULED_EXPIRY_DAYS", default=14)
+# A printed paper audit not entered after this many days reminds its auditor daily.
+FIVE_S_ENTRY_REMINDER_DAYS = env.int("FIVE_S_ENTRY_REMINDER_DAYS", default=2)

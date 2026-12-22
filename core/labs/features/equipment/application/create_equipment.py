@@ -13,6 +13,7 @@ from core.labs.models import Equipment, EquipmentCondition, EquipmentKind, Equip
 from core.labs.models.resource.base.resource import Department, Group
 
 from ._category import TYPED_FIELDS, validate_category_fields
+from ._dimensions import clean_dimensions
 from ._placement import lock_room, rest_equipment
 from .change_state import REASON_MAX_LENGTH, _clean, record_initial_lifecycle, set_condition_now
 from .computing_profile import create_profile
@@ -55,6 +56,7 @@ SHARED_CREATE_FIELDS = frozenset(
         "firmware_version",
         "power_draw_w",
         "weight_kg",
+        "dimensions",
         "warranty_until",
         "calibration_required",
         "calibration_interval_months",
@@ -89,6 +91,8 @@ def create_equipment(command: CreateEquipmentInput, *, actor):
     unexpected = values.keys() - (SHARED_CREATE_FIELDS | TYPED_FIELDS)
     if unexpected:
         raise ValidationError({name: "Unknown or read-only field." for name in sorted(unexpected)})
+    if "dimensions" in values:
+        values["dimensions"] = clean_dimensions(values["dimensions"])
     kind = _resolve_reference(EquipmentKind, values["kind"], field_name="kind")
     category = kind.category
     if not category.active:

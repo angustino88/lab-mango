@@ -642,6 +642,70 @@ paths:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses~1report
   /api/labs/rooms/{room_id}/expenses/report/items:
     $ref: ./labs-expense.yml#/paths/~1api~1labs~1rooms~1{room_id}~1expenses~1report~1items
+  /api/labs/five-s/audits:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits
+  /api/labs/five-s/audits/{audit_id}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}
+  /api/labs/five-s/audits/{audit_id}/actions/cancel:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1actions~1cancel
+  /api/labs/five-s/audits/{audit_id}/actions/mark-printed:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1actions~1mark-printed
+  /api/labs/five-s/audits/{audit_id}/actions/review:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1actions~1review
+  /api/labs/five-s/audits/{audit_id}/actions/start:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1actions~1start
+  /api/labs/five-s/audits/{audit_id}/actions/submit:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1actions~1submit
+  /api/labs/five-s/audits/{audit_id}/answers/{answer_id}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1answers~1{answer_id}
+  /api/labs/five-s/audits/{audit_id}/fixes:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1fixes
+  /api/labs/five-s/audits/{audit_id}/photos:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1photos
+  /api/labs/five-s/audits/{audit_id}/report:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1report
+  /api/labs/five-s/audits/{audit_id}/sheet:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1audits~1{audit_id}~1sheet
+  /api/labs/five-s/fixes:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes
+  /api/labs/five-s/fixes/{fix_id}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}
+  /api/labs/five-s/fixes/{fix_id}/actions/cancel:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1cancel
+  /api/labs/five-s/fixes/{fix_id}/actions/complete:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1complete
+  /api/labs/five-s/fixes/{fix_id}/actions/raise-ticket:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1raise-ticket
+  /api/labs/five-s/fixes/{fix_id}/actions/reopen:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1reopen
+  /api/labs/five-s/fixes/{fix_id}/actions/verify:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1fixes~1{fix_id}~1actions~1verify
+  /api/labs/five-s/overview:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1overview
+  /api/labs/five-s/photos/{photo_id}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1photos~1{photo_id}
+  /api/labs/five-s/schedules:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1schedules
+  /api/labs/five-s/schedules/{schedule_id}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1schedules~1{schedule_id}
+  /api/labs/five-s/targets/{target_type}/{target_id}/reference-photo:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1targets~1{target_type}~1{target_id}~1reference-photo
+  /api/labs/five-s/template-versions/{version_id}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1template-versions~1{version_id}
+  /api/labs/five-s/template-versions/{version_id}/actions/publish:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1template-versions~1{version_id}~1actions~1publish
+  /api/labs/five-s/template-versions/{version_id}/actions/retire:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1template-versions~1{version_id}~1actions~1retire
+  /api/labs/five-s/templates:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1templates
+  /api/labs/five-s/templates/{template_id}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1templates~1{template_id}
+  /api/labs/five-s/templates/{template_id}/versions:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1templates~1{template_id}~1versions
+  /api/labs/five-s/templates/{template_id}/versions/{version}:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1templates~1{template_id}~1versions~1{version}
+  /api/labs/five-s/trends:
+    $ref: ./labs-five-s-audit.yml#/paths/~1api~1labs~1five-s~1trends
   /api/labs/goods-receipts:
     $ref: ./labs-procurement.yml#/paths/~1api~1labs~1goods-receipts
   /api/labs/goods-receipts/actions/record-delivery:
@@ -970,8 +1034,16 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1priorities~1{priority_id}
   /api/service-desk/priorities/options:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1priorities~1options
+  /api/service-desk/reports:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1reports
+  /api/service-desk/request-templates:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1request-templates
   /api/service-desk/resources/{resource_type}/{resource_id}/tickets:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1resources~1{resource_type}~1{resource_id}~1tickets
+  /api/service-desk/saved-views:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1saved-views
+  /api/service-desk/saved-views/{view_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1saved-views~1{view_id}
   /api/service-desk/statuses:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1statuses
   /api/service-desk/statuses/{status_id}:
@@ -988,8 +1060,14 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets
   /api/service-desk/tickets/{key}:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}
+  /api/service-desk/tickets/{key}/actions/approve:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1approve
   /api/service-desk/tickets/{key}/actions/assign:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1assign
+  /api/service-desk/tickets/{key}/actions/reject:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1reject
+  /api/service-desk/tickets/{key}/actions/start-outage:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1start-outage
   /api/service-desk/tickets/{key}/actions/submit-csat:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1actions~1submit-csat
   /api/service-desk/tickets/{key}/actions/transition:
@@ -1000,6 +1078,8 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1attachments
   /api/service-desk/tickets/{key}/attachments/{attachment_id}:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1attachments~1{attachment_id}
+  /api/service-desk/tickets/{key}/checklist-items/{item_id}:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1checklist-items~1{item_id}
   /api/service-desk/tickets/{key}/comments:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1comments
   /api/service-desk/tickets/{key}/comments/{comment_id}:
@@ -1008,6 +1088,14 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1links
   /api/service-desk/tickets/{key}/links/{link_id}:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1links~1{link_id}
+  /api/service-desk/tickets/{key}/outages/{outage_id}/actions/cancel:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1outages~1{outage_id}~1actions~1cancel
+  /api/service-desk/tickets/{key}/outages/{outage_id}/actions/record-repair:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1outages~1{outage_id}~1actions~1record-repair
+  /api/service-desk/tickets/{key}/outages/{outage_id}/actions/verify:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1outages~1{outage_id}~1actions~1verify
+  /api/service-desk/tickets/{key}/presence:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1presence
   /api/service-desk/tickets/{key}/resources:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1resources
   /api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}:
@@ -1020,6 +1108,8 @@ paths:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1work-logs
   /api/service-desk/tickets/{key}/work-logs/{work_log_id}:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1{key}~1work-logs~1{work_log_id}
+  /api/service-desk/tickets/bulk:
+    $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1bulk
   /api/service-desk/tickets/stats:
     $ref: ./service-desk-tickets.yml#/paths/~1api~1service-desk~1tickets~1stats
   /api/service-desk/work-logs:
@@ -1040,6 +1130,18 @@ paths:
     $ref: ./users-profile-avatar.yml#/paths/~1api~1users~1avatar
   /api/users/me:
     $ref: ./users-profile-get-me.yml#/paths/~1api~1users~1me
+  /api/users/me/onboarding:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding
+  /api/users/me/onboarding/tracks/{track_key}/actions/acknowledge-rules:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding~1tracks~1{track_key}~1actions~1acknowledge-rules
+  /api/users/me/onboarding/tracks/{track_key}/actions/complete:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding~1tracks~1{track_key}~1actions~1complete
+  /api/users/me/onboarding/tracks/{track_key}/actions/complete-step:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding~1tracks~1{track_key}~1actions~1complete-step
+  /api/users/me/onboarding/tracks/{track_key}/actions/dismiss:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding~1tracks~1{track_key}~1actions~1dismiss
+  /api/users/me/onboarding/tracks/{track_key}/actions/reset:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding~1tracks~1{track_key}~1actions~1reset
   /internal/changes/{entity}:
     $ref: ./routing-sync.yml#/paths/~1internal~1changes~1{entity}
   /internal/digest/{entity}:
@@ -1054,6 +1156,8 @@ servers:
 - url: ''
   description: Local Development Server
 tags:
+- name: 5s Audit
+  description: 5s Audit endpoints
 - name: Agents
   description: Agents endpoints
 - name: Agents (operator)

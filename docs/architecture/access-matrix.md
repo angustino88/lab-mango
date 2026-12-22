@@ -26,6 +26,7 @@ every permission.
 | `reference_data.import` | Add lab reference data: lab projects and bench, location and license catalogs |  | yes | yes |  |  |
 | `agent.manage` | Read, register, grant, revoke and decommission agents |  | yes | yes |  |  |
 | `service_desk.handle` | Handle service desk tickets as an agent |  | yes | yes |  |  |
+| `five_s_audit.conduct` | Start and run 5S audits of any room, station or bench; read every 5S audit and the 5S overview |  | yes | yes |  |  |
 | `equipment_reference.manage` | Add equipment reference data: catalogs and the lookups equipment points at |  |  | yes |  |  |
 | `license_check.manage` | Change which license checks agents run |  |  | yes |  |  |
 | `workbook.import` | Import the lab data workbook |  |  | yes |  |  |
@@ -34,5 +35,6 @@ every permission.
 | `directory.read` | Read user groups and their members |  |  | yes |  |  |
 | `requisition.approve` | Approve or reject requisitions before they are committed (not one's own or one being edited) |  |  | yes |  |  |
 | `procurement.view_all` | Read every requisition (audit); acting on one still needs it to be shared, except reassigning one whose creator left |  |  | yes |  |  |
+| `five_s_audit.manage` | Manage 5S templates and schedules, cancel any 5S audit and act on any 5S fix |  |  | yes |  |  |
 | `procurement.receive` | See every requisition sent to the company and record its deliveries, delivery evidence and loan returns |  |  |  | yes |  |
 | `finance.manage` | Read and manage expenses and finance reports |  |  |  |  | yes |
