@@ -149,5 +149,5 @@ do there and the 5S tables are missing.
 
 On the owner's request ("fold it as well"), `websocket.0002_teams_message` is folded the same way: its one table
 (`TeamsMessage`, with its indexes and constraints) is appended unchanged to `websocket.0001_initial`, and the same
-comparison found no difference. Every app again has exactly one `0001_initial`. A database that already applied
+comparison found no difference. `websocket` again has one `0001_initial`. A database that already applied
 `websocket.0002_teams_message` must be dropped and recreated too.

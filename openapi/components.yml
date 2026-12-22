@@ -25941,6 +25941,123 @@ components:
       - disposition
       - received_at
       - sequence
+    Onboarding:
+      type: object
+      properties:
+        is_new_user:
+          type: boolean
+          readOnly: true
+          description: The account is new enough for the app to open the welcome on
+            its own.
+        tracks:
+          type: array
+          items:
+            $ref: '#/components/schemas/OnboardingTrack'
+          readOnly: true
+          description: Every guide track this person's permissions open, in guide
+            order.
+      required:
+      - is_new_user
+      - tracks
+    OnboardingSerializersOnboardingDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/Onboarding'
+      required:
+      - data
+    OnboardingStepComplete:
+      type: object
+      properties:
+        step_key:
+          type: string
+          description: 'Stable key of the finished module: lowercase letters, digits
+            and hyphens.'
+          maxLength: 64
+      required:
+      - step_key
+    OnboardingTrack:
+      type: object
+      properties:
+        track_key:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        completed_steps:
+          type: array
+          items:
+            type: string
+          readOnly: true
+          description: Keys of the guide's modules this person finished, in the order
+            they finished them.
+        rules_acknowledged_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Null while the person has never started this track.
+      required:
+      - completed_at
+      - completed_steps
+      - rules_acknowledged_at
+      - status
+      - track_key
+      - updated_at
+    OnboardingTrackCompleteSerializersOnboardingTrackDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/OnboardingTrack'
+      required:
+      - data
+    OnboardingTrackDismissSerializersOnboardingTrackDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/OnboardingTrack'
+      required:
+      - data
+    OnboardingTrackResetSerializersOnboardingTrackDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/OnboardingTrack'
+      required:
+      - data
+    OnboardingTrackRulesAcknowledgeSerializersOnboardingTrackDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/OnboardingTrack'
+      required:
+      - data
+    OnboardingTrackSerializersOnboardingTrackDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/OnboardingTrack'
+      required:
+      - data
     OpEnum:
       enum:
       - upsert
