@@ -5,7 +5,6 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
-from django.conf import settings
 from drf_api_contracts import OperationContract, ResponseContract
 from rest_framework import status
 from rest_framework.exceptions import NotFound
@@ -68,18 +67,13 @@ class FiveSAuditAPIView(AppListAPIView, CommandAPIView):
     """Base view of the 5S audit: every Labs role reaches it, each audit decides who may act (D2).
 
     Entra delegated tokens are accepted so a company laptop or tablet signed in with the company account can run
-    audits. The routes answer 404 while ``FIVE_S_AUDIT_ENABLED`` is off.
+    audits.
     """
 
     schema_tags = ("5S Audit",)
     documents_created_location = True
     permission_classes = FIVE_S_AUDIT_ACCESS
     authentication_classes = with_entra_access_token()
-
-    def initial(self, request: Request, *args: Any, **kwargs: Any) -> None:
-        if not getattr(settings, "FIVE_S_AUDIT_ENABLED", False):
-            raise NotFound()
-        super().initial(request, *args, **kwargs)
 
     def _clean_filters(self, filters: Mapping[str, Any] | None) -> dict[str, Any]:
         return {key: value for key, value in (filters or {}).items() if key not in ("page", "page_size")}
