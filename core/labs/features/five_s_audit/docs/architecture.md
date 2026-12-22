@@ -115,7 +115,7 @@ Deviations from the spec:
   capability tells the client an audit is scheduled and the caller may start or print it.
 - **Cancelling an audit cancels its open fixes** (event `cancelled`), and its done fixes cannot be verified or reopened
   (I2). No more reminders go out for them.
-- **Duplicate files.** Audit photos are unique per audit, after photos per fix (migration `0006`), so one picture can
+- **Duplicate files.** Audit photos are unique per audit, after photos per fix, so one picture can
   show several fixes done, and a picture already on the audit can still be an after photo.
 - **Uploads check access before decoding.** The audit (and fix) is locked and checked in a short transaction, then the
   file is decoded and stored with no lock held, then the same check runs again in the transaction that inserts the row.
@@ -127,7 +127,6 @@ Deviations from the spec:
 - **Deleted places.** The tick passes over the schedule of a deleted room, station or bench; it goes on if the place is
   restored.
 - **A fix raised twice.** The same fix from the same person within a minute returns the first one (AC10).
-- **Rolling back migration `0006`** fails while one picture is the after photo of two fixes; remove the doubles first.
 - **Late schedules.** The tick uses the latest period that has come due; a period already past
   `FIVE_S_SCHEDULED_EXPIRY_DAYS` is skipped without an audit, a notification or a miss.
 - **A checklist in use.** Switching a checklist off, or removing a target type, answers `409 template_in_use` while an

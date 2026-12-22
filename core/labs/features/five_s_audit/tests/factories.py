@@ -48,8 +48,8 @@ def seed_template() -> FiveSTemplate:
     if found is None:
         from django.apps import apps
 
-        seed = importlib.import_module("core.labs.migrations.0003_seed_five_s_template")
-        seed.seed_template(apps, None)
+        seed = importlib.import_module("core.labs.migrations.0001_initial")
+        seed.seed_five_s_template(apps, None)
         found = FiveSTemplate.objects.get(code=SEED_TEMPLATE_CODE)
     return found
 
