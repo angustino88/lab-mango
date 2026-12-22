@@ -143,6 +143,7 @@ Rates use DRF syntax (`10/min`). Counters live in the default cache.
 | `AGENT_COMMAND_VERIFY_KEYS` | empty | Public keys published to agents: `key_id=base64url_spki;...` |
 | `AGENT_COMMAND_KEY_ID` | empty | Key that signs agent commands. Commands are off until it names a key in `AGENT_COMMAND_VERIFY_KEYS` |
 | `AGENT_COMMAND_SIGNING_KEY_PATH` | empty | Ed25519 private key file. Set only on workers that consume the signer queue, never on the web process |
+| `AGENT_COMMAND_IS_SIGNER` | `False` | Marks the signer worker; set by its start script. Any other process refuses to start when the key path is set |
 | `AGENT_COMMAND_SIGNER_QUEUE` | `agent_command_signer` | Celery queue of the command signer |
 | `AGENT_COMMAND_RESULT_RETENTION_DAYS` | `30` | Days a finished agent command keeps its result; `0` keeps it forever |
 | `ROUTING_SYNC_AUDIENCE` | `api://labmango-<BACKEND_ID>` | Token audience for the routing sync API |
@@ -278,7 +279,7 @@ Read by `docker-compose*.yml` and `compose/*/django/start`, not by Django settin
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `BACKEND_NAME` | required | Workspace folder name; names the containers |
-| `COMPOSE_PROFILES` | empty | `nginx` and/or `postgres` to run those containers |
+| `COMPOSE_PROFILES` | empty | `nginx`, `postgres` and/or `agent-commands` (command signer) to run those containers |
 | `UVICORN_HOST` | `0.0.0.0` | Uvicorn bind address |
 | `UVICORN_PORT` | `9001` (local: `8000`) | Uvicorn port |
 | `WEB_CONCURRENCY` | `2` | Uvicorn worker processes |

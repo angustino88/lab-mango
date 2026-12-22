@@ -10670,6 +10670,7 @@
                 "type": "array",
                 "items": {
                   "type": "object",
+                  "description": "A command in the list: everything but its ``result``, which only the detail returns.",
                   "properties": {
                     "id": {
                       "type": "string",
@@ -10765,15 +10766,10 @@
                       "type": "string",
                       "readOnly": true
                     },
-                    "result": {
-                      "type": "object",
-                      "additionalProperties": {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      },
+                    "has_result": {
+                      "type": "boolean",
                       "readOnly": true,
-                      "nullable": true,
-                      "description": "What a succeeded read action returned: collect_logs {lines, is_truncated}, list_processes {processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}, run_command {exit_code, stdout, stderr, duration_ms, is_truncated, is_timed_out} (also on failed, when it timed out). Null otherwise."
+                      "description": "Whether the command's detail carries a `result`."
                     }
                   },
                   "required": [
@@ -10785,11 +10781,11 @@
                     "created_by",
                     "dispatched_at",
                     "expires_at",
+                    "has_result",
                     "id",
                     "is_booking_override",
                     "params",
                     "reason",
-                    "result",
                     "result_code",
                     "result_detail",
                     "status"
@@ -10826,7 +10822,7 @@
                 "completed_at": "2026-10-20T12:00:00Z",
                 "result_code": "string",
                 "result_detail": "string",
-                "result": {}
+                "has_result": true
               }
             ]
           }
@@ -11300,6 +11296,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "A command in the list: everything but its ``result``, which only the detail returns.",
                 "properties": {
                   "id": {
                     "type": "string",
@@ -11392,6 +11389,11 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "has_result": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "description": "Whether the command's detail carries a `result`."
+                  },
                   "result": {
                     "type": "object",
                     "additionalProperties": {},
@@ -11409,6 +11411,7 @@
                   "created_by",
                   "dispatched_at",
                   "expires_at",
+                  "has_result",
                   "id",
                   "is_booking_override",
                   "params",
@@ -11441,6 +11444,7 @@
               "completed_at": "2026-10-20T12:00:00Z",
               "result_code": "string",
               "result_detail": "string",
+              "has_result": true,
               "result": {}
             }
           }
@@ -11912,6 +11916,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "A command in the list: everything but its ``result``, which only the detail returns.",
                 "properties": {
                   "id": {
                     "type": "string",
@@ -12004,6 +12009,11 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "has_result": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "description": "Whether the command's detail carries a `result`."
+                  },
                   "result": {
                     "type": "object",
                     "additionalProperties": {},
@@ -12021,6 +12031,7 @@
                   "created_by",
                   "dispatched_at",
                   "expires_at",
+                  "has_result",
                   "id",
                   "is_booking_override",
                   "params",
@@ -12053,6 +12064,7 @@
               "completed_at": "2026-10-20T12:00:00Z",
               "result_code": "string",
               "result_detail": "string",
+              "has_result": true,
               "result": {}
             }
           }
@@ -12418,6 +12430,7 @@
             "properties": {
               "data": {
                 "type": "object",
+                "description": "A command in the list: everything but its ``result``, which only the detail returns.",
                 "properties": {
                   "id": {
                     "type": "string",
@@ -12510,6 +12523,11 @@
                     "type": "string",
                     "readOnly": true
                   },
+                  "has_result": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "description": "Whether the command's detail carries a `result`."
+                  },
                   "result": {
                     "type": "object",
                     "additionalProperties": {},
@@ -12527,6 +12545,7 @@
                   "created_by",
                   "dispatched_at",
                   "expires_at",
+                  "has_result",
                   "id",
                   "is_booking_override",
                   "params",
@@ -12559,6 +12578,7 @@
               "completed_at": "2026-10-20T12:00:00Z",
               "result_code": "string",
               "result_detail": "string",
+              "has_result": true,
               "result": {}
             }
           }

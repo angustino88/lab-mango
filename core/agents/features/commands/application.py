@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -80,6 +81,8 @@ DISPATCH_LEASE = timedelta(seconds=120)
 REBOOT_SLA = timedelta(minutes=15)
 RECONCILE_BATCH = 500
 PURGE_BATCH = 500
+# The web host's clock (created_at, expires_at) may differ a little from the signer's.
+SIGNER_CLOCK_TOLERANCE = timedelta(seconds=60)
 # A shutdown is confirmed by silence: no heartbeat this long after the warning ran out.
 SHUTDOWN_CONFIRM_AFTER = timedelta(minutes=3)
 # Windows may let one last heartbeat through while it shuts down.
@@ -182,7 +185,7 @@ def queue_command(command: QueueCommandInput, *, actor: Any) -> AgentCommand:
                     "ends_at": [ErrorDetail(signing.wire_time(booking.ends_at), code="booking_in_progress")],
                 },
             )
-    created = AgentCommand.objects.create(
+    created = AgentCommand(
         agent=agent,
         action=command.action,
         params=params,
@@ -192,6 +195,8 @@ def queue_command(command: QueueCommandInput, *, actor: Any) -> AgentCommand:
         # Whole seconds: the signed envelope carries seconds, so the agent and the backend expire it together.
         expires_at=now.replace(microsecond=0) + timedelta(seconds=command.ttl_seconds),
     )
+    created.request_mac = signing.request_mac(created)
+    created.save(force_insert=True)
     command_id = str(created.pk)
     transaction.on_commit(lambda: _enqueue_signing(command_id))
     _log_transition(created, "", actor=actor)
@@ -204,7 +209,8 @@ def sign_command(command_id: UUID | str) -> bool:
     command = (
         AgentCommand.objects.select_for_update()
         .select_related("agent")
-        .filter(pk=command_id, status=S.QUEUED, envelope__isnull=True)
+        # An expired command is left for reconciliation to expire.
+        .filter(pk=command_id, status=S.QUEUED, envelope__isnull=True, expires_at__gt=timezone.now())
         .first()
     )
     if command is None:
@@ -248,7 +254,10 @@ def dispatch_pending_commands(identity: AgentIdentity, *, now: datetime | None =
     """Signed, unexpired open commands for this agent; queued ones become dispatched with a lease.
 
     A command still dispatched within its lease is returned again (same envelope), so a lost response is safe.
+    Nothing is handed out while the feature is off, so turning it off also stops commands already signed.
     """
+    if not signing.commands_enabled():
+        return []
     now = now or timezone.now()
     commands = list(
         AgentCommand.objects.select_for_update()
@@ -282,7 +291,7 @@ def report_command(identity: AgentIdentity, report: CommandReportInput) -> Agent
     needs_boot_time = target == S.REBOOT_PENDING or (target == S.SUCCEEDED and rule.boot_time_on_success)
     if needs_boot_time and report.boot_time is None:
         raise ValidationFailed("boot_time is required for this report.", code="validation_failed")
-    _validate_result(rule, command.action, target, report.result)
+    result = _validate_result(rule, command.action, target, report.result)
     now = timezone.now()
     if command.status == S.DISPATCHED and target in _STARTING and command.expires_at <= now:
         # Not yet acknowledged and past its signed expiry: the agent must not start it (reconcile expires it).
@@ -305,7 +314,7 @@ def report_command(identity: AgentIdentity, report: CommandReportInput) -> Agent
     if target == S.SUCCEEDED:
         command.post_boot_at = report.boot_time
     if target in (S.SUCCEEDED, S.FAILED):
-        command.result = report.result
+        command.result = result
     if target in _TERMINAL:
         command.completed_at = now
     command.lease_expires_at = None
@@ -540,10 +549,16 @@ _RESULT_SHAPE: dict[str, dict[str, tuple[type, ...]]] = {
 def _signing_refusal(command: AgentCommand) -> str | None:
     """Why the signer must not sign this row, or None. Re-checks what the API checked when it was queued.
 
-    The signer trusts nothing in the row: a row written past the API (a bug, an injection, a hand edit) must
-    still satisfy the action's rules, and its author must still hold ``agent.manage``. This does not stop
-    someone who can also grant roles in the database.
+    ``request_mac`` proves the application wrote the row, so database access alone is not enough to get a command
+    signed. The other checks catch application bugs and changes since then (agent suspended, permission removed).
     """
+    if not signing.request_mac_is_valid(command):
+        return "row was not written by the API"
+    now = timezone.now()
+    if command.created_at > now + SIGNER_CLOCK_TOLERANCE:
+        return "created in the future"
+    if command.expires_at > now + timedelta(seconds=MAX_TTL_SECONDS) + SIGNER_CLOCK_TOLERANCE:
+        return "expires too late"
     rule = ACTION_RULES.get(command.action)
     if rule is None:
         return "unknown action"
@@ -561,7 +576,7 @@ def _signing_refusal(command: AgentCommand) -> str | None:
                 shell=params.get("shell"),
                 command_line=params.get("command_line"),
                 timeout_seconds=params.get("timeout_seconds"),
-                ttl_seconds=round((command.expires_at - command.created_at).total_seconds()),
+                ttl_seconds=_requested_ttl(command),
                 override_active_session=command.override_active_session,
                 reason=command.reason,
             )
@@ -578,26 +593,49 @@ def _signing_refusal(command: AgentCommand) -> str | None:
     return None
 
 
-def _validate_result(rule: ActionRule, action: str, target: str, result: dict[str, Any] | None) -> None:
-    """A read action's ``succeeded`` carries its result (a command line's ``failed`` may too); no other report does.
+def _requested_ttl(command: AgentCommand) -> int:
+    """The TTL the API was asked for. ``expires_at`` counts from the request's whole second, ``created_at`` is set
+    a moment later (with microseconds, perhaps in the next second), so up to 2 s are missing: round up into range."""
+    seconds = math.ceil((command.expires_at - command.created_at).total_seconds())
+    return MIN_TTL_SECONDS if MIN_TTL_SECONDS - 2 <= seconds < MIN_TTL_SECONDS else seconds
 
-    Shape checks only, size bounded.
+
+def _storable(value: Any) -> Any:
+    """``value`` without NUL characters, which ``jsonb`` cannot store. (The request parser has already refused lone
+    surrogates and deep nesting.)"""
+    if isinstance(value, str):
+        return value.replace("\x00", "")
+    if isinstance(value, list):
+        return [_storable(item) for item in value]
+    if isinstance(value, dict):
+        return {_storable(key): _storable(item) for key, item in value.items()}
+    return value
+
+
+def _validate_result(
+    rule: ActionRule, action: str, target: str, result: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """The result to store. A read action's ``succeeded`` carries one (a command line's ``failed`` may too); no
+    other report does. Shape checks only; size measured as PostgreSQL does (``agent_command_result_bounded``).
     """
     allowed = rule.returns_result and (target == S.SUCCEEDED or (target == S.FAILED and rule.result_on_failure))
     if not allowed:
         if result is not None:
             raise ValidationFailed("This report does not carry a result.", code="validation_failed")
-        return
+        return None
     if result is None and target == S.FAILED:
-        return
+        return None
     if not isinstance(result, dict):
         raise ValidationFailed("result is required for this report.", code="validation_failed")
-    if len(json.dumps(result, separators=(",", ":"), ensure_ascii=False)) > MAX_RESULT_CHARS:
+    result = _storable(result)
+    # Default separators: jsonb::text also puts a space after each "," and ":".
+    if len(json.dumps(result, ensure_ascii=False)) > MAX_RESULT_CHARS:
         raise ValidationFailed(f"result is larger than {MAX_RESULT_CHARS} characters.", code="validation_failed")
     for key, kinds in _RESULT_SHAPE[action].items():
         value = result.get(key)
         if key not in result or not isinstance(value, kinds) or isinstance(value, bool):
             raise ValidationFailed(f"result.{key} has the wrong type.", code="validation_failed")
+    return result
 
 
 def _enqueue_signing(command_id: str) -> None:

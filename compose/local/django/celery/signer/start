@@ -1,0 +1,12 @@
+#!/bin/bash
+
+set -o errexit
+set -o pipefail
+set -o nounset
+
+# The only process that reads the agent command signing key (docs/proposals/agent-remote-restart.md, T3).
+# It consumes nothing but the signer queue, so no other task ever runs next to the key.
+: "${AGENT_COMMAND_SIGNING_KEY_PATH:?set it to the mounted Ed25519 PEM private key}"
+export AGENT_COMMAND_IS_SIGNER=True
+exec celery -A config.celery_app worker -l INFO --concurrency 1 \
+	-Q "${AGENT_COMMAND_SIGNER_QUEUE:-agent_command_signer}"

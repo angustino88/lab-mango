@@ -106,7 +106,8 @@ Invariants:
 3. Read the boot time (`Win32_OperatingSystem.LastBootUpTime`). The first release is Windows only (D6).
    Linux and macOS agents don't advertise `commands_v1`.
 4. Write a checkpoint `{command_id, action, pre_boot, initiated_at}` to
-   `%PROGRAMDATA%\LabMango\agent\command_checkpoint.json` (atomic write plus fsync). Append to the journal.
+   `commands\command_checkpoint.json` in the service's own folder (atomic write plus fsync; the folder lies in
+   the SYSTEM profile, where users cannot write). Append to the journal.
 5. Report `acked` and **restart only after the backend accepts it** (`2xx`). A `409` means the command was
    cancelled or expired in the meantime: stop. No response: retry the report until the envelope's
    `expires_at`, then stop. Then report `reboot_pending` with `pre_boot`; failure to deliver that one does not
@@ -250,12 +251,14 @@ Constraints:
   queue/worker (`agent-command-signer`) has the private key and signs commands the API has accepted. The web
   process stores `status=queued` with a null `envelope` until the worker has signed it, so the agent fetch
   skips unsigned rows. This is not a substitute for a KMS; the owner chose it for now (D3).
-  Implemented: the signer does not trust the row. It checks it again as the API would (action, parameters,
-  reason, agent active, author active with `agent.manage`) and cancels a row that fails
-  (`refused_at_signing`). This stops a row written past the API by a bug, an SQL injection or a database
-  account limited to that table. It does not stop an attacker who can also grant `agent.manage` or create an
-  active user in the same database: that is still full control, and only a key held outside the database
-  (KMS/HSM with its own approval) would change it.
+  Implemented: the signer does not trust the row. The API stores a MAC under `SECRET_KEY` with it
+  (`request_mac`); the signer checks the MAC, the dates, and everything the API checked (action, parameters,
+  reason, agent active, author active with `agent.manage`), and cancels a row that fails
+  (`refused_at_signing`). This stops rows written or changed by an SQL injection or a database account,
+  also by someone who can create users there. A process that is not the signer refuses to
+  start with the private key configured. **Not stopped:** an attacker who runs code in the web process or
+  reads `SECRET_KEY` can queue valid commands. Only an approval outside the backend (KMS/HSM with a second
+  person) would change that.
 - **T4: blast radius.** A per-actor rate limit of 20 restarts in 10 minutes (D9). No bulk endpoint in this
   change (D8).
 - **T5: stale replay.** Expiry is checked on both sides. The agent uses server-corrected time (the offset from

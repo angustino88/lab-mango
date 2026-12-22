@@ -1104,6 +1104,8 @@ components:
       - data
     AgentCommand:
       type: object
+      description: 'A command in the list: everything but its ``result``, which only
+        the detail returns.'
       properties:
         id:
           type: string
@@ -1165,6 +1167,10 @@ components:
         result_detail:
           type: string
           readOnly: true
+        has_result:
+          type: boolean
+          readOnly: true
+          description: Whether the command's detail carries a `result`.
         result:
           type: object
           additionalProperties: {}
@@ -1184,6 +1190,7 @@ components:
       - created_by
       - dispatched_at
       - expires_at
+      - has_result
       - id
       - is_booking_override
       - params
@@ -1374,20 +1381,20 @@ components:
             $ref: '#/components/schemas/AgentCommandKey'
       required:
       - data
-    AgentCommandListSerializersAgentCommandPaginatedResponse:
+    AgentCommandListSerializersAgentCommandSummaryPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         meta:
-          $ref: '#/components/schemas/AgentCommandListSerializersAgentCommandPaginationMeta'
+          $ref: '#/components/schemas/AgentCommandListSerializersAgentCommandSummaryPaginationMeta'
         data:
           type: array
           items:
-            $ref: '#/components/schemas/AgentCommand'
+            $ref: '#/components/schemas/AgentCommandSummary'
       required:
       - data
       - meta
-    AgentCommandListSerializersAgentCommandPagination:
+    AgentCommandListSerializersAgentCommandSummaryPagination:
       type: object
       properties:
         count:
@@ -1411,11 +1418,11 @@ components:
       - page
       - page_size
       - previous
-    AgentCommandListSerializersAgentCommandPaginationMeta:
+    AgentCommandListSerializersAgentCommandSummaryPaginationMeta:
       type: object
       properties:
         pagination:
-          $ref: '#/components/schemas/AgentCommandListSerializersAgentCommandPagination'
+          $ref: '#/components/schemas/AgentCommandListSerializersAgentCommandSummaryPagination'
       required:
       - pagination
     AgentCommandParams:
@@ -1535,6 +1542,92 @@ components:
       description: '* `cmd` - cmd
 
         * `powershell` - powershell'
+    AgentCommandSummary:
+      type: object
+      description: 'A command in the list: everything but its ``result``, which only
+        the detail returns.'
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        params:
+          type: object
+          additionalProperties: {}
+          readOnly: true
+        is_booking_override:
+          type: boolean
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        cancelled_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        dispatched_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        acked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        result_code:
+          type: string
+          readOnly: true
+        result_detail:
+          type: string
+          readOnly: true
+        has_result:
+          type: boolean
+          readOnly: true
+          description: Whether the command's detail carries a `result`.
+      required:
+      - acked_at
+      - action
+      - cancelled_by
+      - completed_at
+      - created_at
+      - created_by
+      - dispatched_at
+      - expires_at
+      - has_result
+      - id
+      - is_booking_override
+      - params
+      - reason
+      - result_code
+      - result_detail
+      - status
     AgentCommandVerifyKey:
       type: object
       properties:

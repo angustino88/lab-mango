@@ -29,6 +29,7 @@ from .serializers import (
     AgentCommandReportResultSerializer,
     AgentCommandReportSerializer,
     AgentCommandSerializer,
+    AgentCommandSummarySerializer,
 )
 
 AGENT_COMMAND_ACCESS = LabsAccessPolicy.of(
@@ -64,7 +65,7 @@ class _OperatorView(CommandAPIView):
 
 class AgentCommandListCreateAPIView(AppListAPIView, _OperatorView):
     get_contract = operation(
-        "AgentCommandList", AgentCommandSerializer, query=PageNumberQuerySerializer, many=True, forbidden=True
+        "AgentCommandList", AgentCommandSummarySerializer, query=PageNumberQuerySerializer, many=True, forbidden=True
     )
     post_contract = operation(
         "AgentCommandCreate",

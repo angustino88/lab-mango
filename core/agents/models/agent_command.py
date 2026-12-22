@@ -69,6 +69,8 @@ class AgentCommand(models.Model):
     status = models.CharField(max_length=20, choices=AgentCommandStatus.choices, default=AgentCommandStatus.QUEUED)
     override_active_session = models.BooleanField(default=False)
     reason = models.CharField(max_length=500, blank=True, default="")
+    # Keyed hash (signing.request_mac) written when the API accepts the command; the signer refuses a row without it.
+    request_mac = models.CharField(max_length=64, blank=True, default="", editable=False)
     envelope = models.JSONField(null=True, blank=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="agent_commands", on_delete=models.PROTECT)
     cancelled_by = models.ForeignKey(

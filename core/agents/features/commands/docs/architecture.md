@@ -87,7 +87,9 @@ predecessors; reconciliation uses conditional bulk updates.
 ## 8. Security and authorization
 - Operators: `agent.manage` (`LabsAccessPolicy`, D1); object check `require_agent` before the idempotency lookup.
 - Agents: signed requests; every query filters on the calling identity.
-- The private key exists only on signer workers (D3); a compromised web process can queue but not sign.
+- The private key exists only on signer workers (D3), enforced at start (`AGENT_COMMAND_IS_SIGNER`). The signer
+  signs only rows whose `request_mac` proves the API wrote them, so database write access alone is not enough. A
+  compromised web process can still queue commands in an operator's name; it cannot sign.
 - Agents pin keys only from the installer, enrollment or one TLS-verified fetch, never replaced by a fetch (D2).
 - Envelope binds backend, agent, command ID, action, params and expiry; the agent refuses on clock offset over 60 s.
 
@@ -103,6 +105,7 @@ predecessors; reconciliation uses conditional bulk updates.
 - `tests/test_typed_actions.py`: per-action parameters, reason and booking rules, results and their bounds,
   shutdown confirmation by silence, timeouts of actions without a delay.
 - `tests/test_run_command.py`; `tests/test_signing_checks.py` (rows written past the API are never signed);
+  `tests/test_result_storage.py` (NUL, size, the list without results);
   `tests/test_result_retention.py`.
 - `bench_bookings/tests/application/test_in_progress_booking_on_computer.py`.
 - Gates: contract rules, runtime probes, `tests/architecture` (idempotency contracts, mechanisms).

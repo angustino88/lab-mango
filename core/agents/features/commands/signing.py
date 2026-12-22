@@ -20,12 +20,16 @@ import json
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey, Ed25519PublicKey
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
+from django.utils.crypto import constant_time_compare, salted_hmac
+
+if TYPE_CHECKING:
+    from core.agents.models import AgentCommand
 
 COMMAND_SIGNATURE_CONTEXT = b"labmango-agent-command-v1"
 ENVELOPE_VERSION = 1
@@ -94,8 +98,48 @@ def commands_enabled() -> bool:
     return bool(key_id) and any(key.key_id == key_id for key in verify_keys())
 
 
+def request_mac(command: AgentCommand) -> str:
+    """Proof that this application accepted the command: an HMAC under ``SECRET_KEY``, which the database never holds.
+
+    It covers everything that decides what runs, where, until when and in whose name, so someone who can only write
+    to the database cannot forge a row (or its author) that the signer accepts. It does not protect against a
+    compromised application process, which holds ``SECRET_KEY``.
+    """
+    value = json.dumps(
+        [
+            str(command.pk),
+            command.agent_id,
+            command.action,
+            command.params,
+            command.override_active_session,
+            command.reason,
+            command.created_by_id,
+            command.expires_at.astimezone(UTC).isoformat(),
+        ],
+        sort_keys=True,
+        separators=(",", ":"),
+    )
+    return salted_hmac("core.agents.commands.request", value, algorithm="sha256").hexdigest()
+
+
+def request_mac_is_valid(command: AgentCommand) -> bool:
+    return constant_time_compare(command.request_mac, request_mac(command))
+
+
+def refuse_key_outside_signer() -> None:
+    """Raise when this process was given the private key but is not the signer (design T3). Called at startup."""
+    if getattr(settings, "AGENT_COMMAND_SIGNING_KEY_PATH", "") and not getattr(
+        settings, "AGENT_COMMAND_IS_SIGNER", False
+    ):
+        raise ImproperlyConfigured(
+            "AGENT_COMMAND_SIGNING_KEY_PATH is set on a process that is not the command signer. Set it only on the "
+            "signer worker (AGENT_COMMAND_IS_SIGNER=True)."
+        )
+
+
 def sign(message: bytes) -> tuple[str, str]:
     """Sign with the configured private key; returns ``(key_id, base64url signature)``. Signing worker only."""
+    refuse_key_outside_signer()
     path = getattr(settings, "AGENT_COMMAND_SIGNING_KEY_PATH", "") or ""
     if not path or not active_key_id():
         raise ImproperlyConfigured("AGENT_COMMAND_SIGNING_KEY_PATH and AGENT_COMMAND_KEY_ID are required to sign.")
@@ -123,6 +167,9 @@ __all__ = [
     "command_message",
     "commands_enabled",
     "public_key_text",
+    "refuse_key_outside_signer",
+    "request_mac",
+    "request_mac_is_valid",
     "sign",
     "verify_keys",
     "wire_time",

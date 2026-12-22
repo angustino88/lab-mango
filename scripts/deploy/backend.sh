@@ -205,6 +205,16 @@ check_tls() {
   esac
 }
 
+# Without the file Docker would create a folder with its name.
+check_command_key() {
+  local name=$1 state; state=$(state_dir "$name")
+  case ",$(env_value "$state/.backend" COMPOSE_PROFILES)," in
+    *,agent-commands,*)
+      [ -f "$state/agent-command-key.pem" ] \
+        || die "profile agent-commands needs $state/agent-command-key.pem (Ed25519 private key)" ;;
+  esac
+}
+
 # Extra CA certificates kept on the server are added to the image build context.
 stage_ca_certificates() {
   local f
@@ -235,7 +245,7 @@ cmd_deploy() {
   fi
   [ "${#workspaces[@]}" -gt 0 ] || usage
   for d in "${workspaces[@]}"; do require_workspace "$d"; done
-  for d in "${workspaces[@]}"; do cmd_decrypt "$d"; check_tls "$d"; done
+  for d in "${workspaces[@]}"; do cmd_decrypt "$d"; check_tls "$d"; check_command_key "$d"; done
   check_ports "${workspaces[@]}"
   stage_ca_certificates
   for d in "${workspaces[@]}"; do

@@ -17,7 +17,7 @@ with a one-time token, install a service, verify.
 
 | OS | Folder | Package |
 |---|---|---|
-| Windows | `C:\labmango-agent` | `labmango-agent-win-<arch>.zip` |
+| Windows | `%ProgramFiles%\labmango-agent` (users can write to a folder directly under `C:\`, and the service runs as SYSTEM) | `labmango-agent-win-<arch>.zip` |
 | Linux | `/opt/labmango-agent` | `labmango-agent-linux-<arch>.tar.gz` |
 | macOS | `~/labmango-agent` | `labmango-agent-osx-<arch>.tar.gz` |
 
@@ -29,6 +29,7 @@ the packages of one release); without it the UI omits the download commands.
 ```
 labmango-agent enroll --url <server-url> --agent-uid <uuid> [--grant <grant>] [--unattended]
 labmango-agent service install [--start]
+labmango-agent service adopt --url <server-url> [--agent-uid <uuid>] [--ca-bundle <file>]
 labmango-agent service start | stop | uninstall
 labmango-agent status [--json]
 labmango-agent unenroll
@@ -48,6 +49,10 @@ labmango-agent unenroll
 `service install --start` registers the background service (Windows service, systemd unit, launchd daemon) and
 starts it. The service sends `POST /agent/heartbeat` on a fixed interval with jitter, well inside
 `AGENT_HEALTH_ONLINE_S` (default 180 s; a 60 s interval is suggested).
+
+On Windows the service has its own state folder that users cannot write. `enroll` run as administrator enrolls the
+service (and the desktop app with it). `service adopt`, also as administrator, lets the service take over the
+identity of a computer enrolled with an earlier version, once the server at `--url` accepts it.
 
 `status` prints agent UID, backend, key store, service state and the last heartbeat result; exit `0` only
 when the last heartbeat succeeded.

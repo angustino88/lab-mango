@@ -38,6 +38,7 @@ def signing_key(settings, tmp_path):
     settings.AGENT_COMMAND_KEY_ID = "cmd-test-1"
     settings.AGENT_COMMAND_VERIFY_KEYS = f"cmd-test-1={signing.public_key_text(key.public_key())}"
     settings.AGENT_COMMAND_SIGNING_KEY_PATH = str(path)
+    settings.AGENT_COMMAND_IS_SIGNER = True  # eager Celery signs in the test process
     return key
 
 

@@ -107,7 +107,9 @@ class AgentCommandCreateSerializer(serializers.Serializer):
         return attrs
 
 
-class AgentCommandSerializer(serializers.Serializer):
+class AgentCommandSummarySerializer(serializers.Serializer):
+    """A command in the list: everything but its ``result``, which only the detail returns."""
+
     id = serializers.UUIDField(read_only=True)
     action = choice_field(AgentCommandAction.choices)
     status = choice_field(AgentCommandStatus.choices)
@@ -123,6 +125,17 @@ class AgentCommandSerializer(serializers.Serializer):
     completed_at = serializers.DateTimeField(read_only=True, allow_null=True)
     result_code = serializers.CharField(read_only=True)
     result_detail = serializers.CharField(read_only=True)
+    has_result = serializers.SerializerMethodField(help_text="Whether the command's detail carries a `result`.")
+
+    def get_has_result(self, command) -> bool:
+        stored = getattr(command, "is_result_stored", None)  # annotated by the list, which does not read the result
+        return command.result is not None if stored is None else stored
+
+    class Meta:
+        ref_name = "AgentCommandSummary"
+
+
+class AgentCommandSerializer(AgentCommandSummarySerializer):
     result = serializers.DictField(
         read_only=True,
         allow_null=True,

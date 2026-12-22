@@ -158,6 +158,8 @@ AGENT_COMMAND_VERIFY_KEYS = env("AGENT_COMMAND_VERIFY_KEYS", default="")
 AGENT_COMMAND_KEY_ID = env("AGENT_COMMAND_KEY_ID", default="")
 AGENT_COMMAND_SIGNING_KEY_PATH = env("AGENT_COMMAND_SIGNING_KEY_PATH", default="")
 AGENT_COMMAND_SIGNER_QUEUE = env("AGENT_COMMAND_SIGNER_QUEUE", default="agent_command_signer")
+# True only on the signer worker (set by its start script). Any other process refuses to start with the key path.
+AGENT_COMMAND_IS_SIGNER = env.bool("AGENT_COMMAND_IS_SIGNER", default=False)
 # Days a finished command keeps its result (process list, agent log, command output, which can hold secrets);
 # the command row itself is kept. 0 keeps results forever.
 AGENT_COMMAND_RESULT_RETENTION_DAYS = env.int("AGENT_COMMAND_RESULT_RETENTION_DAYS", default=30)

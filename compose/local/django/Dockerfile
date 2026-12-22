@@ -34,8 +34,9 @@ RUN uv sync --frozen --no-install-project
 COPY ./compose/production/django/entrypoint /entrypoint
 COPY ./compose/local/django/start /start
 COPY ./compose/local/django/celery/worker/start /start-celeryworker
+COPY ./compose/local/django/celery/signer/start /start-agent-command-signer
 COPY ./compose/local/django/celery/beat/start /start-celerybeat
-RUN sed -i 's/\r$//g' /entrypoint /start /start-celeryworker /start-celerybeat \
-    && chmod +x /entrypoint /start /start-celeryworker /start-celerybeat
+RUN sed -i 's/\r$//g' /entrypoint /start /start-celeryworker /start-celerybeat /start-agent-command-signer \
+    && chmod +x /entrypoint /start /start-celeryworker /start-celerybeat /start-agent-command-signer
 
 ENTRYPOINT ["/entrypoint"]

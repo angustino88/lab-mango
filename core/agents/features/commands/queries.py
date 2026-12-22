@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from uuid import UUID
 
-from django.db.models import QuerySet
+from django.db.models import BooleanField, ExpressionWrapper, Q, QuerySet
 from django.utils import timezone
 
 from core.agents.models import AgentCommand, AgentCommandStatus, AgentIdentity
@@ -23,10 +23,15 @@ def require_agent(agent_id: int) -> AgentIdentity:
 
 
 def list_agent_commands(*, agent_id: int) -> QuerySet[AgentCommand]:
-    """Commands of one agent, newest first (pk tie-breaker). Two queries per page with the count."""
+    """Commands of one agent, newest first (pk tie-breaker). Two queries per page with the count.
+
+    ``result`` (up to 262 144 characters each) is not read; ``is_result_stored`` says whether the detail has one.
+    """
     require_agent(agent_id)
     return (
         AgentCommand.objects.filter(agent_id=agent_id)
+        .defer("result")
+        .annotate(is_result_stored=ExpressionWrapper(Q(result__isnull=False), output_field=BooleanField()))
         .select_related("created_by", "cancelled_by")
         .order_by("-created_at", "-pk")
     )

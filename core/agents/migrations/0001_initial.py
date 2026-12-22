@@ -311,6 +311,12 @@ class Migration(migrations.Migration):
                 ),
                 ("override_active_session", models.BooleanField(default=False)),
                 ("reason", models.CharField(blank=True, default="", max_length=500)),
+                (
+                    "request_mac",
+                    models.CharField(
+                        blank=True, default="", editable=False, max_length=64
+                    ),
+                ),
                 ("envelope", models.JSONField(blank=True, null=True)),
                 ("created_at", models.DateTimeField(auto_now_add=True)),
                 ("updated_at", models.DateTimeField(auto_now=True)),
