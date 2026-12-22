@@ -77,6 +77,9 @@ async def test_aad_login_success(api_client, user, rsa_key_pair):
     assert "access" in body["data"]
     assert body["data"]["username"] == "testuser"
     assert body["data"]["is_active"] is True
+    await user.arefresh_from_db()
+    assert user.first_signed_in_at is not None
+    assert user.first_signed_in_at == user.last_login
 
 
 @pytest.mark.asyncio

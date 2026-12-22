@@ -1052,6 +1052,18 @@ paths:
     $ref: ./users-profile-avatar.yml#/paths/~1api~1users~1avatar
   /api/users/me:
     $ref: ./users-profile-get-me.yml#/paths/~1api~1users~1me
+  /api/users/me/onboarding:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding
+  /api/users/me/onboarding/tracks/{track_key}/actions/acknowledge-rules:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding~1tracks~1{track_key}~1actions~1acknowledge-rules
+  /api/users/me/onboarding/tracks/{track_key}/actions/complete:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding~1tracks~1{track_key}~1actions~1complete
+  /api/users/me/onboarding/tracks/{track_key}/actions/complete-step:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding~1tracks~1{track_key}~1actions~1complete-step
+  /api/users/me/onboarding/tracks/{track_key}/actions/dismiss:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding~1tracks~1{track_key}~1actions~1dismiss
+  /api/users/me/onboarding/tracks/{track_key}/actions/reset:
+    $ref: ./users-onboarding.yml#/paths/~1api~1users~1me~1onboarding~1tracks~1{track_key}~1actions~1reset
   /internal/changes/{entity}:
     $ref: ./routing-sync.yml#/paths/~1internal~1changes~1{entity}
   /internal/digest/{entity}:
