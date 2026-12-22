@@ -176,6 +176,6 @@ Base `/api/service-desk/`. All responses use the [standard envelope](../../../..
 `process_notification_outbox`, `auto_close_resolved_tickets` (moves to the `is_final` status), `scan_pending_attachments`, `flag_sla_breaches`, `send_sla_warnings`, `purge_ticket_presence`. All six are scheduled in `CELERY_BEAT_SCHEDULE` (`config/settings/base.py`, entries `service-desk-*`).
 
 ## 6. Operational notes
-- Migrations: one squashed `0001_initial` (2026-11-12, before production) creates the schema, the `pg_trgm` label search index, the ticket number sequence and the activity immutability triggers. Existing tickets get **no retroactive SLA**. `0005` adds the `pg_trgm` label search index (ADR 002).
-- `0002_canned_response_title_unique_for_all_teams` makes the active canned-response title unique for responses without a team too (`nulls_distinct=False`, same constraint name, 5 s lock timeout). If active team-less responses already share a title it stops with a message and changes no data: rename or deactivate the extras, then migrate again. Reverse restores the old constraint.
+- Migrations: one `0001_initial` (ADR 005, regenerated 2026-12-22, blank database) creates the whole schema, the `pg_trgm` label search index (ADR 002), the ticket number sequence and the activity immutability triggers. A database that already applied an earlier `0001_initial` gets none of the later changes and reports no error: recreate it.
+- The active canned-response title is unique for responses without a team too (`nulls_distinct=False`).
 - Not yet implemented (deliberate follow-ups): e-mail-to-ticket ingestion, automation rules.

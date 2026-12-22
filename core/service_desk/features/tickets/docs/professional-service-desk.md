@@ -72,4 +72,6 @@ warning stage and close old resolved tickets.
 Check the pending count first, and delete hand-made duplicates of the six `service-desk-*` entries.
 
 ## Migration and rollback
-`0003` only adds tables, nullable columns and columns with defaults. Reverse drops them (data in them is lost).
+The schema is part of `service_desk.0001_initial` (owner request 2026-12-22, ADR 005 addendum). It applies only to a
+blank database; an existing one must be dropped and recreated. There is no separate reverse step: roll back by deploying
+the previous version on a recreated or restored database.
