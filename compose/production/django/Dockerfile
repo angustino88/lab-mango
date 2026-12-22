@@ -72,6 +72,9 @@ RUN sed -i 's/\r$//g' /start && chmod +x /start
 COPY --chown=django:django ./compose/production/django/celery/worker/start /start-celeryworker
 RUN sed -i 's/\r$//g' /start-celeryworker && chmod +x /start-celeryworker
 
+COPY --chown=django:django ./compose/production/django/celery/signer/start /start-agent-command-signer
+RUN sed -i 's/\r$//g' /start-agent-command-signer && chmod +x /start-agent-command-signer
+
 COPY --chown=django:django ./compose/production/django/celery/beat/start /start-celerybeat
 RUN sed -i 's/\r$//g' /start-celerybeat && chmod +x /start-celerybeat
 

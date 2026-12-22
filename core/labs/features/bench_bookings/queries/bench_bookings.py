@@ -7,7 +7,7 @@ from typing import Any
 from django.db.models import Q, QuerySet
 
 from core.common.queries.text_search import text_search_q
-from core.labs.features.bench_bookings.contracts import SessionBookingFacts
+from core.labs.features.bench_bookings.contracts import InProgressBookingOnComputer, SessionBookingFacts
 from core.labs.models import (
     BenchBooking,
     BenchBookingSeries,
@@ -163,6 +163,33 @@ def get_bench_booking_by_code(*, booking_code: str):
 def find_bench_booking_for_agent_login(*, booking_code: str) -> BenchBooking | None:
     """The booking with this code and the users it names, or None. One query."""
     return BenchBooking.objects.select_related("requester", "creator").filter(booking_code=booking_code).first()
+
+
+def in_progress_booking_on_computer(*, computing_id: int) -> InProgressBookingOnComputer | None:
+    """The in-progress booking of the bench this computer is assigned to, or None. One query.
+
+    A computer with no current bench assignment has no booking. Several in-progress bookings on one bench are not
+    expected; the one that ends last is returned.
+    """
+    bench_ids = EquipmentAssignment.objects.filter(
+        equipment_id=computing_id, unassigned_at__isnull=True, bench_id__isnull=False
+    ).values("bench_id")
+    booking = (
+        BenchBooking.objects.filter(bench_id__in=bench_ids, status=BookingStatus.IN_PROGRESS)
+        .select_related("requester")
+        .order_by("-ends_at", "-pk")
+        .first()
+    )
+    if booking is None:
+        return None
+    requester = booking.requester
+    holder = (getattr(requester, "display_name", "") or getattr(requester, "username", "")) if requester else ""
+    return InProgressBookingOnComputer(
+        booking_id=booking.pk,
+        booking_code=booking.booking_code,
+        holder_display_name=holder,
+        ends_at=booking.ends_at,
+    )
 
 
 def find_session_booking_facts(*, booking_code: str) -> SessionBookingFacts | None:

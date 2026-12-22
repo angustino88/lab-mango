@@ -151,6 +151,18 @@ AGENT_REQUEST_MAX_SKEW_S = env.int("AGENT_REQUEST_MAX_SKEW_S", default=300)
 # OFFLINE_S, offline after. Display policy only; it never changes agent state or authentication.
 AGENT_HEALTH_ONLINE_S = env.int("AGENT_HEALTH_ONLINE_S", default=180)
 AGENT_HEALTH_OFFLINE_S = env.int("AGENT_HEALTH_OFFLINE_S", default=900)
+# Remote agent commands (docs/proposals/agent-remote-restart.md). Off until AGENT_COMMAND_KEY_ID names a key in
+# AGENT_COMMAND_VERIFY_KEYS ("key_id=base64url_spki;..."; public halves, published to agents). The private key
+# (AGENT_COMMAND_SIGNING_KEY_PATH, Ed25519 PEM) is set only on workers that consume AGENT_COMMAND_SIGNER_QUEUE.
+AGENT_COMMAND_VERIFY_KEYS = env("AGENT_COMMAND_VERIFY_KEYS", default="")
+AGENT_COMMAND_KEY_ID = env("AGENT_COMMAND_KEY_ID", default="")
+AGENT_COMMAND_SIGNING_KEY_PATH = env("AGENT_COMMAND_SIGNING_KEY_PATH", default="")
+AGENT_COMMAND_SIGNER_QUEUE = env("AGENT_COMMAND_SIGNER_QUEUE", default="agent_command_signer")
+# True only on the signer worker (set by its start script). Any other process refuses to start with the key path.
+AGENT_COMMAND_IS_SIGNER = env.bool("AGENT_COMMAND_IS_SIGNER", default=False)
+# Days a finished command keeps its result (process list, agent log, command output, which can hold secrets);
+# the command row itself is kept. 0 keeps results forever.
+AGENT_COMMAND_RESULT_RETENTION_DAYS = env.int("AGENT_COMMAND_RESULT_RETENTION_DAYS", default=30)
 ROUTING_SYNC_AUDIENCE = env("ROUTING_SYNC_AUDIENCE", default=f"api://labmango-{BACKEND_ID}")
 ROUTING_SYNC_REQUIRED_ROLE = env("ROUTING_SYNC_REQUIRED_ROLE", default="Routing.Sync.Read")
 ROUTING_SYNC_ENTRA_TENANT_IDS = env.list("ROUTING_SYNC_ENTRA_TENANT_IDS", default=[AAD_TENANT_ID])
@@ -376,6 +388,8 @@ CELERY_BEAT_SCHEDULER = env(
     default="django_celery_beat.schedulers:DatabaseScheduler",
 )
 CELERY_WORKER_SEND_TASK_EVENTS = True
+# The signer takes no remote control messages: anyone who reaches the broker could send them.
+CELERY_WORKER_ENABLE_REMOTE_CONTROL = not AGENT_COMMAND_IS_SIGNER
 CELERY_TASK_SEND_SENT_EVENT = True
 # Required in Celery 5.4+ to suppress deprecation warning
 CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
@@ -393,6 +407,22 @@ from .booking_notifications import slot_watch_intervals  # noqa: E402
 
 _SLOT_WATCH_INTERVALS = slot_watch_intervals(env)
 CELERY_BEAT_SCHEDULE = {
+    # Idempotency-Key records (resp RW-6, MECH-IDEMPOTENCY) are kept IDEMPOTENCY_KEY_RETENTION_HOURS; a lookup
+    # already ignores expired rows, this only reclaims space. Batched and idempotent.
+    # Agent commands: expire unclaimed ones, re-queue lost dispatches, time out restarts with no report.
+    "agent-command-reconciliation": {
+        "task": "agents.commands.reconcile",
+        "schedule": 60.0,
+    },
+    # Agent commands: clear results older than AGENT_COMMAND_RESULT_RETENTION_DAYS. Batched and idempotent.
+    "agent-command-result-retention": {
+        "task": "agents.commands.purge_results",
+        "schedule": crontab(hour=3, minute=17),
+    },
+    "common-purge-expired-idempotency-records": {
+        "task": "common.purge_expired_idempotency_records",
+        "schedule": crontab(minute=7),
+    },
     # Expire reservations nobody checked in to and complete bookings whose end time has passed
     # (owner decision O26). Idempotent and batched, safe to run every minute.
     "bench-booking-status-reconciliation": {
@@ -560,6 +590,10 @@ API_KEY_WRITE_ACCESS_ENABLED = env.bool("API_KEY_WRITE_ACCESS_ENABLED", default=
 # Key locker devices: webhook signing secret per device, keyed "<vendor>:<external_id>"
 # (core/labs/features/keys/docs/locker-integration.md). JSON object in the environment; never in the database.
 KEY_DEVICE_WEBHOOK_SECRETS = env.json("KEY_DEVICE_WEBHOOK_SECRETS", default={})
+
+# How long an Idempotency-Key and its stored response are kept (resp RW-6 "documented period", req WRT-8).
+# Must be greater than 0 (core.common.api.idempotency.retention).
+IDEMPOTENCY_KEY_RETENTION_HOURS = env.float("IDEMPOTENCY_KEY_RETENTION_HOURS", default=24.0)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (

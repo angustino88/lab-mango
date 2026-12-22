@@ -157,6 +157,7 @@ def test_info_publishes_session_and_validation_paths(db):
         "booking_extend": "/agent/bookings/actions/extend",
         "license_checks": "/agent/license-checks",
         "user_access": "/agent/users/actions/check-access",
+        "app_key": "/agent/app-key",
     }
 
 

@@ -20,7 +20,8 @@ class LockedAgentBooking:
 def lock_agent_booking(*, agent_uid: UUID, booking_code: str, actor: object) -> LockedAgentBooking | None:
     """Lock and return the booking with this code on the agent's own bench, or None.
 
-    Lock order is identity, equipment, bench, booking, as in ``update_agent_booking_end_time``. The
+    Lock order is identity, equipment, bench, booking, as in ``update_agent_booking_end_time``. An agent's own
+    request holds equipment and identity already (``agent_write``), in the order of the agent's reports. The
     equipment lock keeps the computer's bench placement stable, the bench lock serialises with every
     other booking writer on that bench, and the booking row lock serialises agent actions on it.
     Must run inside the caller's transaction. Every reason for refusal returns the same None.

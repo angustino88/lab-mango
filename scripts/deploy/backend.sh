@@ -205,6 +205,20 @@ check_tls() {
   esac
 }
 
+# Without the file Docker would create a folder with its name.
+check_command_key() {
+  local name=$1 state key; state=$(state_dir "$name")
+  case ",$(env_value "$state/.backend" COMPOSE_PROFILES)," in
+    *,agent-commands,*)
+      [ -f "$state/agent-command-key.pem" ] \
+        || die "profile agent-commands needs $state/agent-command-key.pem (Ed25519 private key)" ;;
+  esac
+  # In .django they would reach the web process.
+  for key in AGENT_COMMAND_IS_SIGNER AGENT_COMMAND_SIGNING_KEY_PATH; do
+    [ -z "$(env_value "$state/.django" "$key")" ] || die "remove $key from $state/.django; only the signer container sets it"
+  done
+}
+
 # Extra CA certificates kept on the server are added to the image build context.
 stage_ca_certificates() {
   local f
@@ -227,6 +241,23 @@ prepare_static() {
   fi
 }
 
+# The signing key belongs to the image's django user and nobody else can read it.
+prepare_command_key() {
+  local name=$1 file uid
+  file=$(state_dir "$name")/agent-command-key.pem
+  [ -f "$file" ] || return 0
+  uid=$(docker run --rm --entrypoint id "labmango-backend:$name" -u)
+  if [ "$(stat -c '%u' "$file")" != "$uid" ]; then
+    chown "$uid" "$file" 2>/dev/null || sudo -n chown "$uid" "$file" \
+      || die "cannot chown $file to $uid; run once: sudo chown $uid $file"
+  fi
+  case "$(stat -c '%a' "$file")" in
+    400|600) ;;
+    *) chmod 600 "$file" 2>/dev/null || sudo -n chmod 600 "$file" \
+         || die "$file is readable by others; run once: sudo chmod 600 $file" ;;
+  esac
+}
+
 cmd_deploy() {
   local workspaces=("$@") d
   if [ "${workspaces[0]:-}" = "--all" ]; then
@@ -235,13 +266,14 @@ cmd_deploy() {
   fi
   [ "${#workspaces[@]}" -gt 0 ] || usage
   for d in "${workspaces[@]}"; do require_workspace "$d"; done
-  for d in "${workspaces[@]}"; do cmd_decrypt "$d"; check_tls "$d"; done
+  for d in "${workspaces[@]}"; do cmd_decrypt "$d"; check_tls "$d"; check_command_key "$d"; done
   check_ports "${workspaces[@]}"
   stage_ca_certificates
   for d in "${workspaces[@]}"; do
     info "Deploying $d ($(git rev-parse --short HEAD 2>/dev/null || echo 'unknown revision'))"
     compose "$d" build
     prepare_static "$d"
+    prepare_command_key "$d"
     compose "$d" up -d --remove-orphans
     compose "$d" ps
   done

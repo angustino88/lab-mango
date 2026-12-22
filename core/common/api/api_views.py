@@ -357,6 +357,38 @@ class AppAPIView(APIView):
         )
         return self._add_created_location(response)
 
+    def idempotent(
+        self,
+        handler: Callable[[], Response],
+        *,
+        authorize: Callable[[], object] | None = None,
+        credential: str | None = None,
+    ) -> Response:
+        """Run a write under the ``Idempotency-Key`` its contract declares (MECH-IDEMPOTENCY, resp RW-6).
+
+        The mode comes from the operation contract (``operation(idempotency="optional" | "required")``), so the
+        documented header and the behavior cannot drift; a contract without the header is a configuration error.
+        ``authorize`` is the object-level check (req CHK-1 step 3): it runs before the lookup, also on replay.
+        ``credential`` overrides the caller scope for principals that are not users. ``handler`` runs inside a
+        transaction: external effects go through ``transaction.on_commit``.
+        """
+        from core.common.api.idempotency import contract_idempotency_mode, run_idempotent
+
+        mode = contract_idempotency_mode(self.operation())
+        if mode is None:
+            raise TypeError(
+                f"{type(self).__name__}.{self.request.method.lower()}_contract must declare operation(idempotency=...)"
+            )
+        exception_handler = self.get_exception_handler()
+        return run_idempotent(
+            self.request,
+            handler,
+            mode=mode,
+            authorize=authorize,
+            credential=credential,
+            render_error=lambda error: exception_handler(error, self.get_exception_handler_context()),
+        )
+
     def respond_problem(self, name: str, **kwargs: Any) -> Response:
         request_method = getattr(getattr(self, "request", None), "method", None)
         operation = self.operation(request_method) if request_method else None

@@ -4,6 +4,8 @@ import base64
 import binascii
 import hashlib
 import secrets
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -29,7 +31,7 @@ from core.agents.exceptions import (
 from core.agents.models import AgentIdentity, EnrollmentGrant
 from core.common.contracts import ActorContext
 from core.common.db.idempotency import try_claim_operation
-from core.common.domain.errors import Conflict
+from core.common.domain.errors import Conflict, Forbidden, ValidationFailed
 from core.labs.features.equipment.public import lock_monitoring_computing
 from core.labs.features.license_checks.public import (
     LicenseCheckRunAcknowledgment,
@@ -51,6 +53,8 @@ ENROLLMENT_CONTEXT = b"labmango-enroll-v1"
 REQUEST_SIGNATURE_CONTEXT = b"labmango-agent-request-v1"
 _NONCE_MIN_BYTES = 16
 _NONCE_MAX_CHARS = 64
+# How long after its last heartbeat the service still counts as the one that reports for its computer.
+SERVICE_REPORTS_FOR = timedelta(hours=24)
 
 
 @dataclass(frozen=True, slots=True)
@@ -64,6 +68,13 @@ class SignedAgentRequest:
     method: str
     path: str
     body: bytes
+
+
+@dataclass(frozen=True, slots=True)
+class AuthenticatedAgent:
+    identity: AgentIdentity
+    # Signed with the desktop app's key, which any user of the computer can read: no command calls.
+    is_app: bool = False
 
 
 def agent_request_message(*, agent_uid: str, method: str, path: str, timestamp: str, nonce: str, body: bytes) -> bytes:
@@ -82,8 +93,8 @@ def agent_request_message(*, agent_uid: str, method: str, path: str, timestamp: 
     )
 
 
-def authenticate_agent_request(evidence: SignedAgentRequest) -> AgentIdentity:
-    """Verify a request signed with the identity's enrolled Ed25519 key.
+def authenticate_agent_request(evidence: SignedAgentRequest) -> AuthenticatedAgent:
+    """Verify a request signed with the identity's enrolled Ed25519 key, or with its desktop app's key.
 
     Interim device authentication until installation mTLS (docs/agent-platform/backend-api.md section 3)
     exists. Checks, all collapsed into one ``AgentRequestUnauthenticated``: canonical agent UID,
@@ -123,22 +134,97 @@ def authenticate_agent_request(evidence: SignedAgentRequest) -> AgentIdentity:
         nonce=evidence.nonce,
         body=evidence.body,
     )
-    try:
-        key, _der = _public_key(identity.public_key)
-        key.verify(signature, message)
-    except (ValueError, TypeError, InvalidSignature, AgentProofInvalid, UnicodeEncodeError) as error:
-        raise denied from error
+    is_app = False
+    if not _signed_by(identity.public_key, signature, message):
+        is_app = bool(identity.app_public_key) and _signed_by(identity.app_public_key, signature, message)
+        if not is_app:
+            raise denied
 
     # Race guard: cache.add is atomic on the shared cache, so two concurrent replays cannot both win.
     if not cache.add(f"agents:request-nonce:{agent_uid}:{evidence.nonce}", 1, timeout=2 * max_skew + 1):
         raise denied
-    return identity
+    return AuthenticatedAgent(identity=identity, is_app=is_app)
 
 
-def record_agent_heartbeat(identity: AgentIdentity, *, agent_version: str | None = None) -> datetime:
+def _signed_by(public_key: str, signature: bytes, message: bytes) -> bool:
+    try:
+        key, _der = _public_key(public_key)
+        key.verify(signature, message)
+    except (ValueError, TypeError, InvalidSignature, AgentProofInvalid, UnicodeEncodeError):
+        return False
+    return True
+
+
+def lock_current_identity(identity: AgentIdentity) -> AgentIdentity:
+    """Lock the caller's identity row and make sure that the enrolled key which signed the request is still current.
+
+    Call inside a transaction, before locking anything that belongs to the agent. A request signed with the old key
+    can still be on its way when the computer is enrolled again or revoked.
+    """
+    current = AgentIdentity.objects.select_for_update().filter(pk=identity.pk).first()
+    if (
+        current is None
+        or current.state != AgentIdentity.State.ACTIVE
+        or current.public_key_sha256 != identity.public_key_sha256
+        or current.enrolled_at != identity.enrolled_at
+    ):
+        raise AgentRequestUnauthenticated("Agent request authentication failed.")
+    return current
+
+
+@contextmanager
+def agent_write(identity: AgentIdentity) -> Iterator[None]:
+    """A transaction for what an agent writes about its own computer: refused if its key was replaced meanwhile.
+
+    Locks the computer, then the identity, as device and license reports do; the write locks its rows after these.
+    Telemetry batches do not use it: each sample is its own transaction there, and a sample accepted in the moment
+    of a new enrollment still comes from the same computer.
+    """
+    with transaction.atomic():
+        Equipment.objects.select_for_update(of=("self",)).filter(pk=identity.equipment_id).first()
+        lock_current_identity(identity)
+        yield
+
+
+@transaction.atomic
+def set_app_key(identity: AgentIdentity, *, public_key: str) -> AgentIdentity:
+    """Register the key the computer's desktop app signs with, replacing an earlier one.
+
+    ``identity`` is the caller authenticated with the enrolled key. Race guard: the identity row lock and the check
+    that the enrolled key is still the one that signed; repeating the call changes nothing.
+    """
+    current = lock_current_identity(identity)
+    try:
+        _key, der = _public_key(public_key)
+    except (ValueError, TypeError, AgentProofInvalid) as error:
+        raise ValidationFailed("public_key must be a base64url Ed25519 public key.") from error
+    digest = hashlib.sha256(der).hexdigest()
+    if digest == current.public_key_sha256:
+        raise ValidationFailed("The desktop app needs a key of its own.")
+    if digest != current.app_public_key_sha256:
+        current.app_public_key = public_key
+        current.app_public_key_sha256 = digest
+        current.save(update_fields=("app_public_key", "app_public_key_sha256", "modified"))
+    return current
+
+
+def refuse_app_report(identity: AgentIdentity) -> None:
+    """The computer's service reports this itself: refuse the desktop app's report of the same thing.
+
+    Every user of the computer can read the app's key, so its reports must not replace the service's. A computer where
+    only the app runs keeps reporting through it.
+    """
+    seen = identity.service_last_seen_at
+    if seen is not None and timezone.now() - seen < SERVICE_REPORTS_FOR:
+        raise Forbidden("The service of this computer reports this itself.", code="reported_by_service")
+
+
+def record_agent_heartbeat(
+    identity: AgentIdentity, *, agent_version: str | None = None, is_app: bool = False
+) -> datetime:
     """Record liveness for an authenticated identity; never revives a non-active identity.
 
-    Single conditional UPDATE: if the identity was revoked after authentication, nothing is written.
+    Single conditional UPDATE: if the identity was revoked or enrolled again after authentication, nothing is written.
     When ``agent_version`` is provided (e.g. after an agent auto-update), it is updated atomically.
     """
     now = timezone.now()
@@ -146,10 +232,17 @@ def record_agent_heartbeat(identity: AgentIdentity, *, agent_version: str | None
         "last_seen_at": now,
         "modified": now,
     }
+    if not is_app:
+        updates["service_last_seen_at"] = now
     cleaned_version = (agent_version or "").strip()
     if cleaned_version:
         updates["agent_version"] = cleaned_version[:64]
-    updated = AgentIdentity.objects.filter(pk=identity.pk, state=AgentIdentity.State.ACTIVE).update(**updates)
+    updated = AgentIdentity.objects.filter(
+        pk=identity.pk,
+        state=AgentIdentity.State.ACTIVE,
+        public_key_sha256=identity.public_key_sha256,
+        enrolled_at=identity.enrolled_at,
+    ).update(**updates)
     if not updated:
         raise AgentRequestUnauthenticated("Agent request authentication failed.")
     first_heartbeat = identity.last_seen_at is None
@@ -457,6 +550,9 @@ def enroll_agent(command: EnrollAgentInput) -> AgentIdentity:
             update_fields=(
                 "public_key",
                 "public_key_sha256",
+                "app_public_key",
+                "app_public_key_sha256",
+                "service_last_seen_at",
                 "key_algorithm",
                 "key_storage",
                 "agent_version",

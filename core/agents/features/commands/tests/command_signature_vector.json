@@ -1,0 +1,19 @@
+{
+  "description": "Golden vector for labmango-agent-command-v1 (core/agents/features/commands/signing.py). The agent library must build the same message bytes and accept the signature.",
+  "private_key_seed_hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+  "public_key": "MCowBQYDK2VwAyEAA6EHv_POEL4dcN0Y50vAmWfk1jCbpQ1fHdyGZBJVMbg",
+  "fields": {
+    "backend_key": "workspace_a",
+    "agent_uid": "6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f",
+    "command_id": "0194b8c2-9f12-7a3d-8b10-5c4e2a1f9d01",
+    "action": "restart",
+    "params": {
+      "delay_seconds": 30,
+      "notify_message": "Neustart in 30 s – IT"
+    },
+    "issued_at": "2026-12-21T10:00:00Z",
+    "expires_at": "2026-12-21T10:05:00Z"
+  },
+  "message_hex": "6c61626d616e676f2d6167656e742d636f6d6d616e642d763100776f726b73706163655f610036663163326433652d346235612d346336642d386537662d3961306231633264336534660030313934623863322d396631322d376133642d386231302d3563346532613166396430310072657374617274006237336534356236663161303135323835316363343365633939373337616263333162613236376132356464633238623930313764306533336631656433666500323032362d31322d32315431303a30303a30305a00323032362d31322d32315431303a30353a30305a",
+  "signature": "xSymixdwqAz-RM1s9wb5Sc21BEgjufZyrAKu-F5xmw452HM86PNNTwIcMbOAg53EhfkeWIRyxtqYNakp2nD5AQ"
+}
