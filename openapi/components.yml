@@ -8293,6 +8293,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardComputing'
           nullable: true
+          description: The first computer of `computers`; null when the bench has
+            none.
+        computers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardComputing'
+          description: Every computer on the bench, in the order of its position there.
         samples:
           type: array
           items:
@@ -8313,6 +8320,7 @@ components:
       - assigned_equipment_count
       - bench_group
       - bench_type
+      - computers
       - computing
       - condition
       - current_booking
@@ -8367,6 +8375,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardComputingDetail'
           nullable: true
+          description: The first computer of `computers`; null when the bench has
+            none.
+        computers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardComputingDetail'
+          description: Every computer on the bench, in the order of its position there.
         samples:
           type: array
           items:
@@ -8404,6 +8419,7 @@ components:
       - assigned_equipment_count
       - bench_group
       - bench_type
+      - computers
       - computing
       - condition
       - current_booking
@@ -8802,6 +8818,14 @@ components:
             type: integer
           description: Breakdown of computing equipment counts by operational activity
             status.
+        bench_activity_distribution:
+          type: object
+          additionalProperties:
+            type: integer
+          description: 'For each activity status, the number of benches with at least
+            one computer in it: what the activity_status filter lists. A bench whose
+            computers differ counts under each of their statuses, so the values can
+            add up to more than total_benches.'
         utilization_rate:
           type: number
           format: double
@@ -8809,6 +8833,7 @@ components:
       required:
       - active_bookings_count
       - activity_distribution
+      - bench_activity_distribution
       - condition_distribution
       - favorited_benches_count
       - lifecycle_distribution

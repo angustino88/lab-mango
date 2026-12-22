@@ -18,7 +18,17 @@ The Dashboard feature is the primary mission-control deck for lab coordinators a
 - Serves as the single source of truth for dashboard KPI cards:
   - Total benches, active benches, available benches, maintenance benches.
   - Total active bookings and occupancy rate.
-  - Online vs offline computing units.
+  - Online vs offline computing units. A unit that has never reported counts as offline, as in the bench list and
+    the `activity_status` filter. `activity_distribution` counts computers, so a bench with two counts twice.
+  - `bench_activity_distribution` counts benches: for each status, the benches with at least one computer in it,
+    which is what the `activity_status` filter lists. A bench whose computers differ counts under each of their
+    statuses, so the values can add up to more than `total_benches`.
+
+### 2.3 Benches with several computers
+- `computers` on the bench list and the bench detail holds every computer on the bench, ordered by the position of
+  its assignment. `computing` stays as the first of them (`null` when there is none), for existing clients.
+- Each entry has the same fields as `computing`, so the detail endpoint still leaves out remote-access data.
+- The booking belongs to the bench, not to one of its computers.
 
 ---
 

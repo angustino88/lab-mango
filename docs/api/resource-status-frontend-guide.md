@@ -381,11 +381,16 @@ Where each value comes from:
 
 - `free`, `active`, `inactive` and `offline` are what the computer's agent observes and reports
   (`PATCH /agent/equipment/activity`). `offline` is also set by the backend when the agent stops reporting.
+  A computer that has never reported counts as `offline` in the dashboard list, the summary
+  `activity_distribution` and the `activity_status` filter.
 - `maintaining` is **never reported by an agent**. It is derived from Downtime: a computer shows `maintaining`
   while the computer, or the bench it is assigned to, has a current `in_maintenance` window, whatever the
   agent last reported (a computer being serviced is often offline). `out_of_service` windows do not change it.
   The dashboard list, bench detail, summary `activity_distribution` and the `activity_status` filter all use
   this one rule.
+- A bench can hold several computers. The list and the detail return them all in `computers`; `computing` is the
+  first of them. For chips that filter by `activity_status`, use the summary's `bench_activity_distribution`
+  (benches per status); `activity_distribution` counts computers.
 - An agent that sends `maintaining` gets a `422 validation_failed`, and the database refuses to store it
   (`labs_comp_activity_not_maintaining`). Rows stored before this rule were converted to `active` by migration
   `0008` (someone was working on the computer).

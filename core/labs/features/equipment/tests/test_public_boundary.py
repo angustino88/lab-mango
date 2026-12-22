@@ -181,6 +181,7 @@ def test_public_module_exports_supported_queries_and_commands():
         "with_equipment_info",
         "annotate_effective_activity_status",
         "computing_activity_projection",
+        "computing_equipment",
         "effective_activity_status",
         "SyncComputingActivityInput",
         "SyncComputingProfileInput",

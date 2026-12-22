@@ -104,6 +104,7 @@ class DashboardBenchItemDTO:
     updated_at: datetime
     samples: list[DashboardEquipmentReferenceDTO] = field(default_factory=list)
     licenses: list[DashboardEquipmentReferenceDTO] = field(default_factory=list)
+    computers: list[DashboardComputingDTO] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -115,6 +116,7 @@ class DashboardSummaryDTO:
     condition_distribution: dict[str, int]
     activity_distribution: dict[str, int]
     utilization_rate: float
+    bench_activity_distribution: dict[str, int] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -140,6 +142,7 @@ class DashboardBenchDetailDTO:
     upcoming_bookings: list[DashboardBookingDTO]
     samples: list[DashboardEquipmentReferenceDTO] = field(default_factory=list)
     licenses: list[DashboardEquipmentReferenceDTO] = field(default_factory=list)
+    computers: list[DashboardComputingDTO] = field(default_factory=list)
 
 
 __all__ = (
