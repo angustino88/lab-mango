@@ -4,6 +4,7 @@ from datetime import timedelta
 from typing import cast
 
 import pytest
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -136,6 +137,18 @@ def test_new_account_window():
     assert is_new_account(now - timedelta(days=1), now=now)
     assert not is_new_account(now - timedelta(days=60), now=now)
     assert not is_new_account(None, now=now)
+
+
+def test_new_is_counted_from_the_first_sign_in_not_from_account_creation(actor):
+    users = get_user_model().objects.filter(pk=actor.user_id)
+    users.update(date_joined=timezone.now() - timedelta(days=90))
+    assert not get_onboarding(actor=actor).is_new_user
+
+    users.update(first_signed_in_at=timezone.now() - timedelta(days=1))
+    assert get_onboarding(actor=actor).is_new_user
+
+    users.update(first_signed_in_at=timezone.now() - timedelta(days=60))
+    assert not get_onboarding(actor=actor).is_new_user
 
 
 @pytest.mark.django_db

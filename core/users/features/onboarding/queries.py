@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from django.contrib.auth import get_user_model
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from core.users.features.onboarding.contracts import ActorContext, OnboardingState, OnboardingTrackState
@@ -12,7 +13,7 @@ from core.users.features.onboarding.exceptions import OnboardingTrackNotFound
 from core.users.models import UserOnboardingTrack
 from core.users.permissions import LabsPermission
 
-#: An account created within this window counts as new: the app opens the welcome on its own. Older accounts
+#: A person who first signed in within this window counts as new: the app opens the welcome on its own. Older accounts
 #: see a quiet "new guide" hint instead, so experienced staff are not interrupted when the guide ships.
 NEW_USER_WINDOW = timedelta(days=14)
 
@@ -57,8 +58,8 @@ def track_state(row: UserOnboardingTrack | None, *, track_key: str) -> Onboardin
     )
 
 
-def is_new_account(date_joined: datetime | None, *, now: datetime) -> bool:
-    return date_joined is not None and date_joined >= now - NEW_USER_WINDOW
+def is_new_account(started_at: datetime | None, *, now: datetime) -> bool:
+    return started_at is not None and started_at >= now - NEW_USER_WINDOW
 
 
 def get_onboarding(*, actor: ActorContext) -> OnboardingState:
@@ -67,9 +68,15 @@ def get_onboarding(*, actor: ActorContext) -> OnboardingState:
     rows = {
         row.track_key: row for row in UserOnboardingTrack.objects.filter(user_id=actor.user_id, track_key__in=keys)
     }
-    date_joined = get_user_model().objects.filter(pk=actor.user_id).values_list("date_joined", flat=True).first()
+    # The first sign-in when recorded; otherwise (signed in before it was recorded) the account's creation.
+    started_at = (
+        get_user_model()
+        .objects.filter(pk=actor.user_id)
+        .values_list(Coalesce("first_signed_in_at", "date_joined"), flat=True)
+        .first()
+    )
     return OnboardingState(
-        is_new_user=is_new_account(date_joined, now=timezone.now()),
+        is_new_user=is_new_account(started_at, now=timezone.now()),
         tracks=tuple(track_state(rows.get(key), track_key=key) for key in keys),
     )
 

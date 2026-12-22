@@ -24,7 +24,8 @@ A track follows a permission, never a role name (`queries.TRACK_REQUIREMENTS`): 
 `member_v1`, `lab_operations.manage` opens `coord_v1`, `finance.manage` opens `finance_v1`, `workbook.import` opens
 `admin_v1`. A track the caller's permissions do not open answers `404 onboarding_track_not_found`, like an unknown one.
 
-`is_new_user` is true for accounts created in the last 14 days (`NEW_USER_WINDOW`); the frontend opens the welcome
+`is_new_user` is true for 14 days (`NEW_USER_WINDOW`) from the first Microsoft sign-in
+(`User.first_signed_in_at`, else `date_joined`), so an account provisioned long before use still gets the welcome; the frontend opens the welcome
 on its own only for them and shows older accounts a quiet hint, so staff are not interrupted when the guide ships.
 
 ## API (signed-in people only; API keys have no guide)

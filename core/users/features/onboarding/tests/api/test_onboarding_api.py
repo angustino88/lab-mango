@@ -93,3 +93,11 @@ def test_actions_refuse_unknown_query_keys(member_client):
     )
     assert response.status_code == 400
     assert response.json()["error"]["code"] == "invalid_query"
+
+
+@pytest.mark.parametrize("verb", ["complete", "dismiss", "reset", "acknowledge-rules"])
+def test_track_actions_accept_a_request_with_no_body(member_client, verb):
+    """The generated web client sends these actions without a body or content type."""
+    response = member_client.generic("POST", f"{BASE}/tracks/member_v1/actions/{verb}")
+
+    assert response.status_code == 200

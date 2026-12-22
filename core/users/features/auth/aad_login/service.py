@@ -186,6 +186,10 @@ def aad_login(*, id_token: str, nonce_secret: str) -> tuple[dict, User]:
         _consume_nonce(payload)
         # Recorded for the access review (dormant privileged accounts); the user row is already locked.
         updates: dict[str, object] = {"last_login": now}
+        if user.last_login is None:
+            # The Get Started welcome counts from here: accounts are often created long before first use.
+            updates["first_signed_in_at"] = now
+            user.first_signed_in_at = now
         entra_name = payload.get("name")
         if isinstance(entra_name, str) and entra_name.strip():
             display_name = entra_name.strip()[:255]
