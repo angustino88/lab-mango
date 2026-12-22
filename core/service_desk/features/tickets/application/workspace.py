@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import Any
 
+from django.contrib.auth import get_user_model
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 
@@ -55,7 +56,7 @@ def record_presence(ticket_key: str, *, is_replying: bool, actor: Any) -> list[T
 
 
 def create_saved_view(*, name: str, query: str, actor: Any) -> TicketSavedView:
-    """Save the caller's current queue filter. Race guard: ``saved_view_name_per_user``."""
+    """Save the caller's current queue filter. Race guards: ``saved_view_name_per_user``; the user row lock."""
     if not is_service_desk_agent(actor):
         raise PermissionDeniedError("Only service desk agents can save queue views.")
     name = name.strip()
@@ -64,10 +65,12 @@ def create_saved_view(*, name: str, query: str, actor: Any) -> TicketSavedView:
         raise InvalidFieldValueError("Name the view.")
     if any(ord(ch) <= 32 or ch in "#<>\"'\\" for ch in query):
         raise InvalidFieldValueError("The view is not a valid query string.")
-    if TicketSavedView.objects.filter(user=actor).count() >= MAX_SAVED_VIEWS:
-        raise InvalidFieldValueError(f"You can keep at most {MAX_SAVED_VIEWS} saved views. Delete one first.")
     try:
         with transaction.atomic():
+            # Serializes this user's creations, so the limit holds under concurrent requests.
+            get_user_model().objects.select_for_update(no_key=True).get(pk=actor.pk)
+            if TicketSavedView.objects.filter(user=actor).count() >= MAX_SAVED_VIEWS:
+                raise InvalidFieldValueError(f"You can keep at most {MAX_SAVED_VIEWS} saved views. Delete one first.")
             return TicketSavedView.objects.create(user=actor, name=name, query=query)
     except IntegrityError as error:
         if getattr(getattr(error.__cause__, "diag", None), "constraint_name", None) != "saved_view_name_per_user":

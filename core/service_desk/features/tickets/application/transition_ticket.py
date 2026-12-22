@@ -19,7 +19,7 @@ from core.service_desk.exceptions import (
     ReopenWindowExpiredError,
     RepairVerificationRequiredError,
 )
-from core.service_desk.features.tickets.application.business_time import work_calendar
+from core.service_desk.features.tickets.application.business_time import configured_calendar
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
 from core.service_desk.features.tickets.application.policies import (
     can_transition_ticket,
@@ -37,6 +37,7 @@ from core.service_desk.features.tickets.application.sla import (
     apply_status_sla_transition,
     compute_deadlines,
     sla_applies,
+    ticket_calendar,
 )
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.settings import ServiceDeskSettings
@@ -114,7 +115,7 @@ def transition_ticket(command: TransitionTicketInput, *, actor: Any) -> Ticket:
 
     now = timezone.now()
     app_settings = ServiceDeskSettings.get_solo()
-    calendar = work_calendar(app_settings)
+    calendar = ticket_calendar(ticket, configured_calendar(app_settings))
 
     # Starting or ending an outage bumps the ticket version, so a stale answer here fails the conditional update below.
     unverified = (

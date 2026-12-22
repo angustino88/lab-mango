@@ -75,11 +75,22 @@ def can_view_ticket(user: Any, ticket: Ticket) -> bool:
     )
 
 
+def is_ticket_participant(user: Any, ticket: Ticket) -> bool:
+    """Who may add to a ticket they can see. An approver only reads the request and decides it."""
+    if not can_view_ticket(user, ticket):
+        return False
+    return (
+        is_service_desk_agent(user)
+        or user.pk in (ticket.requester_id, ticket.created_by_id)
+        or TicketWatcher.objects.filter(ticket=ticket, user=user).exists()
+    )
+
+
 def can_manage_watchers(user: Any, ticket: Ticket, target_user_id: int) -> bool:
     """Agents manage anyone's subscription; others may only (un)subscribe themselves on a ticket they can see."""
     if is_service_desk_agent(user):
         return True
-    return target_user_id == user.pk and can_view_ticket(user, ticket)
+    return target_user_id == user.pk and is_ticket_participant(user, ticket)
 
 
 def can_link_tickets(user: Any) -> bool:
@@ -224,7 +235,7 @@ def can_log_work(user: Any, ticket: Ticket) -> bool:
     """Support agents/admins and users who can view the ticket (requester/watcher) may log work."""
     if not user or not getattr(user, "is_authenticated", False):
         return False
-    return can_view_ticket(user, ticket)
+    return is_ticket_participant(user, ticket)
 
 
 def can_manage_work_log(user: Any, work_log: Any) -> bool:
@@ -263,12 +274,14 @@ _NO_WORK_OUTCOMES = frozenset(
 
 
 def is_blocked_by_approval(ticket: Ticket, to_state: str, *, is_final: bool, resolution_code: str = "") -> bool:
-    """Work may not start or be delivered without approval; declining, withdrawing or closing stays possible."""
+    """Work may not start or be delivered without approval; it can only be closed without claiming a result."""
     if not is_approval_missing(ticket):
         return False
     if to_state == SystemState.ACTIVE.value:
         return True
-    return to_state == SystemState.DONE.value and not is_final and resolution_code not in _NO_WORK_OUTCOMES
+    if to_state != SystemState.DONE.value or resolution_code in _NO_WORK_OUTCOMES:
+        return False
+    return bool(resolution_code) or not is_final
 
 
 def can_manage_outages(user: Any) -> bool:

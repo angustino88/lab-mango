@@ -51,7 +51,11 @@ class TicketResourceOutage(models.Model):
                 condition=(
                     Q(status__in=OPEN_OUTAGE_STATUSES, ended_at__isnull=True)
                     | Q(
-                        status__in=[OutageStatus.RETURNED.value, OutageStatus.CANCELLED.value],
+                        status__in=[
+                            OutageStatus.RETURNED.value,
+                            OutageStatus.CANCELLED.value,
+                            OutageStatus.RELEASED.value,
+                        ],
                         ended_at__isnull=False,
                     )
                 ),

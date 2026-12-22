@@ -95,7 +95,9 @@ class TestTemplates:
         assert rows[0]["is_approval_required"] is False
         assert requester_client.get(f"{API}/request-templates?x=1").status_code == 400
 
-    def test_ticket_takes_template_values_and_a_snapshot(self, template, service_desk_setup, requester_client):
+    def test_ticket_takes_template_values_and_a_snapshot(
+        self, template, service_desk_setup, requester_client, agent_client
+    ):
         answers = {"why": "work", "site": "A", "from_date": "2027-01-04", "seats": 2, "agreed": True}
         res = _file(requester_client, service_desk_setup, template, answers)
         assert res.status_code == 201, res.content
@@ -104,7 +106,9 @@ class TestTemplates:
         assert data["priority"]["name"] == "High"
         assert data["request_template"]["name"] == "Access"
         assert [a["value"] for a in data["form_answers"]] == ["work", "A", "2027-01-04", "2", "Yes"]
-        assert [i["text"] for i in data["checklist_items"]] == ["Grant", "Tell"]
+        assert data["checklist_items"] == []
+        full = agent_client.get(f"{TICKETS}/{data['key']}").json()["data"]
+        assert [i["text"] for i in full["checklist_items"]] == ["Grant", "Tell"]
         assert data["approval"] is None
 
     @pytest.mark.parametrize(
@@ -138,7 +142,7 @@ class TestTemplates:
         self, template, service_desk_setup, requester_client, agent_client
     ):
         ticket = _file(requester_client, service_desk_setup, template).json()["data"]
-        url = f"{TICKETS}/{ticket['key']}/checklist-items/{ticket['checklist_items'][0]['id']}"
+        url = f"{TICKETS}/{ticket['key']}/checklist-items/{Ticket.objects.get().checklist_items.first().pk}"
         assert requester_client.patch(url, {"is_done": True}, format="json").status_code == 403
         for _ in range(2):
             res = agent_client.patch(url, {"is_done": True}, format="json")

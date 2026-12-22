@@ -18,6 +18,7 @@ from core.labs.features.downtime.public import (
     DowntimeNotAllowed,
     ScheduleDowntimeInput,
     end_downtime,
+    list_downtimes,
     schedule_downtime,
 )
 from core.labs.features.maintenance.public import RecordServiceInput, list_service_records, record_service
@@ -113,6 +114,35 @@ def _record(
     )
 
 
+def _current_windows(resource_type: str, resource_id: str) -> Any:
+    return list_downtimes(resource_type=resource_type, resource_id=int(resource_id), state="current")
+
+
+def _release_stale_outage(resource_type: str, resource_id: str, *, actor: Any) -> None:
+    """Close an open outage whose downtime window was already ended on the labs screens; refuse a real one.
+
+    The other ticket is locked without waiting, so two tickets can never wait for each other.
+    """
+    open_outage = TicketResourceOutage.objects.filter(
+        resource_type=resource_type, resource_id=resource_id, ended_at__isnull=True
+    ).first()
+    if open_outage is None:
+        return
+    message = "This resource is already out of service through a ticket."
+    if _current_windows(resource_type, resource_id).filter(pk=open_outage.downtime_id).exists():
+        raise ResourceAlreadyOutOfServiceError(message)
+    ticket = Ticket.objects.select_for_update(skip_locked=True).filter(pk=open_outage.ticket_id).first()
+    if ticket is None:
+        raise ResourceAlreadyOutOfServiceError(message)
+    stale = _lock_outage(ticket, open_outage.pk)
+    if stale.ended_at is not None:
+        return
+    stale.status = OutageStatus.RELEASED.value
+    stale.ended_at = timezone.now()
+    stale.save(update_fields=["status", "ended_at"])
+    _record(ticket, stale, ActivityEventType.OUTAGE_RELEASED, actor)
+
+
 def _end_window(downtime_id: int, *, actor: Any) -> None:
     """End the downtime window. Someone may already have ended, cancelled or removed it on the labs screens."""
     try:
@@ -137,10 +167,7 @@ def start_outage(command: StartOutageInput, *, actor: Any) -> TicketResourceOuta
             resource_type=command.resource_type, resource_id=command.resource_id, is_active=True
         ).exists():
             raise InvalidFieldValueError("Link the resource to the ticket first.")
-        if TicketResourceOutage.objects.filter(
-            resource_type=command.resource_type, resource_id=command.resource_id, ended_at__isnull=True
-        ).exists():
-            raise ResourceAlreadyOutOfServiceError("This resource is already out of service through a ticket.")
+        _release_stale_outage(command.resource_type, command.resource_id, actor=actor)
         window = schedule_downtime(
             ScheduleDowntimeInput(
                 resource_type=command.resource_type,
@@ -244,6 +271,10 @@ def verify_repair(command: VerifyRepairInput, *, actor: Any) -> TicketResourceOu
                 actor=actor,
             )
             _end_window(outage.downtime_id, actor=actor)
+            if _current_windows(outage.resource_type, outage.resource_id).filter(condition="out_of_service").exists():
+                raise InvalidOutageTransitionError(
+                    "The resource is also out of service through a downtime on the lab screens. End that one first."
+                )
             outage.status = OutageStatus.RETURNED.value
             outage.ended_at = now
             changed.append("ended_at")

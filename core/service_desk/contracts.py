@@ -204,6 +204,7 @@ class OutageStatus(_ChoiceEnum):
     REPAIRED = "repaired"  # waiting for verification; still out of service
     RETURNED = "returned"
     CANCELLED = "cancelled"  # recorded by mistake
+    RELEASED = "released"  # put back in use on the labs screens, so nobody verified the repair here
 
 
 #: The resource is still out of service in these states.
@@ -288,6 +289,7 @@ class ActivityEventType(StrEnum):
     OUTAGE_REPAIRED = "outage_repaired"
     OUTAGE_VERIFIED = "outage_verified"
     OUTAGE_CANCELLED = "outage_cancelled"
+    OUTAGE_RELEASED = "outage_released"
 
     @classmethod
     def choices(cls) -> list[tuple[str, str]]:

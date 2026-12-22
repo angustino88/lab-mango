@@ -88200,7 +88200,8 @@
             "maxLength": 1000
           },
           "resolution_summary": {
-            "type": "string"
+            "type": "string",
+            "maxLength": 10000
           },
           "resolution_code": {
             "$ref": "#/components/schemas/ResolutionCodeEnum"
@@ -127611,7 +127612,8 @@
             "items": {
               "$ref": "#/components/schemas/TicketChecklistItem"
             },
-            "readOnly": true
+            "readOnly": true,
+            "description": "Work steps; empty for callers who are not agents."
           },
           "approval": {
             "allOf": [

@@ -24,10 +24,10 @@ from core.service_desk.contracts import (
     SystemState,
 )
 from core.service_desk.features.tickets.application.attachment_scanner import get_scanner
-from core.service_desk.features.tickets.application.business_time import work_calendar
+from core.service_desk.features.tickets.application.business_time import configured_calendar
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
 from core.service_desk.features.tickets.application.power_automate import absolute_link
-from core.service_desk.features.tickets.application.sla import used_percent
+from core.service_desk.features.tickets.application.sla import ticket_calendar, used_percent
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.attachment import TicketAttachment
 from core.service_desk.models.outbox import NotificationOutbox
@@ -329,13 +329,18 @@ def flag_sla_breaches() -> int:
         due_tickets = base.filter(
             **{f"{due_field}__lte": now, f"{flag_field}__isnull": True},
             **extra_filter,
-        ).order_by(due_field)[:SLA_SCAN_BATCH]
+        ).order_by(due_field, "pk")[:SLA_SCAN_BATCH]
         for ticket in due_tickets:
             with transaction.atomic():
                 # Guard against two scanners racing: only the one that flips the flag announces it.
-                flipped = Ticket.objects.filter(pk=ticket.pk, **{f"{flag_field}__isnull": True}).update(
-                    **{flag_field: now}
-                )
+                # The other conditions skip a ticket answered, paused or resolved since the scan.
+                flipped = Ticket.objects.filter(
+                    pk=ticket.pk,
+                    version=ticket.version,
+                    sla_paused_at__isnull=True,
+                    **{f"{flag_field}__isnull": True},
+                    **extra_filter,
+                ).update(**{flag_field: now})
                 if not flipped:
                     continue
                 TicketActivity.objects.create(
@@ -357,6 +362,18 @@ def flag_sla_breaches() -> int:
 def _send_warning(ticket: Ticket, clock: str, stage: SlaAlertStage, *, cycle: datetime, due: datetime) -> bool:
     """Send one early warning. Race guard: ``sla_alert_once_per_cycle``; only the inserter announces it."""
     with transaction.atomic():
+        # The ticket may have been answered, paused or resolved since the scan; the next run looks at it again.
+        if not (
+            Ticket.objects.select_for_update()
+            .filter(
+                pk=ticket.pk,
+                version=ticket.version,
+                sla_paused_at__isnull=True,
+                first_response_at=ticket.first_response_at,
+            )
+            .exists()
+        ):
+            return False
         _, created = TicketSlaAlert.objects.get_or_create(
             ticket=ticket, clock=clock, stage=stage.value, cycle_started_at=cycle
         )
@@ -388,7 +405,7 @@ def send_sla_warnings() -> int:
     app_settings = ServiceDeskSettings.get_solo()
     if not app_settings.sla_enabled:
         return 0
-    calendar = work_calendar(app_settings)
+    working_hours = configured_calendar(app_settings)
     stages = (
         (SlaAlertStage.WARNING, app_settings.sla_at_risk_percent),
         (SlaAlertStage.ESCALATION, app_settings.sla_escalation_percent),
@@ -414,9 +431,15 @@ def send_sla_warnings() -> int:
                 continue  # no target, or breached: flag_sla_breaches announces that
             cycle = base or ticket.created_at
             used = used_percent(
-                base=cycle, due=due, paused_seconds=ticket.sla_paused_seconds, now=now, calendar=calendar
+                base=cycle,
+                due=due,
+                paused_seconds=ticket.sla_paused_seconds,
+                now=now,
+                calendar=ticket_calendar(ticket, working_hours),
             )
             for stage, percent in stages:
+                if stage is SlaAlertStage.ESCALATION and not (ticket.team and ticket.team.lead):
+                    continue  # nobody to tell yet; a lead named later is still alerted
                 if used >= percent and (clock, stage.value, cycle) not in known:
                     sent += _send_warning(ticket, clock, stage, cycle=cycle, due=due)
     return sent

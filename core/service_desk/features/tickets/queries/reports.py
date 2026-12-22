@@ -3,8 +3,8 @@
 from datetime import timedelta
 from typing import Any
 
-from django.db.models import Count, F, Max, Q, Sum
-from django.db.models.functions import Coalesce, Now, TruncWeek
+from django.db.models import Count, F, Max, Q, Sum, Value
+from django.db.models.functions import Coalesce, Greatest, Now, TruncWeek
 from django.utils import timezone
 
 from core.service_desk.contracts import NON_SLA_TICKET_TYPES, OutageStatus, SystemState
@@ -34,7 +34,10 @@ def _sla(tickets: Any, *, done_field: str, due_field: str, breached_field: str, 
     met = Q(**{f"{done_field}__lte": F(due_field), f"{breached_field}__isnull": True})
     row = (
         tickets.exclude(ticket_type__in=NON_SLA_TICKET_TYPES)
-        .filter(**{f"{done_field}__gte": since, f"{due_field}__isnull": False})
+        .filter(
+            Q(**{f"{done_field}__gte": since}) | Q(**{f"{done_field}__isnull": True, f"{breached_field}__gte": since}),
+            **{f"{due_field}__isnull": False},
+        )
         .aggregate(total=Count("id"), met=Count("id", filter=met))
     )
     return _compliance(row["met"], row["total"])
@@ -146,12 +149,15 @@ def _problem_resources(tickets: Any, *, since: Any) -> list[dict[str, Any]]:
     wanted = Q()
     for row in links:
         wanted |= Q(resource_type=row["resource_type"], resource_id=row["resource_id"])
+    still_out_in_window = Q(ended_at__isnull=True) | Q(ended_at__gt=since)
     outages = {
         (row["resource_type"], row["resource_id"]): row
-        for row in TicketResourceOutage.objects.filter(wanted, started_at__gte=since)
+        for row in TicketResourceOutage.objects.filter(wanted, still_out_in_window, ticket__in=tickets)
         .exclude(status=OutageStatus.CANCELLED.value)
         .values("resource_type", "resource_id")
-        .annotate(outage_count=Count("id"), out_for=Sum(Coalesce("ended_at", Now()) - F("started_at")))
+        .annotate(
+            outage_count=Count("id"), out_for=Sum(Coalesce("ended_at", Now()) - Greatest("started_at", Value(since)))
+        )
         .order_by()
     }
     result = []

@@ -271,6 +271,8 @@ def create_ticket(command: CreateTicketInput, *, actor: Any) -> Ticket:
                 idempotency_key=command.idempotency_key,
                 request_template=template,
                 form_answers=form_answers,
+                is_sla_in_working_hours=app_settings.business_hours_enabled,
+                is_priority_set_by_hand=bool(explicit_priority_id),
             )
 
             # SLA deadlines are measured from the moment the ticket was created, except for non-SLA feedback types.

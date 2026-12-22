@@ -7771,6 +7771,7 @@ components:
           maxLength: 1000
         resolution_summary:
           type: string
+          maxLength: 10000
         resolution_code:
           $ref: '#/components/schemas/ResolutionCodeEnum'
     BulkTicketOperation:
@@ -10332,6 +10333,7 @@ components:
           items:
             $ref: '#/components/schemas/TicketChecklistItem'
           readOnly: true
+          description: Work steps; empty for callers who are not agents.
         approval:
           allOf:
           - $ref: '#/components/schemas/TicketApproval'

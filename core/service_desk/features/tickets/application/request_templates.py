@@ -107,6 +107,8 @@ def _clean_answer(field: Mapping[str, Any], value: Any) -> tuple[Any, tuple[str,
         return value, None
     if not isinstance(value, str):
         return None, ("invalid_type", "Enter text.")
+    if "\x00" in value:
+        return None, ("invalid", "Remove the null character.")
     if kind == RequestFieldType.DATE.value:
         try:
             return date.fromisoformat(value).isoformat(), None

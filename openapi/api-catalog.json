@@ -311230,7 +311230,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [
@@ -313285,7 +313286,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [
@@ -314240,7 +314242,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [
@@ -315252,7 +315255,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [
@@ -316271,7 +316275,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [
@@ -317283,7 +317288,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [
@@ -318323,7 +318329,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [
@@ -319343,7 +319350,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [
@@ -320406,7 +320414,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [
@@ -327920,7 +327929,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [
@@ -328943,7 +328953,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [
@@ -330001,7 +330012,8 @@
                       "type": "object",
                       "description": "(max nesting depth reached)"
                     },
-                    "readOnly": true
+                    "readOnly": true,
+                    "description": "Work steps; empty for callers who are not agents."
                   },
                   "approval": {
                     "allOf": [

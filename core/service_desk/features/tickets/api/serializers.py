@@ -39,7 +39,7 @@ from core.service_desk.features.tickets.api.workflow_serializers import (
     TicketOutageSerializer,
 )
 from core.service_desk.features.tickets.application.adapters import compute_resource_badge, get_adapter
-from core.service_desk.features.tickets.application.business_time import WorkCalendar, work_calendar
+from core.service_desk.features.tickets.application.business_time import configured_calendar
 from core.service_desk.features.tickets.application.policies import (
     approval_of,
     can_manage_outages,
@@ -572,7 +572,7 @@ class TicketListSerializer(serializers.ModelSerializer):
         if "sla_calendar" not in self.context:
             app_settings = ServiceDeskSettings.get_solo()
             self.context["sla_at_risk_percent"] = app_settings.sla_at_risk_percent
-            self.context["sla_calendar"] = work_calendar(app_settings)
+            self.context["sla_calendar"] = configured_calendar(app_settings)
         summary = sla_summary(
             obj, at_risk_percent=self.context["sla_at_risk_percent"], calendar=self.context["sla_calendar"]
         )
@@ -626,7 +626,7 @@ class TicketDetailSerializer(serializers.ModelSerializer):
     sla = serializers.SerializerMethodField()
     request_template = RelationSerializer(read_only=True, allow_null=True)
     form_answers = FormAnswerSerializer(many=True, read_only=True)
-    checklist_items = TicketChecklistItemSerializer(many=True, read_only=True)
+    checklist_items = serializers.SerializerMethodField(help_text="Work steps; empty for callers who are not agents.")
     approval = serializers.SerializerMethodField(help_text="Null when the request needs no approval.")
     outages = serializers.SerializerMethodField(help_text="Resources taken out of service through this ticket.")
     can_manage_outages = serializers.SerializerMethodField(
@@ -710,9 +710,15 @@ class TicketDetailSerializer(serializers.ModelSerializer):
     @extend_schema_field(SlaSummarySerializer)
     def get_sla(self, obj: Ticket) -> dict[str, Any]:
         app_settings = self._settings()
-        calendar: WorkCalendar = work_calendar(app_settings)
+        calendar = configured_calendar(app_settings)
         summary = sla_summary(obj, at_risk_percent=app_settings.sla_at_risk_percent, calendar=calendar)
         return SlaSummarySerializer(summary).data
+
+    @extend_schema_field(TicketChecklistItemSerializer(many=True))
+    def get_checklist_items(self, obj: Ticket) -> list[dict[str, Any]]:
+        if not can_view_internal_notes(self._user()):
+            return []
+        return list(TicketChecklistItemSerializer(obj.checklist_items.all(), many=True, context=self.context).data)
 
     @extend_schema_field(TicketApprovalSerializer(allow_null=True))
     def get_approval(self, obj: Ticket) -> dict[str, Any] | None:

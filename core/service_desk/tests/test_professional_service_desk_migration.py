@@ -20,18 +20,18 @@ def test_existing_rows_survive_and_new_behavior_is_off():
     try:
         apps = _migrate(BEFORE)
         apps.get_model("service_desk", "ServiceDeskSettings").objects.update_or_create(
-            pk=1, defaults={"sla_at_risk_percent": 70}
+            pk=1, defaults={"sla_at_risk_percent": 95}
         )
 
         apps = _migrate(AFTER)
         settings = apps.get_model("service_desk", "ServiceDeskSettings").objects.get(pk=1)
-        assert settings.sla_at_risk_percent == 70
+        assert (settings.sla_at_risk_percent, settings.sla_escalation_percent) == (95, 95)
         assert settings.business_hours_enabled is False
         assert settings.repair_verification_required is False
         assert settings.holidays == []
 
         apps = _migrate(BEFORE)
-        assert apps.get_model("service_desk", "ServiceDeskSettings").objects.get(pk=1).sla_at_risk_percent == 70
+        assert apps.get_model("service_desk", "ServiceDeskSettings").objects.get(pk=1).sla_at_risk_percent == 95
         assert "service_desk_ticketresourceoutage" not in connection.introspection.table_names()
     finally:
         _migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())

@@ -20,7 +20,7 @@ from core.service_desk.contracts import (
     ResourceType,
 )
 from core.service_desk.features.tickets.application.outages import OUTAGE_RESOURCE_TYPES
-from core.service_desk.features.tickets.application.policies import can_decide_approval
+from core.service_desk.features.tickets.application.policies import can_decide_approval, can_view_internal_notes
 from core.service_desk.features.tickets.application.viewer_scope import redact_resource_snapshot
 from core.service_desk.features.tickets.application.workspace import MAX_BULK_OPERATIONS, BulkResult
 from core.service_desk.models.approval import TicketApproval
@@ -29,6 +29,7 @@ from core.service_desk.models.outage import TicketResourceOutage
 from core.service_desk.models.request_template import RequestTemplate
 from core.service_desk.models.saved_view import TicketSavedView
 
+OUTAGE_NOTE_FIELDS = ("reason", "repair_notes", "verification_notes")
 #: Labs service kinds a verification can be recorded as (`ResourceServiceRecord.Kind`).
 SERVICE_KIND_CHOICES = [
     ("calibration", "Calibration"),
@@ -121,6 +122,13 @@ class TicketOutageSerializer(serializers.ModelSerializer):
             "verification_notes",
             "ended_at",
         )
+
+    def to_representation(self, instance: TicketResourceOutage) -> dict[str, Any]:
+        data = super().to_representation(instance)
+        request = self.context.get("request")
+        if not (request and can_view_internal_notes(request.user)):
+            data.update(dict.fromkeys(OUTAGE_NOTE_FIELDS, ""))  # staff notes; the state and times stay visible
+        return data
 
     def get_is_open(self, obj: TicketResourceOutage) -> bool:
         return obj.ended_at is None
@@ -265,7 +273,7 @@ class BulkTicketDataSerializer(serializers.Serializer):
     assignee_id = serializers.IntegerField(required=False, allow_null=True)
     to_status_id = serializers.IntegerField(required=False)
     reason = serializers.CharField(required=False, allow_blank=True, max_length=1000)
-    resolution_summary = serializers.CharField(required=False, allow_blank=True)
+    resolution_summary = serializers.CharField(required=False, allow_blank=True, max_length=10000)
     resolution_code = serializers.ChoiceField(choices=RESOLUTION_CODE_CHOICES, required=False)
 
 

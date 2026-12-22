@@ -166,6 +166,12 @@ class ApprovalRequiredError(Conflict, ServiceDeskError):
     code = "approval_required"
 
 
+class RequestLockedByApprovalError(Conflict, ServiceDeskError):
+    """Raised when a requester would change the text an approver decides, or decided, on."""
+
+    code = "request_locked_by_approval"
+
+
 class ApprovalAlreadyDecidedError(Conflict, ServiceDeskError):
     """Raised when a decided approval would be decided differently."""
 

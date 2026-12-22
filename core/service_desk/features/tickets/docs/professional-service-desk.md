@@ -13,19 +13,23 @@
 
 ## Decisions
 1. **Working hours** (`application/business_time.py`): deadlines, pauses and the at-risk percentage are all measured by
-   one `WorkCalendar`. Switched off, it is a 24/7 calendar and the results equal the previous arithmetic. A settings
-   change applies to clocks computed afterwards; stored deadlines of open tickets are not recomputed.
+   one `WorkCalendar`. Switched off, it is a 24/7 calendar and the results equal the previous arithmetic. Each
+   ticket stores whether its clocks count working hours, so switching the setting never distorts open tickets.
 2. **At-risk percentage** is time used / time allowed of the *current* clock, so a reopened ticket starts at 0 %.
 3. **Early warnings**: `TicketSlaAlert`, unique per (ticket, clock, stage, cycle). `warning` goes to the assignee (or
    team), `escalation` to the team lead. The breach message is unchanged.
-4. **Priority follows impact/urgency** when an agent changes them, unless the priority was set by hand (it differs from
-   what the previous pair derived) or the same request sets `priority_id`.
+4. **Priority follows impact/urgency** when an agent changes them, unless the priority was set by hand (stored on
+   the ticket) or the same request sets `priority_id`.
 5. **Repair workflow**: `TicketResourceOutage` drives the existing downtime and service records; it adds no second
    resource status (AGENTS.md rule 2). New edges: `service_desk -> labs.downtime.public.{schedule_downtime,end_downtime}`
    and `service_desk -> labs.maintenance.public.{record_service,list_service_records}`.
 6. **Templates** snapshot their questions and checklist on the ticket, so later template edits never rewrite history.
    While approval is not granted the SLA is paused and work cannot start. A requester never approves their own request.
 7. **Presence** is a small table, not a cache entry: an upsert on (ticket, user) needs no read-modify-write.
+
+8. **Approved text is locked** for the requester. The alternative, a new approval round after each edit, needs a second
+   approval cycle per ticket.
+9. **Work notes** (checklist, repair notes) are for agents. What the requester needs to know goes in a public reply.
 
 ## Race guards and idempotency (write-safety)
 | Write | Guard | Run twice |
@@ -36,7 +40,7 @@
 | Approve / reject | ticket row lock, then approval row lock | same decision is a no-op, otherwise `409` |
 | Checklist tick | row lock, set to target | no-op |
 | Presence | upsert on unique `ticket_presence_once_per_user` | refreshes |
-| Saved view | unique `saved_view_name_per_user` | `409` |
+| Saved view | unique `saved_view_name_per_user`; user row lock for the limit of 50 | `409` |
 | Bulk update | ticket rows locked in primary-key order | set to target, no-op |
 
 Outage and approval writes bump `Ticket.version`, so a transition that read the older state fails with a version
@@ -63,7 +67,8 @@ mechanisms do not exist and local copies are forbidden. Every new write is guard
 
 ## First run after deployment
 The outbox, breach, scan and auto-close tasks were never in the beat schedule. If no Periodic Task was created by hand,
-their first runs send every pending `NotificationOutbox` row, flag old breaches and close old resolved tickets.
+their first runs send every pending `NotificationOutbox` row, flag old breaches, warn about tickets already past a
+warning stage and close old resolved tickets.
 Check the pending count first, and delete hand-made duplicates of the six `service-desk-*` entries.
 
 ## Migration and rollback

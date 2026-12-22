@@ -430,7 +430,7 @@ CELERY_BEAT_SCHEDULE = {
         "task": "labs.analytics.snapshot_daily_active_benches",
         "schedule": crontab(minute=15, hour=0),
     },
-    # Service desk. Every task is idempotent, claims its rows and works in bounded batches.
+    # Service desk. Every task is idempotent, and claims or re-checks its rows before acting.
     "service-desk-notification-outbox": {
         "task": "service_desk.process_notification_outbox",
         "schedule": 30.0,

@@ -12,11 +12,13 @@ from core.service_desk.exceptions import (
     ConcurrencyConflictError,
     InvalidFieldValueError,
     PermissionDeniedError,
+    RequestLockedByApprovalError,
     TicketNotFoundError,
 )
-from core.service_desk.features.tickets.application.business_time import work_calendar
+from core.service_desk.features.tickets.application.business_time import configured_calendar
 from core.service_desk.features.tickets.application.notifications import notified_changes, queue_ticket_notifications
 from core.service_desk.features.tickets.application.policies import (
+    approval_of,
     can_change_category_or_priority,
     can_modify_ticket_fields,
     can_triage_ticket,
@@ -24,7 +26,7 @@ from core.service_desk.features.tickets.application.policies import (
     is_approval_missing,
 )
 from core.service_desk.features.tickets.application.shared import UNSET, actor_display_name
-from core.service_desk.features.tickets.application.sla import compute_deadlines, sla_applies
+from core.service_desk.features.tickets.application.sla import compute_deadlines, sla_applies, ticket_calendar
 from core.service_desk.features.tickets.application.triage import (
     derive_priority,
     get_or_create_labels,
@@ -43,6 +45,8 @@ from core.service_desk.models.team import ServiceDeskTeam
 from core.service_desk.models.ticket import Ticket
 
 _TICKET_TYPES = {t.value for t in TicketType}
+#: What an approver decides on; the requester cannot change it once the approval exists.
+_APPROVED_TEXT = frozenset({"subject", "description", "ticket_type", "category"})
 
 
 @dataclass(frozen=True, slots=True)
@@ -113,6 +117,7 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
             raise PermissionDeniedError(f"Priority {command.priority_id} not found.")
         changes["priority"] = {"old": ticket.priority.name, "new": priority.name}
         updates["priority"] = priority
+        updates["is_priority_set_by_hand"] = True
         priority_changed = priority
 
     if command.ticket_type is not None and command.ticket_type != ticket.ticket_type:
@@ -129,12 +134,22 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
         changes["urgency"] = {"old": ticket.urgency, "new": command.urgency}
         updates["urgency"] = command.urgency
 
+    if not is_agent and approval_of(ticket) is not None and _APPROVED_TEXT & updates.keys():
+        raise RequestLockedByApprovalError(
+            "This request was sent for approval, so its text cannot change. Add a comment, or file a new request."
+        )
+
     # The priority follows impact and urgency, unless it was set by hand (now or earlier).
     is_priority_derived = False
     if is_agent and command.priority_id is None and ("impact" in updates or "urgency" in updates):
-        previous = derive_priority(ticket.impact, ticket.urgency)
-        was_set_by_hand = ticket.priority_id != previous.pk if previous else not ticket.priority.is_default
-        derived = derive_priority(updates.get("impact", ticket.impact), updates.get("urgency", ticket.urgency))
+        was_set_by_hand = ticket.is_priority_set_by_hand
+        if was_set_by_hand is None:  # older ticket: by hand if the priority is not the derived one
+            previous = derive_priority(ticket.impact, ticket.urgency)
+            was_set_by_hand = ticket.priority_id != previous.pk if previous else not ticket.priority.is_default
+        derived = (
+            derive_priority(updates.get("impact", ticket.impact), updates.get("urgency", ticket.urgency))
+            or TicketPriority.objects.filter(is_default=True, is_active=True).first()
+        )
         if derived is not None and derived.pk != ticket.priority_id and not was_set_by_hand:
             changes["priority"] = {"old": ticket.priority.name, "new": derived.name}
             updates["priority"] = derived
@@ -230,12 +245,13 @@ def update_ticket(command: UpdateTicketInput, *, actor: Any) -> Ticket:
                 now if clocks_on and (ticket.status.pauses_sla or is_approval_missing(ticket)) else None
             )
             updates["sla_paused_seconds"] = 0
+            updates["is_sla_in_working_hours"] = app_settings.business_hours_enabled
             updates["response_clock_base_at"] = now
             updates["resolution_clock_base_at"] = now
         elif priority_changed:
             # Each clock keeps its own origin (creation, reopen or reclassification); the new targets apply from there.
             app_settings = ServiceDeskSettings.get_solo()
-            calendar = work_calendar(app_settings)
+            calendar = ticket_calendar(ticket, configured_calendar(app_settings))
             deadlines = {
                 field: compute_deadlines(
                     priority_changed,

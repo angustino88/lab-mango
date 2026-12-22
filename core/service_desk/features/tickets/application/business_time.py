@@ -15,6 +15,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 ZERO = timedelta(0)
 _DAY = timedelta(days=1)
 MAX_WINDOWS = 21
+#: Keeps deadlines computable: the longest target (a year) then ends within a few decades.
+MIN_WEEKLY_MINUTES = 8 * 60
 MAX_HOLIDAYS = 366
 
 
@@ -132,6 +134,13 @@ def parse_windows(rows: Any) -> dict[int, tuple[tuple[time, time], ...]]:
         for (_, closes), (opens, _) in zip(windows, windows[1:], strict=False):
             if closes == time(0) or opens < closes:
                 raise ValueError("Working windows of one day must not overlap.")
+    weekly = sum(
+        (closes.hour or (24 if closes == time(0) else 0)) * 60 + closes.minute - opens.hour * 60 - opens.minute
+        for windows in grouped.values()
+        for opens, closes in windows
+    )
+    if weekly < MIN_WEEKLY_MINUTES:
+        raise ValueError(f"Set at least {MIN_WEEKLY_MINUTES // 60} working hours a week.")
     return {day: tuple(windows) for day, windows in grouped.items()}
 
 
@@ -152,9 +161,12 @@ def parse_holidays(rows: Any) -> frozenset[date]:
 
 
 def work_calendar(settings: Any) -> WorkCalendar:
-    """The calendar the service desk settings describe; 24/7 while working hours are switched off."""
-    if not settings.business_hours_enabled:
-        return ALWAYS_OPEN
+    """The calendar of clocks that start now: working hours, or 24/7 while they are switched off."""
+    return configured_calendar(settings) if settings.business_hours_enabled else ALWAYS_OPEN
+
+
+def configured_calendar(settings: Any) -> WorkCalendar:
+    """The configured working hours, whether or not new clocks use them."""
     return WorkCalendar(
         windows=parse_windows(settings.business_hours),
         holidays=parse_holidays(settings.holidays),

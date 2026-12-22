@@ -208,6 +208,16 @@ class Ticket(models.Model):
     csat_comment = models.TextField(blank=True, default="")
     csat_submitted_at = models.DateTimeField(null=True, blank=True)
 
+    is_sla_in_working_hours = models.BooleanField(
+        default=False,
+        db_default=False,
+        help_text="The clocks count the desk's working hours; otherwise 24/7. Fixed when the clocks start.",
+    )
+    is_priority_set_by_hand = models.BooleanField(
+        null=True,
+        blank=True,
+        help_text="Impact and urgency no longer change the priority. Empty: not recorded (older tickets).",
+    )
     version = models.PositiveIntegerField(default=1)
     idempotency_key = models.CharField(
         max_length=128,

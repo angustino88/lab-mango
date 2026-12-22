@@ -69,6 +69,30 @@ class Migration(migrations.Migration):
                 help_text="The team lead is alerted once this percentage of an SLA window has elapsed.",
             ),
         ),
+        # A desk may already warn later than the default: the escalation never comes before the first warning.
+        migrations.RunSQL(
+            "UPDATE service_desk_servicedesksettings SET sla_escalation_percent = sla_at_risk_percent "
+            "WHERE sla_at_risk_percent > sla_escalation_percent",
+            reverse_sql=migrations.RunSQL.noop,
+        ),
+        migrations.AddField(
+            model_name="ticket",
+            name="is_sla_in_working_hours",
+            field=models.BooleanField(
+                db_default=False,
+                default=False,
+                help_text="The clocks count the desk's working hours; otherwise 24/7. Fixed when the clocks start.",
+            ),
+        ),
+        migrations.AddField(
+            model_name="ticket",
+            name="is_priority_set_by_hand",
+            field=models.BooleanField(
+                blank=True,
+                help_text="Impact and urgency no longer change the priority. Empty: not recorded (older tickets).",
+                null=True,
+            ),
+        ),
         migrations.AddField(
             model_name="ticket",
             name="form_answers",
@@ -120,6 +144,7 @@ class Migration(migrations.Migration):
                     ("outage_repaired", "Outage Repaired"),
                     ("outage_verified", "Outage Verified"),
                     ("outage_cancelled", "Outage Cancelled"),
+                    ("outage_released", "Outage Released"),
                 ],
                 db_index=True,
                 max_length=64,
@@ -413,7 +438,7 @@ class Migration(migrations.Migration):
                             ("out_of_service", "Out Of Service"),
                             ("repaired", "Repaired"),
                             ("returned", "Returned"),
-                            ("cancelled", "Cancelled"),
+                            ("cancelled", "Cancelled"),("released", "Released"),
                         ],
                         default="out_of_service",
                         max_length=16,
@@ -635,7 +660,7 @@ class Migration(migrations.Migration):
                     ),
                     models.Q(
                         ("ended_at__isnull", False),
-                        ("status__in", ["returned", "cancelled"]),
+                        ("status__in", ["returned", "cancelled", "released"]),
                     ),
                     _connector="OR",
                 ),
