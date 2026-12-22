@@ -69,9 +69,11 @@ from core.service_desk.features.tickets.application.manage_config import (
     update_settings,
     update_status,
     update_transition,
+    validate_sla_settings,
     validate_status_flags,
 )
 from core.service_desk.features.tickets.application.policies import can_manage_configuration
+from core.service_desk.features.tickets.application.request_templates import clean_checklist, clean_template_fields
 from core.service_desk.features.tickets.application.shared import UNSET
 from core.service_desk.features.tickets.application.submit_csat import SubmitCsatInput, submit_csat
 from core.service_desk.features.tickets.application.ticket_links import (
@@ -135,6 +137,8 @@ __all__ = [
     "add_comment",
     "add_watcher",
     "assign_ticket",
+    "clean_checklist",
+    "clean_template_fields",
     "create_canned_response",
     "create_category",
     "create_label",
@@ -170,5 +174,6 @@ __all__ = [
     "update_team",
     "update_ticket",
     "update_transition",
+    "validate_sla_settings",
     "validate_status_flags",
 ]

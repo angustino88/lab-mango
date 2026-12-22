@@ -1,4 +1,4 @@
-"""Supported maintenance commands and queries for other features (nothing imports this feature today)."""
+"""Supported maintenance commands and queries for other features (used by the service desk repair workflow)."""
 
 from .application import AttachCertificateInput, RecordServiceInput, attach_certificate, record_service
 from .exceptions import CertificateAlreadyAttached, ServiceRecordExists

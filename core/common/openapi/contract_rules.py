@@ -460,7 +460,9 @@ def _check_request_object(schema: _Schema, location: str, node: dict[str, Any], 
         if isinstance(resolved, dict) and resolved.get("readOnly"):
             continue
         field = f"{location}.{key}"
-        if key in SERVER_MANAGED_WRITE_NAMES:
+        # A bulk operation names its target by `id` (request standard ACB-4); every other body takes it from the path.
+        is_bulk_target = key == "id" and {"action", "data"} <= set(properties)
+        if key in SERVER_MANAGED_WRITE_NAMES and not is_bulk_target:
             found.add(Violation("BDY-7", field, "server-managed keys are read-only in request bodies"))
         target = _items_of(resolved)
         target_resolved = schema.resolve(target)[0] if target is not None else resolved

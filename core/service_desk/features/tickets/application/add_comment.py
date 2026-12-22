@@ -9,7 +9,11 @@ from django.utils import timezone
 from core.service_desk.contracts import ActivityEventType, CommentVisibility, SystemState
 from core.service_desk.exceptions import PermissionDeniedError
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
-from core.service_desk.features.tickets.application.policies import can_add_comment, is_service_desk_agent
+from core.service_desk.features.tickets.application.policies import (
+    can_add_comment,
+    is_approval_missing,
+    is_service_desk_agent,
+)
 from core.service_desk.features.tickets.application.shared import actor_display_name, get_ticket_for_actor
 from core.service_desk.features.tickets.application.sla import apply_status_sla_transition
 from core.service_desk.models.activity import TicketActivity
@@ -30,7 +34,7 @@ def add_comment(command: AddCommentInput, *, actor: Any) -> TicketComment:
     ticket = get_ticket_for_actor(
         command.ticket_key,
         actor,
-        select_related=("status", "requester", "assignee", "category", "priority", "team"),
+        select_related=("status", "requester", "assignee", "category", "priority", "team", "approval"),
     )
 
     if not can_add_comment(actor, ticket, command.visibility):
@@ -58,7 +62,12 @@ def add_comment(command: AddCommentInput, *, actor: Any) -> TicketComment:
 
         # Waiting -> In Progress auto-transition when the requester replies publicly
         auto_status: TicketStatus | None = None
-        if ticket.status.system_state == SystemState.WAITING.value and is_public and ticket.requester_id == actor.pk:
+        if (
+            ticket.status.system_state == SystemState.WAITING.value
+            and is_public
+            and ticket.requester_id == actor.pk
+            and not is_approval_missing(ticket)  # a reply never starts work that nobody approved
+        ):
             auto_status = TicketStatus.objects.filter(
                 system_state=SystemState.ACTIVE.value,
                 is_active=True,

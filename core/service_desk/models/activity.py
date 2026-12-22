@@ -49,6 +49,7 @@ class TicketActivity(models.Model):
             ActivityEventType.SLA_BREACHED.value,
             ActivityEventType.SLA_PAUSED.value,
             ActivityEventType.SLA_RESUMED.value,
+            ActivityEventType.SLA_WARNING.value,
         }
     )
 

@@ -8,6 +8,8 @@ remain strings so settings can import this module before Django loads models.
 """
 
 ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
+    # Monitoring event ``action``: pinned so the service desk bulk ``action`` does not rename it.
+    "ActionEnum": "core.labs.models.monitoring.monitoring.MonitoringEventAction",
     "AuditScopeKindEnum": "core.labs.models.auditing.audit_session.AuditScopeKind",
     "AuditSessionItemMembershipEnum": "core.labs.models.auditing.audit_session.AuditSessionItemMembership",
     "AuditSessionItemStatusEnum": "core.labs.models.auditing.audit_session.AuditSessionItemStatus",
@@ -41,6 +43,8 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     "ModeEnum": ["delta", "reset"],
     "RequisitionStatusEnum": "core.labs.models.procurement.requisition.RequisitionStatus",
     "ResourceAuditResultEnum": "core.labs.models.auditing.resource_audit.ResourceAudit.Result",
+    # Service record ``kind``: pinned so the service desk's ``service_kind`` (same choices) does not rename it.
+    "ServiceRecordCreateKindEnum": "core.labs.models.resource.base.service_record.ResourceServiceRecord.Kind",
     "ResourceTypeEnum": "core.service_desk.contracts.ResourceType.choices",
     # Routing sync change ``op`` (core/routing): pinned so the equipment match ``op`` does not rename it.
     "OpEnum": ["upsert", "delete"],

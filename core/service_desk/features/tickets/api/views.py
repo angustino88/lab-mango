@@ -230,6 +230,8 @@ class TicketListCreateAPIView(ServiceDeskAPIView):
             label_ids=tuple(data.get("label_ids", ())),
             parent_key=data.get("parent_key"),
             watcher_ids=tuple(data.get("watcher_ids", ())),
+            request_template_id=data.get("request_template_id"),
+            form_answers=data.get("form_answers") or {},
         )
         return self._execute(
             lambda: create_ticket(cmd, actor=request.user),
@@ -1011,7 +1013,12 @@ class AdminSettingsAPIView(AdminServiceDeskAPIView):
         serializer, error = self.validate_request()
         if error is not None:
             return error
-        cmd = UpdateSettingsInput(**serializer.validated_data)
+        data = dict(serializer.validated_data)
+        if "business_hours" in data:
+            data["business_hours"] = [dict(row) for row in data["business_hours"]]
+        if "holidays" in data:
+            data["holidays"] = [{**row, "holiday_date": row["holiday_date"].isoformat()} for row in data["holidays"]]
+        cmd = UpdateSettingsInput(**data)
         return self._execute(lambda: update_settings(cmd, actor=request.user))
 
 

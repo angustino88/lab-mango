@@ -111,3 +111,20 @@ On the owner's request ("the migration shall only initial 001, since database is
 | `labs.0003_dcim_topology` | DCIM infrastructure nodes, topology links and containment zones, appended last. |
 
 Checked by migrating a fresh database before and after the fold: `pg_dump --schema-only` and the seeded metrics and thresholds are identical, `makemigrations --check` reports no changes, and `migrate labs zero` followed by `migrate` restores the identical schema. Every app again has exactly one `0001_initial`.
+
+## Addendum (2026-12-22): `service_desk` back to one `0001_initial`
+
+On the owner's request ("only use 0001 initial migration"), `service_desk.0001_initial` was regenerated with
+`makemigrations`; its hand-written operations are carried over unchanged (`pg_trgm` first; the ticket number sequence
+and the insert-only `TicketActivity` trigger last).
+
+| Removed file | Handling |
+|---|---|
+| `service_desk.0002_canned_response_title_unique_for_all_teams` | `nulls_distinct=False` folded into the constraint. The check for existing duplicates and its test dropped (blank DB). |
+| `service_desk.0003_professional_service_desk` | Tables, columns and constraints folded. The update of existing settings and its test dropped (blank DB). |
+
+Verified: a blank database migrated with the old files and one migrated with the new file have the same columns,
+constraints, indexes, triggers, functions, sequences, extensions, content types, permissions and row counts;
+`makemigrations --check` reports no changes. A database that already applied `service_desk.0001_initial` must be dropped
+and recreated: `migrate` reports nothing to do there and the new tables and columns are missing.
+`websocket.0002_teams_message` is not part of this change.

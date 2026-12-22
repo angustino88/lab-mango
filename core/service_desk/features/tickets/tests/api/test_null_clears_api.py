@@ -57,6 +57,11 @@ class TestNullClears:
         assert res.status_code == 200
         assert CannedResponse.objects.get(pk=canned.pk).team_id is None
 
+    def test_canned_response_title_is_unique_without_a_team_too(self, service_desk_setup, admin_client):
+        body = {"title": "Ack", "body": "Hi"}
+        assert admin_client.post(f"{BASE}/admin/canned-responses", body, format="json").status_code == 201
+        assert admin_client.post(f"{BASE}/admin/canned-responses", body, format="json").status_code == 409
+
     def test_legacy_clear_flag_is_ignored(self, service_desk_setup, admin_client, team):
         res = admin_client.patch(f"{BASE}/teams/{team.pk}", {"clear_lead": True}, format="json")
         assert res.status_code in (200, 400, 422)
