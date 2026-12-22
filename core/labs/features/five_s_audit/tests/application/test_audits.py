@@ -66,13 +66,13 @@ def add_overview(audit, actor, color=(10, 10, 10)):
 
 
 def submittable(actor, target, *, entry_mode="live"):
-    """All checks scored 5, an overview photo, and a photo on the check whose rule is "always"."""
+    """All checks scored 5, an overview photo, and a photo on the first safety check."""
     audit = start(actor, target, entry_mode=entry_mode)
     answer_all(audit, actor)
     add_overview(audit, actor)
-    always = audit.answers.get(photo_rule="always")
+    safety = audit.answers.filter(is_critical=True).first()
     application.add_photo(
-        application.AddPhotoInput(audit_id=audit.pk, file=photo_upload(color=(90, 90, 200)), answer_id=always.pk),
+        application.AddPhotoInput(audit_id=audit.pk, file=photo_upload(color=(90, 90, 200)), answer_id=safety.pk),
         actor=actor,
     )
     return audit
@@ -87,10 +87,10 @@ class TestStart:
         assert audit.auditor_id == operator.pk
         assert audit.conducted_date == timezone.localdate()  # live entry starts on the walk day (I12)
         answers = list(audit.answers.all())
-        assert len(answers) == 25
-        assert [a.pillar for a in answers[:5]] == ["sort"] * 5
+        assert len(answers) == 20
+        assert [a.pillar for a in answers[:3]] == ["sort"] * 3
         assert answers[-1].pillar == "sustain"
-        critical = next(a for a in answers if a.prompt.startswith("Cables routed"))
+        critical = next(a for a in answers if a.prompt.startswith("Power cables"))
         assert critical.is_critical and critical.weight == 3
 
     def test_paper_entry_has_no_walk_date_until_entered(self, operator, room):
@@ -282,13 +282,23 @@ class TestSubmit:
         add_overview(audit, operator)
         with pytest.raises(AnswersMissingError) as raised:
             application.submit_audit(application.SubmitAuditInput(audit_id=audit.pk), actor=operator)
-        assert len(raised.value.details["answers"]) == 25
+        assert len(raised.value.details["answers"]) == 20
 
-    def test_low_score_without_a_photo_blocks_submit(self, operator, room):
+    def test_photos_are_optional_without_a_safety_problem(self, operator, room):
+        audit = start(operator, room)
+        answer_all(audit, operator)
+        for answer in audit.answers.filter(is_critical=False):
+            application.save_answer(
+                application.SaveAnswerInput(audit_id=audit.pk, answer_id=answer.pk, score=0), actor=operator
+            )
+        submitted = application.submit_audit(application.SubmitAuditInput(audit_id=audit.pk), actor=operator)
+        assert submitted.status == "submitted"
+
+    def test_one_safety_problem_without_a_photo_blocks_submit(self, operator, room):
         audit = submittable(operator, room)
-        low = audit.answers.first()
+        low = audit.answers.filter(is_critical=True).last()
         application.save_answer(
-            application.SaveAnswerInput(audit_id=audit.pk, answer_id=low.pk, score=2), actor=operator
+            application.SaveAnswerInput(audit_id=audit.pk, answer_id=low.pk, score=4), actor=operator
         )
         with pytest.raises(PhotoRequiredError) as raised:
             application.submit_audit(application.SubmitAuditInput(audit_id=audit.pk), actor=operator)
@@ -306,13 +316,15 @@ class TestSubmit:
         audit = start(operator, room)
         answer_all(audit, operator)
         add_overview(audit, operator)
-        always = audit.answers.get(photo_rule="always")
+        always = audit.answers.first()
+        audit.answers.filter(pk=always.pk).update(photo_rule="always")
         with pytest.raises(PhotoRequiredError) as raised:
             application.submit_audit(application.SubmitAuditInput(audit_id=audit.pk), actor=operator)
         assert set(raised.value.details["answers"]) == {str(always.pk)}
 
-    def test_overview_photo_is_required(self, operator, room):
+    def test_overview_photo_is_required_when_the_checklist_says_so(self, operator, room):
         audit = start(operator, room)
+        FiveSTemplateVersion.objects.filter(pk=audit.template_version_id).update(require_overview_photo=True)
         answer_all(audit, operator)
         with pytest.raises(PhotoRequiredError) as raised:
             application.submit_audit(application.SubmitAuditInput(audit_id=audit.pk), actor=operator)

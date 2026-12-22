@@ -7,7 +7,6 @@ from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal
 
 MAX_SCORE = 5
-CRITICAL_CAP_SCORE = 2
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,15 +51,13 @@ def band_for(total_pct: int, *, good_from: int, poor_below: int) -> str:
 def score_audit(
     answers: Iterable[ScoredAnswer], *, pillars: tuple[str, ...], good_from: int, poor_below: int
 ) -> AuditScore:
-    """Pillars weigh equally; a critical check scored at or below 2 caps the band at ``needs_work``."""
+    """Pillars weigh equally; any problem on a critical (safety) check caps the band at ``needs_work``."""
     rows = list(answers)
     pillar_pct = {pillar: pillar_percent(a for a in rows if a.pillar == pillar) for pillar in pillars}
     present = [value for value in pillar_pct.values() if value is not None]
     total_pct = round_half_up(Decimal(sum(present)) / Decimal(len(present))) if present else 0
     band = band_for(total_pct, good_from=good_from, poor_below=poor_below)
-    capped = any(
-        a.is_critical and not a.not_applicable and a.score is not None and a.score <= CRITICAL_CAP_SCORE for a in rows
-    )
+    capped = any(a.is_critical and not a.not_applicable and a.score is not None and a.score < MAX_SCORE for a in rows)
     capped_by_critical = capped and band == "good"
     if capped_by_critical:
         band = "needs_work"

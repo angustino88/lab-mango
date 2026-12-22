@@ -17,7 +17,7 @@ from core.labs.models.resource.location.station import Station
 from tests.factories import UserFactory, grant_labs_role
 
 _SEQ = count(1)
-SEED_TEMPLATE_CODE = "ee-test-lab"
+SEED_TEMPLATE_CODE = "embedded-lab"
 
 
 def make_user(role: str | None = None, *, username: str | None = None):
