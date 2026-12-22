@@ -143,9 +143,9 @@ _CONDITION = Column(
 )
 _INTERFACES = _numbered("interfaces", "Interface", 4, sheet_range("Lookups", "A"), "Pick from Lookups > Interfaces")
 _DIMENSIONS = (
-    Column("length_mm", "Length (mm)", INT),
-    Column("width_mm", "Width (mm)", INT),
-    Column("height_mm", "Height (mm)", INT),
+    Column("length_mm", "Length (mm)", DECIMAL),
+    Column("width_mm", "Width (mm)", DECIMAL),
+    Column("height_mm", "Height (mm)", DECIMAL),
     Column("material", "Material", hint="Pick from Lookups > Materials", choices=sheet_range("Lookups", "B")),
 )
 _DETAIL_SKU = Column(
