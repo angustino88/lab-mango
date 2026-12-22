@@ -7,7 +7,9 @@ retired device returns it unchanged; a repeated registration meets the unique de
 
 import ipaddress
 import re
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, fields, replace
+from typing import Any
 
 from django.db import IntegrityError, models, transaction
 from django.utils import timezone
@@ -16,6 +18,7 @@ from core.labs.features.telemetry.contracts import TargetRef
 from core.labs.features.telemetry.exceptions import (
     ChannelsStillBound,
     DeviceAlreadyRegistered,
+    DeviceRoleMismatch,
     DeviceStateConflict,
     ModbusAddressInUse,
     NoGatewayForSource,
@@ -80,9 +83,11 @@ class ClaimSourceInput:
 
 @dataclass(frozen=True, slots=True)
 class UpdateSourceInput:
+    """``modbus_changes`` is a merge patch of ``ModbusSettingsInput`` fields: only the keys given change."""
+
     device_id: int
     installed_at: TargetRef | None = None
-    modbus: ModbusSettingsInput | None = None
+    modbus_changes: Mapping[str, Any] | None = None
     manufacturer: str | None = None
     model: str | None = None
 
@@ -150,6 +155,26 @@ def _validate(*, kind: str, device_uid: str | None, equipment_id: int | None, mo
         raise_invalid(errors)
 
 
+_MODBUS_FIELDS = frozenset(field.name for field in fields(ModbusSettingsInput))
+
+
+def _merged_modbus(device: TelemetryDevice, changes: Mapping[str, Any]) -> ModbusSettingsInput:
+    """Apply a merge patch to the device's current Modbus settings (the defaults when it has none yet).
+
+    A device without settings needs ``network_host`` in the patch; it is refused field by field otherwise.
+    """
+    unknown = set(changes) - _MODBUS_FIELDS
+    if unknown:
+        raise_invalid({f"modbus.{name}": "Unknown Modbus setting." for name in sorted(unknown)})
+    current = ModbusSourceSettings.objects.filter(device=device).first()
+    if current is None:
+        if not changes.get("network_host"):
+            raise_invalid({"modbus.network_host": "Enter an IP address or host name."})
+        return ModbusSettingsInput(**changes)
+    base = ModbusSettingsInput(**{name: getattr(current, name) for name in _MODBUS_FIELDS})
+    return replace(base, **changes)
+
+
 def _save_modbus(device: TelemetryDevice, settings: ModbusSettingsInput) -> None:
     values = {
         "network_host": settings.network_host.strip(),
@@ -183,7 +208,7 @@ def _save_device(device: TelemetryDevice, *, actor) -> None:
 def _lock_source(device_id: int) -> TelemetryDevice:
     device = TelemetryDevice.objects.select_for_update().get(pk=device_id)
     if device.role != TelemetryDeviceRole.SOURCE:
-        raise DeviceStateConflict("This device is a gateway, not a source.")
+        raise DeviceRoleMismatch("This device is a gateway, not a source.")
     return device
 
 
@@ -238,8 +263,9 @@ def update_source(command: UpdateSourceInput, *, actor) -> TelemetryDevice:
     device = _lock_source(command.device_id)
     if device.state != TelemetryDeviceState.CLAIMED:
         raise DeviceStateConflict("Only a claimed device can be changed.")
-    if command.modbus is not None:
-        _validate(kind=device.kind, device_uid=None, equipment_id=None, modbus=command.modbus)
+    modbus = _merged_modbus(device, command.modbus_changes) if command.modbus_changes is not None else None
+    if modbus is not None:
+        _validate(kind=device.kind, device_uid=None, equipment_id=None, modbus=modbus)
     old_placement = placement_of(device.installed_at_id)
     new_placement = old_placement
     if command.installed_at is not None:
@@ -254,8 +280,8 @@ def update_source(command: UpdateSourceInput, *, actor) -> TelemetryDevice:
     if command.model is not None:
         device.model = command.model.strip()
     _save_device(device, actor=actor)
-    if command.modbus is not None:
-        _save_modbus(device, command.modbus)
+    if modbus is not None:
+        _save_modbus(device, modbus)
     bump_gateways([old_placement, new_placement])
     return device
 

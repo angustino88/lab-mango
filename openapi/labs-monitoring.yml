@@ -578,7 +578,16 @@ paths:
   /api/labs/monitoring-events:
     get:
       operationId: labs_monitoring_events_retrieve
-      description: List monitoring events with pagination or record a new event.
+      description: 'List monitoring events with pagination.
+
+
+        POST is closed to users: agents report events through the signed agent endpoints,
+        and an event recorded
+
+        by a person could pose as an agent''s. Only an API key in an environment with
+        API-key writes enabled
+
+        (never production) can record one, and never an inventory snapshot.'
       parameters:
       - in: query
         name: action
@@ -675,7 +684,16 @@ paths:
       summary: Get Monitoring Events
     post:
       operationId: labs_monitoring_events_create
-      description: List monitoring events with pagination or record a new event.
+      description: 'List monitoring events with pagination.
+
+
+        POST is closed to users: agents report events through the signed agent endpoints,
+        and an event recorded
+
+        by a person could pose as an agent''s. Only an API key in an environment with
+        API-key writes enabled
+
+        (never production) can record one, and never an inventory snapshot.'
       tags:
       - Monitoring
       requestBody:
@@ -797,8 +815,13 @@ paths:
   /api/labs/monitoring-events/export:
     get:
       operationId: labs_monitoring_events_export_retrieve
-      description: Export non-paginated monitoring event list for reporting and spreadsheet
-        download.
+      description: 'Export the matching events for a spreadsheet, unpaginated.
+
+
+        At most 10,000 events; a larger match is refused with 422 ``monitoring_export_too_large``
+        instead of being
+
+        cut short, so narrow the period, computer or bench.'
       parameters:
       - in: query
         name: action
@@ -868,6 +891,12 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The caller is authenticated but not allowed to perform this
             operation (SEC-16).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
         '429':
           content:
             application/json:

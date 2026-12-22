@@ -73,6 +73,7 @@ _ID_ATTRIBUTES = {
     "owner": "owner_id",
 }
 
+
 def _equipment_state(run: ImportRun, row: Row) -> tuple[str, str | None]:
     lifecycle = row.get("lifecycle_state") or "in_service"
     condition = row.get("condition")
@@ -111,7 +112,9 @@ def _detail_fields(run: ImportRun, catalog: Catalog, row: Row) -> tuple[dict[str
     for key in ("channels", "power_rating"):
         if row.get(key) is not None:
             fields[key] = row.get(key)
-    dimensions = {key: row.get(key) for key in ("length_mm", "width_mm", "height_mm") if row.get(key) is not None}
+    dimensions = {
+        key: float(row.get(key)) for key in ("length_mm", "width_mm", "height_mm") if row.get(key) is not None
+    }
     if dimensions:
         fields["dimensions"] = dimensions
     return fields, computing
@@ -180,6 +183,10 @@ def import_equipment(run: ImportRun) -> None:
         ):
             if row.get(key) is not None:
                 values[key] = row.get(key)
+        if values.get("calibration_required") is False:
+            # The workbook has no interval column; turning calibration off clears the interval set in the app
+            # (check constraint equipment_calibration_interval_requires_calibration).
+            values["calibration_interval_months"] = None
         if row.get("type") is not None:
             values["type"] = catalog.one(row, "type", EquipmentType, "name", row.get("type"), kind_id=kind_id)
         manufacturer_id = None

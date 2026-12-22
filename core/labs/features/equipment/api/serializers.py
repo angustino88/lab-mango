@@ -471,6 +471,11 @@ class EquipmentSerializer(AppModelSerializer):
     next_calibration_due_at = serializers.DateTimeField(read_only=True, allow_null=True)
     is_calibration_overdue = serializers.BooleanField(source="calibration_overdue", read_only=True)
     is_calibration_required = serializers.BooleanField(source="calibration_required", read_only=True)
+    calibration_interval_months = serializers.IntegerField(
+        read_only=True,
+        allow_null=True,
+        help_text="Months between calibrations; null when calibrated only when needed or not required.",
+    )
     calibration_status = serializers.SerializerMethodField(
         read_only=True,
         help_text=(
@@ -514,6 +519,7 @@ class EquipmentSerializer(AppModelSerializer):
             "weight_kg",
             "warranty_end_date",
             "is_calibration_required",
+            "calibration_interval_months",
             "last_calibrated_at",
             "next_calibration_due_at",
             "is_calibration_overdue",

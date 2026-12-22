@@ -168,7 +168,7 @@ def test_legacy_report_still_clamps_refund_net_and_filters_obligation_dates():
     before = get_financial_report()
     assert get_finance_summary(**WINDOW)["combined"]["net"]["amount"] == "-10.00"
     assert get_financial_report() == before
-    assert get_financial_report(start_date_gte=date(2026, 1, 1))["items"] == []
+    assert get_financial_report(start_date_gte=date(2026, 1, 1))["summary"]["expense_count"] == 0
 
 
 @pytest.mark.django_db

@@ -8,6 +8,18 @@ paths:
     get:
       operationId: service_desk_admin_canned_responses_retrieve
       description: List all canned responses or create a new one.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -18,7 +30,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponseListResponse'
+                $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -125,6 +143,76 @@ paths:
             (SEC-10).
       summary: Create Service Desk Admin Canned Responses
   /api/service-desk/admin/canned-responses/{response_id}:
+    get:
+      operationId: service_desk_admin_canned_responses_retrieve_by_response_id
+      description: Update or delete a canned response.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: path
+        name: response_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCannedResponseDetailSerializersCannedResponseDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Admin Canned Responses by Response ID
     patch:
       operationId: service_desk_admin_canned_responses_partial_update_by_response_id
       description: Update or delete a canned response.
@@ -374,6 +462,18 @@ paths:
     get:
       operationId: service_desk_admin_transitions_retrieve
       description: List all status transitions or define a new allowed transition.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -384,7 +484,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionListResponse'
+                $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -491,6 +597,76 @@ paths:
             (SEC-10).
       summary: Create Service Desk Admin Transitions
   /api/service-desk/admin/transitions/{transition_id}:
+    get:
+      operationId: service_desk_admin_transitions_retrieve_by_transition_id
+      description: Update or remove a status transition.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: path
+        name: transition_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTransitionDetailSerializersStatusTransitionDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Admin Transitions by Transition ID
     patch:
       operationId: service_desk_admin_transitions_partial_update_by_transition_id
       description: Update or remove a status transition.
@@ -683,6 +859,25 @@ paths:
       operationId: service_desk_canned_responses_retrieve
       description: Canned responses the calling agent may use; ``?ticket=KEY`` renders
         the placeholders.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: ticket
+        schema:
+          type: string
+          maxLength: 32
+          minLength: 1
+        description: Ticket key; fills each response's placeholders for that ticket.
       tags:
       - Service Desk
       security:
@@ -693,7 +888,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListResponse'
+                $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -731,6 +932,18 @@ paths:
     get:
       operationId: service_desk_categories_retrieve
       description: List all categories or create a new category.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -741,7 +954,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminCategoryListSerializersCategoryListResponse'
+                $ref: '#/components/schemas/AdminCategoryListSerializersCategoryPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -848,6 +1067,76 @@ paths:
             (SEC-10).
       summary: Create Service Desk Categories
   /api/service-desk/categories/{category_id}:
+    get:
+      operationId: service_desk_categories_retrieve_by_category_id
+      description: Update or delete a category.
+      parameters:
+      - in: path
+        name: category_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminCategoryDetailSerializersCategoryDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Categories by Category ID
     patch:
       operationId: service_desk_categories_partial_update_by_category_id
       description: Update or delete a category.
@@ -1046,6 +1335,18 @@ paths:
     get:
       operationId: service_desk_labels_retrieve
       description: List all labels or create a new label.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -1056,7 +1357,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminLabelListSerializersLabelListResponse'
+                $ref: '#/components/schemas/AdminLabelListSerializersLabelPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -1163,6 +1470,76 @@ paths:
             (SEC-10).
       summary: Create Service Desk Labels
   /api/service-desk/labels/{label_id}:
+    get:
+      operationId: service_desk_labels_retrieve_by_label_id
+      description: Rename, recolour or delete a label.
+      parameters:
+      - in: path
+        name: label_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminLabelDetailSerializersLabelDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Labels by Label ID
     patch:
       operationId: service_desk_labels_partial_update_by_label_id
       description: Rename, recolour or delete a label.
@@ -1435,6 +1812,18 @@ paths:
     get:
       operationId: service_desk_priorities_retrieve
       description: List all priorities or create a new priority.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -1445,7 +1834,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminPriorityListSerializersPriorityListResponse'
+                $ref: '#/components/schemas/AdminPriorityListSerializersPriorityPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -1552,6 +1947,76 @@ paths:
             (SEC-10).
       summary: Create Service Desk Priorities
   /api/service-desk/priorities/{priority_id}:
+    get:
+      operationId: service_desk_priorities_retrieve_by_priority_id
+      description: Update or delete a priority.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: path
+        name: priority_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminPriorityDetailSerializersPriorityDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Priorities by Priority ID
     patch:
       operationId: service_desk_priorities_partial_update_by_priority_id
       description: Update or delete a priority.
@@ -1810,6 +2275,18 @@ paths:
     get:
       operationId: service_desk_statuses_retrieve
       description: List all workflow statuses or create a new status.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -1820,7 +2297,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminStatusListSerializersStatusListResponse'
+                $ref: '#/components/schemas/AdminStatusListSerializersStatusPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -1927,6 +2410,76 @@ paths:
             (SEC-10).
       summary: Create Service Desk Statuses
   /api/service-desk/statuses/{status_id}:
+    get:
+      operationId: service_desk_statuses_retrieve_by_status_id
+      description: Update a workflow status.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: path
+        name: status_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminStatusDetailSerializersStatusDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Statuses by Status ID
     patch:
       operationId: service_desk_statuses_partial_update_by_status_id
       description: Update a workflow status.
@@ -2093,6 +2646,18 @@ paths:
     get:
       operationId: service_desk_teams_retrieve
       description: List all service desk teams or create a new team.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk Administration
       security:
@@ -2103,7 +2668,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/AdminTeamListSerializersTeamListResponse'
+                $ref: '#/components/schemas/AdminTeamListSerializersTeamPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -2210,6 +2781,76 @@ paths:
             (SEC-10).
       summary: Create Service Desk Teams
   /api/service-desk/teams/{team_id}:
+    get:
+      operationId: service_desk_teams_retrieve_by_team_id
+      description: Update or delete a service desk team.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: path
+        name: team_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Service Desk Administration
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminTeamDetailSerializersTeamDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Teams by Team ID
     patch:
       operationId: service_desk_teams_partial_update_by_team_id
       description: Update or delete a service desk team.
@@ -2445,9 +3086,17 @@ paths:
       - in: query
         name: impact
         schema:
+          enum:
+          - '1'
+          - '2'
+          - '3'
           type: string
-          maxLength: 1
           minLength: 1
+        description: '* `1` - High
+
+          * `2` - Medium
+
+          * `3` - Low'
       - in: query
         name: key
         schema:
@@ -2519,9 +3168,47 @@ paths:
       - in: query
         name: resolution_code
         schema:
+          enum:
+          - fixed
+          - workaround
+          - cannot_reproduce
+          - duplicate
+          - wont_fix
+          - user_error
+          - vendor
+          - fulfilled
+          - partially_fulfilled
+          - guidance_provided
+          - change_implemented
+          - declined
+          - withdrawn
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `fixed` - Fixed
+
+          * `workaround` - Workaround
+
+          * `cannot_reproduce` - Cannot Reproduce
+
+          * `duplicate` - Duplicate
+
+          * `wont_fix` - Won''t Fix
+
+          * `user_error` - User Error
+
+          * `vendor` - Vendor
+
+          * `fulfilled` - Fulfilled
+
+          * `partially_fulfilled` - Partially Fulfilled
+
+          * `guidance_provided` - Guidance Provided
+
+          * `change_implemented` - Change Implemented
+
+          * `declined` - Declined
+
+          * `withdrawn` - Withdrawn'
       - in: query
         name: resolution_due_at_gte
         schema:
@@ -2549,9 +3236,26 @@ paths:
       - in: query
         name: source
         schema:
+          enum:
+          - web
+          - email
+          - phone
+          - walk_in
+          - api
+          - system
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `web` - Web
+
+          * `email` - Email
+
+          * `phone` - Phone
+
+          * `walk_in` - Walk In
+
+          * `api` - Api
+
+          * `system` - System'
       - in: query
         name: status
         schema:
@@ -2568,9 +3272,20 @@ paths:
       - in: query
         name: system_state
         schema:
+          enum:
+          - open
+          - active
+          - waiting
+          - done
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `open` - Open
+
+          * `active` - Active
+
+          * `waiting` - Waiting
+
+          * `done` - Done'
       - in: query
         name: team_id
         schema:
@@ -2581,9 +3296,32 @@ paths:
       - in: query
         name: ticket_type
         schema:
+          enum:
+          - incident
+          - service_request
+          - problem
+          - change
+          - question
+          - bug
+          - feature_request
+          - feedback
           type: string
-          maxLength: 20
           minLength: 1
+        description: '* `incident` - Incident
+
+          * `service_request` - Service Request
+
+          * `problem` - Problem
+
+          * `change` - Change
+
+          * `question` - Question
+
+          * `bug` - Bug
+
+          * `feature_request` - Feature Request
+
+          * `feedback` - Feedback'
       - in: query
         name: unassigned
         schema:
@@ -2603,9 +3341,17 @@ paths:
       - in: query
         name: urgency
         schema:
+          enum:
+          - '1'
+          - '2'
+          - '3'
           type: string
-          maxLength: 1
           minLength: 1
+        description: '* `1` - High
+
+          * `2` - Medium
+
+          * `3` - Low'
       - in: query
         name: watcher_id
         schema:
@@ -3114,6 +3860,17 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk
       security:
@@ -3124,7 +3881,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityListResponse'
+                $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -3238,9 +4001,84 @@ paths:
             (SEC-10).
       summary: Create Service Desk Tickets Attachments by Key
   /api/service-desk/tickets/{key}/attachments/{attachment_id}:
+    get:
+      operationId: service_desk_tickets_attachments_retrieve_by_key_attachment_id
+      description: Read or soft-delete an attachment of a ticket.
+      parameters:
+      - in: path
+        name: attachment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketAttachmentDetailSerializersTicketAttachmentDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Tickets Attachments by Key Attachment ID
     delete:
       operationId: service_desk_tickets_attachments_destroy_by_key_attachment_id
-      description: Soft-delete an attachment from a ticket.
+      description: Read or soft-delete an attachment of a ticket.
       parameters:
       - in: path
         name: attachment_id
@@ -3302,6 +4140,17 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk
       security:
@@ -3312,7 +4161,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentListResponse'
+                $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -3425,6 +4280,81 @@ paths:
             (SEC-10).
       summary: Create Service Desk Tickets Comments by Key
   /api/service-desk/tickets/{key}/comments/{comment_id}:
+    get:
+      operationId: service_desk_tickets_comments_retrieve_by_key_comment_id
+      description: Edit or soft-delete a comment within the allowed edit window.
+      parameters:
+      - in: path
+        name: comment_id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketCommentDetailSerializersTicketCommentDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Tickets Comments by Key Comment ID
     patch:
       operationId: service_desk_tickets_comments_partial_update_by_key_comment_id
       description: Edit or soft-delete a comment within the allowed edit window.
@@ -3572,6 +4502,17 @@ paths:
         schema:
           type: string
         required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
       tags:
       - Service Desk
       security:
@@ -3582,7 +4523,13 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkListResponse'
+                $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
         '401':
           content:
@@ -3696,9 +4643,84 @@ paths:
             (SEC-10).
       summary: Create Service Desk Tickets Links by Key
   /api/service-desk/tickets/{key}/links/{link_id}:
+    get:
+      operationId: service_desk_tickets_links_retrieve_by_key_link_id
+      description: Read or remove a ticket link.
+      parameters:
+      - in: path
+        name: key
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: link_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Service Desk
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TicketLinkDetailSerializersTicketLinkDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Service Desk Tickets Links by Key Link ID
     delete:
       operationId: service_desk_tickets_links_destroy_by_key_link_id
-      description: Remove a ticket link.
+      description: Read or remove a ticket link.
       parameters:
       - in: path
         name: key
@@ -3753,7 +4775,8 @@ paths:
   /api/service-desk/tickets/{key}/resources:
     post:
       operationId: service_desk_tickets_resources_create_by_key
-      description: Link or unlink a Lab Mango resource on a service desk ticket.
+      description: Link a Lab Mango resource to a service desk ticket; unlinking is
+        by path (audit F09).
       parameters:
       - in: path
         name: key
@@ -3829,12 +4852,35 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Create Service Desk Tickets Resources by Key
+  /api/service-desk/tickets/{key}/resources/{resource_type}/{resource_id}:
     delete:
-      operationId: service_desk_tickets_resources_destroy_by_key
-      description: Link or unlink a Lab Mango resource on a service desk ticket.
+      operationId: service_desk_tickets_resources_destroy_by_key_resource_type_resource_id
+      description: Unlink one Lab Mango resource from a ticket; the link is kept as
+        history (audit F09).
       parameters:
       - in: path
         name: key
+        schema:
+          type: string
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: path
+        name: resource_id
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: resource_type
         schema:
           type: string
         required: true
@@ -3876,12 +4922,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '429':
           content:
             application/json:
@@ -3889,12 +4929,13 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
-      summary: Delete Service Desk Tickets Resources by Key
+      summary: Delete Service Desk Tickets Resources by Key Resource Type Resource
+        ID
   /api/service-desk/tickets/{key}/watchers:
     post:
       operationId: service_desk_tickets_watchers_create_by_key
-      description: Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents
-        may manage other users via ``user_id``.
+      description: Subscribe to a ticket (POST). Agents may add other users via ``user_id``;
+        removal is by path (audit F09).
       parameters:
       - in: path
         name: key
@@ -3969,15 +5010,32 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Create Service Desk Tickets Watchers by Key
+  /api/service-desk/tickets/{key}/watchers/{user_id}:
     delete:
-      operationId: service_desk_tickets_watchers_destroy_by_key
-      description: Subscribe to (POST) or unsubscribe from (DELETE) a ticket. Agents
-        may manage other users via ``user_id``.
+      operationId: service_desk_tickets_watchers_destroy_by_key_user_id
+      description: Stop one user watching a ticket. Requesters may remove only themselves
+        (audit F09).
       parameters:
       - in: path
         name: key
         schema:
           type: string
+        required: true
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: path
+        name: user_id
+        schema:
+          type: integer
         required: true
       tags:
       - Service Desk
@@ -4017,12 +5075,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: ''
-        '422':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ProblemResponseEnvelope'
-          description: ''
         '429':
           content:
             application/json:
@@ -4030,7 +5082,7 @@ paths:
                 $ref: '#/components/schemas/ProblemResponseEnvelope'
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
-      summary: Delete Service Desk Tickets Watchers by Key
+      summary: Delete Service Desk Tickets Watchers by Key User ID
   /api/service-desk/tickets/{key}/work-logs:
     get:
       operationId: service_desk_tickets_work_logs_retrieve_by_key
@@ -4829,16 +5881,58 @@ components:
           $ref: '#/components/schemas/CannedResponse'
       required:
       - data
-    AdminCannedResponseListSerializersCannedResponseListResponse:
+    AdminCannedResponseDetailSerializersCannedResponseDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/CannedResponse'
+      required:
+      - data
+    AdminCannedResponseListSerializersCannedResponsePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponsePaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/CannedResponse'
       required:
       - data
+      - meta
+    AdminCannedResponseListSerializersCannedResponsePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminCannedResponseListSerializersCannedResponsePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminCannedResponseListSerializersCannedResponsePagination'
+      required:
+      - pagination
     AdminCannedResponseUpdateSerializersCannedResponseDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -4888,16 +5982,58 @@ components:
           $ref: '#/components/schemas/Category'
       required:
       - data
-    AdminCategoryListSerializersCategoryListResponse:
+    AdminCategoryDetailSerializersCategoryDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/Category'
+      required:
+      - data
+    AdminCategoryListSerializersCategoryPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminCategoryListSerializersCategoryPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Category'
       required:
       - data
+      - meta
+    AdminCategoryListSerializersCategoryPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminCategoryListSerializersCategoryPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminCategoryListSerializersCategoryPagination'
+      required:
+      - pagination
     AdminCategoryUpdateSerializersCategoryDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -4929,16 +6065,58 @@ components:
           $ref: '#/components/schemas/Label'
       required:
       - data
-    AdminLabelListSerializersLabelListResponse:
+    AdminLabelDetailSerializersLabelDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/Label'
+      required:
+      - data
+    AdminLabelListSerializersLabelPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminLabelListSerializersLabelPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Label'
       required:
       - data
+      - meta
+    AdminLabelListSerializersLabelPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminLabelListSerializersLabelPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminLabelListSerializersLabelPagination'
+      required:
+      - pagination
     AdminLabelUpdateSerializersLabelDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -4996,16 +6174,58 @@ components:
           $ref: '#/components/schemas/Priority'
       required:
       - data
-    AdminPriorityListSerializersPriorityListResponse:
+    AdminPriorityDetailSerializersPriorityDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/Priority'
+      required:
+      - data
+    AdminPriorityListSerializersPriorityPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminPriorityListSerializersPriorityPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Priority'
       required:
       - data
+      - meta
+    AdminPriorityListSerializersPriorityPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminPriorityListSerializersPriorityPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminPriorityListSerializersPriorityPagination'
+      required:
+      - pagination
     AdminPriorityUpdateSerializersPriorityDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -5071,16 +6291,58 @@ components:
           $ref: '#/components/schemas/Status'
       required:
       - data
-    AdminStatusListSerializersStatusListResponse:
+    AdminStatusDetailSerializersStatusDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/Status'
+      required:
+      - data
+    AdminStatusListSerializersStatusPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminStatusListSerializersStatusPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Status'
       required:
       - data
+      - meta
+    AdminStatusListSerializersStatusPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminStatusListSerializersStatusPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminStatusListSerializersStatusPagination'
+      required:
+      - pagination
     AdminStatusUpdateSerializersStatusDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -5145,16 +6407,58 @@ components:
           $ref: '#/components/schemas/Team'
       required:
       - data
-    AdminTeamListSerializersTeamListResponse:
+    AdminTeamDetailSerializersTeamDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/Team'
+      required:
+      - data
+    AdminTeamListSerializersTeamPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminTeamListSerializersTeamPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/Team'
       required:
       - data
+      - meta
+    AdminTeamListSerializersTeamPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminTeamListSerializersTeamPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminTeamListSerializersTeamPagination'
+      required:
+      - pagination
     AdminTeamUpdateSerializersTeamDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -5191,16 +6495,58 @@ components:
           $ref: '#/components/schemas/StatusTransition'
       required:
       - data
-    AdminTransitionListSerializersStatusTransitionListResponse:
+    AdminTransitionDetailSerializersStatusTransitionDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/StatusTransition'
+      required:
+      - data
+    AdminTransitionListSerializersStatusTransitionPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/StatusTransition'
       required:
       - data
+      - meta
+    AdminTransitionListSerializersStatusTransitionPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    AdminTransitionListSerializersStatusTransitionPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/AdminTransitionListSerializersStatusTransitionPagination'
+      required:
+      - pagination
     AdminTransitionUpdateSerializersStatusTransitionDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -5310,16 +6656,93 @@ components:
       - team
       - title
       - updated_at
-    CannedResponseListSerializersCannedResponseListResponse:
+    CannedResponseListItem:
+      type: object
+      description: An agent's canned response; ``rendered_body`` is filled only when
+        ``?ticket=`` is sent.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 120
+        body:
+          type: string
+        team:
+          allOf:
+          - $ref: '#/components/schemas/TeamSummary'
+          readOnly: true
+          nullable: true
+        is_active:
+          type: boolean
+          default: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        rendered_body:
+          type: string
+          nullable: true
+          readOnly: true
+          description: The body with placeholders filled for the ticket in ?ticket=;
+            null without it.
+      required:
+      - body
+      - created_at
+      - id
+      - rendered_body
+      - team
+      - title
+      - updated_at
+    CannedResponseListSerializersCannedResponseListItemPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListItemPaginationMeta'
         data:
           type: array
           items:
-            $ref: '#/components/schemas/CannedResponse'
+            $ref: '#/components/schemas/CannedResponseListItem'
       required:
       - data
+      - meta
+    CannedResponseListSerializersCannedResponseListItemPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    CannedResponseListSerializersCannedResponseListItemPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/CannedResponseListSerializersCannedResponseListItemPagination'
+      required:
+      - pagination
     CatalogOption:
       type: object
       description: 'Standard selector dropdown item: exactly {id, sku, name} (OPT-2,
@@ -5732,11 +7155,13 @@ components:
         team_id:
           type: integer
           nullable: true
-        labels:
+        label_ids:
           type: array
           items:
-            type: string
-            maxLength: 50
+            type: integer
+            minimum: 1
+          description: Existing label ids; replaces the ticket's labels (REL-9).
+          maxItems: 50
         parent_key:
           type: string
           nullable: true
@@ -6206,6 +7631,52 @@ components:
       - is_csat_enabled
       - is_sla_enabled
       - updated_at
+    SlaSummary:
+      type: object
+      description: Live SLA health; every state is ENU-1 ``{value, label}`` (audit
+        F17).
+      properties:
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        response:
+          allOf:
+          - $ref: '#/components/schemas/SlaWindow'
+          readOnly: true
+        resolution:
+          allOf:
+          - $ref: '#/components/schemas/SlaWindow'
+          readOnly: true
+        is_paused:
+          type: boolean
+          readOnly: true
+      required:
+      - is_paused
+      - resolution
+      - response
+      - state
+    SlaWindow:
+      type: object
+      properties:
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        due_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        breached_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - breached_at
+      - due_at
+      - state
     SourceEnum:
       enum:
       - web
@@ -6275,19 +7746,17 @@ components:
           allOf:
           - $ref: '#/components/schemas/Relation'
           readOnly: true
-        from_status_id:
-          type: integer
-          writeOnly: true
         to_status:
           allOf:
           - $ref: '#/components/schemas/Relation'
           readOnly: true
-        to_status_id:
-          type: integer
-          writeOnly: true
         allowed_roles:
-          description: List of roles allowed to trigger this transition, e.g. ['agent',
-            'admin'].
+          type: array
+          items:
+            allOf:
+            - $ref: '#/components/schemas/Choice'
+            readOnly: true
+          readOnly: true
         is_reason_required:
           type: boolean
           readOnly: true
@@ -6299,14 +7768,13 @@ components:
           format: date-time
           readOnly: true
       required:
+      - allowed_roles
       - created_at
       - from_status
-      - from_status_id
       - id
       - is_reason_required
       - is_resolution_required
       - to_status
-      - to_status_id
     SystemStateEnum:
       enum:
       - open
@@ -6414,16 +7882,50 @@ components:
       - id
       - occurred_at
       x-embedded-resource: true
-    TicketActivityListSerializersTicketActivityListResponse:
+    TicketActivityListSerializersTicketActivityPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        meta:
+          $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/TicketActivity'
       required:
       - data
+      - meta
+    TicketActivityListSerializersTicketActivityPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TicketActivityListSerializersTicketActivityPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TicketActivityListSerializersTicketActivityPagination'
+      required:
+      - pagination
     TicketAssignRequest:
       type: object
       properties:
@@ -6445,29 +7947,29 @@ components:
       - data
     TicketAttachment:
       type: object
+      description: 'A ticket file (FIL-1, audit F20): ``name``, ``size_bytes`` and
+        the scan ``status``.'
       properties:
         id:
           type: integer
           readOnly: true
-        filename:
+        name:
           type: string
-          maxLength: 255
+          readOnly: true
         content_type:
           type: string
           maxLength: 100
-        size:
+        size_bytes:
           type: integer
-          maximum: 9223372036854775807
-          minimum: 0
-          format: int64
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         is_restricted:
           type: boolean
           description: Restricted attachments are visible only to service desk agents
             and administrators.
-        scan_status:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
         created_at:
           type: string
           format: date-time
@@ -6483,13 +7985,21 @@ components:
       - content_type
       - created_at
       - download_url
-      - filename
       - id
-      - scan_status
-      - size
+      - name
+      - size_bytes
+      - status
       - uploaded_by
       x-embedded-resource: true
     TicketAttachmentCreateSerializersTicketAttachmentDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/TicketAttachment'
+      required:
+      - data
+    TicketAttachmentDetailSerializersTicketAttachmentDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
@@ -6536,16 +8046,58 @@ components:
           $ref: '#/components/schemas/TicketComment'
       required:
       - data
-    TicketCommentListSerializersTicketCommentListResponse:
+    TicketCommentDetailSerializersTicketCommentDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/TicketComment'
+      required:
+      - data
+    TicketCommentListSerializersTicketCommentPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/TicketComment'
       required:
       - data
+      - meta
+    TicketCommentListSerializersTicketCommentPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TicketCommentListSerializersTicketCommentPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TicketCommentListSerializersTicketCommentPagination'
+      required:
+      - pagination
     TicketCommentUpdateSerializersTicketCommentDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -6612,11 +8164,13 @@ components:
         team_id:
           type: integer
           nullable: true
-        labels:
+        label_ids:
           type: array
           items:
-            type: string
-            maxLength: 50
+            type: integer
+            minimum: 1
+          description: Existing label ids to tag the ticket with (REL-9).
+          maxItems: 50
         parent_key:
           type: string
           nullable: true
@@ -6684,13 +8238,15 @@ components:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
         impact:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         urgency:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         external_reference:
           type: string
           description: Reference in an external system (vendor RMA / case number,
@@ -6746,7 +8302,7 @@ components:
         labels:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/Relation'
           readOnly: true
         parent:
           allOf:
@@ -6761,8 +8317,7 @@ components:
         ticket_links:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/TicketLink'
           readOnly: true
         watchers:
           type: array
@@ -6820,9 +8375,10 @@ components:
           maximum: 2147483647
           minimum: 0
         resolution_code:
-          oneOf:
-          - $ref: '#/components/schemas/ResolutionCodeEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         resolution_summary:
           type: string
         root_cause:
@@ -6839,8 +8395,8 @@ components:
           format: date-time
           nullable: true
         sla:
-          type: object
-          additionalProperties: {}
+          allOf:
+          - $ref: '#/components/schemas/SlaSummary'
           readOnly: true
         version:
           type: integer
@@ -6883,6 +8439,7 @@ components:
       - created_by
       - description
       - id
+      - impact
       - is_status_final
       - is_watching
       - key
@@ -6891,6 +8448,7 @@ components:
       - parent
       - priority
       - requester
+      - resolution_code
       - resolved_by
       - resource_links
       - sla
@@ -6902,6 +8460,7 @@ components:
       - ticket_links
       - ticket_type
       - updated_at
+      - urgency
       - watchers
     TicketDetailSerializersTicketDetailDetailResponse:
       type: object
@@ -6933,6 +8492,17 @@ components:
           allOf:
           - $ref: '#/components/schemas/TicketRef'
           readOnly: true
+        ticket_status:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: Workflow status of the linked ticket.
+        ticket_system_state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+          description: System state of the linked ticket's status (open, active, waiting,
+            done).
         created_at:
           type: string
           format: date-time
@@ -6944,6 +8514,8 @@ components:
       - label
       - link_type
       - ticket
+      - ticket_status
+      - ticket_system_state
       x-embedded-resource: true
     TicketLinkCreateSerializersTicketLinkDetailResponse:
       type: object
@@ -6953,16 +8525,58 @@ components:
           $ref: '#/components/schemas/TicketLink'
       required:
       - data
-    TicketLinkListSerializersTicketLinkListResponse:
+    TicketLinkDetailSerializersTicketLinkDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
+        data:
+          $ref: '#/components/schemas/TicketLink'
+      required:
+      - data
+    TicketLinkListSerializersTicketLinkPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkPaginationMeta'
         data:
           type: array
           items:
             $ref: '#/components/schemas/TicketLink'
       required:
       - data
+      - meta
+    TicketLinkListSerializersTicketLinkPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    TicketLinkListSerializersTicketLinkPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/TicketLinkListSerializersTicketLinkPagination'
+      required:
+      - pagination
     TicketLinkRequest:
       type: object
       properties:
@@ -6998,13 +8612,15 @@ components:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
         impact:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         urgency:
-          oneOf:
-          - $ref: '#/components/schemas/UrgencyEnum'
-          - $ref: '#/components/schemas/BlankEnum'
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         category:
           allOf:
           - $ref: '#/components/schemas/Relation'
@@ -7036,7 +8652,7 @@ components:
         labels:
           type: array
           items:
-            type: string
+            $ref: '#/components/schemas/Relation'
           readOnly: true
         due_date:
           type: string
@@ -7063,8 +8679,8 @@ components:
           format: date-time
           nullable: true
         sla:
-          type: object
-          additionalProperties: {}
+          allOf:
+          - $ref: '#/components/schemas/SlaSummary'
           readOnly: true
         version:
           type: integer
@@ -7075,6 +8691,7 @@ components:
       - category
       - created_at
       - id
+      - impact
       - key
       - labels
       - number
@@ -7087,6 +8704,7 @@ components:
       - team
       - ticket_type
       - updated_at
+      - urgency
     TicketListSerializersTicketListPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -7181,7 +8799,9 @@ components:
         unlink_reason:
           type: string
         badge:
-          type: string
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
           readOnly: true
       required:
       - badge

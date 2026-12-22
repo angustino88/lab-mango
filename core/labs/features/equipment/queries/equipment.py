@@ -256,7 +256,30 @@ def get_equipment_for_mapping(*, equipment_id: int) -> Equipment | None:
     )
 
 
+def _station_contents(on_bench: Q, at_station: Q):
+    """IDs of the units on live benches matching ``on_bench`` or stored, not rack-mounted, matching ``at_station``."""
+    return (
+        EquipmentAssignment.all_placements.filter(unassigned_at__isnull=True)
+        .filter(
+            (on_bench & Q(bench__isnull=False, bench__deleted_at__isnull=True))
+            | (at_station & Q(rack_unit__isnull=True))
+        )
+        .values("equipment_id")
+    )
+
+
 def equipment_mapping_rows(*, equipment_ids=(), bench_ids=(), station_ids=(), room_ids=()):
+    """Equipment rows for the placement graph: units on benches, and units placed directly at a station.
+
+    A station or room scope leaves out rack-mounted units: the station's rack list (``rack_mounted_rows``) has them.
+    """
+    # Station placements are not in the default manager, which returns bench placements only.
+    station_placements = EquipmentAssignment.all_placements.filter(
+        equipment_id=OuterRef("pk"),
+        unassigned_at__isnull=True,
+        station__isnull=False,
+        station__deleted_at__isnull=True,
+    ).order_by("pk")
     active_assignments = EquipmentAssignment.objects.filter(
         equipment_id=OuterRef("pk"),
         unassigned_at__isnull=True,
@@ -285,6 +308,17 @@ def equipment_mapping_rows(*, equipment_ids=(), bench_ids=(), station_ids=(), ro
                 .values("layout")[:1]
             ),
             mapping_assigned_at=Subquery(active_assignments.values("assigned_at")[:1]),
+            mapping_station_placement=Subquery(
+                station_placements.annotate(
+                    placement=JSONObject(
+                        station_id="station_id",
+                        compartment_id="storage_compartment",
+                        x_mm="layout_x_mm",
+                        y_mm="layout_y_mm",
+                        rotation_deg="layout_rotation_deg",
+                    )
+                ).values("placement")[:1]
+            ),
         )
     )
     if equipment_ids:
@@ -297,16 +331,14 @@ def equipment_mapping_rows(*, equipment_ids=(), bench_ids=(), station_ids=(), ro
         )
     elif station_ids:
         queryset = queryset.filter(
-            bench_assignments__bench__setup_location_id__in=station_ids,
-            bench_assignments__unassigned_at__isnull=True,
-            bench_assignments__bench__deleted_at__isnull=True,
+            pk__in=_station_contents(Q(bench__setup_location_id__in=station_ids), Q(station_id__in=station_ids))
         )
     elif room_ids:
         queryset = queryset.filter(
-            bench_assignments__bench__setup_location__room_id__in=room_ids,
-            bench_assignments__unassigned_at__isnull=True,
-            bench_assignments__bench__deleted_at__isnull=True,
-            bench_assignments__bench__setup_location__deleted_at__isnull=True,
+            pk__in=_station_contents(
+                Q(bench__setup_location__room_id__in=room_ids, bench__setup_location__deleted_at__isnull=True),
+                Q(station__room_id__in=room_ids, station__deleted_at__isnull=True),
+            )
         )
     else:
         return queryset.none().values("id", "uid", "sku", "name", "kind__category_id", "kind__category__name")
@@ -334,6 +366,7 @@ def equipment_mapping_rows(*, equipment_ids=(), bench_ids=(), station_ids=(), ro
             "mapping_assigned_at",
             "dimensions",
             "mapping_layout",
+            "mapping_station_placement",
         )
     )
 
@@ -539,9 +572,9 @@ def list_equipment_options(
     # Has / has-not filter using Exists(...)
     if assigned is not None:
         if assigned:
-            cond &= Exists(active_assignment)
+            cond &= Q(Exists(active_assignment))
         else:
-            cond &= ~Exists(active_assignment)
+            cond &= ~Q(Exists(active_assignment))
 
     # Assignable: available right now (in service, operational, not on a bench, calibrated).
     if assignable is not None or status:

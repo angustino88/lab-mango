@@ -138,6 +138,18 @@ def _recorded_pair(dimensions: object) -> tuple | None:
     return None
 
 
+def known_size_mm(dimensions: object, model: Mapping | None = None) -> dict | None:
+    """The unit's recorded size, else its product model's; None when nothing is known. Never an estimate.
+
+    A height may be known without a footprint; width and depth are then None.
+    """
+    width, depth = _recorded_pair(dimensions) or _recorded_pair(model) or (None, None)
+    height = equipment_height_mm(dimensions, None, model)
+    if width is None and height is None:
+        return None
+    return {"width": width, "depth": depth, "height": height}
+
+
 def equipment_footprint(dimensions: object, category: str | None = None, model: Mapping | None = None) -> dict:
     """Use a stable pair even when optional or historic JSON dimensions are incomplete.
 

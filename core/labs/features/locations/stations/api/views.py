@@ -224,7 +224,12 @@ class StationOptionsAPIView(OptionsAPIView):
     """Selector options for stations (ADR 002)."""
 
     query_serializer = StationOptionsQuerySerializer
+    schema_description = (
+        "Large station selector: send q or at least one parent filter (room_id, station_type_id). "
+        "include_ids alone does not satisfy this requirement."
+    )
     size_class = SizeClass.LARGE
+    required_any = ("q", "room_id", "station_type_id")
     owner = "locations"
     schema_tags = ("Locations",)
 

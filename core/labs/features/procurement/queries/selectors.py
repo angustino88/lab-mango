@@ -24,6 +24,7 @@ from django.db.models import (
 from django.db.models.functions import Coalesce
 from django.utils import timezone
 
+from core.common.queries.text_search import text_search_q
 from core.labs.features.procurement.queries.date_ranges import window_q
 from core.labs.features.procurement.queries.receiving import with_receiving_progress
 from core.labs.features.procurement.queries.visibility import visible_requisitions
@@ -93,20 +94,28 @@ def is_requisition_overdue(requisition: Requisition, today: date | None = None) 
     )
 
 
-def _search_q(term: str) -> Q:
-    """Number (RQN-000042 or 42), supplier, company references, notes or any line description."""
-    term = term.strip()
-    matches = (
-        Q(supplier__icontains=term)
-        | Q(purchase_order_number__icontains=term)
-        | Q(company_request_number__icontains=term)
-        | Q(notes__icontains=term)
-        | Exists(RequisitionItem.objects.filter(requisition=OuterRef("pk"), description__icontains=term))
-    )
-    digits = term.upper().removeprefix("RQN-")
+def requisition_number_q(token: str, *, path: str = "pk") -> Q:
+    """A token that is a requisition number (RQN-000042 or 42) also matches that requisition."""
+    digits = token.upper().removeprefix("RQN-")
     if digits.isdigit() and len(digits) <= 18:
-        matches |= Q(pk=int(digits))
-    return matches
+        return Q(**{path: int(digits)})
+    return Q(pk__in=[])
+
+
+def _search_q(term: str) -> Q:
+    """Number (RQN-000042 or 42), supplier, company references, notes or any line description.
+
+    Uses the shared matcher (QRY-7, audit E-24): every word must match one of these, and a bare number matches
+    whole numbers only.
+    """
+
+    def also(token: str) -> Q:
+        lines = RequisitionItem.objects.filter(requisition=OuterRef("pk")).filter(
+            text_search_q(token, ("description",))
+        )
+        return Q(Exists(lines)) | requisition_number_q(token)
+
+    return text_search_q(term, ("supplier", "purchase_order_number", "company_request_number", "notes"), also=also)
 
 
 def _scoped_requisitions(
@@ -207,7 +216,12 @@ def summarize_requisitions(
     source_department: int | None = None,
     source_group: int | None = None,
     source_user: int | None = None,
+    request_date_gte: date | None = None,
+    request_date_lt: date | None = None,
+    needed_by_date_gte: date | None = None,
+    needed_by_date_lt: date | None = None,
 ) -> RequisitionRegisterSummary:
+    """Summary over the same scope and ``[gte, lt)`` date windows as ``list_requisitions``."""
     requisitions = _scoped_requisitions(
         actor=actor,
         shared_with=shared_with,
@@ -215,6 +229,9 @@ def summarize_requisitions(
         source_department=source_department,
         source_group=source_group,
         source_user=source_user,
+    ).filter(
+        window_q("request_date", request_date_gte, request_date_lt),
+        window_q("needed_by_date", needed_by_date_gte, needed_by_date_lt),
     )
     status_counts = {
         row["status"]: row["count"]
@@ -283,7 +300,6 @@ def list_collaborator_candidates(*, requisition_id: int, search: str = "", limit
             | Q(display_name__icontains=term)
             | Q(first_name__icontains=term)
             | Q(last_name__icontains=term)
-            | Q(email__icontains=term)
         )
     return list(candidates.order_by("username")[:limit])
 
@@ -358,15 +374,22 @@ def list_source_units() -> list[SourceUnit]:
 
 
 def list_source_people(*, search: str = "", limit: int = 20) -> list:
-    """Active Lab Mango users a transfer can come from (at most ``limit`` matches, by name). Returns users."""
-    people = get_user_model().objects.filter(is_active=True)
+    """Active Lab Mango users a transfer can come from (at most ``limit`` matches, by name). Returns users.
+
+    A search term is required and email is never matched, so the people directory cannot be listed or probed by
+    address (audit E-03).
+    """
     term = search.strip()
-    if term:
-        people = people.filter(
+    if not term:
+        return []
+    people = (
+        get_user_model()
+        .objects.filter(is_active=True)
+        .filter(
             Q(username__icontains=term)
             | Q(display_name__icontains=term)
             | Q(first_name__icontains=term)
             | Q(last_name__icontains=term)
-            | Q(email__icontains=term)
         )
+    )
     return list(people.order_by("display_name", "username")[:limit])

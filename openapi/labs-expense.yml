@@ -355,19 +355,59 @@ paths:
       - in: query
         name: billing_period
         schema:
+          enum:
+          - one_time
+          - monthly
+          - quarterly
+          - annual
           type: string
           minLength: 1
+        description: '* `one_time` - One-time
+
+          * `monthly` - Monthly
+
+          * `quarterly` - Quarterly
+
+          * `annual` - Annual'
       - in: query
         name: currency
         schema:
           type: string
+          pattern: ^[A-Z]{3}$
           minLength: 1
-        description: ISO 4217 code; defaults to the default currency.
+        description: ISO 4217 code in upper case; defaults to the default currency.
       - in: query
         name: expense_type
         schema:
+          enum:
+          - rent
+          - utilities
+          - maintenance
+          - calibration
+          - repair
+          - service_contract
+          - license_fee
+          - insurance
+          - other
           type: string
           minLength: 1
+        description: '* `rent` - Rent
+
+          * `utilities` - Utilities
+
+          * `maintenance` - Maintenance
+
+          * `calibration` - Calibration
+
+          * `repair` - Repair
+
+          * `service_contract` - Service contract
+
+          * `license_fee` - License fee
+
+          * `insurance` - Insurance
+
+          * `other` - Other'
       - in: query
         name: resource_id
         schema:
@@ -414,8 +454,23 @@ paths:
       - in: query
         name: status
         schema:
+          enum:
+          - paid
+          - partially_paid
+          - overdue
+          - unpaid
           type: string
           minLength: 1
+        description: 'Payment status.
+
+
+          * `paid` - Paid
+
+          * `partially_paid` - Partially paid
+
+          * `overdue` - Overdue
+
+          * `unpaid` - Unpaid'
       tags:
       - Expenses
       security:
@@ -461,6 +516,187 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Get Expenses Report
+  /api/labs/expenses/report/items:
+    get:
+      operationId: labs_expenses_report_items_retrieve
+      description: The expense rows of the financial report, a page at a time, newest
+        start date first (audit E-08).
+      parameters:
+      - in: query
+        name: billing_period
+        schema:
+          enum:
+          - one_time
+          - monthly
+          - quarterly
+          - annual
+          type: string
+          minLength: 1
+        description: '* `one_time` - One-time
+
+          * `monthly` - Monthly
+
+          * `quarterly` - Quarterly
+
+          * `annual` - Annual'
+      - in: query
+        name: currency
+        schema:
+          type: string
+          pattern: ^[A-Z]{3}$
+          minLength: 1
+        description: ISO 4217 code in upper case; defaults to the default currency.
+      - in: query
+        name: expense_type
+        schema:
+          enum:
+          - rent
+          - utilities
+          - maintenance
+          - calibration
+          - repair
+          - service_contract
+          - license_fee
+          - insurance
+          - other
+          type: string
+          minLength: 1
+        description: '* `rent` - Rent
+
+          * `utilities` - Utilities
+
+          * `maintenance` - Maintenance
+
+          * `calibration` - Calibration
+
+          * `repair` - Repair
+
+          * `service_contract` - Service contract
+
+          * `license_fee` - License fee
+
+          * `insurance` - Insurance
+
+          * `other` - Other'
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: resource_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: resource_kind
+        schema:
+          enum:
+          - room
+          - station
+          - bench
+          - equipment
+          - license
+          type: string
+          minLength: 1
+        description: '* `room` - Room
+
+          * `station` - Station
+
+          * `bench` - Bench
+
+          * `equipment` - Equipment
+
+          * `license` - License'
+      - in: query
+        name: room_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: start_date_gte
+        schema:
+          type: string
+        description: 'Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date
+          is on or after this day.'
+      - in: query
+        name: start_date_lt
+        schema:
+          type: string
+        description: 'Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date
+          is before this day. For all of 2026, send start_date_gte=2026-01-01 and
+          start_date_lt=2027-01-01.'
+      - in: query
+        name: status
+        schema:
+          enum:
+          - paid
+          - partially_paid
+          - overdue
+          - unpaid
+          type: string
+          minLength: 1
+        description: 'Payment status.
+
+
+          * `paid` - Paid
+
+          * `partially_paid` - Partially paid
+
+          * `overdue` - Overdue
+
+          * `unpaid` - Unpaid'
+      tags:
+      - Expenses
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Expenses Report Items
   /api/labs/rooms/{room_id}/expenses:
     get:
       operationId: labs_rooms_expenses_retrieve_by_room_id
@@ -657,19 +893,59 @@ paths:
       - in: query
         name: billing_period
         schema:
+          enum:
+          - one_time
+          - monthly
+          - quarterly
+          - annual
           type: string
           minLength: 1
+        description: '* `one_time` - One-time
+
+          * `monthly` - Monthly
+
+          * `quarterly` - Quarterly
+
+          * `annual` - Annual'
       - in: query
         name: currency
         schema:
           type: string
+          pattern: ^[A-Z]{3}$
           minLength: 1
-        description: ISO 4217 code; defaults to the default currency.
+        description: ISO 4217 code in upper case; defaults to the default currency.
       - in: query
         name: expense_type
         schema:
+          enum:
+          - rent
+          - utilities
+          - maintenance
+          - calibration
+          - repair
+          - service_contract
+          - license_fee
+          - insurance
+          - other
           type: string
           minLength: 1
+        description: '* `rent` - Rent
+
+          * `utilities` - Utilities
+
+          * `maintenance` - Maintenance
+
+          * `calibration` - Calibration
+
+          * `repair` - Repair
+
+          * `service_contract` - Service contract
+
+          * `license_fee` - License fee
+
+          * `insurance` - Insurance
+
+          * `other` - Other'
       - in: query
         name: resource_id
         schema:
@@ -721,8 +997,23 @@ paths:
       - in: query
         name: status
         schema:
+          enum:
+          - paid
+          - partially_paid
+          - overdue
+          - unpaid
           type: string
           minLength: 1
+        description: 'Payment status.
+
+
+          * `paid` - Paid
+
+          * `partially_paid` - Partially paid
+
+          * `overdue` - Overdue
+
+          * `unpaid` - Unpaid'
       tags:
       - Expenses
       security:
@@ -768,6 +1059,192 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Get Rooms Expenses Report by Room ID
+  /api/labs/rooms/{room_id}/expenses/report/items:
+    get:
+      operationId: labs_rooms_expenses_report_items_retrieve_by_room_id
+      description: The expense rows of a room's financial report, a page at a time
+        (audit E-08).
+      parameters:
+      - in: query
+        name: billing_period
+        schema:
+          enum:
+          - one_time
+          - monthly
+          - quarterly
+          - annual
+          type: string
+          minLength: 1
+        description: '* `one_time` - One-time
+
+          * `monthly` - Monthly
+
+          * `quarterly` - Quarterly
+
+          * `annual` - Annual'
+      - in: query
+        name: currency
+        schema:
+          type: string
+          pattern: ^[A-Z]{3}$
+          minLength: 1
+        description: ISO 4217 code in upper case; defaults to the default currency.
+      - in: query
+        name: expense_type
+        schema:
+          enum:
+          - rent
+          - utilities
+          - maintenance
+          - calibration
+          - repair
+          - service_contract
+          - license_fee
+          - insurance
+          - other
+          type: string
+          minLength: 1
+        description: '* `rent` - Rent
+
+          * `utilities` - Utilities
+
+          * `maintenance` - Maintenance
+
+          * `calibration` - Calibration
+
+          * `repair` - Repair
+
+          * `service_contract` - Service contract
+
+          * `license_fee` - License fee
+
+          * `insurance` - Insurance
+
+          * `other` - Other'
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: query
+        name: resource_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: resource_kind
+        schema:
+          enum:
+          - room
+          - station
+          - bench
+          - equipment
+          - license
+          type: string
+          minLength: 1
+        description: '* `room` - Room
+
+          * `station` - Station
+
+          * `bench` - Bench
+
+          * `equipment` - Equipment
+
+          * `license` - License'
+      - in: path
+        name: room_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: room_id
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: start_date_gte
+        schema:
+          type: string
+        description: 'Inclusive lower bound, YYYY-MM-DD: only expenses whose start_date
+          is on or after this day.'
+      - in: query
+        name: start_date_lt
+        schema:
+          type: string
+        description: 'Exclusive upper bound, YYYY-MM-DD: only expenses whose start_date
+          is before this day. For all of 2026, send start_date_gte=2026-01-01 and
+          start_date_lt=2027-01-01.'
+      - in: query
+        name: status
+        schema:
+          enum:
+          - paid
+          - partially_paid
+          - overdue
+          - unpaid
+          type: string
+          minLength: 1
+        description: 'Payment status.
+
+
+          * `paid` - Paid
+
+          * `partially_paid` - Partially paid
+
+          * `overdue` - Overdue
+
+          * `unpaid` - Unpaid'
+      tags:
+      - Expenses
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Rooms Expenses Report Items by Room ID
 components:
   schemas:
     BillingPeriodEnum:
@@ -804,13 +1281,9 @@ components:
         id:
           type: integer
           readOnly: true
-        resource_kind:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
         resource:
           allOf:
-          - $ref: '#/components/schemas/LabsNamedReference'
+          - $ref: '#/components/schemas/ExpenseResourceReference'
           readOnly: true
         room:
           allOf:
@@ -869,7 +1342,6 @@ components:
       - notes
       - reference
       - resource
-      - resource_kind
       - room
       - start_date
       - supplier
@@ -1076,7 +1548,9 @@ components:
         URL, never the body.
       properties:
         transaction_type:
-          $ref: '#/components/schemas/TransactionTypeEnum'
+          allOf:
+          - $ref: '#/components/schemas/TransactionTypeEnum'
+          default: payment
         total:
           allOf:
           - $ref: '#/components/schemas/Money'
@@ -1092,6 +1566,37 @@ components:
       required:
       - paid_date
       - total
+    ExpenseResourceReference:
+      type: object
+      description: 'The resource an expense belongs to: ``{id, name, type}`` (REL-13).'
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        type:
+          $ref: '#/components/schemas/ExpenseResourceReferenceTypeEnum'
+      required:
+      - id
+      - name
+      - type
+    ExpenseResourceReferenceTypeEnum:
+      enum:
+      - room
+      - station
+      - bench
+      - equipment
+      - license
+      type: string
+      description: '* `room` - room
+
+        * `station` - station
+
+        * `bench` - bench
+
+        * `equipment` - equipment
+
+        * `license` - license'
     ExpenseSerializersExpenseDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -1167,7 +1672,7 @@ components:
       - start_date
     FinancialReportItem:
       type: object
-      description: One expense row of the report (REL-15).
+      description: One expense row of the report (REL-15), from ``list_financial_report_items``.
       properties:
         id:
           type: integer
@@ -1208,13 +1713,9 @@ components:
           type: string
           format: date
           nullable: true
-        resource_kind:
-          allOf:
-          - $ref: '#/components/schemas/Choice'
-          readOnly: true
         resource:
           allOf:
-          - $ref: '#/components/schemas/LabsNamedReference'
+          - $ref: '#/components/schemas/ExpenseResourceReference'
           readOnly: true
         room:
           allOf:
@@ -1233,11 +1734,54 @@ components:
       - pending
       - reference
       - resource
-      - resource_kind
       - room
       - start_date
       - supplier
       x-embedded-resource: true
+    FinancialReportItemListSerializersFinancialReportItemPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancialReportItem'
+      required:
+      - data
+      - meta
+    FinancialReportItemListSerializersFinancialReportItemPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    FinancialReportItemListSerializersFinancialReportItemPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/FinancialReportItemListSerializersFinancialReportItemPagination'
+      required:
+      - pagination
     FinancialReportPeriodBreakdown:
       type: object
       properties:
@@ -1283,17 +1827,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FinancialReportPeriodBreakdown'
-        items:
-          type: array
-          items:
-            $ref: '#/components/schemas/FinancialReportItem'
       required:
       - by_billing_period
       - by_expense_type
       - by_room
       - by_status
       - currency
-      - items
       - summary
     FinancialReportRoomBreakdown:
       type: object
@@ -1529,6 +2068,50 @@ components:
           $ref: '#/components/schemas/Expense'
       required:
       - data
+    RoomFinancialReportItemListSerializersFinancialReportItemPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancialReportItem'
+      required:
+      - data
+      - meta
+    RoomFinancialReportItemListSerializersFinancialReportItemPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    RoomFinancialReportItemListSerializersFinancialReportItemPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/RoomFinancialReportItemListSerializersFinancialReportItemPagination'
+      required:
+      - pagination
     RoomFinancialReportSerializersFinancialReportResponseDetailResponse:
       type: object
       description: Base serializer for successful API responses.

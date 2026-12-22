@@ -118,17 +118,22 @@ The full design and its rationale are in `docs/proposals/equipment-management-re
   |---|---|
   | computing | `mac_address` (+ `ComputingProfile`) |
   | display | `size`, `resolution`, `interfaces` |
-  | furniture, mechanical | `dimensions`, `material` |
+  | furniture, mechanical | `material` |
   | instrument | `interfaces` |
   | networking | `protocol`, `mac_address` |
   | power | `channels`, `interfaces`, `power_rating` |
   | sample | `customer`, `interfaces`, `characteristics` |
   | any other | none |
 
+  Every category uses `dimensions`, the unit's real size: `width_mm`, `length_mm` (depth, front to back) and
+  `height_mm`, each 1 to 20,000 mm. Width and length are given together, the object is written as a whole, and `{}`
+  clears it. A unit is drawn and placed at this size, else at its product model's published size, else at a typical
+  size for its category (`surface_geometry.py`). Unknown keys and values that are not numbers are refused (422).
+
   Create and update refuse a typed field the category does not use (422). Moving a unit to another category is
   refused while it still holds a value the new category does not use.
 - `EquipmentCategory` flags, checked by the commands: `bookable` (lend and reserve), `placeable_on_bench`
-  (bench assignment), `calibratable` (`calibration_required` allowed), `monitored` (computing profile, agent,
+  (bench assignment), `calibratable` (`calibration_required` and `calibration_interval_months` allowed), `monitored` (computing profile, agent,
   activity). Seeded categories: all flags on except `monitored`, which is on for Computing only.
 - `ComputingProfile` (`core.labs.models`): one-to-one with `Equipment`, primary key = equipment id,
   `related_name="computing_profile"`. Columns `hostname`, `ip_address`, `os_name`, `disk_usage`, `system_info`,

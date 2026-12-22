@@ -158,7 +158,7 @@ def test_configured_transitions_and_request_outcome_round_trip(
         format="json",
     )
     assert completed.status_code == 200, completed.data
-    assert completed.data["data"]["resolution_code"] == "fulfilled"
+    assert completed.data["data"]["resolution_code"]["value"] == "fulfilled"
     available = requester_client.get(url).data["data"]["available_transitions"]
     reopening = next(item for item in available if item["id"] == direct_reopen.id)
     assert reopening["is_reopen"] and reopening["is_reason_required"]
@@ -181,7 +181,8 @@ def test_configured_transitions_and_request_outcome_round_trip(
         format="json",
     )
     assert reopened.status_code == 200, reopened.data
-    assert all(reopened.data["data"][field] == "" for field in ("resolution_code", "resolution_summary", "root_cause"))
+    assert reopened.data["data"]["resolution_code"] is None
+    assert all(reopened.data["data"][field] == "" for field in ("resolution_summary", "root_cause"))
     activity = reopened.data["data"]["activities"][-1]["payload"]
     assert activity["previous_resolution_code"] == "fulfilled"
     assert activity["previous_resolution_summary"] == "Microscope access provisioned."

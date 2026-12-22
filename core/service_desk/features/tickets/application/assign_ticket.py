@@ -10,10 +10,10 @@ from core.service_desk.contracts import ActivityEventType
 from core.service_desk.exceptions import (
     ConcurrencyConflictError,
     PermissionDeniedError,
-    TicketNotFoundError,
 )
 from core.service_desk.features.tickets.application.notifications import queue_ticket_notifications
 from core.service_desk.features.tickets.application.policies import can_assign_ticket
+from core.service_desk.features.tickets.application.shared import get_ticket_for_actor
 from core.service_desk.models.activity import TicketActivity
 from core.service_desk.models.ticket import Ticket
 
@@ -29,16 +29,12 @@ class AssignTicketInput:
 
 def assign_ticket(command: AssignTicketInput, *, actor: Any) -> Ticket:
     """Assign or reassign a service desk ticket."""
+    # A ticket the caller cannot see answers 404 before any role check, so keys cannot be probed (ERR-5).
+    ticket = get_ticket_for_actor(
+        command.ticket_key, actor, select_related=("assignee", "requester", "status", "category", "priority")
+    )
     if not can_assign_ticket(actor):
         raise PermissionDeniedError("Only service desk agents and administrators can assign tickets.")
-
-    ticket = (
-        Ticket.objects.select_related("assignee", "requester", "status", "category", "priority")
-        .filter(key=command.ticket_key)
-        .first()
-    )
-    if not ticket:
-        raise TicketNotFoundError(f"Ticket {command.ticket_key} not found.")
 
     new_assignee = None
     if command.assignee_id is not None:

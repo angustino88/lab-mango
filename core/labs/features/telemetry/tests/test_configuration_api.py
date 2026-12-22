@@ -284,6 +284,19 @@ def test_unknown_target_is_not_found(coord):
     assert response.data["error"]["code"] == "telemetry_target_not_found"
 
 
+def test_server_managed_fields_in_a_write_are_read_only_not_unknown(coord, layout):
+    """BDY-7: a key the server sets, like a device's state, is 422 read_only_field; a stray key stays unknown_field."""
+    source = _source(coord, installed_at={"type": "room", "id": layout["room"].pk})
+    url = f"{BASE}/sources/{source.body['id']}"
+
+    managed = coord.patch(url, {"state": "active"}, format="json")
+    stray = coord.patch(url, {"colour": "red"}, format="json")
+
+    assert managed.status_code == 422 and stray.status_code == 422
+    assert [(d["field"], d["code"]) for d in managed.data["error"]["details"]] == [("state", "read_only_field")]
+    assert [(d["field"], d["code"]) for d in stray.data["error"]["details"]] == [("colour", "unknown_field")]
+
+
 def test_modbus_settings_are_validated_field_by_field(coord, layout):
     payload = {
         "kind": "modbus_tcp",
@@ -407,19 +420,41 @@ def test_discovered_source_is_claimed(coord, layout):
     )
     assert response.status_code == 200, response.data
     assert response.body["state"]["value"] == "claimed"
-    assert (
-        coord.post(
-            f"{BASE}/devices/{discovered.pk}/actions/claim",
-            {
-                "equipment_id": _asset(),
-                "install_location_type": "room",
-                "install_location_id": layout["room"].pk,
-                "modbus": {"network_host": "192.168.50.41"},
-            },
-            format="json",
-        ).status_code
-        == 409
+    again = coord.post(
+        f"{BASE}/devices/{discovered.pk}/actions/claim",
+        {
+            "equipment_id": _asset(),
+            "install_location_type": "room",
+            "install_location_id": layout["room"].pk,
+            "modbus": {"network_host": "192.168.50.41"},
+        },
+        format="json",
     )
+    assert again.status_code == 409
+    assert again.data["error"]["code"] == "invalid_state_transition"  # ACT-3
+
+
+def test_device_role_mismatch_has_its_own_conflict_code(coord, admin, layout):
+    """A gateway on a source route (or vice versa) is telemetry_device_role_mismatch, not invalid_state_transition."""
+    gateway = _gateway(coord, layout["room"])
+    source = _source(coord, installed_at={"type": "room", "id": layout["room"].pk})
+
+    as_source = coord.patch(f"{BASE}/sources/{gateway['id']}", {"manufacturer": "Acme"}, format="json")
+    as_gateway = coord.patch(f"{BASE}/gateways/{source.body['id']}", {"poll_interval_s": 30}, format="json")
+
+    source_scope = coord.post(
+        f"{BASE}/gateways/{source.body['id']}/actions/bind-scope",
+        {"target_type": "room", "target_id": layout["room"].pk},
+        format="json",
+    )
+    meter = _approved_profile(coord, admin)
+    gateway_channels = coord.post(
+        f"{BASE}/sources/{gateway['id']}/channels", {"unit_id": 1, "profile_id": meter["id"]}, format="json"
+    )
+
+    for response in (as_source, as_gateway, source_scope, gateway_channels):
+        assert response.status_code == 409, response.data
+        assert response.data["error"]["code"] == "telemetry_device_role_mismatch"
 
 
 def test_device_list_query_count_is_constant(coord, layout, django_assert_max_num_queries):
@@ -459,3 +494,47 @@ def test_bench_placed_in_a_station_slot_can_be_measured(coord, admin, layout):
     )
     overview = coord.get(f"{BASE}/targets/bench/{bench.pk}")
     assert len(overview.body["channels"]) == 1
+
+
+def test_modbus_settings_patch_merges_with_the_current_ones(coord, layout):
+    """Audit F-03: a PATCH with one Modbus field was a 500 (KeyError); it now changes only that field."""
+    source = _source(coord, installed_at={"type": "station", "id": layout["station"].pk})
+    url = f"{BASE}/sources/{source.body['id']}"
+
+    port = coord.patch(url, {"modbus": {"port": 503}}, format="json")
+    assert port.status_code == 200, port.data
+    modbus = port.body["modbus"]
+    assert modbus["port"] == 503
+    assert modbus["network_host"] == "192.168.50.21"
+    assert modbus["serial_interface"]["value"] == "rs485"
+    assert (modbus["baud_rate"], modbus["data_bits"], modbus["stop_bits"]) == (9600, 8, 1)
+    assert modbus["has_shared_bus"] is True
+
+    bus = coord.patch(url, {"modbus": {"has_shared_bus": False}}, format="json")
+    assert bus.status_code == 200, bus.data
+    assert bus.body["modbus"]["has_shared_bus"] is False
+    assert bus.body["modbus"]["port"] == 503
+
+    invalid = coord.patch(url, {"modbus": {"serial_interface": ""}}, format="json")
+    assert invalid.status_code == 422
+    fields = {detail["field"] for detail in invalid.data["error"]["details"]}
+    assert "modbus.serial_interface" in fields
+
+
+def test_created_location_points_at_a_readable_route(coord, admin, layout):
+    """Audit F-15: ``Location`` named routes that do not exist (`/gateways/{id}`, `/sources/{id}/channels/{id}`)."""
+    gateway = coord.post(f"{BASE}/gateways", {"equipment_id": _asset(), "kind": "room_host"}, format="json")
+    assert gateway.status_code == 201
+    assert gateway["Location"].endswith(f"{BASE}/devices/{gateway.body['id']}")
+    assert coord.get(gateway["Location"]).status_code == 200
+
+    source = _source(coord, installed_at={"type": "station", "id": layout["station"].pk})
+    assert source["Location"].endswith(f"{BASE}/devices/{source.body['id']}")
+
+    meter = _approved_profile(coord, admin)
+    channels = coord.post(
+        f"{BASE}/sources/{source.body['id']}/channels", {"unit_id": 1, "profile_id": meter["id"]}, format="json"
+    )
+    assert channels.status_code == 201, channels.data
+    assert channels["Location"].endswith(f"{BASE}/sources/{source.body['id']}/channels")
+    assert coord.get(channels["Location"]).status_code == 200

@@ -31,6 +31,7 @@ from core.labs.features.licenses.api.serializers import (
     LicenseUpdateSerializer,
     LicenseVendorSerializer,
 )
+from core.labs.features.licenses.exceptions import LicenseNotAssigned
 from core.labs.features.licenses.public import (
     AssignLicenseInput,
     ChangeLicenseStatusInput,
@@ -206,7 +207,7 @@ class LicenseAssignmentAPIView(FeatureAPIView):
 
 
 class LicenseAssignActionAPIView(FeatureAPIView):
-    """Assign a license to an equipment via action endpoint (or DELETE to unassign)."""
+    """Assign a license to an equipment item. Release it with ``POST .../actions/unassign``."""
 
     schema_tags = ("Licenses",)
     post_contract = OperationContract(
@@ -216,13 +217,6 @@ class LicenseAssignActionAPIView(FeatureAPIView):
         validation_error=ResponseContract.problem(status.HTTP_422_UNPROCESSABLE_ENTITY),
         not_found=ResponseContract.not_found(),
         conflict=ResponseContract.conflict(),
-    )
-    delete_contract = OperationContract(
-        request=LicenseAssignmentRequestSerializer,
-        success=ResponseContract.no_content(),
-        bad_request=ResponseContract.bad_request(),
-        validation_error=ResponseContract.problem(status.HTTP_422_UNPROCESSABLE_ENTITY),
-        not_found=ResponseContract.not_found(),
     )
 
     def handle_post(self, request: Request, license_id: int, *args, **kwargs) -> Response:
@@ -235,17 +229,40 @@ class LicenseAssignActionAPIView(FeatureAPIView):
         )
         return self.respond(assignment)
 
-    def handle_delete(self, request: Request, license_id: int, *args, **kwargs) -> Response:
+
+class LicenseUnassignActionAPIView(FeatureAPIView):
+    """Release a license from equipment.
+
+    Answers the released assignment (ACT-2); releasing equipment the license is not assigned to is 409
+    ``invalid_state_transition``.
+    """
+
+    schema_tags = ("Licenses",)
+    post_contract = OperationContract(
+        request=LicenseAssignmentRequestSerializer,
+        success=ResponseContract.success("LicenseUnassignAction", LicenseAssignmentResultSerializer),
+        bad_request=ResponseContract.bad_request(),
+        validation_error=ResponseContract.problem(status.HTTP_422_UNPROCESSABLE_ENTITY),
+        not_found=ResponseContract.not_found(),
+        conflict=ResponseContract.conflict(),
+    )
+
+    def handle_post(self, request: Request, license_id: int, *args, **kwargs) -> Response:
+        _, error = self.validate_query()  # unknown query keys are 400 before the body is read (QRY-1, CHK-1)
+        if error is not None:
+            return error
         serializer, error = self.validate_request()
         if error is not None:
             return error
+        if public.get_active_license(license_id=license_id) is None:
+            return self.respond_problem("not_found")
         assignment = public.unassign_license(
             UnassignLicenseInput(equipment_id=serializer.validated_data["equipment_id"], license_id=license_id),
             actor=request.user,
         )
         if assignment is None:
-            return self.respond_problem("not_found")
-        return Response(status=status.HTTP_204_NO_CONTENT)
+            raise LicenseNotAssigned()
+        return self.respond(assignment)
 
 
 class LicenseStatusAPIView(FeatureAPIView):

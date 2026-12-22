@@ -4,6 +4,7 @@ Access: coordinators and admins (`LAB_OPERATIONS_ACCESS`, inherited); approving 
 needs the lab admin role, enforced in the command (`ProfileApprovalForbidden`, 403).
 """
 
+from django.urls import reverse
 from drf_api_contracts import OperationContract, ResponseContract
 
 from core.common.api.api_views import AppListAPIView
@@ -65,6 +66,14 @@ class TelemetryAPIView(AppListAPIView, CommandAPIView):
     def body(self, *, partial: bool = False):
         serializer, error = self.validate_request(partial=partial)
         return (dict(serializer.validated_data) if serializer is not None else {}), error
+
+
+class _CreatesDevice:
+    # The created gateway or source is read at /telemetry/devices/{id} (HTTP-4, audit F-15). No docstring:
+    # a view's docstring becomes its OpenAPI description.
+
+    def created_location_path(self, payload) -> str:
+        return reverse("api:telemetry-device-detail", kwargs={"device_id": payload["id"]})
 
 
 def _device(device):
@@ -182,7 +191,7 @@ class SourceScanRequestAPIView(TelemetryAPIView):
         return self._execute(lambda: commands.request_scan(device_id, actor=self.acting_user), project=_device)
 
 
-class GatewayCreateAPIView(TelemetryAPIView):
+class GatewayCreateAPIView(_CreatesDevice, TelemetryAPIView):
     post_contract = operation(
         "TelemetryGatewayCreate", DeviceDetailSerializer, request=GatewayCreateSerializer, created=True
     )
@@ -225,7 +234,7 @@ class GatewayScopeAPIView(TelemetryAPIView):
         )
 
 
-class SourceCreateAPIView(TelemetryAPIView):
+class SourceCreateAPIView(_CreatesDevice, TelemetryAPIView):
     post_contract = operation(
         "TelemetrySourceCreate", DeviceDetailSerializer, request=SourceCreateSerializer, created=True
     )
@@ -249,8 +258,9 @@ class SourceDetailAPIView(TelemetryAPIView):
         if error is not None:
             return error
         installed_at = optional_target(values, "install_location")
+        modbus_changes = values.pop("modbus", None)
         command = commands.UpdateSourceInput(
-            device_id=device_id, installed_at=installed_at, **{**values, "modbus": _modbus(values.get("modbus"))}
+            device_id=device_id, installed_at=installed_at, modbus_changes=modbus_changes, **values
         )
         return self._execute(lambda: commands.update_source(command, actor=self.acting_user), project=_device)
 
@@ -269,6 +279,11 @@ class SourceChannelListAPIView(TelemetryAPIView):
     def handle_get(self, request, device_id, **kwargs):
         _, error = self.filters()
         return error or self._execute(lambda: queries.list_source_channels(source_id=device_id))
+
+    def created_location_path(self, payload) -> str:
+        # Several channels are created and the body is their source, so ``Location`` names the channel list
+        # (HTTP-4, audit F-15); there is no ``/sources/{id}/channels/{id}`` route.
+        return self.request.path
 
     def handle_post(self, request, device_id, **kwargs):
         values, error = self.body()

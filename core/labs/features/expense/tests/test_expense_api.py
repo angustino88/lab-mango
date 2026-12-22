@@ -320,8 +320,8 @@ class TestMultiResourceExpenses:
         )
         assert lic_resp.status_code == 201, lic_resp.content
         created = lic_resp.json()["data"]
-        assert created["resource_kind"] == {"value": "license", "label": "License"}
-        assert created["resource"] == {"id": lic.pk, "name": lic.name}
+        assert "resource_kind" not in created
+        assert created["resource"] == {"id": lic.pk, "name": lic.name, "type": "license"}
         assert created["room"] is None
         assert created["expense_type"] == {"value": "license_fee", "label": "License fee"}
 

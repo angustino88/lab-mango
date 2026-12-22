@@ -29,7 +29,7 @@ return") so the shared one is built first.
 | Request id | resp OBS-1, ERR-4; req TRC | `core/common/api/correlation.py` (first middleware) | exists | runtime OBS-1 |
 | JSON body parsing | req SAF-3, SAF-4, BDY-2 to BDY-5 | `core/common/api/strict_json.py` `StandardJSONParser`, the project default (`REST_FRAMEWORK["DEFAULT_PARSER_CLASSES"]`, 1 MiB, `413` `payload_too_large` past it); an upload view sets `parser_classes = [MultiPartParser]` only (req UPL), and a view that needs another limit subclasses the parser | **exists** | schema SAF-3, SAF-4; runtime SAF-3, SAF-4, BDY-2 to BDY-4; MECH-PARSER |
 | Unknown and read-only body keys | req BDY-6, BDY-7; resp RW-3 | `AppAPIView` strict input (`_strict_input_errors` in `core/common/api/api_views.py`): unknown keys and fields declared `read_only=True` on the write serializer are refused | exists | runtime BDY-6; schema BDY-7 |
-| Query parameters | req QRY-1 to QRY-4, QRY-12; resp COL-4 | the operation's `query_serializer` read through `AppAPIView.validate_query`; field types in `core/common/api/filtering.py` | opt-in | runtime QRY-1; MECH-QUERY |
+| Query parameters | req QRY-1 to QRY-4, QRY-12; resp COL-4 | the operation's `query_serializer` read through `AppAPIView.validate_query` (an operation with no query contract calls it too, and every key is then unknown); field types in `core/common/api/filtering.py` | opt-in | runtime QRY-1; MECH-QUERY |
 | Date and time ranges | req QRY-4, QRY-5 | `core/common/api/temporal_query.py` (`TemporalBoundField`, `TemporalRangeQueryMixin`) | exists | schema QRY-5 |
 | Search | req QRY-7; resp OPT-9 | `core/common/api/search.py` `SearchQueryMixin` | exists | schema QRY-7 |
 | Page-number pagination | resp COL-2; req QRY-8 | `core/common/api/pagination.py` (`ResultsSetPagination`, `with_page_query`) | exists | DOC-4 |
@@ -38,7 +38,7 @@ return") so the shared one is built first.
 | Enums | resp ENU-1; req TYP-6 | `core/common/api/summary_serializers.py` `choice_field` | exists | schema ENU-1 |
 | Relations | resp REL-1 to REL-16; req TYP-10 | `RelationSerializer`, `UserReferenceSerializer` in `summary_serializers.py` | exists | schema REL-*, TYP-10 |
 | Money | resp FMT-2, FMT-7; req TYP-3, TYP-4 | `core/common/api/money.py` `MoneyField` | exists | schema FMT-2 |
-| `Location` on create | resp HTTP-4 | `AppAPIView` sets it on `201`; override `created_location_path` when the resource lives elsewhere | exists | schema HTTP-4 |
+| `Location` on create | resp HTTP-4 | `AppAPIView` sets it on `201`; override `created_location_path` when the resource lives elsewhere, and also set `created_location_without_id = True` when the created payload has no `id` | exists | schema HTTP-4 |
 | Read caching, `ETag`, `304` | resp CCH-1, CCH-2, CCH-5 | `core/common/api/middleware.py` `ApiCacheHeadersMiddleware` | exists | runtime CCH-1; MECH-ETAG |
 | Version `ETag`, `If-Match`, `412`/`428` | resp RW-5, STR-9; req WRT-9, WRT-12 | none shared | **missing** | MECH-ETAG (no new local copies) |
 | `Idempotency-Key` on creates and actions | resp RW-6; req WRT-8; write-safety section 3 | lock primitive only: `core/common/db/idempotency.py` `try_claim_operation`; the HTTP layer (key check, body hash, stored replay, `Idempotency-Replayed`) is not shared | **missing** | MECH-IDEMPOTENCY (no new local copies) |

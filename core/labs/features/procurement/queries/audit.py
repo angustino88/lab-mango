@@ -49,8 +49,9 @@ class AuditChainVerification:
 
 
 def list_requisition_audit_events(*, requisition_id: int) -> QuerySet[RequisitionAuditEvent]:
+    """The requisition's audit trail, newest first (the API pages it; the chain check reads it oldest first)."""
     Requisition.objects.get(pk=requisition_id)
-    return RequisitionAuditEvent.objects.filter(requisition_id=requisition_id).select_related("actor").order_by("id")
+    return RequisitionAuditEvent.objects.filter(requisition_id=requisition_id).select_related("actor").order_by("-id")
 
 
 def verify_requisition_audit_chain(*, requisition_id: int) -> AuditChainVerification:

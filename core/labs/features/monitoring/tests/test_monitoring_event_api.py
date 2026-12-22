@@ -38,6 +38,19 @@ def auth_client(admin_user):
     return client
 
 
+@pytest.fixture
+def recorder_client(settings, db):
+    """Recording an event is closed to users (audit F-24); only an API key in a write-enabled test setting may."""
+    from rest_framework_api_key.models import APIKey
+
+    settings.API_KEY_ACCESS_ENABLED = True
+    settings.API_KEY_WRITE_ACCESS_ENABLED = True
+    _, key = APIKey.objects.create_key(name="monitoring recorder")
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Api-Key {key}")
+    return client
+
+
 @pytest.mark.django_db
 class TestMonitoringEventQueries:
     def test_list_and_get_monitoring_events(self, computer):
@@ -130,7 +143,7 @@ class TestMonitoringEventAPI:
         assert len(data["data"]) == 1
         assert data["data"][0]["action"]["value"] == "heartbeat"
 
-    def test_create_monitoring_event_endpoint(self, auth_client, computer):
+    def test_create_monitoring_event_endpoint(self, recorder_client, computer):
         payload = {
             "computer_sku": computer.sku,
             "action": "device_inserted",
@@ -138,7 +151,7 @@ class TestMonitoringEventAPI:
             "subject_name": "Flash Drive",
             "payload": {"vendor_id": "0x1234"},
         }
-        response = auth_client.post("/api/labs/monitoring-events", payload, format="json")
+        response = recorder_client.post("/api/labs/monitoring-events", payload, format="json")
         assert response.status_code == 201
         data = response.json()["data"]
         assert data["action"]["value"] == "device_inserted"
@@ -231,10 +244,10 @@ class TestMonitoringEventAPI:
             assert error["code"] == "validation_failed"
             assert {(d["field"], d["code"]) for d in error["details"]} == {(field, code)}
 
-    def test_create_missing_computer_returns_404(self, auth_client):
+    def test_create_missing_computer_returns_404(self, recorder_client):
         payload = {
             "computer_sku": "NONEXISTENT-SKU-9999",
             "action": "heartbeat",
         }
-        response = auth_client.post("/api/labs/monitoring-events", payload, format="json")
+        response = recorder_client.post("/api/labs/monitoring-events", payload, format="json")
         assert response.status_code == 404

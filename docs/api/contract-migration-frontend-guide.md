@@ -68,6 +68,17 @@ Sections are added as each feature is migrated.
 | Slot `occupied` | boolean | `is_occupied` |
 | Room slot `slot_type` | plain string | `{value, label}` |
 | City `country`, building `city` | nested object with `code` / `country` | `{id, name}` |
+| Room history `room`, station history `station`, room observation `room` | integer under the relation's name | `room_id`, `station_id` |
+| Storage layout `spec_source`, compartment `kind`, actuator `kind` | plain string | `{value, label}` |
+
+Behaviour changes:
+
+- `GET /api/labs/rooms/options`, `/stations/options`, `/cities/options` and `/buildings/options` need `q` or a
+  parent filter, else 400 `invalid_query` with a `required` entry per accepted field: rooms `building_id` or
+  `city_id`, stations `room_id` or `station_type_id`, cities `country_id`, buildings `city_id`. `include_ids` alone
+  does not count; send it with `q` or a filter to keep a retired selection in the list.
+- `POST /api/labs/{rooms|stations|benches}/{id}/actions/change-lifecycle` answer a disallowed move between known
+  lifecycle values with 409 `invalid_state_transition` (was 422). An unknown value stays 422.
 
 ### Benches
 
@@ -160,6 +171,9 @@ The write body is unchanged, including its legacy aliases.
 | Before | After |
 | --- | --- |
 | Assignment `monitor` | `is_monitored` |
+| Room slot `slot_type`, `status` | `{value, label}` |
+| Station type `kind` (also the visual-models floorplan `stations[].type.kind`) | `{value, label}` |
+| Rack item `rack_face`, `mount_type`, `zero_u_side` (null when not 0U); bench rack `rack_face` | `{value, label}` |
 
 References between collections stay in the id form (`room_id`, `station_id`, `bench_id`, …): the client
 joins them inside the response (REL-16).
@@ -274,7 +288,7 @@ no longer in the schema and a request that sends it is rejected as an invalid qu
 | `POST /api/service-desk/tickets/{key}/csat` | `POST /api/service-desk/tickets/{key}/actions/submit-csat` |
 | `POST /api/labs/equipment/{id}/assignment` (sets the assignment) | `PUT /api/labs/equipment/{id}/assignment` |
 | `POST /api/labs/benches/{bench_id}/actions/unfavorite` | `DELETE /api/labs/benches/{bench_id}/actions/favorite` |
-| `POST /api/labs/licenses/{license_id}/actions/unassign` | `DELETE /api/labs/licenses/{license_id}/actions/assign` |
+| `DELETE /api/labs/licenses/{license_id}/actions/assign` | `POST /api/labs/licenses/{license_id}/actions/unassign` (same `{equipment_id}` body; answers `200` with the released assignment instead of `204`, and `409` `invalid_state_transition` instead of `404` when the equipment does not hold the license; DELETE is removed, 405) |
 | `GET/POST/DELETE /api/labs/equipment/{id}/actions/assign` | `GET/PUT/DELETE /api/labs/equipment/{id}/assignment` |
 | `GET/POST /api/labs/lab-monitoring` | `GET/POST /api/labs/monitoring-events` |
 | `GET /api/labs/lab-monitoring/export` | `GET /api/labs/monitoring-events/export` |
@@ -288,4 +302,18 @@ no longer in the schema and a request that sends it is rejected as an invalid qu
 | `GET /api/labs/users/weekly-usage/{id}` | `GET /api/labs/leaderboard/users/{id}/weekly-usage` |
 
 The old routes are **removed**: they are no longer routed or in the schema, so calls to them fail (404, or 405
-for `POST /api/labs/equipment/{id}/assignment`). Request and response bodies of the new routes are unchanged.
+for `POST /api/labs/equipment/{id}/assignment` and `DELETE /api/labs/licenses/{license_id}/actions/assign`).
+Request and response bodies of the new routes are unchanged.
+
+### Licenses, license checks, and telemetry breaking fixes
+
+- `GET /api/labs/license-checks/{check_id}/runs` is now paginated (`meta.pagination` + `data: LicenseCheckRun[]`,
+  accepting `page` and `page_size`; unknown query keys are `400`) instead of returning `{data: {items: [...]}}`
+  capped at 500 rows. It still lists the newest run per computer.
+- Sending a key the server sets (for example `id`, `status`, `seats_in_use`, `revision`, a device's `state`, or
+  `created_at`) in a license, license-check, or telemetry write body now returns `422` `read_only_field` on that
+  key instead of `unknown_field` (BDY-7). Those keys are `readOnly` in the request schemas: build request bodies
+  from the writable fields only.
+- Telemetry device conflicts are split: an action the device's state does not allow (claiming a device twice,
+  changing a retired one) is `409` `invalid_state_transition` (ACT-3); a gateway ID on a source route, or the
+  reverse, is `409` `telemetry_device_role_mismatch`. Both replace `telemetry_device_state_conflict`.
