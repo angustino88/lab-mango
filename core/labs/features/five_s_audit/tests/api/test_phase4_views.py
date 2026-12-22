@@ -100,6 +100,7 @@ def test_reference_photo_put_get_and_on_the_audit(admin, operator):
     )
 
 
+@pytest.mark.usefixtures("every_hint_on_the_room_checklist")
 def test_answers_carry_their_hint(operator):
     audit = start(client_for(operator), make_room()).json()["data"]
     hinted = [a for a in audit["answers"] if a["hint"]]

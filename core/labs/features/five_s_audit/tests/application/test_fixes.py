@@ -268,9 +268,9 @@ class TestNotifiedAuditEvents:
 def test_report_pairs_before_and_after_photos(operator, room):
     owner = make_user("member", username="fixer")
     audit = submittable(operator, room)
-    always = audit.answers.get(photo_rule="always")
+    safety = audit.answers.filter(is_critical=True).first()
     application.submit_audit(application.SubmitAuditInput(audit_id=audit.pk), actor=operator)
-    fix = raise_fix(audit, operator, owner, answer=always)
+    fix = raise_fix(audit, operator, owner, answer=safety)
     after = after_photo(fix, owner)
 
     report = queries.get_audit_report(audit.pk, actor=operator)
@@ -279,5 +279,5 @@ def test_report_pairs_before_and_after_photos(operator, room):
     pair = report.before_after[0]
     assert [p.pk for p in pair["after"]] == [after.pk]
     assert [p.pk for p in pair["before"]] == list(
-        FiveSPhoto.objects.filter(answer=always, deleted_at__isnull=True).values_list("pk", flat=True)
+        FiveSPhoto.objects.filter(answer=safety, deleted_at__isnull=True).values_list("pk", flat=True)
     )

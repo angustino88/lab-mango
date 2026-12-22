@@ -41,7 +41,7 @@ def start(client, target, kind="room", entry_mode="live"):
 
 
 def complete(client, audit):
-    """Score every check 5 and add the overview photo and the photo the "always" check needs."""
+    """Score every check 5 and add the overview photo and a photo on the first safety check."""
     for answer in audit["answers"]:
         response = client.put(
             f"{BASE}/audits/{audit['id']}/answers/{answer['id']}",
@@ -55,10 +55,10 @@ def complete(client, audit):
         format="multipart",
     )
     assert overview.status_code == 201, overview.json()
-    always = next(a for a in audit["answers"] if a["photo_rule"]["value"] == "always")
+    safety = next(a for a in audit["answers"] if a["is_critical"])
     evidence = client.post(
         f"{BASE}/audits/{audit['id']}/photos",
-        {"file": photo_upload(color=(40, 9, 9)), "answer_id": always["id"]},
+        {"file": photo_upload(color=(40, 9, 9)), "answer_id": safety["id"]},
         format="multipart",
     )
     assert evidence.status_code == 201, evidence.json()
@@ -67,13 +67,13 @@ def complete(client, audit):
 def test_templates_list_the_seeded_published_checklist(operator):
     response = client_for(operator).get(f"{BASE}/templates")
     assert response.status_code == 200
-    seeded = next(t for t in response.json()["data"] if t["code"] == "ee-test-lab")
-    assert seeded["published_version"]["check_count"] == 25
+    seeded = next(t for t in response.json()["data"] if t["code"] == "embedded-lab")
+    assert seeded["published_version"]["check_count"] == 20
     assert [t["value"] for t in seeded["target_types"]] == ["room", "station", "bench"]
 
     version = client_for(operator).get(f"{BASE}/templates/{seeded['id']}/versions/1")
     assert version.status_code == 200
-    assert [c["pillar"]["value"] for c in version.json()["data"]["checks"]][::5] == [
+    assert list(dict.fromkeys(c["pillar"]["value"] for c in version.json()["data"]["checks"])) == [
         "sort",
         "set_in_order",
         "shine",
@@ -128,7 +128,7 @@ def test_paper_flow_sheet_print_photo_numbers_and_assignment(operator):
 
     sheet = client.get(f"{BASE}/audits/{audit['id']}/sheet")
     assert sheet.status_code == 200
-    assert len(sheet.json()["data"]["audit"]["answers"]) == 25
+    assert len(sheet.json()["data"]["audit"]["answers"]) == 20
     assert sheet.json()["data"]["audit"]["sheet_printed_at"] is None  # reading the sheet changes nothing
     printed = client.post(f"{BASE}/audits/{audit['id']}/actions/mark-printed", {}, format="json")
     assert printed.json()["data"]["sheet_printed_at"] is not None

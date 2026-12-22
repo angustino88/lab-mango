@@ -16,7 +16,7 @@ from core.labs.features.five_s_audit.tests.factories import make_room, make_user
 from core.labs.models import Equipment, ResourceServiceRecord
 from tests.factories import create_computing_equipment
 
-pytestmark = pytest.mark.django_db
+pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("every_hint_on_the_room_checklist")]
 
 
 def hint(audit, source):
