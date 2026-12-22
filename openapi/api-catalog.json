@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 754,
-  "generated_at": "2026-12-22",
+  "generated_at": "2026-12-23",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -70903,7 +70903,16 @@
                           "description": "(max nesting depth reached)"
                         }
                       ],
-                      "nullable": true
+                      "nullable": true,
+                      "description": "The first computer of `computers`; null when the bench has none."
+                    },
+                    "computers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "description": "Every computer on the bench, in the order of its position there."
                     },
                     "samples": {
                       "type": "array",
@@ -70935,6 +70944,7 @@
                     "assigned_equipment_count",
                     "bench_group",
                     "bench_type",
+                    "computers",
                     "computing",
                     "condition",
                     "current_booking",
@@ -70976,6 +70986,9 @@
                 "is_favorite": false,
                 "current_booking": {},
                 "computing": {},
+                "computers": [
+                  {}
+                ],
                 "samples": [
                   {}
                 ],
@@ -71363,7 +71376,16 @@
                         "description": "(max nesting depth reached)"
                       }
                     ],
-                    "nullable": true
+                    "nullable": true,
+                    "description": "The first computer of `computers`; null when the bench has none."
+                  },
+                  "computers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "description": "Every computer on the bench, in the order of its position there."
                   },
                   "samples": {
                     "type": "array",
@@ -71421,6 +71443,7 @@
                   "assigned_equipment_count",
                   "bench_group",
                   "bench_type",
+                  "computers",
                   "computing",
                   "condition",
                   "current_booking",
@@ -71455,6 +71478,9 @@
               "is_favorite": false,
               "current_booking": {},
               "computing": {},
+              "computers": [
+                {}
+              ],
               "samples": [
                 {}
               ],
@@ -72654,6 +72680,13 @@
                     },
                     "description": "Breakdown of computing equipment counts by operational activity status."
                   },
+                  "bench_activity_distribution": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "integer"
+                    },
+                    "description": "For each activity status, the number of benches with at least one computer in it: what the activity_status filter lists. A bench whose computers differ counts under each of their statuses, so the values can add up to more than total_benches."
+                  },
                   "utilization_rate": {
                     "type": "number",
                     "format": "double",
@@ -72663,6 +72696,7 @@
                 "required": [
                   "active_bookings_count",
                   "activity_distribution",
+                  "bench_activity_distribution",
                   "condition_distribution",
                   "favorited_benches_count",
                   "lifecycle_distribution",
@@ -72683,6 +72717,7 @@
               "lifecycle_distribution": {},
               "condition_distribution": {},
               "activity_distribution": {},
+              "bench_activity_distribution": {},
               "utilization_rate": 0.0
             }
           }

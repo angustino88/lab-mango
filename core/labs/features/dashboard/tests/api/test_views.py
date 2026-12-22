@@ -780,6 +780,137 @@ class TestDashboardComputerThatNeverReported:
 
 
 @pytest.mark.django_db
+class TestDashboardBenchWithSeveralComputers:
+    """The list and the detail show every computer; the summary counts such a bench once per status."""
+
+    REMOTE_FIELDS = frozenset(
+        {
+            "ip_address",
+            "os_name",
+            "rdp_file_url",
+            "remote_user",
+            "remote_user_display_name",
+            "remote_computer",
+            "remote_ip",
+        }
+    )
+
+    @staticmethod
+    def _bench(*statuses):
+        """A bench with one computer per status, placed in reverse so that only ``position`` gives the order."""
+        bench, now = make_bench(), timezone.now()
+        computers = []
+        for position, status in reversed(list(enumerate(statuses, start=1))):
+            comp = ComputingEquipmentFactory(ip_address=f"192.0.2.{position}")
+            started = {f"{status}_at": now} if status in ("offline", "inactive") else {}
+            ComputingActivity.objects.create(computing=comp, status=status, remote_user=f"user_{position}", **started)
+            EquipmentAssignment.objects.create(bench=bench, equipment=comp, position=position, assigned_at=now)
+            computers.insert(0, comp)
+        return bench, computers
+
+    @staticmethod
+    def _listed(client, bench):
+        return client.get(f"/api/labs/dashboard?q={bench.sku}").json()["data"][0]
+
+    @staticmethod
+    def _summary(client):
+        return client.get("/api/labs/dashboard/summary").json()["data"]
+
+    def test_list_returns_every_computer_in_position_order(self, client_and_user):
+        client, _ = client_and_user
+        bench, computers = self._bench("active", "offline")
+
+        listed = self._listed(client, bench)
+
+        assert [c["id"] for c in listed["computers"]] == [c.id for c in computers]
+        assert [c["activity_status"] for c in listed["computers"]] == ["active", "offline"]
+        assert [c["ip_address"] for c in listed["computers"]] == ["192.0.2.1", "192.0.2.2"]
+        assert [c["remote_user"] for c in listed["computers"]] == ["user_1", "user_2"]
+        assert listed["computing"] == listed["computers"][0]
+
+    def test_detail_returns_every_computer_without_remote_access_data(self, client_and_user):
+        client, _ = client_and_user
+        bench, computers = self._bench("active", "offline")
+
+        detail = client.get(f"/api/labs/dashboard/benches/{bench.id}").json()["data"]
+
+        assert [c["id"] for c in detail["computers"]] == [c.id for c in computers]
+        assert detail["computing"] == detail["computers"][0]
+        for computer in detail["computers"]:
+            assert not self.REMOTE_FIELDS & set(computer)
+
+    def test_bench_without_a_computer_has_an_empty_list(self, client_and_user):
+        client, _ = client_and_user
+        bench = make_bench()
+
+        listed = self._listed(client, bench)
+        detail = client.get(f"/api/labs/dashboard/benches/{bench.id}").json()["data"]
+
+        assert (listed["computers"], listed["computing"]) == ([], None)
+        assert (detail["computers"], detail["computing"]) == ([], None)
+
+    def test_removed_and_deleted_computers_are_left_out(self, client_and_user):
+        client, _ = client_and_user
+        now = timezone.now()
+        bench, (kept, removed, deleted) = self._bench("free", "free", "free")
+        EquipmentAssignment.objects.filter(equipment=removed).update(unassigned_at=now + timedelta(minutes=1))
+        Equipment.objects.filter(pk=deleted.pk).update(deleted_at=now)
+
+        assert [c["id"] for c in self._listed(client, bench)["computers"]] == [kept.id]
+
+    def test_maintenance_of_one_computer_leaves_the_other_alone(self, client_and_user):
+        client, _ = client_and_user
+        bench, (_first, second) = self._bench("active", "free")
+        set_condition(second, "in_maintenance")
+
+        assert [c["activity_status"] for c in self._listed(client, bench)["computers"]] == ["active", "maintaining"]
+
+    def test_summary_counts_a_bench_once_per_status_and_matches_the_filter(self, client_and_user):
+        client, _ = client_and_user
+        now = timezone.now()
+        self._bench("free", "free")
+        self._bench("free", "offline")
+        _bench, (moved,) = self._bench("active")
+        # Earlier benches of a computer do not count.
+        EquipmentAssignment.objects.create(
+            bench=make_bench(),
+            equipment=moved,
+            assigned_at=now - timedelta(days=2),
+            unassigned_at=now - timedelta(days=1),
+        )
+
+        summary = self._summary(client)
+
+        assert summary["total_benches"] == 3
+        assert summary["bench_activity_distribution"] == {
+            "free": 2,
+            "active": 1,
+            "inactive": 0,
+            "offline": 1,
+            "maintaining": 0,
+        }
+        assert summary["activity_distribution"] == {
+            "free": 3,
+            "active": 1,
+            "inactive": 0,
+            "offline": 1,
+            "maintaining": 0,
+        }
+        for status, count in summary["bench_activity_distribution"].items():
+            filtered = client.get(f"/api/labs/dashboard?activity_status={status}").json()["data"]
+            assert len(filtered) == count, status
+
+    def test_more_computers_cost_no_more_queries(self, client_and_user, django_assert_num_queries):
+        client, _ = client_and_user
+        for _ in range(3):
+            self._bench("free", "active", "offline")
+        client.get("/api/labs/dashboard/summary")  # warm the role cache
+
+        with django_assert_num_queries(5):  # the four of the list, plus the licenses of the equipment
+            assert len(client.get("/api/labs/dashboard").json()["data"]) == 3
+
+
+@pytest.mark.django_db
 class TestDashboardMaintenanceFollowsDowntime:
     """``maintaining`` is derived from Downtime windows, never from what an agent reported."""
 

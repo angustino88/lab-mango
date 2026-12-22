@@ -296,12 +296,56 @@ class DashboardBenchSerializer(serializers.Serializer):
     location = DashboardLocationSerializer(allow_null=True)
     is_favorite = serializers.BooleanField(default=False)
     current_booking = DashboardBookingSerializer(allow_null=True)
-    computing = DashboardComputingSerializer(allow_null=True)
+    computing = DashboardComputingSerializer(
+        allow_null=True, help_text="The first computer of `computers`; null when the bench has none."
+    )
+    computers = DashboardComputingSerializer(
+        many=True, help_text="Every computer on the bench, in the order of its position there."
+    )
     samples = DashboardEquipmentReferenceSerializer(many=True)
     licenses = DashboardEquipmentReferenceSerializer(many=True)
     assigned_equipment_count = serializers.IntegerField()
     image_url = serializers.CharField(allow_null=True)
     updated_at = serializers.DateTimeField()
+
+    def _computer_data(self, bench: Any, assignment: Any) -> dict[str, Any]:
+        """One computer of the bench; its remote-access data only where ``include_remote_details`` allows it."""
+        equipment = assignment.equipment
+        computing = equipment.computing_profile
+        activity = getattr(equipment, "activity", None)
+        shown_status = effective_activity_status(
+            activity.status if activity else None,
+            getattr(bench, "condition", None),
+            getattr(assignment, "equipment_condition", None),
+        )
+        data = {
+            "id": equipment.id,
+            "sku": equipment.sku or "",
+            "name": equipment.name or "",
+            "activity_status": shown_status,
+            "status_started_at": _status_started_at(activity, shown_status),
+        }
+        if self.include_remote_details:
+            rdp_url = None
+            if computing.rdp_file:
+                request = self.context.get("request")
+                rdp_url = request.build_absolute_uri(computing.rdp_file.url) if request else computing.rdp_file.url
+            data.update(
+                {
+                    "ip_address": computing.ip_address,
+                    "os_name": computing.os_name or "",
+                    "rdp_file_url": rdp_url,
+                    "remote_user": activity.remote_user if activity else "",
+                    "remote_user_display_name": activity.remote_user_display_name if activity else "",
+                    "remote_computer": activity.remote_computer if activity else "",
+                    "remote_ip": str(activity.remote_ip) if (activity and activity.remote_ip) else None,
+                }
+            )
+        else:
+            heartbeat = activity.last_agent_report_at if activity else None
+            data["last_agent_report_at"] = heartbeat
+            data["is_stale"] = None if heartbeat is None else heartbeat < timezone.now() - timedelta(minutes=10)
+        return data
 
     def to_representation(self, instance: Any) -> dict[str, Any]:
         if isinstance(instance, dict):
@@ -352,7 +396,7 @@ class DashboardBenchSerializer(serializers.Serializer):
                 )
 
         active_assignments = getattr(instance, "_active_equipment_assignments", None)
-        computing_data = None
+        computers_data: list[dict[str, Any]] = []
         samples_data: list[dict[str, Any]] = []
         licenses_map: dict[int, dict[str, Any]] = {}
 
@@ -363,47 +407,8 @@ class DashboardBenchSerializer(serializers.Serializer):
                     continue
 
                 # Computing
-                computing = getattr(equipment, "computing_profile", None)
-                if computing_data is None and computing is not None:
-                    activity = getattr(equipment, "activity", None)
-                    shown_status = effective_activity_status(
-                        activity.status if activity else None,
-                        getattr(instance, "condition", None),
-                        getattr(assignment, "equipment_condition", None),
-                    )
-                    computing_data = {
-                        "id": equipment.id,
-                        "sku": equipment.sku or "",
-                        "name": equipment.name or "",
-                        "activity_status": shown_status,
-                        "status_started_at": _status_started_at(activity, shown_status),
-                    }
-                    if self.include_remote_details:
-                        rdp_url = None
-                        if computing.rdp_file:
-                            request = self.context.get("request")
-                            rdp_url = (
-                                request.build_absolute_uri(computing.rdp_file.url)
-                                if request
-                                else computing.rdp_file.url
-                            )
-                        computing_data.update(
-                            {
-                                "ip_address": computing.ip_address,
-                                "os_name": computing.os_name or "",
-                                "rdp_file_url": rdp_url,
-                                "remote_user": activity.remote_user if activity else "",
-                                "remote_user_display_name": activity.remote_user_display_name if activity else "",
-                                "remote_computer": activity.remote_computer if activity else "",
-                                "remote_ip": str(activity.remote_ip) if (activity and activity.remote_ip) else None,
-                            }
-                        )
-                    else:
-                        heartbeat = activity.last_agent_report_at if activity else None
-                        computing_data["last_agent_report_at"] = heartbeat
-                        computing_data["is_stale"] = (
-                            None if heartbeat is None else heartbeat < timezone.now() - timedelta(minutes=10)
-                        )
+                if getattr(equipment, "computing_profile", None) is not None:
+                    computers_data.append(self._computer_data(instance, assignment))
 
                 # Samples
                 kind = getattr(equipment, "kind", None)
@@ -458,7 +463,8 @@ class DashboardBenchSerializer(serializers.Serializer):
             "location": location_data,
             "is_favorite": bool(getattr(instance, "is_favorite", False)),
             "current_booking": current_booking_data,
-            "computing": computing_data,
+            "computing": computers_data[0] if computers_data else None,
+            "computers": computers_data,
             "samples": samples_data,
             "licenses": list(licenses_map.values()),
             "assigned_equipment_count": equipment_count,
@@ -491,6 +497,14 @@ class DashboardOperationalSummarySerializer(serializers.Serializer):
         child=serializers.IntegerField(),
         help_text="Breakdown of computing equipment counts by operational activity status.",
     )
+    bench_activity_distribution = serializers.DictField(
+        child=serializers.IntegerField(),
+        help_text=(
+            "For each activity status, the number of benches with at least one computer in it: what the "
+            "activity_status filter lists. A bench whose computers differ counts under each of their statuses, "
+            "so the values can add up to more than total_benches."
+        ),
+    )
     utilization_rate = serializers.FloatField(
         help_text="Percentage of benches currently reserved or in-progress.",
     )
@@ -502,7 +516,12 @@ class DashboardBenchDetailSerializer(DashboardBenchSerializer):
     include_remote_details = False
 
     current_booking = DashboardBookingDetailSerializer(allow_null=True)
-    computing = DashboardComputingDetailSerializer(allow_null=True)
+    computing = DashboardComputingDetailSerializer(
+        allow_null=True, help_text="The first computer of `computers`; null when the bench has none."
+    )
+    computers = DashboardComputingDetailSerializer(
+        many=True, help_text="Every computer on the bench, in the order of its position there."
+    )
     description = serializers.CharField(allow_blank=True, default="")
     documentation_url = serializers.CharField(allow_blank=True, default="")
     criticality = serializers.CharField(allow_blank=True, default="")
