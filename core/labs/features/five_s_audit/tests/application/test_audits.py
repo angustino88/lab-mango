@@ -87,7 +87,7 @@ class TestStart:
         assert audit.auditor_id == operator.pk
         assert audit.conducted_date == timezone.localdate()  # live entry starts on the walk day (I12)
         answers = list(audit.answers.all())
-        assert len(answers) == 18
+        assert len(answers) == 20
         assert [a.pillar for a in answers[:3]] == ["sort"] * 3
         assert answers[-1].pillar == "sustain"
         critical = next(a for a in answers if a.prompt.startswith("Power cables"))
@@ -282,7 +282,7 @@ class TestSubmit:
         add_overview(audit, operator)
         with pytest.raises(AnswersMissingError) as raised:
             application.submit_audit(application.SubmitAuditInput(audit_id=audit.pk), actor=operator)
-        assert len(raised.value.details["answers"]) == 18
+        assert len(raised.value.details["answers"]) == 20
 
     def test_photos_are_optional_without_a_safety_problem(self, operator, room):
         audit = start(operator, room)

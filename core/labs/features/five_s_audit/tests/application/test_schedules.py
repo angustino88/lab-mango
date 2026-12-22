@@ -85,7 +85,7 @@ class TestTick:
         assert audit.status == "scheduled"
         assert audit.auditor_id == first.pk
         assert audit.due_date == today + timedelta(days=2)
-        assert audit.answers.count() == 18
+        assert audit.answers.count() == 20
         refreshed = FiveSSchedule.objects.get(pk=created.pk)
         assert refreshed.next_due_date == today + timedelta(days=9)
         assert refreshed.rotation_index == 1

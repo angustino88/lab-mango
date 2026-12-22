@@ -153,4 +153,4 @@ comparison found no difference. `websocket` again has one `0001_initial`. A data
 `websocket.0002_teams_message` must be dropped and recreated too.
 
 Later the same day, before any database was created from it, the seed changed at the owner's request: "Embedded lab 5S"
-(18 checks) replaces "E/E test lab 5S". The schema is unchanged.
+(20 checks) replaces "E/E test lab 5S". The schema is unchanged.

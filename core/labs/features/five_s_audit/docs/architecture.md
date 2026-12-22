@@ -40,7 +40,7 @@ owner of its room, station or bench. Others get `404`. `five_s_audit.manage` (La
 - **Integer ids in URLs** (response standard REL-2) instead of audit uids; `uid` is still returned.
 - **Dates end in `_date`** (NAM-3): `conducted_date`, `due_date`, `start_date`, `next_due_date`.
 - **`PROTECT` instead of `CASCADE`** from answers and photos to their audit (model conventions section 5).
-- **The seeded checklist is a starting point**, "Embedded lab 5S" (18 checks), for rooms, stations and benches and
+- **The seeded checklist is a starting point**, "Embedded lab 5S" (20 checks), for rooms, stations and benches and
   for on-site and remote work alike. Managers add, change and remove checks in the app. Being on schedule and
   the score trend are shown by the app and are no longer scored.
 - **Any problem on a critical (safety) check caps the band** at `needs_work`; the spec capped it from three problems on.

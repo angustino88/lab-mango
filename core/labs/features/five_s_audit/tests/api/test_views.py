@@ -68,7 +68,7 @@ def test_templates_list_the_seeded_published_checklist(operator):
     response = client_for(operator).get(f"{BASE}/templates")
     assert response.status_code == 200
     seeded = next(t for t in response.json()["data"] if t["code"] == "embedded-lab")
-    assert seeded["published_version"]["check_count"] == 18
+    assert seeded["published_version"]["check_count"] == 20
     assert [t["value"] for t in seeded["target_types"]] == ["room", "station", "bench"]
 
     version = client_for(operator).get(f"{BASE}/templates/{seeded['id']}/versions/1")
@@ -128,7 +128,7 @@ def test_paper_flow_sheet_print_photo_numbers_and_assignment(operator):
 
     sheet = client.get(f"{BASE}/audits/{audit['id']}/sheet")
     assert sheet.status_code == 200
-    assert len(sheet.json()["data"]["audit"]["answers"]) == 18
+    assert len(sheet.json()["data"]["audit"]["answers"]) == 20
     assert sheet.json()["data"]["audit"]["sheet_printed_at"] is None  # reading the sheet changes nothing
     printed = client.post(f"{BASE}/audits/{audit['id']}/actions/mark-printed", {}, format="json")
     assert printed.json()["data"]["sheet_printed_at"] is not None
