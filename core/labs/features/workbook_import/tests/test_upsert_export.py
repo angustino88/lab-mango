@@ -252,12 +252,19 @@ def test_buildings_are_added_with_their_place_and_corrected_in_update_mode(admin
         ([16.4637, None, None], "Longitude"),
         ([None, 107.5909, None], "Latitude"),
         ([107.5909, 16.4637, None], "Latitude"),
+        ([1e30, 107.5909, None], "Latitude"),
         ([16.4637, 107.5909, "GMT+7"], "Time Zone"),
     ],
 )
 def test_a_wrong_position_names_its_column(admin_client, place, column):
     (error,) = _errors(_post(admin_client, _buildings(["HUE-LAB", "Hue", "", *place])))
     assert (error["sheet"], error["row"], error["column"]) == ("Buildings", 4, column)
+
+
+def test_buildings_without_a_name_are_not_called_duplicates(admin_client):
+    rows = [["", "Hue", "", None, None, None]] * 2
+    errors = _errors(_post(admin_client, _buildings(*rows)))
+    assert [(error["row"], error["column"]) for error in errors] == [(4, "Building"), (5, "Building")]
 
 
 def test_one_building_name_in_two_cities_survives_import_and_export(admin_client):

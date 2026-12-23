@@ -61,7 +61,7 @@ replay.
 
 Known limits of the building writes:
 - A room that is assigned to a building in the same moment as the building moves to another city can keep the old city.
-  Choose the city in the room form. Both are rare corrections.
+  Choose the country and the city in the room form, together. Both are rare corrections.
 - The error for an unknown city names the field `city_id[0]`: shared drift of command errors (rooms answer the same way),
   to be corrected in `drf_api_contracts`, not here.
 - Names that differ only in capitals are two buildings to the API but one to the workbook, which then refuses the file.

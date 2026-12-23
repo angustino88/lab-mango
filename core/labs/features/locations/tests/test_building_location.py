@@ -206,6 +206,7 @@ def test_the_rooms_of_a_building_follow_it_to_another_city(building):
     assert _patch(client, building, {"city_id": city.pk}).status_code == 200
     room.refresh_from_db()
     assert (room.city, room.country) == (city, vietnam)
+    assert room.last_modified_by.username == "building-coord"
     renamed = client.patch(f"/api/labs/rooms/{room.pk}", {"name": "Radar lab"}, format="json")
     assert renamed.status_code == 200, renamed.content
     (log,) = ResourceChangeLog.objects.for_resource(building)

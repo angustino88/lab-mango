@@ -75,7 +75,12 @@ def _move_rooms(building: Building) -> None:
     rooms = Room._base_manager.filter(building=building)  # deleted ones too: they can be restored
     list(rooms.select_for_update().order_by("pk").values_list("pk", flat=True))
     country_id = building.city.country_id if building.city else None
-    rooms.update(city_id=building.city_id, country_id=country_id, modified=timezone.now())
+    rooms.update(
+        city_id=building.city_id,
+        country_id=country_id,
+        modified=timezone.now(),
+        last_modified_by_id=building.last_modified_by_id,
+    )
 
 
 def _columns(data: Mapping[str, Any]) -> dict[str, Any]:

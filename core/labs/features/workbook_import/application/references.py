@@ -351,8 +351,10 @@ def import_references(run: ImportRun) -> None:
         # A blank cell keeps the stored value (updates.py).
         values = {key: row.get(key) for key in ("address", "timezone") if row.get(key) is not None}
         # Rounded as it is stored, so that pasted decimals beyond that do not look like a change every time.
+        # A number that is no degree goes on as it is: the command names the column.
         point = {
-            axis: None if row.get(axis) is None else round(row.get(axis), 6) for axis in ("latitude", "longitude")
+            axis: round(value, 6) if value is not None and abs(value) <= 180 else value
+            for axis, value in ((axis, row.get(axis)) for axis in ("latitude", "longitude"))
         }
         if any(value is not None for value in point.values()):
             values["coordinates"] = point
@@ -368,8 +370,10 @@ def import_references(run: ImportRun) -> None:
         catalog.register(Building, building.pk, name=name, city_id=city_id)
         return "created"
 
-    def building_identity(row: Row) -> tuple[str, str]:
+    def building_identity(row: Row) -> tuple[str, str] | None:
         """The same name may stand in several cities."""
+        if row.get("name") is None:
+            return None
         return str(row.get("name")).casefold(), str(row.get("city") or "").casefold()
 
     run.each("buildings", building, natural_key="name", identity_for=building_identity)
