@@ -35,6 +35,7 @@ def test_top_n_keeps_the_fullest_accounts_in_descending_order():
     ("log_date", "expected"),
     [
         ("2026-11-11", "early"),  # a plain date is a day in the lab
+        ("2026-11-11T00:30:00", "early"),  # so is a time without an offset
         ("2026-11-11T08:00:00+07:00", "early"),
         ("2026-11-10T20:00:00Z", "early"),  # 11 November, 03:00 in the lab
         ("2026-11-10T20:00:00-05:00", "early"),  # 11 November, 08:00 in the lab
@@ -51,3 +52,14 @@ def test_the_day_is_the_labs_whatever_offset_the_client_sends(log_date, expected
 
     assert response.status_code == 200, response.content
     assert [row["account_identifier"] for row in response.json()["data"]] == [expected]
+
+
+@pytest.mark.parametrize("log_date", ["9999-12-31T23:00:00Z", "0001-01-01T00:00:00+14:00"])
+def test_a_time_with_no_lab_day_is_refused(log_date):
+    client = APIClient()
+    client.force_authenticate(user=grant_labs_role(UserFactory(), "coord"))
+
+    response = client.get("/api/labs/analytics/storage-quota", {"log_date": log_date})
+
+    assert response.status_code == 400, response.content
+    assert response.json()["error"]["code"] == "invalid_query"

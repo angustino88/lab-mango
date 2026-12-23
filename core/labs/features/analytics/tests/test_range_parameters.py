@@ -169,6 +169,20 @@ class TestUtilizationWindow:
         assert [row["efficiency"] for row in efficiency] == [0.25]
         assert booked_vs_used["official_working_hours"] == 8.0
 
+    @pytest.mark.parametrize("url", ["lab-efficiency", "booked-vs-used"])
+    @pytest.mark.parametrize(
+        ("lower", "upper"),
+        [
+            ("0001-01-01T00:00:00+14:00", "2026-03-03T00:00:00Z"),
+            ("2026-03-02T00:00:00Z", "9999-12-31T23:00:00Z"),
+        ],
+    )
+    def test_a_bound_with_no_lab_time_is_refused(self, coord_client, url, lower, upper):
+        response = coord_client.get(f"{BASE}/{url}", {"ends_at_gte": lower, "starts_at_lt": upper})
+
+        assert response.status_code == 400, response.content
+        assert response.json()["error"]["code"] == "invalid_query"
+
     @pytest.mark.parametrize("url", ["lab-efficiency", "user-lab-usage", "lab-usage-by-timeframe"])
     @pytest.mark.parametrize("key", ["bogus", "from_date_time", "to_date_time"])
     def test_former_names_are_rejected_like_any_unknown_key(self, coord_client, url, key):

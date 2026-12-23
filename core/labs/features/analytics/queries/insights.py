@@ -7,7 +7,6 @@ from typing import Any
 
 from django.db.models import DateTimeField, F, FloatField, Sum, Value
 from django.db.models.functions import Cast, Coalesce, Extract, Greatest, Least
-from django.utils import timezone
 
 from core.labs.features.equipment.public import equipment_state_timelines
 from core.labs.models import (
@@ -17,7 +16,7 @@ from core.labs.models import (
     LabSessionLog,
 )
 
-from .calculations import calculate_official_working_hours
+from .calculations import official_hours_in_window
 
 # Bookings that consumed (or still hold) bench time. Cancelled and expired bookings do not.
 _HOLDING_STATUSES = (BookingStatus.RESERVED, BookingStatus.IN_PROGRESS, BookingStatus.COMPLETED)
@@ -102,7 +101,7 @@ def get_booked_vs_used(*, window_start: datetime, window_end: datetime) -> dict[
     )["used"]
     used_hours = used_seconds / 3600.0
     total_booked_hours = sum(booked_hours.values())
-    working_hours = calculate_official_working_hours(timezone.localtime(window_start), timezone.localtime(window_end))
+    working_hours = official_hours_in_window(window_start, window_end)
 
     return {
         "period_start": window_start,

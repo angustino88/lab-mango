@@ -9,6 +9,8 @@ from django.utils import timezone
 
 from core.labs.models import StorageQuotaMeasurement
 
+from ..exceptions import AnalyticsValidationError
+
 
 def list_storage_quota_measurements(
     *,
@@ -21,7 +23,10 @@ def list_storage_quota_measurements(
     """
     queryset = StorageQuotaMeasurement.objects.all()
     if log_date:
-        day = timezone.localdate(log_date) if timezone.is_aware(log_date) else log_date.date()
+        try:
+            day = timezone.localdate(log_date) if timezone.is_aware(log_date) else log_date.date()
+        except OverflowError as error:  # the first or last hours of the datetime range have no lab day
+            raise AnalyticsValidationError("log_date must be representable in the lab's time zone.") from error
         queryset = queryset.filter(measured_at__date=day)
 
     # Highest utilization first, so a top-N cut keeps the fullest accounts rather than the latest rows.
