@@ -1,4 +1,4 @@
-"""Declared sheets and columns of the data workbook (template v2.1).
+"""Declared sheets and columns of the data workbook (template v2.2).
 
 One declaration drives both the downloadable template and the importer, so the two cannot drift.
 Sheets are listed in import order: references, spaces, equipment, and licenses.

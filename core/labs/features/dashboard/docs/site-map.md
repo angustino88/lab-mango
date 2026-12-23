@@ -53,11 +53,18 @@ not carry `coordinates` as one object (request standard TYP-13). A new country o
 | Write path | Race | Guard | Idempotency | Test |
 |---|---|---|---|---|
 | `create_building` | Two people add the same building, or the city is deleted meanwhile | `building_city_name_uniq`; the city row lock | A repeat is a `409` and writes nothing | `test_building_location.py` |
-| `update_building` | Two people place one building | Row lock; `building_coordinates_valid` | Sets a target state; a repeat writes nothing | `test_building_location.py` |
+| `update_building` | Two people place one building | Row lock; `building_coordinates_valid`; the rooms of a building that changes city are locked in key order and get its city and country in the same transaction | Sets a target state; a repeat writes nothing | `test_building_location.py` |
 
 Known gap: `Idempotency-Key` on this POST (WRT-8) has no shared mechanism yet (`docs/api/mechanisms.md`), and the gate
 allows no local copy. The unique name keeps a retry from adding a second building; the client gets `409` instead of a
 replay.
+
+Known limits of the building writes:
+- A room that is assigned to a building in the same moment as the building moves to another city can keep the old city.
+  Choose the city in the room form. Both are rare corrections.
+- The error for an unknown city names the field `city_id[0]`: shared drift of command errors (rooms answer the same way),
+  to be corrected in `drf_api_contracts`, not here.
+- Names that differ only in capitals are two buildings to the API but one to the workbook, which then refuses the file.
 
 Known gap: `If-Match` on PATCH (request standard WRT-9) has no shared mechanism yet (`docs/api/mechanisms.md`), so the
 last writer wins between two people editing the same field. The client sends only the fields that were changed, and

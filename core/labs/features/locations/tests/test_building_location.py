@@ -6,8 +6,9 @@ from threading import Barrier
 import pytest
 from django.db import IntegrityError, close_old_connections, connections, transaction
 from rest_framework.test import APIClient
+from rest_framework_api_key.models import APIKey
 
-from core.labs.models import Building, City, ResourceChangeLog
+from core.labs.models import Building, City, Country, ResourceChangeLog, Room
 from tests.factories import UserFactory, grant_labs_role
 
 pytestmark = pytest.mark.django_db
@@ -194,6 +195,32 @@ def test_renames_a_building_and_moves_it_to_another_city(building):
     city = City.objects.create(name="Hanoi")
     data = _patch(_client("coord"), building, {"name": "HAN-DC1", "city_id": city.pk}).json()["data"]
     assert (data["name"], data["city"]["name"], data["address"]) == ("HAN-DC1", "Hanoi", "1 Le Loi")
+
+
+def test_the_rooms_of_a_building_follow_it_to_another_city(building):
+    room = Room(sku="RM-1", name="Lab", building=building)
+    room.save()
+    vietnam = Country.objects.create(code="VN", name="Vietnam")
+    city = City.objects.create(name="Hanoi", country=vietnam)
+    client = _client("coord")
+    assert _patch(client, building, {"city_id": city.pk}).status_code == 200
+    room.refresh_from_db()
+    assert (room.city, room.country) == (city, vietnam)
+    renamed = client.patch(f"/api/labs/rooms/{room.pk}", {"name": "Radar lab"}, format="json")
+    assert renamed.status_code == 200, renamed.content
+    (log,) = ResourceChangeLog.objects.for_resource(building)
+    assert (log.old_value, log.new_value) == ({"city_id": building.city_id}, {"city_id": city.pk})
+
+
+@pytest.mark.parametrize("method", ["post", "patch"])
+def test_a_key_without_write_access_changes_nothing(building, method):
+    _, key = APIKey.objects.create_key(name="reader")
+    path = "/api/labs/buildings" + (f"/{building.pk}" if method == "patch" else "")
+    response = getattr(APIClient(), method)(
+        path, {"name": "Annex", "city_id": building.city_id}, format="json", HTTP_AUTHORIZATION=f"Api-Key {key}"
+    )
+    assert response.status_code in (401, 403)
+    assert Building.objects.get().name == "HCM-DC1"
 
 
 @pytest.mark.django_db(transaction=True)

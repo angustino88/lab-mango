@@ -109,7 +109,7 @@ def register_cache_invalidation() -> None:
         (Station, (LOCATIONS_CACHE_NS, BENCHES_CACHE_NS, EQUIPMENT_INVENTORY_CACHE_NS)),
         (StationSlot, (LOCATIONS_CACHE_NS, BENCHES_CACHE_NS)),
         (StationType, (LOCATIONS_CACHE_NS,)),
-        (Building, (LOCATIONS_CACHE_NS,)),
+        (Building, (LOCATIONS_CACHE_NS, BENCHES_CACHE_NS, EQUIPMENT_INVENTORY_CACHE_NS)),
         (City, (LOCATIONS_CACHE_NS,)),
         (Country, (LOCATIONS_CACHE_NS,)),
         # Licenses

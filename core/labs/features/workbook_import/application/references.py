@@ -350,7 +350,10 @@ def import_references(run: ImportRun) -> None:
         name = row.get("name")
         # A blank cell keeps the stored value (updates.py).
         values = {key: row.get(key) for key in ("address", "timezone") if row.get(key) is not None}
-        point = {axis: row.get(axis) for axis in ("latitude", "longitude")}
+        # Rounded as it is stored, so that pasted decimals beyond that do not look like a change every time.
+        point = {
+            axis: None if row.get(axis) is None else round(row.get(axis), 6) for axis in ("latitude", "longitude")
+        }
         if any(value is not None for value in point.values()):
             values["coordinates"] = point
         if _exists(run, Building, "name", name, **_parent("city", city_id)):
@@ -365,7 +368,11 @@ def import_references(run: ImportRun) -> None:
         catalog.register(Building, building.pk, name=name, city_id=city_id)
         return "created"
 
-    run.each("buildings", building, natural_key="name")
+    def building_identity(row: Row) -> tuple[str, str]:
+        """The same name may stand in several cities."""
+        return str(row.get("name")).casefold(), str(row.get("city") or "").casefold()
+
+    run.each("buildings", building, natural_key="name", identity_for=building_identity)
     run.each("station_types", simple(StationType), natural_key="name")
     run.each("bench_groups", simple(BenchGroup, extra=("description", "active")), natural_key="name")
     run.each("bench_types", simple(BenchType, extra=("description", "active")), natural_key="name")
@@ -442,14 +449,7 @@ def import_references(run: ImportRun) -> None:
             "equipment_type_id": type_id,
             "active": _active(row),
         }
-        for name in (
-            "default_power_draw_w",
-            "default_weight_kg",
-            "width_mm",
-            "depth_mm",
-            "height_mm",
-            "size_reference",
-        ):
+        for name in ("default_power_draw_w", "default_weight_kg", "width_mm", "depth_mm", "height_mm", "size_reference"):
             if row.get(name) is not None:
                 values[name] = row.get(name)
         _create(run, row, model_resource, values)

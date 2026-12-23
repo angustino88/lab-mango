@@ -258,3 +258,28 @@ def test_buildings_are_added_with_their_place_and_corrected_in_update_mode(admin
 def test_a_wrong_position_names_its_column(admin_client, place, column):
     (error,) = _errors(_post(admin_client, _buildings(["HUE-LAB", "Hue", "", *place])))
     assert (error["sheet"], error["row"], error["column"]) == ("Buildings", 4, column)
+
+
+def test_one_building_name_in_two_cities_survives_import_and_export(admin_client):
+    workbook = build_xlsx(
+        {
+            "Cities": (["City *", "Country"], [["Hue", ""], ["Hanoi", ""]]),
+            "Buildings": (["Building *", "City"], [["Main", "Hue"], ["Main", "Hanoi"]]),  # columns of template 2.1
+        }
+    )
+    assert _sheets(_post(admin_client, workbook, apply=True))["buildings"]["created"] == 2
+    check = _post(admin_client, admin_client.get(EXPORT_URL).content, mode="upsert")
+    assert check.json()["data"]["is_valid"] is True, _errors(check)
+    assert _sheets(check)["buildings"]["existing"] == 2
+
+
+def test_update_mode_changes_address_and_time_zone_and_ignores_extra_decimals(admin_client):
+    first = ["HUE-LAB", "Hue", "1 Le Loi", 16.463712345, 107.590912345, None]
+    assert _post(admin_client, _buildings(first), apply=True).status_code == 200
+    again = _post(admin_client, _buildings(first), mode="upsert")
+    assert _sheets(again)["buildings"]["existing"] == 1
+    corrected = ["HUE-LAB", "Hue", "2 Le Loi", None, None, "Asia/Ho_Chi_Minh"]
+    assert _sheets(_post(admin_client, _buildings(corrected), mode="upsert", apply=True))["buildings"]["updated"] == 1
+    lab = Building.objects.get()
+    assert (lab.address, lab.timezone) == ("2 Le Loi", "Asia/Ho_Chi_Minh")
+    assert lab.coordinates == {"latitude": 16.463712, "longitude": 107.590912}

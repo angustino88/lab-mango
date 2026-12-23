@@ -6,10 +6,11 @@ from typing import Any
 
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from core.common.db.transactions import apply_fields, atomic_command
 from core.labs.features.locations.exceptions import LocationConflict
-from core.labs.models import Building, City, ResourceChangeLog
+from core.labs.models import Building, City, ResourceChangeLog, Room
 
 BUILDING_WRITE_FIELDS = ("name", "city_id", "address", "timezone", "latitude", "longitude")
 _COORDINATE_STEP = Decimal("0.000001")  # about 0.1 m, the columns' precision
@@ -43,7 +44,7 @@ def update_building(*, building_id: int, actor: Any, **data: Any) -> Building:
 
     Race guard: the building row lock and the unique name in a city; the pair and its range are also a database
     check (``building_coordinates_valid``). Idempotent: it sets a target state, so a repeat changes nothing and
-    logs nothing. Every change is kept in ``ResourceChangeLog``.
+    logs nothing. Every change is kept in ``ResourceChangeLog``. Another city also becomes the city of its rooms.
     """
     building = Building.objects.select_for_update().get(pk=building_id)
     before = _recorded(building)
@@ -54,6 +55,8 @@ def update_building(*, building_id: int, actor: Any, **data: Any) -> Building:
         return building  # so ``updated_at`` stays (STR-2)
     building.full_clean(validate_unique=False, validate_constraints=False)
     building.save(actor=actor)
+    if "city_id" in changed:
+        _move_rooms(building)
     _log(
         building,
         ResourceChangeLog.Action.UPDATE,
@@ -62,6 +65,17 @@ def update_building(*, building_id: int, actor: Any, **data: Any) -> Building:
         actor=actor,
     )
     return building
+
+
+def _move_rooms(building: Building) -> None:
+    """A room keeps a copy of its building's city and country and cannot be saved while they differ.
+
+    ``building.save`` already told the caches of rooms, benches and equipment.
+    """
+    rooms = Room._base_manager.filter(building=building)  # deleted ones too: they can be restored
+    list(rooms.select_for_update().order_by("pk").values_list("pk", flat=True))
+    country_id = building.city.country_id if building.city else None
+    rooms.update(city_id=building.city_id, country_id=country_id, modified=timezone.now())
 
 
 def _columns(data: Mapping[str, Any]) -> dict[str, Any]:
