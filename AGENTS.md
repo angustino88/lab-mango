@@ -1,8 +1,7 @@
 # Lab Mango — Backend Engineering Instructions
 
 Always loaded in every session. It holds only rules that apply to every task and links to where
-everything else lives. Path-scoped rules are in `.github/instructions/`; each file's `applyTo` says which files it
-covers. Copilot loads them for matching files; in any other tool, read the matching ones before editing.
+everything else lives. Path-scoped rules are in `.claude/rules/`; each file's `paths` says which files it covers.
 
 ## Product and stack
 Lab Mango manages laboratory resources and operations: rooms, stations, benches, equipment, bookings,
@@ -18,8 +17,8 @@ repository before relying on it; when you cannot verify something, say "not veri
 | API responses and requests (rule IDs such as `ERR-1`) | `docs/api/response-standard.md`, `docs/api/request-standard.md` |
 | Which shared mechanism implements each API rule; the standards preflight; the API gates | `docs/api/mechanisms.md` |
 | Where any document goes (model docs, feature docs, ADRs) | `docs/ai-team/documentation-map.md` |
-| Transactions, race conditions, idempotency | `.github/instructions/write-safety.instructions.md` |
-| N+1, query budgets, bounded reads, indexes | `.github/instructions/query-performance.instructions.md` |
+| Transactions, race conditions, idempotency | `.claude/rules/write-safety.md` |
+| N+1, query budgets, bounded reads, indexes | `.claude/rules/query-performance.md` |
 | Commands that verify a change | `docs/ai-team/quality-gates.md` |
 | Roles, routing, handoff, escalation | `docs/ai-team/team.md` |
 
@@ -38,7 +37,7 @@ to repeat.
    `core.users`, ...). Business apps under `core/` are not "core/platform" code.
 4. Enforce invariants in PostgreSQL where it can express them (constraint, exclusion constraint, unique
    index). Serializer or application checks are an extra layer, never the only guard. Every write path names
-   its race guard and is safe to run twice (`write-safety.instructions.md`).
+   its race guard and is safe to run twice (`.claude/rules/write-safety.md`).
 5. Authorization is server-side, deny-by-default, and object-scoped.
 6. Migrations and API contracts are compatibility surfaces. Breaking changes need a written plan and
    human approval.
@@ -62,8 +61,8 @@ this table wins.
 
 ## Workflow and definition of done
 Define → Inspect → Design (T2) → Implement → Verify → Independent review → Handoff, via the workflows in
-`.github/prompts/` (slash commands in Copilot; files to read and follow elsewhere). Briefs use `docs/ai-team/templates/task-template.md`, and an API change's brief carries the standards preflight
-(`docs/api/mechanisms.md`) before any code is written; results use
+`.claude/skills/`. Briefs use `docs/ai-team/templates/task-template.md`, and an API change's brief carries the
+standards preflight (`docs/api/mechanisms.md`) before any code is written; results use
 `docs/ai-team/templates/handoff-report.md`. A task is done when:
 - each acceptance criterion maps to code and to a test (evidence ledger in the handoff);
 - the quality gates for the touched paths are reported per rule 8;

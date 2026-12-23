@@ -1,11 +1,12 @@
 # Prompt formats
 
-One format per kind of work. Use the slash command when one exists (it asks for the same fields), or paste the
-filled format into chat with the agent shown. Fill what you know; write `unknown` for the rest and the agent will
+One format per kind of work. Type the skill's command followed by the filled format, or paste the format on its own
+where no skill exists. The Agent column says who does the work: `engineering-lead` is the main session, any other
+name is a subagent it starts. Fill what you know; write `unknown` for the rest and the agent will
 list it as an open question instead of guessing. Never put secrets or production data in a prompt.
 
 ## Index
-| # | Work | Slash command | Agent | Tier |
+| # | Work | Skill | Agent | Tier |
 |---|---|---|---|---|
 | 0 | Any task (universal brief) | paste | `engineering-lead` | any |
 | 1 | New feature | `/feature` | `engineering-lead` | T1/T2 |
@@ -20,8 +21,8 @@ list it as an open question instead of guessing. Never put secrets or production
 | 10 | Architecture review | `/architecture-review` | `architecture` | read-only |
 | 11 | Architecture design (feature) | `/architecture-design` | `architecture` | T2 |
 | 12 | Decision record (ADR) | `/adr` | `architecture` | T2 |
-| 13 | Security review | `/security-review` | `security-engineer` | T2 |
-| 14 | Independent code review | `/review` | `independent-code-reviewer` | T1/T2 |
+| 13 | Security review | `/security-audit` | `security-engineer` | T2 |
+| 14 | Independent code review | `/independent-review` | `independent-code-reviewer` | T1/T2 |
 | 15 | Performance investigation | `/performance` | `engineering-lead` | T1/T2 |
 | 16 | Refactor | `/refactor` | `engineering-lead` | T1/T2 |
 | 17 | CI/CD or ops change | `/ops-change` | `devops-reliability-engineer` | T2 |
