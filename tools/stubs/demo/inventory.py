@@ -25,6 +25,15 @@ class Unit:
     via: str | None
 
 
+class Benches(dict[str, Any]):
+    """Benches by their key in the story. Asking for one that somebody deleted fails like any other missing row."""
+
+    def __missing__(self, key: str) -> Any:
+        from core.labs.models import Bench
+
+        raise Bench.DoesNotExist(f"The demo bench {key!r} has been deleted.")
+
+
 class Inventory:
     def __init__(self, calendar: Calendar, people: People) -> None:
         self.calendar = calendar
@@ -75,12 +84,12 @@ class Inventory:
         return Room.objects.get(sku=sku, deleted_at__isnull=True)
 
     @cached_property
-    def benches(self) -> dict[str, Any]:
+    def benches(self) -> Benches:
         """The demo benches by key. Read once: call it only after they exist."""
         from core.labs.models import Bench
 
         by_sku = {bench.sku: bench for bench in Bench.objects.filter(deleted_at__isnull=True)}
-        return {key: by_sku[item["sku"]] for key, item in self.bench_specs.items() if item["sku"] in by_sku}
+        return Benches({key: by_sku[item["sku"]] for key, item in self.bench_specs.items() if item["sku"] in by_sku})
 
     def equipment(self, sku: str) -> Any:
         from core.labs.models import Equipment

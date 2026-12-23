@@ -9,7 +9,7 @@ from typing import Any
 from tools.stubs.demo.bookings import Bookings, book, workplace
 from tools.stubs.demo.inventory import Inventory
 from tools.stubs.demo.people import People, colleague_keys
-from tools.stubs.demo.timeline import Calendar, Report
+from tools.stubs.demo.timeline import Calendar, Report, refusals
 
 BUSY_BENCHES = 5  # at least this many benches are in use when the demo starts
 OFFLINE_BENCH = "ivi3"
@@ -35,24 +35,10 @@ class Live:
     def settle(self, report: Report) -> None:
         """Close what was live at an earlier run: log the colleagues' sessions, then finish the bookings."""
         from core.labs.features.bench_bookings.public import reconcile_bench_booking_statuses
-        from core.labs.models import LabSessionLog
 
-        keys = {self.people[key].pk: key for key in self.colleagues}
-        benches = {bench.pk: key for key, bench in self.inventory.benches.items()}
-        # The agent may report a session for seven days; an older one stays without a log.
-        ended = self._in_progress().filter(ends_at__lte=self.now, starts_at__gt=self.now - timedelta(days=6))
-        for booking in ended.filter(creator__in=keys):
-            if LabSessionLog.objects.filter(booking=booking).exists():
-                continue
-            logged = self.bookings.log_session(
-                bench=benches[booking.bench_id],
-                by=keys[booking.creator_id],
-                login_at=booking.starts_at + timedelta(minutes=1),
-                logout_at=booking.ends_at - timedelta(minutes=2),
-                active_share=0.8,
-                booking_code=booking.booking_code,
-            )
-            report.note("session logs", logged)
+        logged = self.bookings.log_ended_sessions(self.now)
+        if logged:
+            report.done["session logs"] += logged
         reconcile_bench_booking_statuses(now=self.now)
 
     def start(self, report: Report) -> None:
@@ -67,7 +53,12 @@ class Live:
                 continue
             team = self.bookings.spec["teams"][self.inventory.bench_specs[key]["group"]]
             free = [name for name in team if name in self.colleagues and self.people[name].pk not in working]
-            if free and self._sit_down(key, rng.choice(free), hours=rng.choice((1.5, 2, 2.5, 3))):
+            try:
+                seated = bool(free) and self._sit_down(key, rng.choice(free), hours=rng.choice((1.5, 2, 2.5, 3)))
+            except refusals() as exc:  # for example a bench that was retired since
+                report.note_refusal("live sessions", exc)
+                continue
+            if seated:
                 busy.add(bench.pk)
                 working = {booking.creator_id for booking in self._in_progress()}
                 report.note("live sessions", True)
@@ -119,6 +110,8 @@ class Live:
         by_bench = {booking.bench_id: booking for booking in self._in_progress()}
         idle_bench = next(reversed(by_bench), None) if len(by_bench) > 2 else None
         for key, computer in self.inventory.computers().items():
+            if key not in self.inventory.benches:  # the bench was deleted, its computer was not
+                continue
             booking = by_bench.get(self.inventory.benches[key].pk)
             fields: dict[str, Any] = {
                 "status": "offline" if key == OFFLINE_BENCH else "free",

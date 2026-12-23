@@ -18,10 +18,17 @@ def colleague_keys() -> list[str]:
     return list(load_personas(PEOPLE_FILE).personas)
 
 
+class DemoUnavailable(RuntimeError):
+    """The demo cannot be built on this backend right now."""
+
+
 def ensure_people() -> People:
     """Create or converge everyone in the demo and return the active ones by key."""
+    from django.conf import settings
     from django.contrib.auth import get_user_model
 
+    if settings.BACKEND_ID != load_personas().get("fiona").backend:
+        raise DemoUnavailable(f"the personas in the demo are not seeded on BACKEND_ID={settings.BACKEND_ID!r}.")
     found: People = {}
     for manifest in (load_personas(), load_personas(PEOPLE_FILE)):
         identities.seed(manifest)

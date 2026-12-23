@@ -1,4 +1,4 @@
-"""Fill the local database with a demo lab: a year of bookings, sessions, purchases, costs and tickets.
+"""Fill the local database with a demo lab: a year of purchases and costs, 90 days of bookings and sessions, tickets.
 
 Runs inside Django with the same guard as the other stubs (``ENTRA_STUB_ISSUER_ENABLED`` in DEBUG). It adds its own
 rooms, benches, equipment and colleagues beside the ``STUB-`` lab and never deletes anything.
@@ -14,9 +14,13 @@ from __future__ import annotations
 import argparse
 import sys
 import time
+from collections.abc import Iterator
+from contextlib import contextmanager
 
 from tools.stubs.demo.timeline import FIRST_DAY, Calendar, Report, load, replay
 from tools.stubs.identities import setup_django
+
+SEED_LOCK = 0x4C4D_4445_4D4F  # "LMDEMO", the PostgreSQL advisory lock of a running seed
 
 
 def _calendar() -> Calendar:
@@ -34,8 +38,34 @@ def _calendar() -> Calendar:
     return Calendar(anchor=timezone.localdate(room.created) - timedelta(days=FIRST_DAY), now=now)
 
 
+@contextmanager
+def _only_one() -> Iterator[None]:
+    """Two seeds at once would create the same rows twice; the second is turned away. Held for the whole run."""
+    from django.db import connection
+
+    from tools.stubs.demo.people import DemoUnavailable
+
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(%s)", [SEED_LOCK])
+        if not cursor.fetchone()[0]:
+            raise DemoUnavailable("another demo seed is running on this database.")
+    try:
+        yield
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_unlock(%s)", [SEED_LOCK])
+
+
 def seed() -> Report:
-    """Replay the story up to now, then set the live state. Idempotent."""
+    """Replay the story up to now, then set the live state. Idempotent, and only one runs at a time."""
+    from tools.stubs.lab import require_stub_mode
+
+    require_stub_mode()
+    with _only_one():
+        return _seed()
+
+
+def _seed() -> Report:
     from tools.stubs.demo.bookings import Bookings
     from tools.stubs.demo.finance import Finance
     from tools.stubs.demo.inventory import Inventory
@@ -43,9 +73,7 @@ def seed() -> Report:
     from tools.stubs.demo.people import ensure_people
     from tools.stubs.demo.procurement import Procurement
     from tools.stubs.demo.service_desk import ServiceDesk
-    from tools.stubs.lab import require_stub_mode
 
-    require_stub_mode()
     report = Report()
     people = ensure_people()
     calendar = _calendar()
@@ -95,6 +123,7 @@ def main(argv: list[str] | None = None) -> int:
 
     setup_django()
     from core.users.public import StubIdentitiesDisabled
+    from tools.stubs.demo.people import DemoUnavailable
 
     try:
         if args.command == "seed":
@@ -103,11 +132,15 @@ def main(argv: list[str] | None = None) -> int:
             report = seed()
             for area, count in sorted(report.done.items()):
                 print(f"  {area:<20} {count}")
+            if report.refused:
+                print("Skipped, because the lab was changed since the last run:")
+                for why, count in sorted(report.refused.items()):
+                    print(f"  {count} x {why}")
             print(f"{sum(report.done.values())} added in {time.monotonic() - started:.0f} s")
         else:
             for name, count in status():
                 print(f"{name:<22} {count}")
-    except StubIdentitiesDisabled as exc:
+    except (StubIdentitiesDisabled, DemoUnavailable) as exc:
         print(f"refused: {exc}", file=sys.stderr)
         return 2
     return 0

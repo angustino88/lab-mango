@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 import pytest
 from django.core.management import call_command
-from django.db import transaction
+from django.db import connection, transaction
 from django.test import override_settings
 from freezegun import freeze_time
 
@@ -17,6 +17,7 @@ from core.labs.features.procurement.public import signed_record_count, verify_re
 from core.labs.models import (
     Bench,
     BenchBooking,
+    BenchBookingLimit,
     ComputingActivity,
     Equipment,
     EquipmentLoan,
@@ -34,10 +35,13 @@ from core.service_desk.models import Ticket, TicketComment
 from core.users.public import StubIdentitiesDisabled
 from tools.stubs import dev
 from tools.stubs.demo import bookings, cli
+from tools.stubs.demo.people import DemoUnavailable
 from tools.stubs.demo.timeline import Calendar, load
 from tools.stubs.testing import stub_entra_environment
 
-NOW = datetime(2026, 6, 17, 14, 20, tzinfo=ZoneInfo("Asia/Ho_Chi_Minh"))  # a Wednesday afternoon
+LAB_TIME = ZoneInfo("Asia/Ho_Chi_Minh")
+AFTERNOON = datetime(2026, 6, 17, 14, 20, tzinfo=LAB_TIME)  # a Wednesday
+NIGHT = datetime(2027, 2, 28, 2, 5, tzinfo=LAB_TIME)  # a Sunday
 MODELS = (
     BenchBooking,
     LabSessionLog,
@@ -55,29 +59,34 @@ MODELS = (
 
 def _short_history(name):
     spec = load(name)
-    return {**spec, "history_days": 8, "ahead_days": 5} if name == "bookings" else spec
+    return {**spec, "history_days": 8} if name == "bookings" else spec
 
 
 def _counts():
     return {model.__name__: model._default_manager.count() for model in MODELS}
 
 
-@pytest.fixture(scope="module")
-def demo_lab(django_db_setup, django_db_blocker, stub_issuer, tmp_path_factory):
+@pytest.fixture(
+    scope="module",
+    params=[(AFTERNOON, False), (NIGHT, True)],
+    ids=["weekday-afternoon", "weekend-night-with-required-approval"],
+)
+def demo_lab(request, django_db_setup, django_db_blocker, stub_issuer, tmp_path_factory):
     """One seeded lab, rolled back after the module. Each test runs in a savepoint inside it."""
+    now, approval_required = request.param
     media = tmp_path_factory.mktemp("media")
     with (
         pytest.MonkeyPatch.context() as patch,
         django_db_blocker.unblock(),
-        override_settings(MEDIA_ROOT=str(media)),
+        override_settings(MEDIA_ROOT=str(media), PROCUREMENT_APPROVAL_REQUIRED=approval_required),
         stub_entra_environment(stub_issuer),
         transaction.atomic(),
     ):
         patch.setenv("LABMANGO_STUB_HOME", str(tmp_path_factory.mktemp("stub-home")))
         patch.setattr(bookings, "load", _short_history)
         call_command("provision_reference_data", verbosity=0)
-        with freeze_time(NOW):
-            yield cli.seed()
+        with freeze_time(now):
+            yield now, cli.seed()
         transaction.set_rollback(True)
 
 
@@ -85,7 +94,10 @@ def demo_lab(django_db_setup, django_db_blocker, stub_issuer, tmp_path_factory):
 class TestDemoLab:
     @pytest.fixture(autouse=True)
     def _lab(self, demo_lab):
-        self.report = demo_lab
+        self.now, self.report = demo_lab
+
+    def test_nothing_is_refused_on_an_untouched_database(self):
+        assert self.report.refused == Counter()
 
     def test_requisitions_cover_every_channel_and_stage(self):
         stages = Counter(Requisition.objects.values_list("status", flat=True))
@@ -122,12 +134,12 @@ class TestDemoLab:
         assert set(logs.values_list("access_type", flat=True)) >= {"booked", "ad_hoc"}
         assert not logs.filter(access_type="booked", booking__isnull=True).exists()
         assert not logs.filter(user__isnull=True).exists()
-        assert all(log.login_time < log.logout_time <= NOW for log in logs)
+        assert all(log.login_time < log.logout_time <= self.now for log in logs)
 
     def test_bookings_have_a_past_and_a_future(self):
         statuses = set(BenchBooking.objects.values_list("status", flat=True))
         assert statuses >= {"completed", "cancelled", "reserved", "in_progress"}
-        assert BenchBooking.objects.filter(starts_at__gt=NOW, approval_status="pending").exists()
+        assert BenchBooking.objects.filter(starts_at__gt=self.now, approval_status="pending").exists()
 
     def test_benches_are_in_use_now(self):
         on_benches = ComputingActivity.objects.filter(
@@ -141,7 +153,7 @@ class TestDemoLab:
     def test_money_is_paid_only_up_to_today(self):
         assert Expense.objects.count() == len(load("finance")["expenses"])
         assert ExpensePayment.objects.count() > 50
-        assert not ExpensePayment.objects.filter(paid_at__gt=NOW).exists()
+        assert not ExpensePayment.objects.filter(paid_at__gt=self.now).exists()
 
     def test_nothing_shown_to_people_is_called_a_stub(self):
         names = [
@@ -167,13 +179,52 @@ class TestDemoLab:
 
     def test_a_later_run_adds_only_the_days_since(self):
         before = _counts()
-        with freeze_time(NOW + timedelta(days=2)):
+        with freeze_time(self.now + timedelta(days=2)):
             report = cli.seed()
         after = _counts()
         assert report.done["session logs"] > 0
         assert after["BenchBooking"] > before["BenchBooking"]
         assert after["Requisition"] == before["Requisition"]
         assert after["Expense"] == before["Expense"]
+
+    def test_sessions_that_were_live_are_logged_by_a_run_on_another_day(self):
+        live = set(BenchBooking.objects.filter(status="in_progress").values_list("pk", flat=True))
+        assert len(live) >= 5
+        with freeze_time(self.now + timedelta(days=1)):
+            cli.seed()
+        assert not BenchBooking.objects.filter(pk__in=live, session_logs__isnull=True).exists()
+        assert set(BenchBooking.objects.filter(pk__in=live).values_list("status", flat=True)) == {"completed"}
+
+    @pytest.mark.parametrize("change", ["retire a bench", "delete a bench", "limit bookings"])
+    def test_a_lab_changed_by_people_still_gets_its_later_days(self, change):
+        bench = Bench.objects.get(sku="ECU-04")
+        if change == "retire a bench":
+            Bench.objects.filter(pk=bench.pk).update(lifecycle_status="retired")
+        elif change == "delete a bench":
+            Bench.objects.filter(pk=bench.pk).update(deleted_at=self.now)
+        else:
+            BenchBookingLimit.objects.create(max_active_bookings=2)
+        with freeze_time(self.now + timedelta(days=4)):
+            report = cli.seed()
+        assert report.refused
+        assert report.done["daily figures"] >= 3
+        assert report.done["session logs"] > 0
+
+    def test_a_second_seed_at_the_same_time_is_turned_away(self):
+        before = _counts()
+        other = connection.copy()
+        try:
+            with other.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_lock(%s)", [cli.SEED_LOCK])
+            with pytest.raises(DemoUnavailable):
+                cli.seed()
+        finally:
+            other.close()
+        assert _counts() == before
+
+    def test_another_backend_is_refused_before_anything_is_written(self):
+        with override_settings(BACKEND_ID="workspace_b"), pytest.raises(DemoUnavailable):
+            cli.seed()
 
 
 @pytest.mark.django_db
@@ -184,7 +235,7 @@ def test_it_refuses_outside_local_stub_mode():
 
 @pytest.mark.parametrize("offset", range(-9, 0))
 def test_working_day_steps_never_change_places_or_land_on_a_weekend(offset):
-    calendar = Calendar(anchor=NOW.date(), now=NOW)
+    calendar = Calendar(anchor=AFTERNOON.date(), now=AFTERNOON)
     days = [calendar.workdays_after(offset, count) for count in range(12)]
     assert days == sorted(set(days))
     assert all(day.weekday() < 5 for day in days)

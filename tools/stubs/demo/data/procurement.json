@@ -39,7 +39,7 @@
      "lines": [
        {"what": "Lauterbach PowerDebug E40", "qty": 2, "price": "4120.00", "model": "debugger", "purpose": "Spare probes for the ECU benches", "priority": "normal"},
        {"what": "Debug cable for Arm Cortex, 20 pin", "qty": 4, "price": "690.00", "purpose": "Replace worn cables", "priority": "normal"}]},
-    {"key": "esd-consumables", "by": "carol", "days": -66, "reach": "received", "lead": 5, "channel": "direct_purchase", "supplier": "An Phat Lab Supplies", "paid": true,
+    {"key": "esd-consumables", "by": "carol", "days": -66, "reach": "received", "lead": 5, "channel": "direct_purchase", "supplier": "Red Lantern Lab Supplies", "paid": true,
      "notes": "Quarterly order of consumables.",
      "lines": [
        {"what": "ESD wrist strap with cord", "qty": 20, "price": "8.40", "purpose": "One per bench plus spares", "priority": "normal"},
@@ -64,7 +64,7 @@
      "lines": [
        {"what": "GNSS signal simulator, 4 constellations", "qty": 1, "price": "14900.00", "purpose": "Repeatable location tests for telematics", "priority": "high"},
        {"what": "RF cable set, SMA, 1 m", "qty": 6, "price": "42.00", "purpose": "Connect the simulator to the head units", "priority": "normal"}]},
-    {"key": "ecu-harness", "by": "carol", "days": -23, "reach": "ordered", "lead": 15, "channel": "direct_purchase", "supplier": "An Phat Lab Supplies", "needed_in": -3,
+    {"key": "ecu-harness", "by": "carol", "days": -23, "reach": "ordered", "lead": 15, "channel": "direct_purchase", "supplier": "Red Lantern Lab Supplies", "needed_in": -3,
      "notes": "Test harnesses for the new body controller samples.",
      "lines": [{"what": "Break-out harness for body controller, 121 pin", "qty": 4, "price": "318.00", "purpose": "Reach every pin of the C-samples", "priority": "urgent"}]},
     {"key": "wifi-tester", "by": "ella", "days": -12, "reach": "submitted", "supplier": "Mekong Instruments", "approver": "priya", "needed_in": 40,
@@ -75,10 +75,10 @@
      "lines": [
        {"what": "Camera target monitor with hood", "qty": 2, "price": "2380.00", "purpose": "Replay road scenes to the camera ECU", "priority": "high"},
        {"what": "Aluminium profile frame", "qty": 2, "price": "410.00", "purpose": "Hold camera and target in place", "priority": "normal"}]},
-    {"key": "store-shelving", "by": "eddie", "days": -2, "reach": "awaiting_approval", "supplier": "An Phat Lab Supplies", "approver": "priya", "needed_in": 30,
+    {"key": "store-shelving", "by": "eddie", "days": -2, "reach": "awaiting_approval", "supplier": "Red Lantern Lab Supplies", "approver": "priya", "needed_in": 30,
      "notes": "The instrument store is running out of space.",
      "lines": [{"what": "Lockable instrument cabinet, 5 shelves", "qty": 2, "price": "735.00", "purpose": "Lockable place for calibrated instruments", "priority": "normal"}]},
-    {"key": "next-quarter", "by": "olivia", "days": -1, "reach": "draft", "supplier": "An Phat Lab Supplies", "editor": "ella",
+    {"key": "next-quarter", "by": "olivia", "days": -1, "reach": "draft", "supplier": "Red Lantern Lab Supplies", "editor": "ella",
      "notes": "Collecting wishes for next quarter. Add your lines until Friday.",
      "lines": [
        {"what": "ESD wrist strap with cord", "qty": 10, "price": "8.40", "purpose": "Spares for the Da Nang lab", "priority": "normal"},

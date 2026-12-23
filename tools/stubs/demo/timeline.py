@@ -61,13 +61,30 @@ class Event:
     run: Callable[[], bool]
 
 
+def refusals() -> tuple[type[Exception], ...]:
+    """How the app says no: a business rule, a validation, or a row that is gone.
+
+    On an untouched demo lab nothing is refused. Afterwards people change it (a bench is retired, a booking limit is
+    set), and the steps that no longer fit are skipped and reported.
+    """
+    from django.core.exceptions import ObjectDoesNotExist, PermissionDenied, ValidationError
+
+    from core.common.domain.errors import DomainError
+
+    return DomainError, ValidationError, PermissionDenied, ObjectDoesNotExist
+
+
 @dataclass
 class Report:
     done: Counter[str] = field(default_factory=Counter)
     unchanged: Counter[str] = field(default_factory=Counter)
+    refused: Counter[str] = field(default_factory=Counter)  # "area: why" -> how often
 
     def note(self, area: str, changed: bool) -> None:
         (self.done if changed else self.unchanged)[area] += 1
+
+    def note_refusal(self, area: str, why: Exception) -> None:
+        self.refused[f"{area}: {type(why).__name__}: {why}"] += 1
 
 
 def replay(events: Iterable[Event], calendar: Calendar, report: Report, *, since: datetime | None = None) -> None:
@@ -76,7 +93,7 @@ def replay(events: Iterable[Event], calendar: Calendar, report: Report, *, since
     ``since`` is how far an earlier run got; what happened up to then is in the database already.
 
     An event later than now is left for a later run. Each event is its own transaction, so a run that stops halfway
-    is continued by the next one.
+    is continued by the next one. An event the app refuses is reported and left out; any other error stops the run.
     """
     from django.db import transaction
     from freezegun import freeze_time
@@ -87,10 +104,15 @@ def replay(events: Iterable[Event], calendar: Calendar, report: Report, *, since
     )
     if not due:
         return
+    refused = refusals()
     # One freeze for the whole replay: starting it scans every loaded module, moving it does not.
     with freeze_time(due[0].at) as clock:
         for event in due:
             clock.move_to(event.at)
-            with transaction.atomic():
-                changed = event.run()
-            report.note(event.area, changed)
+            try:
+                with transaction.atomic():
+                    changed = event.run()
+            except refused as exc:
+                report.note_refusal(event.area, exc)
+            else:
+                report.note(event.area, changed)

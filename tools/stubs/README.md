@@ -15,7 +15,7 @@ uv run python -m tools.stubs <tool> --help
 | `identities` | Django | Injects persona users with Entra bindings and Labs roles, through the user lifecycle commands (routing changes are published) |
 | `lab` | Django | Seeds benches, computers placed on them, and a project |
 | `room` | Django | Seeds a furnished DCIM room for the 3D view (walls, door, racks, benches, equipment on their tiers) |
-| `demo` | Django | Fills a demo lab with a year of bookings, sessions, purchases, costs and tickets |
+| `demo` | Django | Fills a demo lab with bookings, sessions, purchases, costs and tickets |
 | `agent` | stand-alone | Signed device API, booking actions, signing faults, operator API, `provision` |
 | `router` | stand-alone | Routing sync consumer: info, snapshot, changes, digest, long-poll |
 | `scenario` | stand-alone + Django | End-to-end scenarios with PASS/FAIL per step |
@@ -70,10 +70,13 @@ uv run python -m tools.stubs demo status       # what is there
 
 How it works: the story is in `demo/data/*.json`. `demo seed` replays it **through the features' own commands** with
 the clock set to when each thing happened, so approvals, audit trails and histories are real. A second run adds only
-what has happened since. It never changes or deletes other rows, apart from expiring and completing overdue bookings
-as the scheduled job does.
+what has happened since. It never deletes anything, and changes other rows only as the scheduled jobs do: it expires
+and completes overdue bookings and recounts the daily booking and visitor figures.
 
 - The story counts from the day of the first run. After changing `demo/data`, start with an empty database.
+- You can change the demo lab. Steps that no longer fit (a retired bench, a new booking limit) are skipped and listed
+  at the end of the run.
+- Rent, purchases and equipment go back a year; bookings and sessions 90 days.
 - `stub.*` users with history cannot be deleted, so `identities reset` fails on a database with demo data.
 - Suppliers and people are invented, and every PDF says it is a sample.
 - Times are lab time (`TIME_ZONE`, Asia/Ho_Chi_Minh); a browser in another time zone shifts them.

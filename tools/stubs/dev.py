@@ -2,7 +2,7 @@
 
     python -m tools.stubs dev init     # write the stub settings into .env and the frontend's .env.local
     python -m tools.stubs dev up       # init, then start JWKS + backend + frontend and seed the personas
-    python -m tools.stubs dev up --demo  # the same, with a demo lab that has a year of history
+    python -m tools.stubs dev up --demo  # the same, with a demo lab that looks used
 
 ``up`` starts three processes (stub issuer with browser login, ``manage.py runserver``, ``npm run dev``),
 migrates and seeds once the backend answers, and stops all three on Ctrl+C. Local development only: the
@@ -376,7 +376,7 @@ def main(argv: list[str] | None = None) -> int:
             sub.add_argument(
                 "--demo",
                 action="store_true",
-                help="also fill a demo lab: a year of bookings, sessions, purchases, costs and tickets",
+                help="also fill a demo lab with bookings, sessions, purchases, costs and tickets",
             )
     sub = commands.add_parser("urls", help="print the URL per persona")
     args = parser.parse_args(argv)

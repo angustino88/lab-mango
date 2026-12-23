@@ -1,4 +1,4 @@
-"""Realistic demo data: a lab with a year of bookings, sessions, purchases, costs and tickets.
+"""Realistic demo data: a lab with a year of purchases and costs, 90 days of bookings and sessions, and tickets.
 
 ``python -m tools.stubs demo seed`` (or ``dev up --demo``) replays the story in ``data/*.json`` through the features'
 own commands, with the clock moved to when each thing happened. So approvals, audit trails, status histories and

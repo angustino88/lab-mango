@@ -17,13 +17,14 @@ from uuid import NAMESPACE_URL, UUID, uuid5
 from django.utils import timezone
 
 from tools.stubs.demo.inventory import Inventory
-from tools.stubs.demo.people import People
+from tools.stubs.demo.people import People, colleague_keys
 from tools.stubs.demo.timeline import Calendar, Event, load, moment
 
 AGENT_ID = "demo-agent"
 AGENT_VERSION = "2.6.1"
 CLOSING_HOUR = 23.5  # when a day's figures are taken
 VISIT_PREFIX = "demo-"
+LEAD_DAYS = (1, 1, 2, 3, 4, 5, 7, 9, 12)  # how long ahead people book
 LONG_BOOKING_HOURS = 4  # longer bookings wait for approval
 
 ATTENDED, NO_SHOW, CANCELLED = "attended", "no_show", "cancelled"
@@ -70,6 +71,9 @@ class Bookings:
         self.people = people
         self.inventory = inventory
         self.spec = load("bookings")
+        if self.spec["ahead_days"] < max(LEAD_DAYS):
+            # A later run plans the days that came into view; their bookings must not lie before what was replayed.
+            raise ValueError(f"ahead_days must be at least {max(LEAD_DAYS)}, the longest lead time of a booking.")
         self.first_day = calendar.day(-self.spec["history_days"])
         # Today plus the booking horizon: a later run also plans the days that have come into view since.
         self.last_day = calendar.now.astimezone(moment(calendar.anchor, 0).tzinfo).date() + timedelta(
@@ -146,7 +150,7 @@ class Bookings:
         if rng.random() < 0.25:
             booked_at = starts_at - timedelta(minutes=rng.randint(12, 90))
         else:
-            booked_day = day - timedelta(days=rng.choice((1, 1, 2, 3, 4, 5, 7, 9, 12)))
+            booked_day = day - timedelta(days=rng.choice(LEAD_DAYS))
             booked_at = moment(booked_day, rng.uniform(8.5, 18))
         draw = rng.random()
         outcome = CANCELLED if draw < 0.08 else NO_SHOW if draw < 0.15 else ATTENDED
@@ -352,7 +356,7 @@ class Bookings:
             booking = self._booking(slot)
             if booking is None or booking.status != "in_progress" or not (slot.login_at and slot.logout_at):
                 return False
-            self.log_session(
+            logged = self.log_session(
                 bench=slot.bench,
                 by=slot.by,
                 login_at=slot.login_at,
@@ -360,9 +364,10 @@ class Bookings:
                 active_share=slot.active_share,
                 booking_code=booking.booking_code,
             )
-            if slot.ends_at - slot.logout_at > timedelta(minutes=20):
+            ends_early = slot.ends_at - slot.logout_at > timedelta(minutes=20)
+            if ends_early:
                 self._update(slot, booking, status="completed")
-            return True
+            return logged or ends_early
 
         return run
 
@@ -416,6 +421,33 @@ class Bookings:
         )
         return record.created
 
+    def log_ended_sessions(self, now: datetime) -> int:
+        """Log the sessions ``Live`` started once their bookings have ended. The planned ones log their own."""
+        from core.labs.models import BenchBooking
+
+        keys = {self.people[key].pk: key for key in colleague_keys()}
+        benches = {bench.pk: key for key, bench in self.inventory.benches.items()}
+        # The agent may report a session for seven days; an older one stays without a log.
+        ended = BenchBooking.objects.filter(
+            bench__in=benches,
+            creator__in=keys,
+            status__in=("in_progress", "completed"),
+            starts_at__gt=now - timedelta(days=6),
+            ends_at__lte=now,
+            session_logs__isnull=True,
+        )
+        return sum(
+            self.log_session(
+                bench=benches[booking.bench_id],
+                by=keys[booking.creator_id],
+                login_at=booking.starts_at + timedelta(minutes=1),
+                logout_at=booking.ends_at - timedelta(minutes=2),
+                active_share=0.8,
+                booking_code=booking.booking_code,
+            )
+            for booking in ended
+        )
+
     def replayed_until(self) -> datetime | None:
         """When the last day was closed. Events run in time order, so everything before it has been replayed."""
         from core.labs.models import LaboratoryVisitEvent
@@ -441,6 +473,7 @@ class Bookings:
         from core.labs.models import LaboratoryVisitEvent
 
         def run() -> bool:
+            self.log_ended_sessions(timezone.now())
             reconcile_bench_booking_statuses(now=timezone.now())
             if LaboratoryVisitEvent.objects.filter(external_reference__startswith=f"{VISIT_PREFIX}{day}-").exists():
                 return False
@@ -478,7 +511,7 @@ class Bookings:
             bench = next(item for item in self.inventory.bench_specs.values() if host.startswith(item["sku"]))
             measurements = []
             for index, key in enumerate(self.spec["teams"][bench["group"]]):
-                used = 38 + index * 9 + number * 5 + weeks * (6.5 if index == number else 1.4)
+                used = min(116, 30 + index * 8 + number * 4 + weeks * (3.4 if index == number else 0.8))
                 measurements.append(
                     StorageQuotaMeasurementItem(
                         account_identifier=self.people[key].get_username(),
