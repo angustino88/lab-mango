@@ -100,16 +100,24 @@ def building_room_rows(*, building_ids) -> QuerySet:
 
 
 def room_station_totals(*, room_ids) -> dict[int, dict[str, int]]:
-    """Stations, racks and total rack units per room; a room without stations is absent. 1 query."""
+    """Stations in service, racks among them and the racks' units per room; a room without any is absent. 1 query.
+
+    Planned and retired stations offer no space. ``rack_unit_spans`` and ``rack_shelf_spans`` count the used units of
+    the same racks.
+    """
     is_rack = Q(type__kind=StationKind.RACK)
     rows = (
-        Station.objects.filter(room_id__in=list(room_ids), deleted_at__isnull=True)
+        Station.objects.filter(
+            room_id__in=list(room_ids),
+            deleted_at__isnull=True,
+            lifecycle_status=ResourceLifecycleStatus.IN_SERVICE,
+        )
         .order_by()
         .values("room_id")
         .annotate(
             station_count=Count("pk"),
             rack_count=Count("pk", filter=is_rack),
-            rack_units=Coalesce(Sum("rack_units"), 0),
+            rack_units=Coalesce(Sum("rack_units", filter=is_rack), 0),
         )
     )
     return {row.pop("room_id"): row for row in rows}

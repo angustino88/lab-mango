@@ -46,9 +46,6 @@ class DashboardRoomSerializer(serializers.Serializer):
         return floor_name(row["floor"]) if row["floor"].strip() else None
 
 
-_LEVEL_HELP = "Worst telemetry level of everything inside; unknown when nothing reports."
-
-
 class _FootprintSerializer(serializers.Serializer):
     """Condition and capacity, the same keys for a building and a room."""
 
@@ -81,7 +78,11 @@ class _FootprintSerializer(serializers.Serializer):
 
 
 class DashboardBuildingSerializer(_FootprintSerializer):
-    """A building on the site map with the condition and capacity of its rooms together."""
+    """A building on the site map with the condition and capacity of its rooms together.
+
+    `level` is the worst telemetry level of everything located inside; `unknown` when nothing reported for 15 minutes.
+    Racks count while they are in service.
+    """
 
     name = serializers.CharField(read_only=True)
     address = serializers.CharField(read_only=True)
@@ -533,11 +534,13 @@ class DashboardBenchSerializer(serializers.Serializer):
                 )
 
                 if is_sample:
-                    samples_data.append({
-                        "id": equipment.id,
-                        "sku": equipment.sku or "",
-                        "name": equipment.name or "",
-                    })
+                    samples_data.append(
+                        {
+                            "id": equipment.id,
+                            "sku": equipment.sku or "",
+                            "name": equipment.name or "",
+                        }
+                    )
 
                 # Licenses
                 active_lic_assignments = getattr(equipment, "_active_license_assignments", None)
@@ -591,15 +594,9 @@ class DashboardBenchSerializer(serializers.Serializer):
 class DashboardOperationalSummarySerializer(serializers.Serializer):
     """Aggregate metrics and status distributions for dashboard summary."""
 
-    total_benches = serializers.IntegerField(
-        help_text="Total number of active, non-deleted laboratory benches."
-    )
-    active_bookings_count = serializers.IntegerField(
-        help_text="Total number of currently active bench bookings."
-    )
-    favorited_benches_count = serializers.IntegerField(
-        help_text="Number of benches favorited by the current user."
-    )
+    total_benches = serializers.IntegerField(help_text="Total number of active, non-deleted laboratory benches.")
+    active_bookings_count = serializers.IntegerField(help_text="Total number of currently active bench bookings.")
+    favorited_benches_count = serializers.IntegerField(help_text="Number of benches favorited by the current user.")
     lifecycle_distribution = serializers.DictField(
         child=serializers.IntegerField(),
         help_text="Breakdown of bench counts by lifecycle status.",

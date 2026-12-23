@@ -8591,8 +8591,14 @@ components:
       x-embedded-resource: true
     DashboardBuilding:
       type: object
-      description: A building on the site map with the condition and capacity of its
-        rooms together.
+      description: 'A building on the site map with the condition and capacity of
+        its rooms together.
+
+
+        `level` is the worst telemetry level of everything located inside; `unknown`
+        when nothing reported for 15 minutes.
+
+        Racks count while they are in service.'
       properties:
         id:
           type: integer
@@ -8701,8 +8707,14 @@ components:
       - warning_room_count
     DashboardBuildingDetail:
       type: object
-      description: A building on the site map with the condition and capacity of its
-        rooms together.
+      description: 'A building on the site map with the condition and capacity of
+        its rooms together.
+
+
+        `level` is the worst telemetry level of everything located inside; `unknown`
+        when nothing reported for 15 minutes.
+
+        Racks count while they are in service.'
       properties:
         id:
           type: integer

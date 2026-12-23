@@ -14,9 +14,14 @@ site has a problem, and go building → floor → room.
 ## Proposed behavior and invariants
 - `Building` gets `latitude`, `longitude` (WGS 84, nullable) and `timezone` (IANA name, blank = not recorded).
 - A position is whole or absent. `building_coordinates_valid` enforces that and the ranges in PostgreSQL.
-- **Level** of a room = the worst stored telemetry level of the room *and everything placed in it*. The room's own
+- **Level** of a room = the worst stored telemetry level of the room *and everything located in it*. The room's own
   stored level judges averages, so one hot rack in a cool room would not show on the map. A building and a floor take
-  the worst of their rooms. `unknown` only when nothing reports.
+  the worst of their rooms. `unknown` when nothing in the room was heard for 15 minutes, so levels left behind by a
+  stopped sweep do not look healthy.
+- **Known limit:** telemetry locates equipment through its bench. Ingest refuses readings of equipment mounted directly
+  in a rack or on a rack shelf (`target_not_located`), so they never reach the map. Meter the rack instead.
+- **Racks** count while they are in service: planned and retired racks offer no space. The same racks give the total
+  and the used units.
 - **Floor** = read from `Room.floor` (free text) by `locations/rooms/floors.py`: `3`, `3F` and `Level 3` are one
   floor, `G` is 0, `B1` is -1. Text that names no storey keeps its own group, listed last. Nothing new is stored.
 - **Rack units used** = distinct occupied units, so a device on a shelf counts once; 0U items take none.
@@ -43,15 +48,18 @@ site has a problem, and go building → floor → room.
 | `update_building` | Two people place one building | Row lock; `building_coordinates_valid` | Sets a target state; a repeat writes nothing | `test_building_location.py` |
 
 Known gap: `If-Match` on PATCH (request standard WRT-9) has no shared mechanism yet (`docs/api/mechanisms.md`), so the
-last writer wins between two people editing the same building.
+last writer wins between two people editing the same field. The client sends only the fields that were changed, and
+every change is kept in `ResourceChangeLog` with its old and new values and its author.
 
 ## Read paths and query budget
 | Endpoint | Query function | Budget | Page cap |
 |---|---|---|---|
-| List | `list_building_overviews` | 11 with the role check | 100 buildings |
-| Detail | `get_building_overview` | 10 with the role check | One building, all its rooms |
+| List | `list_building_overviews` | 19 with the role check; 15 without readings of rooms and equipment | 100 buildings |
+| Detail | `get_building_overview` | 18 with the role check; 14 likewise | One building, all its rooms |
 
-`current_conditions` adds up to 5 placement queries once readings exist. None of these grow with the data.
+The number of queries does not grow with the data; the rows do. `room_levels` and `current_conditions` read every
+stored level and fresh reading of the lab, for one building too: the security review measured 60 ms at 5,000 targets
+and 390 ms at 20,000. Beyond a few thousand targets, share one short cache between the readers.
 
 ## Authorization
 Reads use `DASHBOARD_ACCESS` (every Labs role), like the room list and the room layout they lead to. The write uses

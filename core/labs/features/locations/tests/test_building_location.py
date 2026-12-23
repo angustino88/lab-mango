@@ -4,7 +4,7 @@ import pytest
 from django.db import IntegrityError, transaction
 from rest_framework.test import APIClient
 
-from core.labs.models import Building, City
+from core.labs.models import Building, City, ResourceChangeLog
 from tests.factories import UserFactory, grant_labs_role
 
 pytestmark = pytest.mark.django_db
@@ -56,6 +56,20 @@ def test_null_takes_the_building_off_the_map(building):
     data = _patch(client, building, {"coordinates": None, "timezone": None}).json()["data"]
     assert data["coordinates"] is None
     assert data["timezone"] is None
+
+
+def test_each_change_is_kept_with_who_made_it(building):
+    client = _client("coord")
+    _patch(client, building, {"address": "1 Le Loi"})  # already so
+    assert not ResourceChangeLog.objects.for_resource(building).exists()
+    _patch(client, building, {"coordinates": POINT})
+    _patch(client, building, {"coordinates": None, "address": "2 Le Loi"})
+    last, first = ResourceChangeLog.objects.for_resource(building)
+    assert first.old_value == {"latitude": None, "longitude": None}
+    assert first.new_value == {"latitude": "10.776900", "longitude": "106.700900"}
+    assert last.old_value == {"address": "1 Le Loi", **first.new_value}
+    assert last.new_value == {"address": "2 Le Loi", **first.old_value}
+    assert last.creator == client.user
 
 
 def test_zero_is_a_position(building):

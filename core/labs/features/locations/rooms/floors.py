@@ -10,7 +10,7 @@ from __future__ import annotations
 import re
 
 _GROUND = frozenset({"g", "gf", "ground", "ground floor", "ground level"})
-_BASEMENT = re.compile(r"(?:b|basement)(?: ?level)? ?(\d{1,2})?")
+_BASEMENT = re.compile(r"(?:b|basement)(?: ?level)?[ -]?(\d{1,2})? ?(?:floor|fl|f)?")
 _NUMBERED = re.compile(r"(?:floor|level|storey|story|fl|l|f)? ?(-?\d{1,3}) ?(?:st|nd|rd|th)? ?(?:floor|level|fl|f)?")
 
 

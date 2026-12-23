@@ -20,6 +20,8 @@ from core.labs.features.locations.rooms.floors import floor_name, floor_number
         ("Ground Floor", 0, "Ground floor"),
         ("-1", -1, "Basement 1"),
         ("B2", -2, "Basement 2"),
+        ("B1F", -1, "Basement 1"),
+        ("B-1", -1, "Basement 1"),
         ("Basement", -1, "Basement 1"),
         ("Basement level 2", -2, "Basement 2"),
         ("Annex  east", None, "Annex east"),

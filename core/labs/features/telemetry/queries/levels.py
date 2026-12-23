@@ -48,21 +48,33 @@ _RANK: dict[str, int] = {
 
 
 def room_levels(*, room_ids: Iterable[int]) -> dict[int, str]:
-    """The worst stored level of each room and everything placed in it, as of the last sweep. At most 6 queries.
+    """The worst stored level of each room and everything located in it, as of the last sweep. At most 7 queries.
 
     A room's own stored level judges its averages, so one hot rack in a cool room does not show there; this one
-    does show it. A room with nothing reporting is absent from the result.
+    does show it. A room where nothing was heard for `FRESH_FOR` is absent, so levels left behind by a sweep that
+    stopped never look like a healthy room. What `resolve_placement` cannot locate does not count.
+
+    Reads every known level: the site map asks for all rooms at once.
     """
     wanted = set(room_ids)
     if not wanted:
         return {}
     stored = dict(TelemetryTargetLevel.objects.exclude(level=TelemetryLevel.UNKNOWN).values_list("target_id", "level"))
-    placements = resolve_placement(target_ids=stored.keys()) if stored else {}
+    if not stored:
+        return {}
+    heard = set(
+        TelemetryLatest.objects.filter(
+            target_id__in=stored, status=TelemetryReadingStatus.OK, observed_at__gte=timezone.now() - FRESH_FOR
+        ).values_list("target_id", flat=True)
+    )
     per_room: dict[int, list[str]] = defaultdict(list)
-    for target_id, placement in placements.items():
+    alive: set[int] = set()
+    for target_id, placement in resolve_placement(target_ids=stored.keys()).items():
         if placement.room_id in wanted:
             per_room[placement.room_id].append(stored[target_id])
-    return {room_id: worst(levels) for room_id, levels in per_room.items()}
+            if target_id in heard:
+                alive.add(placement.room_id)
+    return {room_id: worst(levels) for room_id, levels in per_room.items() if room_id in alive}
 
 
 def worst(levels: Iterable[str]) -> str:

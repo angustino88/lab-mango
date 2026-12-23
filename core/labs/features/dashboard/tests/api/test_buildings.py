@@ -21,8 +21,13 @@ from core.labs.models import (
 )
 from core.labs.models.resource.equipment.assignment import EquipmentAssignment
 from core.labs.models.resource.location.station import StationKind
-from core.labs.models.telemetry import TelemetryTarget, TelemetryTargetLevel
-from tests.factories import BenchFactory, ComputingEquipmentFactory, UserFactory, grant_labs_role
+from tests.factories import (
+    BenchFactory,
+    ComputingEquipmentFactory,
+    UserFactory,
+    grant_labs_role,
+)
+from tests.factories import store_telemetry_level as _level
 
 pytestmark = pytest.mark.django_db
 
@@ -53,12 +58,6 @@ def _building(name, city=None, rooms=(), **fields):
 def _rack(room, sku, units=42):
     kind, _ = StationType.objects.get_or_create(name="Server rack", defaults={"kind": StationKind.RACK})
     return Station.objects.create(sku=sku, name=sku, room=room, type=kind, rack_units=units)
-
-
-def _level(level, **resource):
-    target = TelemetryTarget.objects.create(target_type=next(iter(resource)), **resource)
-    now = timezone.now()
-    TelemetryTargetLevel.objects.create(target=target, level=level, changed_at=now, evaluated_at=now)
 
 
 def _conditions(monkeypatch, power):
@@ -140,8 +139,60 @@ def test_rack_units_shared_by_a_shelf_and_a_device_count_once(client):
         rack_mount_type="rails",
     )
     assert client.get(URL).json()["data"][0]["rack_units_used"] == 4
+    placement = EquipmentAssignment.all_placements.filter(equipment=device)
+    placement.update(rack_mount_type="zero_u", rack_zero_u_side="left")  # beside the units, not in them
+    assert client.get(URL).json()["data"][0]["rack_units_used"] == 3
+    placement.update(rack_mount_type="rails", rack_zero_u_side="", unassigned_at=timezone.now())
+    assert client.get(URL).json()["data"][0]["rack_units_used"] == 3
+    placement.update(unassigned_at=None)
+    assert client.get(URL).json()["data"][0]["rack_units_used"] == 4
     Equipment.objects.filter(pk=device.pk).update(deleted_at=timezone.now())
     assert client.get(URL).json()["data"][0]["rack_units_used"] == 3
+
+
+@pytest.mark.parametrize("status", [ResourceLifecycleStatus.RETIRED, ResourceLifecycleStatus.PLANNED])
+def test_only_racks_in_service_offer_space(client, status):
+    room = Room.objects.get(building=_building("DC", rooms=("1",)))
+    _rack(room, "LIVE")
+    idle = _rack(room, "IDLE")
+    shelf = BenchFactory(sku="SHELF", name="Shelf")
+    Bench.objects.filter(pk=shelf.pk).update(setup_location=idle, rack_unit=1, rack_unit_height=4, rack_face="front")
+    EquipmentAssignment.all_placements.create(
+        equipment=ComputingEquipmentFactory(),
+        station=idle,
+        bench=None,
+        assigned_at=timezone.now(),
+        rack_unit=10,
+        rack_unit_height=2,
+        rack_face="front",
+        rack_mount_type="rails",
+    )
+    assert _space(client) == (2, 2, 84, 6)
+    Station.objects.filter(pk=idle.pk).update(lifecycle_status=status)
+    assert _space(client) == (1, 1, 42, 0)
+
+
+def test_a_table_with_rack_units_is_not_rack_space(client):
+    room = Room.objects.get(building=_building("DC", rooms=("1",)))
+    table = StationType.objects.create(name="Table", kind=StationKind.TABLE)
+    Station.objects.create(sku="T", name="T", room=room, type=table, rack_units=20)
+    assert _space(client) == (1, 0, 0, 0)
+
+
+def _space(client):
+    row = client.get(URL).json()["data"][0]
+    return row["station_count"], row["rack_count"], row["rack_units_total"], row["rack_units_used"]
+
+
+def test_real_readings_reach_the_building(client):
+    room = Room.objects.get(building=_building("DC", rooms=("1",)))
+    Room.objects.filter(pk=room.pk).update(power_capacity_w=10_000)
+    _level("ok", station=_rack(room, "A"), metric_id="power_w", value=1500)
+    _level("ok", station=_rack(room, "B"), metric_id="power_w", value=2500)
+    _level("ok", room=room, metric_id="temperature_c", value=24)
+    data = client.get(f"{URL}/{room.building_id}").json()["data"]
+    assert (data["power_w"], data["power_usage_percent"], data["level"]["value"]) == (4000.0, 40.0, "ok")
+    assert data["floors"][0]["rooms"][0]["temperature_c"] == 24.0
 
 
 def test_floors_are_stacked_top_first_and_spellings_of_one_floor_meet(client):
@@ -176,17 +227,19 @@ def test_queries_do_not_grow_with_the_data(client, city, django_assert_max_num_q
         for index in range(count):
             building = _building(f"{prefix}{index}", city, rooms=("1", "2"))
             for room in Room.objects.filter(building=building):
-                _level("warning", station=_rack(room, f"RACK-{room.pk}"))
+                rack = _rack(room, f"RACK-{room.pk}")
+                _level("warning", station=rack)
+                bench = BenchFactory(sku=f"BENCH-{room.pk}", name="Bench", setup_location=rack)
+                _level("ok", bench=bench)
         return building
 
     building = add("A", 3)
-    # Role, count, page, rooms, stations, two for rack units, three for levels, current readings.
-    with django_assert_max_num_queries(11) as small:
+    with django_assert_max_num_queries(15) as small:
         assert client.get(URL).status_code == 200
     add("B", 5)
     with django_assert_max_num_queries(len(small)):
         assert len(client.get(URL).json()["data"]) == 8
-    with django_assert_max_num_queries(10):
+    with django_assert_max_num_queries(14):
         assert client.get(f"{URL}/{building.pk}").status_code == 200
 
 
