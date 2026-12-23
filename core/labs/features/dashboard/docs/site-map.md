@@ -54,7 +54,7 @@ every change is kept in `ResourceChangeLog` with its old and new values and its 
 ## Read paths and query budget
 | Endpoint | Query function | Budget | Page cap |
 |---|---|---|---|
-| List | `list_building_overviews` | 19 with the role check; 15 without readings of rooms and equipment | 100 buildings |
+| List | `list_building_overviews` | 20 with the role check; 16 without readings of rooms and equipment | 100 buildings |
 | Detail | `get_building_overview` | 18 with the role check; 14 likewise | One building, all its rooms |
 
 The number of queries does not grow with the data; the rows do. `room_levels` and `current_conditions` read every

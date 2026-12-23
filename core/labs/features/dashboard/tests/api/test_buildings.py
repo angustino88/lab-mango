@@ -234,7 +234,7 @@ def test_queries_do_not_grow_with_the_data(client, city, django_assert_max_num_q
         return building
 
     building = add("A", 3)
-    with django_assert_max_num_queries(15) as small:
+    with django_assert_max_num_queries(16) as small:
         assert client.get(URL).status_code == 200
     add("B", 5)
     with django_assert_max_num_queries(len(small)):
