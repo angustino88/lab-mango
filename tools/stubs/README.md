@@ -15,6 +15,7 @@ uv run python -m tools.stubs <tool> --help
 | `identities` | Django | Injects persona users with Entra bindings and Labs roles, through the user lifecycle commands (routing changes are published) |
 | `lab` | Django | Seeds benches, computers placed on them, and a project |
 | `room` | Django | Seeds a furnished DCIM room for the 3D view (walls, door, racks, benches, equipment on their tiers) |
+| `demo` | Django | Fills a demo lab with a year of bookings, sessions, purchases, costs and tickets |
 | `agent` | stand-alone | Signed device API, booking actions, signing faults, operator API, `provision` |
 | `router` | stand-alone | Routing sync consumer: info, snapshot, changes, digest, long-poll |
 | `scenario` | stand-alone + Django | End-to-end scenarios with PASS/FAIL per step |
@@ -41,10 +42,45 @@ elsewhere are commented out, not deleted), starts the stub issuer with browser l
 | Option | Does |
 |---|---|
 | `--approval-required` | also sets `PROCUREMENT_APPROVAL_REQUIRED=True` |
+| `--demo` | also fills the demo lab (see "Demo data"); the first time takes a minute or two, later runs add only what is new |
 | `--no-migrate`, `--no-seed` | faster restarts once the database is set up |
 | `--frontend PATH` / `--no-frontend` | where the frontend is (default `$LABMANGO_FRONTEND_DIR`, else found by package name) / leave it alone |
 
 `dev init` only writes the settings; `dev urls` prints the URLs again. The steps below do the same by hand.
+
+## Demo data (`demo/`)
+
+For a demo, the screens need a lab that looks used. This builds one and keeps it current:
+
+```bash
+uv run python -m tools.stubs dev up --demo     # start everything with it
+uv run python -m tools.stubs demo seed         # or only the data; the backend need not run
+uv run python -m tools.stubs demo status       # what is there
+```
+
+| Area | What it adds |
+|---|---|
+| Rooms, benches, equipment | two buildings, 4 rooms, 12 bookable benches with their computers and instruments, a store, projects and groups |
+| Bookings and sessions | 90 days of history and two weeks ahead: recurring bookings, approvals (some still waiting for carol), cancellations, no-shows, check-ins, session logs, walk-ins without a booking |
+| Procurement | 21 requisitions in every channel and state, with approvals, sample PDFs, goods receipts, serial numbers, payments and the equipment they bought |
+| Finance | rent, utilities, insurance, licenses, calibration and repairs with their payments (EUR) |
+| Service desk | 13 tickets from new to closed, with comments, time logged and ratings |
+| Upkeep | licenses that expire soon or have expired, calibration records, downtime, equipment on loan and overdue |
+| Right now | at least five benches in use, whatever the hour; run `demo seed` again just before a demo |
+
+How it works: the story is in `demo/data/*.json`. `demo seed` replays it **through the features' own commands** with
+the clock set to when each thing happened, so approvals, audit trails and histories are real. A second run adds only
+what has happened since. It never changes or deletes other rows, apart from expiring and completing overdue bookings
+as the scheduled job does.
+
+- The story counts from the day of the first run. After changing `demo/data`, start with an empty database.
+- `stub.*` users with history cannot be deleted, so `identities reset` fails on a database with demo data.
+- Suppliers and people are invented, and every PDF says it is a sample.
+- Times are lab time (`TIME_ZONE`, Asia/Ho_Chi_Minh); a browser in another time zone shifts them.
+- The booking calendar is empty until you pick a bench, as in production.
+- Not included: the 3D models (`room seed` has them), the device list under Monitoring (it needs a running agent: `agent`
+  simulates one), telemetry, 5S audits, key lockers and inventory audits.
+- `scenario all` uses the `STUB-` benches only, so both can live in one database.
 
 ## One-time setup
 

@@ -1,0 +1,105 @@
+{
+  "_comment": "Rooms, benches, equipment and licenses of the demo lab. 'days' are relative to the day the demo was first seeded. Asset tags are generated: <prefix>-001, -002, ... in the order units are listed.",
+  "department": {"name": "Embedded Systems Engineering", "description": "Software and system validation for vehicle electronics."},
+  "groups": ["ADAS Validation", "Powertrain Software", "Infotainment & Connectivity"],
+  "country": {"code": "VN", "name": "Viet Nam"},
+  "buildings": [
+    {"key": "hcm", "name": "Saigon Innovation Campus, Block A", "city": "Ho Chi Minh City", "address": "Tan Thuan Export Processing Zone, District 7", "timezone": "Asia/Ho_Chi_Minh", "latitude": "10.755300", "longitude": "106.727900"},
+    {"key": "dad", "name": "Da Nang Engineering Hub", "city": "Da Nang", "address": "Da Nang Software Park, Hai Chau District", "timezone": "Asia/Ho_Chi_Minh", "latitude": "16.074600", "longitude": "108.222300"}
+  ],
+  "rooms": [
+    {"key": "hil",      "sku": "HCM-A3-01", "name": "HIL Test Lab",             "building": "hcm", "floor": "3", "width_m": "11.0", "length_m": "8.0", "rows": 2, "columns": 4, "max_occupancy": 14, "power_capacity_w": 24000},
+    {"key": "ecu",      "sku": "HCM-A3-02", "name": "ECU Integration Lab",      "building": "hcm", "floor": "3", "width_m": "11.0", "length_m": "8.0", "rows": 2, "columns": 4, "max_occupancy": 12, "power_capacity_w": 16000},
+    {"key": "store",    "sku": "HCM-A2-05", "name": "Instrument Store",         "building": "hcm", "floor": "2", "width_m": "6.0",  "length_m": "5.0", "rows": 1, "columns": 2, "max_occupancy": 4,  "power_capacity_w": 4000},
+    {"key": "dad",      "sku": "DAD-1-01",  "name": "Connectivity Lab Da Nang", "building": "dad", "floor": "1", "width_m": "8.0",  "length_m": "6.0", "rows": 1, "columns": 3, "max_occupancy": 8,  "power_capacity_w": 9000}
+  ],
+  "station_types": {"workbench": "Lab workbench 1800", "cabinet": "Storage cabinet"},
+  "bench_types": [
+    {"key": "hil", "name": "HIL bench", "description": "Closed-loop test bench with a real-time simulator."},
+    {"key": "ecu", "name": "ECU debug bench", "description": "Flashing, debugging and bus analysis on one ECU."},
+    {"key": "ivi", "name": "Infotainment bench", "description": "Head unit, connectivity and OTA testing."}
+  ],
+  "bench_groups": ["Radar", "Powertrain", "Body control", "Head unit"],
+  "benches": [
+    {"key": "hil1", "sku": "HIL-01", "name": "HIL 01 - Front radar",        "room": "hil", "type": "hil", "group": "ADAS Validation",             "bench_group": "Radar",        "kit": "hil", "busy": 0.46},
+    {"key": "hil2", "sku": "HIL-02", "name": "HIL 02 - Corner radar",       "room": "hil", "type": "hil", "group": "ADAS Validation",             "bench_group": "Radar",        "kit": "hil", "busy": 0.39},
+    {"key": "hil3", "sku": "HIL-03", "name": "HIL 03 - Inverter",           "room": "hil", "type": "hil", "group": "Powertrain Software",         "bench_group": "Powertrain",   "kit": "hil", "busy": 0.42},
+    {"key": "hil4", "sku": "HIL-04", "name": "HIL 04 - Battery management", "room": "hil", "type": "hil", "group": "Powertrain Software",         "bench_group": "Powertrain",   "kit": "hil", "busy": 0.32},
+    {"key": "hil5", "sku": "HIL-05", "name": "HIL 05 - Brake control",      "room": "hil", "type": "hil", "group": "Powertrain Software",         "bench_group": "Powertrain",   "kit": "hil", "busy": 0.26},
+    {"key": "ecu1", "sku": "ECU-01", "name": "ECU 01 - Body controller",    "room": "ecu", "type": "ecu", "group": "Powertrain Software",         "bench_group": "Body control", "kit": "ecu", "busy": 0.36},
+    {"key": "ecu2", "sku": "ECU-02", "name": "ECU 02 - Gateway",            "room": "ecu", "type": "ecu", "group": "Powertrain Software",         "bench_group": "Body control", "kit": "ecu", "busy": 0.34},
+    {"key": "ecu3", "sku": "ECU-03", "name": "ECU 03 - Radar SoC bring-up", "room": "ecu", "type": "ecu", "group": "ADAS Validation",             "bench_group": "Radar",        "kit": "ecu", "busy": 0.29},
+    {"key": "ecu4", "sku": "ECU-04", "name": "ECU 04 - Door module",        "room": "ecu", "type": "ecu", "group": "Powertrain Software",         "bench_group": "Body control", "kit": "ecu", "busy": 0.16},
+    {"key": "ivi1", "sku": "IVI-01", "name": "IVI 01 - Head unit A",        "room": "ecu", "type": "ivi", "group": "Infotainment & Connectivity", "bench_group": "Head unit",    "kit": "ivi", "busy": 0.35},
+    {"key": "ivi2", "sku": "IVI-02", "name": "IVI 02 - Head unit B",        "room": "dad", "type": "ivi", "group": "Infotainment & Connectivity", "bench_group": "Head unit",    "kit": "ivi", "busy": 0.28},
+    {"key": "ivi3", "sku": "IVI-03", "name": "IVI 03 - Telematics and OTA", "room": "dad", "type": "ivi", "group": "Infotainment & Connectivity", "bench_group": "Head unit",    "kit": "ivi", "busy": 0.23, "project": "OTA-05"}
+  ],
+  "models": {
+    "workstation": {"prefix": "WS",  "category": "computing",  "kind": "Workstation",            "maker": "Dell",            "model": "Precision 3680 Tower",  "name": "Test workstation", "warranty_years": 3},
+    "laptop":      {"prefix": "LT",  "category": "computing",  "kind": "Laptop",                 "maker": "Lenovo",          "model": "ThinkPad P16s Gen 3",   "name": "Field test laptop", "warranty_years": 3},
+    "monitor":     {"prefix": "MON", "category": "display",    "kind": "Monitor",                "maker": "Dell",            "model": "P2723DE",               "name": "27-inch monitor", "extra": {"size": "27", "resolution": "2560x1440"}},
+    "simulator":   {"prefix": "SIM", "category": "instrument", "kind": "Real-time simulator",    "maker": "dSPACE",          "model": "SCALEXIO LabBox",       "name": "HIL simulator", "calibrate_months": 24},
+    "debugger":    {"prefix": "DBG", "category": "debugging",  "kind": "JTAG debugger",          "maker": "Lauterbach",      "model": "PowerDebug E40",        "name": "Debug probe"},
+    "businterface":{"prefix": "BUS", "category": "networking", "kind": "Vehicle bus interface",  "maker": "Vector",          "model": "VN1640A",               "name": "CAN/LIN interface"},
+    "ethinterface":{"prefix": "ETH", "category": "networking", "kind": "Automotive Ethernet interface", "maker": "Vector",   "model": "VN5620",                "name": "Automotive Ethernet interface"},
+    "psu":         {"prefix": "PSU", "category": "power",      "kind": "Bench power supply",     "maker": "Keysight",        "model": "E36313A",               "name": "Triple-output power supply", "extra": {"channels": 3, "power_rating": 160}, "calibrate_months": 12},
+    "scope":       {"prefix": "OSC", "category": "instrument", "kind": "Oscilloscope",           "maker": "Rohde & Schwarz", "model": "RTB2004",               "name": "Oscilloscope 300 MHz", "calibrate_months": 12},
+    "dmm":         {"prefix": "DMM", "category": "instrument", "kind": "Multimeter",             "maker": "Fluke",           "model": "87V",                   "name": "Digital multimeter", "calibrate_months": 12},
+    "camera":      {"prefix": "THC", "category": "instrument", "kind": "Thermal camera",         "maker": "FLIR",            "model": "E8 Pro",                "name": "Thermal camera", "calibrate_months": 12},
+    "radar_ecu":   {"prefix": "SMP", "category": "sample",     "kind": "ECU sample",             "maker": null,              "model": null,                    "name": "Radar ECU C-sample"},
+    "power_ecu":   {"prefix": "SMP", "category": "sample",     "kind": "ECU sample",             "maker": null,              "model": null,                    "name": "Powertrain ECU B-sample"},
+    "body_ecu":    {"prefix": "SMP", "category": "sample",     "kind": "ECU sample",             "maker": null,              "model": null,                    "name": "Body controller C-sample"},
+    "head_unit":   {"prefix": "SMP", "category": "sample",     "kind": "Head unit sample",       "maker": null,              "model": null,                    "name": "Head unit B-sample"},
+    "router":      {"prefix": "NET", "category": "networking", "kind": "Wi-Fi access point",     "maker": "Ubiquiti",        "model": "U7 Pro",                "name": "Test access point"}
+  },
+  "kits": {
+    "hil": ["workstation", "monitor", "monitor", "simulator", "businterface", "psu"],
+    "ecu": ["workstation", "monitor", "debugger", "businterface", "psu"],
+    "ivi": ["workstation", "monitor", "head_unit", "router"]
+  },
+  "extra_units": [
+    {"bench": "hil1", "model": "radar_ecu"}, {"bench": "hil2", "model": "radar_ecu"}, {"bench": "hil3", "model": "power_ecu"},
+    {"bench": "hil4", "model": "power_ecu"}, {"bench": "ecu1", "model": "body_ecu"}, {"bench": "ecu2", "model": "body_ecu"},
+    {"bench": "ecu1", "model": "scope"}, {"bench": "ecu3", "model": "scope"},
+    {"room": "store", "model": "scope", "count": 3}, {"room": "store", "model": "dmm", "count": 5}, {"room": "store", "model": "psu", "count": 2},
+    {"room": "store", "model": "laptop", "count": 3, "via": "field-laptops"},
+    {"room": "store", "model": "camera", "count": 1, "via": "thermal-camera"},
+    {"room": "store", "model": "ethinterface", "count": 4, "via": "eth-interfaces"},
+    {"room": "store", "model": "debugger", "count": 2, "via": "debug-probes"}
+  ],
+  "projects": [
+    {"code": "ARX-24", "name": "Aurora front radar platform"},
+    {"code": "EPT-11", "name": "E-drive inverter control"},
+    {"code": "BCM-07", "name": "Body controller next generation"},
+    {"code": "HUB-32", "name": "Head unit OS update"},
+    {"code": "OTA-05", "name": "Over-the-air update service"}
+  ],
+  "licenses": [
+    {"sku": "LIC-CANOE-01",  "vendor": "Vector",      "product": "CANoe Pro",                "type": "Floating",     "category": "Bus analysis",  "seats": 6, "expires_in_days": 212, "assign": ["hil1", "hil2", "hil3", "hil4", "ecu2"]},
+    {"sku": "LIC-CANAPE-01", "vendor": "Vector",      "product": "CANape",                   "type": "Node-locked",  "category": "Calibration",   "seats": 2, "expires_in_days": 24,  "assign": ["hil3", "hil4"]},
+    {"sku": "LIC-T32-01",    "vendor": "Lauterbach",  "product": "TRACE32 PowerView Arm",    "type": "Node-locked",  "category": "Debugging",     "seats": 4, "expires_in_days": null, "assign": ["ecu1", "ecu2", "ecu3", "ecu4"]},
+    {"sku": "LIC-MATLAB-01", "vendor": "MathWorks",   "product": "MATLAB and Simulink",      "type": "Floating",     "category": "Modelling",     "seats": 5, "expires_in_days": 97,  "assign": ["hil1", "hil3", "hil4", "hil5"]},
+    {"sku": "LIC-CONFIG-01", "vendor": "dSPACE",      "product": "ConfigurationDesk",        "type": "Node-locked",  "category": "Simulation",    "seats": 5, "expires_in_days": 300, "assign": ["hil1", "hil2", "hil3", "hil4", "hil5"]},
+    {"sku": "LIC-ETAS-01",   "vendor": "ETAS",        "product": "INCA",                     "type": "Floating",     "category": "Calibration",   "seats": 2, "expires_in_days": -12, "assign": ["hil3"]},
+    {"sku": "LIC-IAR-01",    "vendor": "IAR Systems", "product": "Embedded Workbench Arm",   "type": "Subscription", "category": "Compiler",      "seats": 3, "expires_in_days": 156, "assign": ["ecu1", "ecu4"]}
+  ],
+  "downtimes": [
+    {"bench": "hil3", "days": -47, "length_days": 2, "condition": "in_maintenance", "reason": "maintenance", "notes": "Replaced the load box fans and updated the simulator firmware."},
+    {"bench": "ecu2", "days": -20, "length_days": 1, "condition": "out_of_service", "reason": "fault", "notes": "Power supply tripped on channel 2. Swapped with a spare from the store."},
+    {"bench": "hil5", "days": -2,  "length_days": 5, "condition": "in_maintenance", "reason": "maintenance", "notes": "Annual brake actuator service with the supplier. Back in use after the leak test."}
+  ],
+  "services": [
+    {"model": "psu",       "kind": "calibration", "vendor": "Mekong Calibration Services", "days": [-300], "result": "pass",     "due_months": 12},
+    {"model": "scope",     "kind": "calibration", "vendor": "Mekong Calibration Services", "days": [-372], "result": "pass",     "due_months": 12},
+    {"model": "scope",     "kind": "calibration", "vendor": "Mekong Calibration Services", "days": [-18],  "result": "adjusted", "due_months": 12, "except": ["OSC-005"]},
+    {"model": "dmm",       "kind": "calibration", "vendor": "Mekong Calibration Services", "days": [-355], "result": "pass",     "due_months": 12},
+    {"model": "simulator", "kind": "inspection",  "vendor": "", "days": [-190, -8], "result": "pass", "due_months": 6}
+  ],
+  "loans": [
+    {"model": "scope",   "to": "minh",  "days": -5,  "due": 6,   "purpose": "Ripple measurement on the inverter supply"},
+    {"model": "laptop",  "to": "hanna", "days": -12, "due": -2,  "purpose": "Drive test at the proving ground"},
+    {"model": "dmm",     "to": "quang", "days": -3,  "due": 11,  "purpose": "Harness check for the door module"},
+    {"model": "camera",  "to": "tuan",  "days": -30, "due": -23, "returned": -24, "purpose": "Thermal check of the battery junction box"},
+    {"model": "laptop",  "to": "arjun", "days": -40, "due": -33, "returned": -34, "purpose": "Customer demo in Da Nang"}
+  ]
+}
