@@ -71,7 +71,8 @@ The Locations feature represents geographic and facility real-estate topology: c
 | `GET /api/labs/stations/{station_id}/slots` | `StationSlotListCreateAPIView` | Slots on station. |
 | `GET /api/labs/stations/{station_id}/history` | `StationHistoryAPIView` | Lifecycle records as for rooms; each row has `actor` (`{id, username, display_name}`, null when unknown). |
 | `GET` / `PUT` / `DELETE /api/labs/stations/{station_id}/image` | `StationImageAPIView` | As for rooms; station reads return `image_url`. |
-| `PATCH /api/labs/buildings/{building_id}` | `BuildingDetailAPIView` | Set where a building stands (`coordinates`, `timezone`, `address`); needs `reference_data.import`, like the catalog import. Read by the [site map](../../dashboard/docs/site-map.md). |
+| `POST /api/labs/buildings` | `BuildingListAPIView` | Add a building with its city, address, time zone and `coordinates`; needs `reference_data.import`. |
+| `PATCH /api/labs/buildings/{building_id}` | `BuildingDetailAPIView` | Correct a building (`name`, `city_id`, `address`, `timezone`, `coordinates`); needs `reference_data.import`, like the catalog import. Read by the [site map](../../dashboard/docs/site-map.md). |
 | `GET /api/labs/station-slots/options` | `StationSlotSelectAPIView` | Selector `{id, sku, name}`. |
 
 ## Rack stations

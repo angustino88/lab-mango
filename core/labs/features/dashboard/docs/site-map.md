@@ -9,7 +9,8 @@ site has a problem, and go building → floor → room.
 1. The map shows every building with coordinates, coloured by the worst condition inside it.
 2. A building without coordinates is listed, not hidden.
 3. A building opens as a stack of floors with their rooms.
-4. A Lab Coordinator or Administrator can place a building; other people can only look.
+4. A Lab Coordinator or Administrator can add a building, place it and correct it; other people can only look.
+5. Many buildings can be added and placed from the data workbook.
 
 ## Proposed behavior and invariants
 - `Building` gets `latitude`, `longitude` (WGS 84, nullable) and `timezone` (IANA name, blank = not recorded).
@@ -41,11 +42,22 @@ site has a problem, and go building → floor → room.
 | `GET /api/labs/dashboard/buildings/{building_id}` | New, adds `floors[].rooms[]` |
 | `GET /api/labs/dashboard/rooms` | Adds `building` and `floor_name` |
 | `GET /api/labs/buildings`, `GET /api/labs/buildings/{building_id}` | Add `coordinates`, `timezone`, `created_at`, `updated_at` |
-| `PATCH /api/labs/buildings/{building_id}` | New: `coordinates`, `timezone`, `address` |
+| `POST /api/labs/buildings` | New: `name` and `city_id`, optional `address`, `timezone`, `coordinates`. `201` with `Location`; `409` when the city already has a building with this name; `422` for an unknown city |
+| `PATCH /api/labs/buildings/{building_id}` | New: the same fields, each optional |
+| Data workbook, Buildings sheet (template 2.2) | Adds `Latitude`, `Longitude`, `Time Zone`; files made from template 2.1 still import. Update mode changes them and the address on an existing building |
+
+`POST /api/labs/locations/reference-data/buildings` stays as it is: it has no position, and its flat record shape could
+not carry `coordinates` as one object (request standard TYP-13). A new country or city is added through its existing
+`reference-data` endpoint first; when the building is then refused, the new city stays and is offered next time.
 
 | Write path | Race | Guard | Idempotency | Test |
 |---|---|---|---|---|
+| `create_building` | Two people add the same building, or the city is deleted meanwhile | `building_city_name_uniq`; the city row lock | A repeat is a `409` and writes nothing | `test_building_location.py` |
 | `update_building` | Two people place one building | Row lock; `building_coordinates_valid` | Sets a target state; a repeat writes nothing | `test_building_location.py` |
+
+Known gap: `Idempotency-Key` on this POST (WRT-8) has no shared mechanism yet (`docs/api/mechanisms.md`), and the gate
+allows no local copy. The unique name keeps a retry from adding a second building; the client gets `409` instead of a
+replay.
 
 Known gap: `If-Match` on PATCH (request standard WRT-9) has no shared mechanism yet (`docs/api/mechanisms.md`), so the
 last writer wins between two people editing the same field. The client sends only the fields that were changed, and
@@ -62,7 +74,7 @@ stored level and fresh reading of the lab, for one building too: the security re
 and 390 ms at 20,000. Beyond a few thousand targets, share one short cache between the readers.
 
 ## Authorization
-Reads use `DASHBOARD_ACCESS` (every Labs role), like the room list and the room layout they lead to. The write uses
+Dashboard reads use `DASHBOARD_ACCESS` (every Labs role), like the room list and the room layout they lead to. The writes use
 `BUILDING_ACCESS`: `reference_data.import`, the rule the location catalog import already has. Addresses and coordinates
 therefore become visible to Lab Members.
 
@@ -76,6 +88,7 @@ must be recreated. Rollback is reverting the commit.
 - Coloring by the room's own stored level: one query less, but hides a single failing rack.
 - PostGIS: no spatial query is needed for a few dozen points.
 
-## Decisions needed from the owner
-1. Lab Members see building addresses and coordinates. Is that wanted?
-2. Accept the `If-Match` gap for this endpoint until the shared mechanism exists?
+## Decisions of the owner (2026-12-23)
+1. Lab Members may see building addresses and coordinates.
+2. The last writer wins (no `If-Match`) until the shared mechanism exists.
+3. No workspace holds data yet, so the schema change stays folded into `0001_initial.py`.

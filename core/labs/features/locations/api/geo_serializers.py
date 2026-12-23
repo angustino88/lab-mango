@@ -62,9 +62,11 @@ class BuildingSerializer(AppModelSerializer):
         return building.timezone or None
 
 
-class BuildingUpdateSerializer(serializers.Serializer):
-    """Where the building stands. An omitted key is unchanged; null clears it."""
+class BuildingWriteSerializer(serializers.Serializer):
+    """A building and where it stands. On PATCH an omitted key is unchanged."""
 
+    name = serializers.CharField(max_length=100, help_text="Unique in its city.")
+    city_id = serializers.IntegerField(min_value=1)
     address = serializers.CharField(required=False, allow_blank=True, max_length=255)
     coordinates = CoordinatesSerializer(
         required=False, allow_null=True, help_text="Both numbers together; null takes the building off the map."
@@ -78,7 +80,7 @@ class BuildingUpdateSerializer(serializers.Serializer):
     )
 
     class Meta:
-        ref_name = "BuildingUpdate"
+        ref_name = "BuildingWrite"
 
 
 class CityOptionsQuerySerializer(OptionsQueryMixin):
@@ -92,7 +94,7 @@ class BuildingOptionsQuerySerializer(OptionsQueryMixin):
 __all__ = [
     "BuildingOptionsQuerySerializer",
     "BuildingSerializer",
-    "BuildingUpdateSerializer",
+    "BuildingWriteSerializer",
     "CityOptionsQuerySerializer",
     "CitySerializer",
     "CountrySerializer",

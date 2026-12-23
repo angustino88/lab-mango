@@ -88,7 +88,11 @@ def template_rows() -> dict[str, list[tuple[Any, ...]]]:
         ),
         "countries": _limit(Country.objects.order_by("code").values_list("code", "name")),
         "cities": _limit(City.objects.order_by("name").values_list("name", "country__name")),
-        "buildings": _limit(Building.objects.order_by("name").values_list("name", "city__name", "address")),
+        "buildings": _limit(
+            Building.objects.order_by("name").values_list(
+                "name", "city__name", "address", "latitude", "longitude", "timezone"
+            )
+        ),
         "station_types": _limit(StationType.objects.order_by("name").values_list("name")),
         "bench_groups": _limit(BenchGroup.objects.order_by("name").values_list("name", "description", "active")),
         "bench_types": _limit(BenchType.objects.order_by("name").values_list("name", "description", "active")),

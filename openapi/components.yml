@@ -6801,6 +6801,14 @@ components:
       - city_id
       - id
       - name
+    BuildingCreateGeoSerializersBuildingDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BuildingCatalogItem'
+      required:
+      - data
     BuildingReferenceCreateSerializersBuildingCatalogRecordDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -6869,6 +6877,33 @@ components:
           $ref: '#/components/schemas/BuildingCatalogItem'
       required:
       - data
+    BuildingWrite:
+      type: object
+      description: A building and where it stands. On PATCH an omitted key is unchanged.
+      properties:
+        name:
+          type: string
+          description: Unique in its city.
+          maxLength: 100
+        city_id:
+          type: integer
+          minimum: 1
+        address:
+          type: string
+          maxLength: 255
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          nullable: true
+          description: Both numbers together; null takes the building off the map.
+        timezone:
+          type: string
+          nullable: true
+          description: IANA name, e.g. Asia/Ho_Chi_Minh.
+          maxLength: 64
+      required:
+      - city_id
+      - name
     BulkError:
       type: object
       properties:
@@ -27273,11 +27308,17 @@ components:
           oneOf:
           - $ref: '#/components/schemas/RackFaceEnum'
           - $ref: '#/components/schemas/BlankEnum'
-    PatchedBuildingUpdate:
+    PatchedBuildingWrite:
       type: object
-      description: Where the building stands. An omitted key is unchanged; null clears
-        it.
+      description: A building and where it stands. On PATCH an omitted key is unchanged.
       properties:
+        name:
+          type: string
+          description: Unique in its city.
+          maxLength: 100
+        city_id:
+          type: integer
+          minimum: 1
         address:
           type: string
           maxLength: 255

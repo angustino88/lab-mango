@@ -363,7 +363,7 @@ def test_template_lists_current_references_and_imports_cleanly(admin_client, pos
     )
     report = check.json()["data"]
     assert report["is_valid"] is True, report["problems"]
-    assert report["template_version"] == "2.1"
+    assert report["template_version"] == "2.2"
     assert report["summary"]["created"] == 0
     assert report["summary"]["existing"] > 0
 

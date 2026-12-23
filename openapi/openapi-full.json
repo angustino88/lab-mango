@@ -16036,7 +16036,7 @@
     "/api/labs/buildings": {
       "get": {
         "operationId": "labs_buildings_retrieve",
-        "description": "Cross-feature API foundation without domain-specific behavior.",
+        "description": "List the buildings, or add one with its city, address, time zone and position on the site map.",
         "parameters": [
           {
             "in": "query",
@@ -16164,12 +16164,139 @@
           }
         },
         "summary": "Get Buildings"
+      },
+      "post": {
+        "operationId": "labs_buildings_create",
+        "description": "List the buildings, or add one with its city, address, time zone and position on the site map.",
+        "tags": [
+          "Locations"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildingWrite"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingCreateGeoSerializersBuildingDetailResponse"
+                }
+              }
+            },
+            "description": "",
+            "headers": {
+              "Location": {
+                "description": "URL of the created resource.",
+                "schema": {
+                  "type": "string",
+                  "format": "uri"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Create Buildings"
       }
     },
     "/api/labs/buildings/{building_id}": {
       "get": {
         "operationId": "labs_buildings_retrieve_by_building_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Read one building, or correct it.",
         "parameters": [
           {
             "in": "path",
@@ -16247,7 +16374,7 @@
       },
       "patch": {
         "operationId": "labs_buildings_partial_update_by_building_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "Read one building, or correct it.",
         "parameters": [
           {
             "in": "path",
@@ -16265,7 +16392,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/PatchedBuildingUpdate"
+                "$ref": "#/components/schemas/PatchedBuildingWrite"
               }
             }
           }
@@ -94486,6 +94613,18 @@
           "name"
         ]
       },
+      "BuildingCreateGeoSerializersBuildingDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BuildingCatalogItem"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "BuildingReferenceCreateSerializersBuildingCatalogRecordDetailResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
@@ -94582,6 +94721,44 @@
         },
         "required": [
           "data"
+        ]
+      },
+      "BuildingWrite": {
+        "type": "object",
+        "description": "A building and where it stands. On PATCH an omitted key is unchanged.",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Unique in its city.",
+            "maxLength": 100
+          },
+          "city_id": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "address": {
+            "type": "string",
+            "maxLength": 255
+          },
+          "coordinates": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsCoordinates"
+              }
+            ],
+            "nullable": true,
+            "description": "Both numbers together; null takes the building off the map."
+          },
+          "timezone": {
+            "type": "string",
+            "nullable": true,
+            "description": "IANA name, e.g. Asia/Ho_Chi_Minh.",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "city_id",
+          "name"
         ]
       },
       "BulkError": {
@@ -122154,10 +122331,19 @@
           }
         }
       },
-      "PatchedBuildingUpdate": {
+      "PatchedBuildingWrite": {
         "type": "object",
-        "description": "Where the building stands. An omitted key is unchanged; null clears it.",
+        "description": "A building and where it stands. On PATCH an omitted key is unchanged.",
         "properties": {
+          "name": {
+            "type": "string",
+            "description": "Unique in its city.",
+            "maxLength": 100
+          },
+          "city_id": {
+            "type": "integer",
+            "minimum": 1
+          },
           "address": {
             "type": "string",
             "maxLength": 255

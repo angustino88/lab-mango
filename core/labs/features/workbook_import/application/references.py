@@ -1,8 +1,9 @@
 """Reference sheets (departments, catalogs, lookups) and resolving names to records.
 
-Reference rows that already exist are matched, not changed ("existing"). New rows are written through
-the shared reference command (``core.reference_data.public.create_reference``), the same validated,
-locked write path the reference-data API uses.
+Reference rows that already exist are matched, not changed ("existing"); update mode also corrects the address,
+position and time zone of a building. New rows are written through the shared reference command
+(``core.reference_data.public.create_reference``), the same validated, locked write path the reference-data API
+uses, and buildings through the commands of the locations feature.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from typing import Any
 from django.contrib.auth import get_user_model
 from django.db.models import Model
 
+from core.labs.features.locations.public import create_building, update_building
 from core.labs.models import (
     BenchGroup,
     BenchType,
@@ -37,6 +39,7 @@ from core.reference_data.contracts import CreateReferenceInput, ReferenceResourc
 from core.reference_data.public import create_reference
 
 from .context import ImportRun, Row, RowFailed
+from .updates import changed_fields
 
 _LOOKUP_MODELS: dict[str, tuple[type[Model], str]] = {
     "interfaces": (EquipmentInterface, "name"),
@@ -342,14 +345,24 @@ def import_references(run: ImportRun) -> None:
 
     run.each("cities", city, natural_key="name")
 
-    building_resource = _resource(Building, ("name", "city", "address"), ("city_id", "name"))
-
     def building(row: Row) -> str:
         city_id = catalog.optional(row, "city", City)
-        if _exists(run, Building, "name", row.get("name"), **_parent("city", city_id)):
-            return "existing"
-        values = {"name": row.get("name"), "city_id": city_id, "address": row.get("address", "")}
-        _create(run, row, building_resource, values)
+        name = row.get("name")
+        # A blank cell keeps the stored value (updates.py).
+        values = {key: row.get(key) for key in ("address", "timezone") if row.get(key) is not None}
+        point = {axis: row.get(axis) for axis in ("latitude", "longitude")}
+        if any(value is not None for value in point.values()):
+            values["coordinates"] = point
+        if _exists(run, Building, "name", name, **_parent("city", city_id)):
+            if not run.upsert or not values:
+                return "existing"
+            pk = catalog.one(row, "name", Building, "name", name, **_parent("city", city_id))
+            changes = changed_fields(catalog.instance(Building, pk), values)
+            if changes:
+                update_building(building_id=pk, actor=run.actor, **changes)
+            return "updated" if changes else "existing"
+        building = create_building(actor=run.actor, name=name, city_id=city_id, **values)
+        catalog.register(Building, building.pk, name=name, city_id=city_id)
         return "created"
 
     run.each("buildings", building, natural_key="name")
@@ -429,7 +442,14 @@ def import_references(run: ImportRun) -> None:
             "equipment_type_id": type_id,
             "active": _active(row),
         }
-        for name in ("default_power_draw_w", "default_weight_kg", "width_mm", "depth_mm", "height_mm", "size_reference"):
+        for name in (
+            "default_power_draw_w",
+            "default_weight_kg",
+            "width_mm",
+            "depth_mm",
+            "height_mm",
+            "size_reference",
+        ):
             if row.get(name) is not None:
                 values[name] = row.get(name)
         _create(run, row, model_resource, values)

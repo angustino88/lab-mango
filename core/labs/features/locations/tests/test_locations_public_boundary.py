@@ -50,6 +50,8 @@ def test_public_module_is_the_room_station_command_and_query_facade():
         "update_station_slot", "update_station_type",
         # Buildings with their rooms, floors and rack space, added up by the dashboard's site map.
         "building_room_rows", "floor_name", "floor_number", "get_building", "list_buildings", "room_station_totals",
+        # The data workbook writes buildings through their commands.
+        "create_building", "update_building",
         # Floor geometry, shared with the DCIM topology bootstrap.
         "Footprint", "overlaps", "station_footprint",
         # Rack station audit, used by the audit_rack_stations command.

@@ -12,7 +12,7 @@ from core.common.api.pagination import PageNumberQuerySerializer, with_page_quer
 from core.labs.features.base import CommandAPIView, FeatureAPIView
 from core.labs.features.base.access import BUILDING_ACCESS
 from core.labs.features.base.common import OptionsAPIView
-from core.labs.features.locations.application.buildings import update_building
+from core.labs.features.locations.application.buildings import create_building, update_building
 from core.labs.features.locations.queries import (
     get_building,
     get_city,
@@ -28,7 +28,7 @@ from core.labs.features.locations.queries import (
 from .geo_serializers import (
     BuildingOptionsQuerySerializer,
     BuildingSerializer,
-    BuildingUpdateSerializer,
+    BuildingWriteSerializer,
     CityOptionsQuerySerializer,
     CitySerializer,
     CountrySerializer,
@@ -114,13 +114,18 @@ class CityOptionsAPIView(OptionsAPIView):
         return list_city_options(actor=actor, **filters)
 
 
-class BuildingListAPIView(AppListAPIView, FeatureAPIView):
+class BuildingListAPIView(AppListAPIView, CommandAPIView):
+    """List the buildings, or add one with its city, address, time zone and position on the site map."""
+
+    permission_classes = BUILDING_ACCESS
+    documents_created_location = True
     schema_tags = ("Locations",)
     get_contract = OperationContract(
         query=with_page_query(BuildingOptionsQuerySerializer),
         success=ResponseContract.paginated("BuildingCatalogList", BuildingSerializer),
         bad_request=ResponseContract.bad_request(),
     )
+    post_contract = operation("BuildingCreate", BuildingSerializer, request=BuildingWriteSerializer, created=True)
 
     def handle_get(self, request: Request, *args: Any, **kwargs: Any) -> Response:
         query, error = self.validate_query()
@@ -129,20 +134,31 @@ class BuildingListAPIView(AppListAPIView, FeatureAPIView):
         city_id = query.get("city_id") if query else None
         return self.list_response_sync(list_buildings(search=query.get("q") if query else None, city_id=city_id))
 
+    def handle_post(self, request: Request, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self._write(create_building)
+
 
 class BuildingDetailAPIView(CommandAPIView):
+    """Read one building, or correct it."""
+
     permission_classes = BUILDING_ACCESS
     schema_tags = ("Locations",)
     get_contract = OperationContract(
         success=ResponseContract.success("BuildingCatalogDetail", BuildingSerializer),
         not_found=ResponseContract.not_found(),
     )
-    patch_contract = operation("BuildingUpdate", BuildingSerializer, request=BuildingUpdateSerializer)
+    patch_contract = operation("BuildingUpdate", BuildingSerializer, request=BuildingWriteSerializer)
 
     def handle_get(self, request: Request, building_id: int, *args: Any, **kwargs: Any) -> Response:
         return self.respond(get_building(building_id=building_id))
 
     def handle_patch(self, request: Request, building_id: int, *args: Any, **kwargs: Any) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
         return self._write(update_building, lookup={"building_id": building_id}, partial=True)
 
 
