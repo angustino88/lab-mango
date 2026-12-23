@@ -8,8 +8,6 @@ from django.conf import settings
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-SHORT_RANGE_CACHE_TIMEOUT = 3600
-LAB_CACHE_TIMEOUT = 86400
 # Longest accepted window: 731 days, e.g. date_gte=2024-01-01&date_lt=2026-01-01.
 MAX_WINDOW = timedelta(days=731)
 
@@ -53,28 +51,12 @@ def calculate_extended_hours_rate_from_tuples(session_tuples: list[tuple]) -> fl
     return round(extended_seconds / total_seconds, 4) if total_seconds > 0 else 0
 
 
-def calculate_downtime_minutes(offline_logs: list[dict], start: datetime, end: datetime) -> float:
-    """Sum clamped duration (minutes) of offline logs within [start, end]."""
-    total = 0.0
-    for log in offline_logs:
-        period_start = max(log["offline_start"], start)
-        period_end = min(log["offline_end"] if log["offline_end"] else end, end)
-        if period_end > period_start:
-            total += (period_end - period_start).total_seconds() / 60
-    return total
-
-
 def count_weekdays(start: datetime, end: datetime) -> int:
     """Return number of Mon–Fri days the half-open window [start, end) touches (``end`` is excluded)."""
     last_day = (end - timedelta(microseconds=1)).date()
     return sum(
         1 for i in range((last_day - start.date()).days + 1) if (start.date() + timedelta(days=i)).weekday() < 5
     )
-
-
-def get_cache_timeout(start: datetime, end: datetime) -> int:
-    """Return 1h TTL for date ranges < 7 days, else LAB_CACHE_TIMEOUT."""
-    return SHORT_RANGE_CACHE_TIMEOUT if (end - start).days < 7 else LAB_CACHE_TIMEOUT
 
 
 def clamp(value: float) -> float:
@@ -102,10 +84,8 @@ def parse_date_range(date_gte: date | None, date_lt: date | None, baseline: date
 
 
 __all__ = [
-    "calculate_downtime_minutes",
     "calculate_extended_hours_rate_from_tuples",
     "clamp",
     "count_weekdays",
-    "get_cache_timeout",
     "parse_date_range",
 ]

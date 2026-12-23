@@ -157,6 +157,13 @@ URS_API_VERIFY_SSL=True
 # ------------------------------------------------------------------------------
 # Requisitions need an approval by someone who neither owns nor edits them before they are committed.
 # PROCUREMENT_APPROVAL_REQUIRED=False
+# Leaderboard: client computer names that mean a session from home, office and VPN networks (CIDR) for sessions without a
+# computer name, and Session Hours targets per 30 days (0 = lab median). core/labs/features/leaderboard/docs/kpis.md
+# LEADERBOARD_HOME_HOST_PREFIXES=10.
+# LEADERBOARD_OFFICE_NETWORKS=
+# LEADERBOARD_VPN_NETWORKS=
+# LEADERBOARD_MEMBER_SESSION_HOURS_TARGET=0
+# LEADERBOARD_BENCH_SESSION_HOURS_TARGET=0
 
 # MinIO
 # ------------------------------------------------------------------------------

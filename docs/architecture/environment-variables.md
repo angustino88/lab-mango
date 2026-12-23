@@ -259,6 +259,11 @@ Off unless `SENTRY_DSN` is set (`config/settings/error_tracking.py`). Deploy ste
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `PROCUREMENT_APPROVAL_REQUIRED` | `False` | Requisitions need an independent approval before they are committed |
+| `LEADERBOARD_HOME_HOST_PREFIXES` | `10.` | Leaderboard: client computer names starting with one of these count as sessions from home |
+| `LEADERBOARD_OFFICE_NETWORKS` | empty | Leaderboard: office networks (comma-separated CIDR), for sessions without a computer name |
+| `LEADERBOARD_VPN_NETWORKS` | empty | Leaderboard: VPN networks (comma-separated CIDR), counted as home, for sessions without a computer name |
+| `LEADERBOARD_MEMBER_SESSION_HOURS_TARGET` | `0` | Leaderboard: member Session Hours target per 30 days; `0` uses the lab median |
+| `LEADERBOARD_BENCH_SESSION_HOURS_TARGET` | `0` | Leaderboard: bench Session Hours target per 30 days; `0` uses the lab median |
 | `REFERENCE_DATA_AUTO_PROVISION` | `True` | Provision baseline reference data at the end of every `migrate` |
 | `BENCH_SURFACE_DEFAULT_MM` | `1600,800` | Work surface (width,depth mm) for benches without dimensions |
 | `DEVICE_OBSERVATION_RECEIPT_RETENTION_DAYS` | `14` | Retention of device observation receipts |

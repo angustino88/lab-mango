@@ -11,6 +11,8 @@
 * Admin only: the data workbook import, template download included (owner decision 2026-11-16).
 * Plain Labs user also reads the booking bench picker (benches/booking-choices), which the booking screen
   needs (owner decision 2026-11-17).
+* Plain Labs user stars and unstars benches for themselves on the dashboard; they still cannot read or change the
+  bench register (owner decision 2026-12-23).
 * Plain Labs user reads and writes 5S audits: owners self-audit their own room, station or bench, enforced per
   audit (5S decision D2, docs/proposals/five-s-audit.md).
 
@@ -43,7 +45,10 @@ MEMBER_READ_ROUTES = (
     # Room scene for the 3D view: readers approved by the owner 2026-12-04 (devices hidden from them).
     "api/labs/telemetry/rooms/<int:room_id>/scene",
 )
-MEMBER_WRITE_ROUTES: tuple[str, ...] = ()
+MEMBER_WRITE_ROUTES: tuple[str, ...] = (
+    # The dashboard star: a personal bookmark, not a change to the bench.
+    "api/labs/benches/<int:bench_id>/actions/favorite",
+)
 _factory = APIRequestFactory()
 _URS_IDS = itertools.count(880000)
 

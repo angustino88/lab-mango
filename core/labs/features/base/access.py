@@ -7,6 +7,7 @@ base views or sets one of the policies below. ``core/labs/tests/test_access_poli
 
 * ``LAB_OPERATIONS_ACCESS`` (default): lab operators read and write.
 * ``DASHBOARD_ACCESS``, ``LEADERBOARD_ACCESS``: every Labs role reads; nobody writes.
+* ``BENCH_FAVORITE_ACCESS``: everyone who reads the dashboard stars benches there, for themselves only.
 * ``BUILDING_ACCESS``: lab operators read a building; writing one follows the write rule of the location catalogs
   (``can_import_lab_reference_data``).
 * ``BENCH_BOOKING_ACCESS``: every Labs role reads and writes; ownership is enforced per object.
@@ -63,6 +64,9 @@ BUILDING_ACCESS: PermissionClasses = [
 ]
 DASHBOARD_ACCESS: PermissionClasses = [
     HasAPIKeyAccess | LabsAccessPolicy.of("DashboardAccess", read=_P.DASHBOARD_READ, write=None)
+]
+BENCH_FAVORITE_ACCESS: PermissionClasses = [
+    HasAPIKeyAccess | LabsAccessPolicy.of("BenchFavoriteAccess", read=_P.DASHBOARD_READ, write=_P.DASHBOARD_READ)
 ]
 LEADERBOARD_ACCESS: PermissionClasses = [
     HasAPIKeyAccess | LabsAccessPolicy.of("LeaderboardAccess", read=_P.LEADERBOARD_READ, write=None)
@@ -124,6 +128,7 @@ def can_import_lab_reference_data(actor: Any) -> bool:
 __all__ = [
     "BENCH_BOOKING_ACCESS",
     "BENCH_BOOKING_DECISION_ACCESS",
+    "BENCH_FAVORITE_ACCESS",
     "BENCH_LAYOUT_ACCESS",
     "BUILDING_ACCESS",
     "DASHBOARD_ACCESS",
