@@ -84,7 +84,7 @@ def get_bench_efficiency_rankings(
 
     Only the part of each session inside the window counts: its stored duration is scaled by that share.
     """
-    working_hours = calculate_official_working_hours(window_start, window_end)
+    working_hours = calculate_official_working_hours(timezone.localtime(window_start), timezone.localtime(window_end))
     logs = LabSessionLog.objects.filter(
         login_time__lt=window_end,
         logout_time__gte=window_start,

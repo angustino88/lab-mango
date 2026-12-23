@@ -5,6 +5,7 @@ from datetime import datetime
 from typing import Any
 
 from django.db.models import F
+from django.utils import timezone
 
 from core.labs.models import StorageQuotaMeasurement
 
@@ -14,10 +15,14 @@ def list_storage_quota_measurements(
     log_date: datetime | None = None,
     top_n: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Retrieve storage quota measurements with calculated utilization metrics."""
+    """Retrieve storage quota measurements with calculated utilization metrics.
+
+    ``log_date`` selects one day in the lab (``TIME_ZONE``); without an offset it is lab time already.
+    """
     queryset = StorageQuotaMeasurement.objects.all()
     if log_date:
-        queryset = queryset.filter(measured_at__date=log_date.date())
+        day = timezone.localdate(log_date) if timezone.is_aware(log_date) else log_date.date()
+        queryset = queryset.filter(measured_at__date=day)
 
     # Highest utilization first, so a top-N cut keeps the fullest accounts rather than the latest rows.
     measurements = sorted(queryset, key=lambda item: (-float(item.utilization_percent), -item.pk))

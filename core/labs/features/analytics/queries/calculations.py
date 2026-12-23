@@ -49,7 +49,10 @@ def calculate_working_hours(from_date: datetime, to_date: datetime) -> float:
 
 
 def calculate_official_working_hours(from_date: datetime, to_date: datetime) -> float:
-    """Calculate official laboratory operating hours (Mon-Fri 09:00 to 17:00)."""
+    """Calculate official laboratory operating hours (Mon-Fri 09:00 to 17:00).
+
+    The day and the hours are read from the wall clock of the arguments: pass them in lab time (``localtime``).
+    """
     official_seconds: float = 0.0
     current = from_date
 

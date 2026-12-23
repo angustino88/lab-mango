@@ -150,6 +150,25 @@ class TestUtilizationWindow:
 
         assert {row["timeslot"]: row["usage"] for row in data if row["usage"]} == {"04h-06h": 1.0}
 
+    @pytest.mark.parametrize(
+        ("lower", "upper"),
+        [
+            ("2026-03-02T09:00:00+07:00", "2026-03-02T17:00:00+07:00"),
+            ("2026-03-02T02:00:00Z", "2026-03-02T10:00:00Z"),
+            ("2026-03-01T21:00:00-05:00", "2026-03-02T05:00:00-05:00"),
+        ],
+    )
+    def test_official_hours_are_the_labs_whatever_offset_the_client_sends(self, coord_client, lower, upper):
+        # Monday 09:00-17:00 in the lab (TIME_ZONE, UTC+7), the same eight hours in three offsets; two of them used.
+        _session("tz", LOWER + timedelta(hours=3), LOWER + timedelta(hours=5))
+        window = {"ends_at_gte": lower, "starts_at_lt": upper}
+
+        efficiency = coord_client.get(f"{BASE}/lab-efficiency", window).json()["data"]
+        booked_vs_used = coord_client.get(f"{BASE}/booked-vs-used", window).json()["data"]
+
+        assert [row["efficiency"] for row in efficiency] == [0.25]
+        assert booked_vs_used["official_working_hours"] == 8.0
+
     @pytest.mark.parametrize("url", ["lab-efficiency", "user-lab-usage", "lab-usage-by-timeframe"])
     @pytest.mark.parametrize("key", ["bogus", "from_date_time", "to_date_time"])
     def test_former_names_are_rejected_like_any_unknown_key(self, coord_client, url, key):
