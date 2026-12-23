@@ -9,7 +9,7 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from core.labs.features.analytics.queries.calculations import SLOT_LABELS, overlap_seconds, share_in_window
+from core.labs.features.analytics.queries.calculations import overlap_seconds, share_in_window
 from core.labs.models import Bench, BenchBooking, BookingApprovalStatus, BookingStatus, ProjectUsageObservation
 from tests.factories import (
     BenchBookingFactory,
@@ -126,16 +126,29 @@ class TestUtilizationWindow:
         # Unclipped this would be 4 h used / 4 h booked = 1.0.
         assert {row["remote_user"]: row["efficiency"] for row in data} == {"clipped": 0.5}
 
-    def test_timeframe_buckets_clipped_time_by_the_session_clock_whatever_offset_the_client_sends(self, coord_client):
-        # Monday 01:00Z-03:00Z; the window starts at 02:00Z, sent as 09:00+07:00.
+    @pytest.mark.parametrize("lower", ["2026-03-02T09:00:00+07:00", "2026-03-02T02:00:00Z"])
+    def test_timeframe_buckets_clipped_time_by_the_lab_clock_whatever_offset_the_client_sends(
+        self, coord_client, lower
+    ):
+        # Monday 08:00-10:00 in the lab (TIME_ZONE, UTC+7), stored as 01:00Z-03:00Z; the window starts at 09:00.
         _session("tz", LOWER + timedelta(hours=1), LOWER + timedelta(hours=3))
-        window = {"ends_at_gte": "2026-03-02T09:00:00+07:00", "starts_at_lt": UPPER.isoformat()}
+
+        data = coord_client.get(
+            f"{BASE}/lab-usage-by-timeframe", {"ends_at_gte": lower, "starts_at_lt": UPPER.isoformat()}
+        ).json()["data"]
+
+        assert {row["timeslot"]: row["usage"] for row in data if row["usage"]} == {"08h-10h": 1.0}
+
+    def test_timeframe_takes_the_weekend_from_the_lab_clock(self, coord_client):
+        lab = timezone.get_default_timezone()
+        # Monday 05:00-06:00 in the lab is still Sunday in UTC; Saturday 05:00-06:00 is still Friday.
+        _session("monday", datetime(2026, 3, 9, 5, tzinfo=lab), datetime(2026, 3, 9, 6, tzinfo=lab))
+        _session("saturday", datetime(2026, 3, 7, 5, tzinfo=lab), datetime(2026, 3, 7, 6, tzinfo=lab))
+        window = {"ends_at_gte": "2026-03-02T00:00:00+07:00", "starts_at_lt": "2026-03-10T00:00:00+07:00"}
 
         data = coord_client.get(f"{BASE}/lab-usage-by-timeframe", window).json()["data"]
 
-        usage = {row["timeslot"]: row["usage"] for row in data}
-        assert usage[SLOT_LABELS[1]] == 1.0  # 02h-04h: the hour inside the window
-        assert sum(usage.values()) == 1.0
+        assert {row["timeslot"]: row["usage"] for row in data if row["usage"]} == {"04h-06h": 1.0}
 
     @pytest.mark.parametrize("url", ["lab-efficiency", "user-lab-usage", "lab-usage-by-timeframe"])
     @pytest.mark.parametrize("key", ["bogus", "from_date_time", "to_date_time"])

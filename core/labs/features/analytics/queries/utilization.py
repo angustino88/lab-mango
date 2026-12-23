@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from django.db.models import Count, Q
+from django.utils import timezone
 
 from core.labs.features.equipment.public import get_equipment_status_summary
 from core.labs.models import (
@@ -260,7 +261,8 @@ def get_timeframe_utilization(
     window_start: datetime,
     window_end: datetime,
 ) -> list[dict[str, Any]]:
-    """Partition the session time inside the window across standard daily timeslot buckets."""
+    """Partition the weekday session time inside the window into two-hour slots of the lab's day (``TIME_ZONE``)."""
+    lab_time = timezone.get_default_timezone()
     usage = [0.0] * 12
     logs = LabSessionLog.objects.filter(
         login_time__lt=window_end,
@@ -272,10 +274,10 @@ def get_timeframe_utilization(
         logout = log["logout_time"]
         if not login or not logout:
             continue
-        # Clip in the session's own zone: the buckets are read from the start's wall-clock hour and weekday,
+        # The slot and the weekday are read from the wall clock, so it must be the lab's: the database returns UTC,
         # and the bounds arrive in whatever offset the client sent.
-        start = max(login, window_start.astimezone(login.tzinfo))
-        end = min(logout, window_end.astimezone(logout.tzinfo))
+        start = timezone.localtime(max(login, window_start), lab_time)
+        end = timezone.localtime(min(logout, window_end), lab_time)
         slots = calculate_timeslot_distribution(start, end)
         for i, hours in enumerate(slots):
             usage[i] += hours
