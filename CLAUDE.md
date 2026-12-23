@@ -11,11 +11,14 @@ most common ones:
 
 | Files you touch | Read first |
 |---|---|
-| `**/api/**`, `serializers*.py`, `views*.py`, `urls*.py`, `openapi/**` | `api-design.instructions.md`, then the sections of `docs/api/request-standard.md` / `docs/api/response-standard.md` it points to, and the registry and preflight in `docs/api/mechanisms.md` |
+| `**/api/**`, `serializers*.py`, `views*.py`, `urls*.py`, `permissions*.py`, `openapi/**` | `api-design.instructions.md`, then the sections of `docs/api/request-standard.md` / `docs/api/response-standard.md` it points to, and the registry and preflight in `docs/api/mechanisms.md` |
+| `**/api/**`, `permissions*.py`, `policies*.py`, `**/auth*/**`, `settings*` | also `security.instructions.md` |
+| `**/api/**`, `serializers*.py`, `tasks*.py` | also `query-performance.instructions.md` |
 | `**/queries/**`, `selectors*.py` | `query-performance.instructions.md`, `database.instructions.md` |
 | `**/models/**`, `**/migrations/**` | `database.instructions.md` |
-| `**/application/**`, `tasks*.py`, `handlers*.py` | `write-safety.instructions.md` |
+| `**/application/**`, `tasks*.py`, `handlers*.py` | `write-safety.instructions.md`; for `tasks*.py` and `handlers*.py` also `async-and-integrations.instructions.md` |
 | `**/tests/**` | `testing.instructions.md` |
+| `Dockerfile*`, `docker-compose*.yml`, `.github/workflows/**`, `settings*`, `logging*.py` | `observability-and-operations.instructions.md` |
 | any `core/**/*.py` | `architecture.instructions.md`, `django-conventions.instructions.md`, `coding.instructions.md` |
 
 When adjacent code and an owner document disagree, follow the document (AGENTS.md "Existing code is

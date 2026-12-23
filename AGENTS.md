@@ -1,7 +1,8 @@
 # Lab Mango — Backend Engineering Instructions
 
 Always loaded in every session. It holds only rules that apply to every task and links to where
-everything else lives. Path-scoped rules in `.github/instructions/` load automatically for matching files.
+everything else lives. Path-scoped rules are in `.github/instructions/`; each file's `applyTo` says which files it
+covers. Copilot loads them for matching files; in any other tool, read the matching ones before editing.
 
 ## Product and stack
 Lab Mango manages laboratory resources and operations: rooms, stations, benches, equipment, bookings,
@@ -56,8 +57,8 @@ to repeat.
 | T2 High-risk | Any migration or constraint; public API contract; authn/authz; money, license, or expense logic; booking/concurrency; background jobs or integrations; cross-feature dependency; deletion/retention; CI/infra | Design note, relevant specialists, security + QA review, independent review, human approval before merge |
 
 ## Workflow and definition of done
-Define → Inspect → Design (T2) → Implement → Verify → Independent review → Handoff, via the slash
-commands in `.github/prompts/`. Briefs use `docs/ai-team/templates/task-template.md`, and an API change's brief carries the standards preflight
+Define → Inspect → Design (T2) → Implement → Verify → Independent review → Handoff, via the workflows in
+`.github/prompts/` (slash commands in Copilot; files to read and follow elsewhere). Briefs use `docs/ai-team/templates/task-template.md`, and an API change's brief carries the standards preflight
 (`docs/api/mechanisms.md`) before any code is written; results use
 `docs/ai-team/templates/handoff-report.md`. A task is done when:
 - each acceptance criterion maps to code and to a test (evidence ledger in the handoff);
