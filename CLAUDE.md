@@ -25,8 +25,12 @@ When adjacent code and an owner document disagree, follow the document (AGENTS.m
 transitional"). Find a conforming example before copying a nearby one.
 
 ## The team
-- The main session is the **Engineering Lead** (`.github/agents/engineering-lead.agent.md`): it tiers the task,
-  writes briefs and delegates. Claude Code subagents cannot start other subagents, so the Lead never runs as one.
+- The main session is the **Engineering Lead** (`.github/agents/engineering-lead.agent.md`): it tiers the task, sets
+  the acceptance criteria and checks the evidence. That file's read-only limit describes Copilot's Lead; this
+  session can edit, so it makes T0 changes, and T1 changes it can finish in a handful of tool calls, itself.
+- Each subagent has to rebuild context, so start one for a sizeable, independent piece of work, for the specialists
+  a T2 change needs, and for every review the tier requires in AGENTS.md "Risk tiers". The main session never stands
+  in for the independent reviewer. The specialists have no Agent tool, so only the main session delegates.
 - Specialists are subagents in `.claude/agents/`; each one follows its role file in `.github/agents/`. Pick roles
   with `docs/ai-team/team.md` "Routing by change type". Every brief uses
   `docs/ai-team/templates/task-template.md`, because a subagent does not see this conversation.
