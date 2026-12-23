@@ -56,6 +56,9 @@ to repeat.
 | T1 Standard | Contained behavior change in one feature; no schema, API-contract, or permission change | Task brief, tests, quality gates, independent review |
 | T2 High-risk | Any migration or constraint; public API contract; authn/authz; money, license, or expense logic; booking/concurrency; background jobs or integrations; cross-feature dependency; deletion/retention; CI/infra | Design note, relevant specialists, security + QA review, independent review, human approval before merge |
 
+The process column is a minimum. Where the routing table in `docs/ai-team/team.md` lists fewer reviewers for a change,
+this table wins.
+
 ## Workflow and definition of done
 Define → Inspect → Design (T2) → Implement → Verify → Independent review → Handoff, via the workflows in
 `.github/prompts/` (slash commands in Copilot; files to read and follow elsewhere). Briefs use `docs/ai-team/templates/task-template.md`, and an API change's brief carries the standards preflight
