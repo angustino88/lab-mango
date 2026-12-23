@@ -2619,6 +2619,36 @@ class Migration(migrations.Migration):
                 ("name", models.CharField(max_length=100)),
                 ("address", models.CharField(blank=True, default="", max_length=255)),
                 (
+                    "latitude",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=6,
+                        help_text="WGS 84 latitude, -90 to 90. Set together with the longitude; empty = not on the site map.",
+                        max_digits=8,
+                        null=True,
+                    ),
+                ),
+                (
+                    "longitude",
+                    models.DecimalField(
+                        blank=True,
+                        decimal_places=6,
+                        help_text="WGS 84 longitude, -180 to 180. Set together with the latitude.",
+                        max_digits=9,
+                        null=True,
+                    ),
+                ),
+                (
+                    "timezone",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="IANA name of the local time zone, e.g. Asia/Ho_Chi_Minh. Empty = not recorded.",
+                        max_length=64,
+                        validators=[core.labs.models.resource.location.room.validate_timezone],
+                    ),
+                ),
+                (
                     "creator",
                     models.ForeignKey(
                         blank=True,
@@ -13073,6 +13103,22 @@ class Migration(migrations.Migration):
                 condition=models.Q(("city__isnull", True)),
                 fields=("name",),
                 name="building_name_without_city_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="building",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    models.Q(("latitude__isnull", True), ("longitude__isnull", True)),
+                    models.Q(
+                        ("latitude__isnull", False),
+                        ("latitude__range", (-90, 90)),
+                        ("longitude__isnull", False),
+                        ("longitude__range", (-180, 180)),
+                    ),
+                    _connector="OR",
+                ),
+                name="building_coordinates_valid",
             ),
         ),
         migrations.AddField(

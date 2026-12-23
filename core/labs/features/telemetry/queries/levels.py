@@ -29,6 +29,7 @@ from core.labs.models.telemetry import (
     TelemetryLevel,
     TelemetryReadingStatus,
     TelemetryTarget,
+    TelemetryTargetLevel,
     TelemetryThreshold,
     ThresholdRelativeTo,
 )
@@ -44,6 +45,24 @@ _RANK: dict[str, int] = {
     TelemetryLevel.WARNING: 2,
     TelemetryLevel.CRITICAL: 3,
 }
+
+
+def room_levels(*, room_ids: Iterable[int]) -> dict[int, str]:
+    """The worst stored level of each room and everything placed in it, as of the last sweep. At most 6 queries.
+
+    A room's own stored level judges its averages, so one hot rack in a cool room does not show there; this one
+    does show it. A room with nothing reporting is absent from the result.
+    """
+    wanted = set(room_ids)
+    if not wanted:
+        return {}
+    stored = dict(TelemetryTargetLevel.objects.exclude(level=TelemetryLevel.UNKNOWN).values_list("target_id", "level"))
+    placements = resolve_placement(target_ids=stored.keys()) if stored else {}
+    per_room: dict[int, list[str]] = defaultdict(list)
+    for target_id, placement in placements.items():
+        if placement.room_id in wanted:
+            per_room[placement.room_id].append(stored[target_id])
+    return {room_id: worst(levels) for room_id, levels in per_room.items()}
 
 
 def worst(levels: Iterable[str]) -> str:
@@ -250,6 +269,7 @@ __all__ = [
     "level_of",
     "load_thresholds",
     "metric_states",
+    "room_levels",
     "target_levels",
     "thresholds_version",
     "worst",

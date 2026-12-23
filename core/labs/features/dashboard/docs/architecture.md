@@ -40,6 +40,7 @@ core/labs/features/dashboard/
 │   └── views.py              # OperationContract-driven FeatureAPIView adapters
 ├── queries/                  # Read-only database selectors
 │   ├── __init__.py
+│   ├── buildings.py          # Site map and building view: adds up other features' public reads (docs/site-map.md)
 │   └── selectors.py          # Highly-optimized, zero-N+1 querysets with select_related & prefetch_related
 ├── docs/                     # Feature architectural specifications
 │   └── architecture.md
@@ -76,6 +77,9 @@ Total database roundtrips per page of benches remain constant ($O(1)$) regardles
 | `/api/labs/dashboard` | `GET` | `DashboardOverviewAPIView` | Paginated `DashboardBenchList` | `invalid_query` (400) |
 | `/api/labs/dashboard/summary` | `GET` | `DashboardSummaryAPIView` | Object `DashboardSummaryData` | (400) |
 | `/api/labs/dashboard/benches/{id}` | `GET` | `DashboardBenchDetailAPIView` | Object `DashboardBenchDetailData` | `not_found` (404), (400) |
+| `/api/labs/dashboard/rooms` | `GET` | `DashboardRoomListAPIView` | Paginated `DashboardRoomList` | `invalid_query` (400) |
+| `/api/labs/dashboard/buildings` | `GET` | `DashboardBuildingListAPIView` | Paginated `DashboardBuildingList` | `invalid_query` (400) |
+| `/api/labs/dashboard/buildings/{id}` | `GET` | `DashboardBuildingDetailAPIView` | Object `DashboardBuildingDetailData` | `not_found` (404), (400) |
 
 ---
 

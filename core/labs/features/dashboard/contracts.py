@@ -145,7 +145,64 @@ class DashboardBenchDetailDTO:
     computers: list[DashboardComputingDTO] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class FootprintDTO:
+    """Condition and capacity of a room, or of a building's rooms together."""
+
+    level: str
+    station_count: int
+    rack_count: int
+    rack_units_total: int
+    rack_units_used: int
+    power_w: float | None
+    power_capacity_w: float | None
+    power_usage_percent: float | None
+    observed_at: datetime | None
+
+
+@dataclass(frozen=True)
+class BuildingRoomDTO:
+    id: int
+    sku: str
+    name: str
+    floor: str
+    length_m: float | None
+    width_m: float | None
+    temperature_c: float | None
+    humidity_percent: float | None
+    footprint: FootprintDTO
+
+
+@dataclass(frozen=True)
+class BuildingFloorDTO:
+    number: int | None
+    name: str
+    level: str
+    rooms: list[BuildingRoomDTO]
+
+
+@dataclass(frozen=True)
+class BuildingOverviewDTO:
+    id: int
+    name: str
+    address: str
+    timezone: str
+    coordinates: dict[str, float] | None
+    city: dict[str, int | str] | None
+    country: dict[str, int | str] | None
+    room_count: int
+    critical_room_count: int
+    warning_room_count: int
+    unknown_room_count: int
+    footprint: FootprintDTO
+    floors: list[BuildingFloorDTO]
+
+
 __all__ = (
+    "BuildingFloorDTO",
+    "BuildingOverviewDTO",
+    "BuildingRoomDTO",
+    "FootprintDTO",
     "DashboardBenchDetailDTO",
     "DashboardBenchGroupDTO",
     "DashboardBenchItemDTO",

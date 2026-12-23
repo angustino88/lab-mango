@@ -164,6 +164,7 @@ def test_public_module_exports_supported_queries_and_commands():
         "count_calibration_overdue_at",
         "highest_rack_unit",
         "rack_mounted_rows",
+        "rack_unit_spans",
         "station_installed_totals",
         "assign_equipment",
         "change_condition",

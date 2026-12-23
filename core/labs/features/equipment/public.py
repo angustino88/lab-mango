@@ -116,6 +116,7 @@ from .queries.placements import (
     has_active_placements,
     highest_rack_unit,
     rack_mounted_rows,
+    rack_unit_spans,
     station_installed_totals,
     summarize_active_placements,
 )
@@ -228,6 +229,7 @@ __all__ = (
     "has_active_placements",
     "highest_rack_unit",
     "rack_mounted_rows",
+    "rack_unit_spans",
     "station_installed_totals",
     "summarize_active_placements",
     "count_calibration_overdue_at",

@@ -9,8 +9,10 @@ from rest_framework.response import Response
 from core.common.api.api_views import AppListAPIView
 from core.common.api.options import OptionsQueryMixin, SizeClass
 from core.common.api.pagination import PageNumberQuerySerializer, with_page_query
-from core.labs.features.base import FeatureAPIView
+from core.labs.features.base import CommandAPIView, FeatureAPIView
+from core.labs.features.base.access import BUILDING_ACCESS
 from core.labs.features.base.common import OptionsAPIView
+from core.labs.features.locations.application.buildings import update_building
 from core.labs.features.locations.queries import (
     get_building,
     get_city,
@@ -26,10 +28,12 @@ from core.labs.features.locations.queries import (
 from .geo_serializers import (
     BuildingOptionsQuerySerializer,
     BuildingSerializer,
+    BuildingUpdateSerializer,
     CityOptionsQuerySerializer,
     CitySerializer,
     CountrySerializer,
 )
+from .schema import operation
 
 
 class CountryListAPIView(AppListAPIView, FeatureAPIView):
@@ -126,15 +130,20 @@ class BuildingListAPIView(AppListAPIView, FeatureAPIView):
         return self.list_response_sync(list_buildings(search=query.get("q") if query else None, city_id=city_id))
 
 
-class BuildingDetailAPIView(FeatureAPIView):
+class BuildingDetailAPIView(CommandAPIView):
+    permission_classes = BUILDING_ACCESS
     schema_tags = ("Locations",)
     get_contract = OperationContract(
         success=ResponseContract.success("BuildingCatalogDetail", BuildingSerializer),
         not_found=ResponseContract.not_found(),
     )
+    patch_contract = operation("BuildingUpdate", BuildingSerializer, request=BuildingUpdateSerializer)
 
     def handle_get(self, request: Request, building_id: int, *args: Any, **kwargs: Any) -> Response:
         return self.respond(get_building(building_id=building_id))
+
+    def handle_patch(self, request: Request, building_id: int, *args: Any, **kwargs: Any) -> Response:
+        return self._write(update_building, lookup={"building_id": building_id}, partial=True)
 
 
 class BuildingOptionsAPIView(OptionsAPIView):

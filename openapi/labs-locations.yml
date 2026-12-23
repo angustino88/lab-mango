@@ -93,7 +93,7 @@ paths:
   /api/labs/buildings/{building_id}:
     get:
       operationId: labs_buildings_retrieve_by_building_id
-      description: Cross-feature API foundation without domain-specific behavior.
+      description: HTTP mapping for domain commands and selector projections.
       parameters:
       - in: path
         name: building_id
@@ -139,6 +139,84 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Get Buildings by Building ID
+    patch:
+      operationId: labs_buildings_partial_update_by_building_id
+      description: HTTP mapping for domain commands and selector projections.
+      parameters:
+      - in: path
+        name: building_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Locations
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBuildingUpdate'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BuildingUpdateGeoSerializersBuildingDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Update Buildings by Building ID
   /api/labs/buildings/options:
     get:
       operationId: labs_buildings_options_retrieve
@@ -5254,10 +5332,32 @@ components:
         city_id:
           type: integer
           writeOnly: true
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          readOnly: true
+          nullable: true
+        timezone:
+          type: string
+          nullable: true
+          readOnly: true
+          description: IANA name; null when not recorded.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
       required:
       - city
+      - coordinates
+      - created_at
       - id
       - name
+      - timezone
+      - updated_at
     BuildingCatalogListGeoSerializersBuildingPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -5385,6 +5485,14 @@ components:
           $ref: '#/components/schemas/BuildingReferenceListSerializersBuildingCatalogRecordPagination'
       required:
       - pagination
+    BuildingUpdateGeoSerializersBuildingDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BuildingCatalogItem'
+      required:
+      - data
     CatalogOption:
       type: object
       description: 'Standard selector dropdown item: exactly {id, sku, name} (OPT-2,
@@ -5890,6 +5998,24 @@ components:
       - x
       - y
       - z
+    LabsCoordinates:
+      type: object
+      description: A WGS 84 position as `{latitude, longitude}` numbers (request TYP-13,
+        response FMT-10).
+      properties:
+        latitude:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        longitude:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      required:
+      - latitude
+      - longitude
     LabsNamedReference:
       type: object
       description: Compact `{id, name}` object representation of a related entity.
@@ -5951,6 +6077,24 @@ components:
         * `in_service` - In service
 
         * `retired` - Retired'
+    PatchedBuildingUpdate:
+      type: object
+      description: Where the building stands. An omitted key is unchanged; null clears
+        it.
+      properties:
+        address:
+          type: string
+          maxLength: 255
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          nullable: true
+          description: Both numbers together; null takes the building off the map.
+        timezone:
+          type: string
+          nullable: true
+          description: IANA name, e.g. Asia/Ho_Chi_Minh.
+          maxLength: 64
     PatchedRoomUpdate:
       type: object
       description: Reject unsupported keys and return a stable error when SKU is supplied

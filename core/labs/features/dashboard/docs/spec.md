@@ -39,3 +39,8 @@ The Dashboard feature is the primary mission-control deck for lab coordinators a
 | `GET /api/labs/dashboard` | `DashboardOverviewAPIView` | Paginated live bench cards with telemetry. |
 | `GET /api/labs/dashboard/summary` | `DashboardSummaryAPIView` | Canonical KPI summary metrics across the lab. |
 | `GET /api/labs/dashboard/benches/{bench_id}` | `DashboardBenchDetailAPIView` | Deep operational status of a single bench. |
+| `GET /api/labs/dashboard/rooms` | `DashboardRoomListAPIView` | Rooms with their building and floor name, for navigation. |
+| `GET /api/labs/dashboard/buildings` | `DashboardBuildingListAPIView` | Buildings for the site map: place, worst level, power, rack space. |
+| `GET /api/labs/dashboard/buildings/{building_id}` | `DashboardBuildingDetailAPIView` | One building with its floors and rooms. |
+
+The rules behind the building numbers are in [site-map.md](site-map.md).

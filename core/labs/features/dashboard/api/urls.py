@@ -4,12 +4,20 @@ from django.urls import path
 
 from .views import (
     DashboardBenchDetailAPIView,
+    DashboardBuildingDetailAPIView,
+    DashboardBuildingListAPIView,
     DashboardOverviewAPIView,
     DashboardRoomListAPIView,
     DashboardSummaryAPIView,
 )
 
 urlpatterns = [
+    path("dashboard/buildings", DashboardBuildingListAPIView.as_view(), name="dashboard-building-list"),
+    path(
+        "dashboard/buildings/<int:building_id>",
+        DashboardBuildingDetailAPIView.as_view(),
+        name="dashboard-building-detail",
+    ),
     path("dashboard/rooms", DashboardRoomListAPIView.as_view(), name="dashboard-room-list"),
     path("dashboard", DashboardOverviewAPIView.as_view(), name="dashboard-overview"),
     path("dashboard/summary", DashboardSummaryAPIView.as_view(), name="dashboard-summary"),

@@ -152,6 +152,19 @@ def bench_mapping_rows(*, bench_ids=(), station_ids=(), room_ids=()):
     )
 
 
+def rack_shelf_spans(*, room_ids) -> list[tuple[int, int, int, int]]:
+    """(room id, station id, bottom unit, height) of the benches that are shelves in the rooms' racks. 1 query."""
+    return list(
+        Bench.objects.filter(
+            deleted_at__isnull=True,
+            rack_unit__isnull=False,
+            setup_location__room_id__in=list(room_ids),
+            setup_location__deleted_at__isnull=True,
+            setup_location__rack_units__isnull=False,
+        ).values_list("setup_location__room_id", "setup_location_id", "rack_unit", "rack_unit_height")
+    )
+
+
 MAPPING_FULLY_MAPPED = "fully_mapped"
 MAPPING_NEEDS_EQUIPMENT = "needs_equipment"
 MAPPING_NEEDS_PLACEMENT = "needs_placement"
@@ -292,7 +305,7 @@ __all__ = [
     "get_bench", "get_bench_for_mapping", "get_reference", "list_bench_equipment", "list_bench_options", "list_benches",
     "bench_mapping_rows", "bench_mapping_list", "bench_mapping_summary", "list_booking_bench_choices",
     "MAPPING_STATES",
-    "list_references", "reference_data",
+    "list_references", "rack_shelf_spans", "reference_data",
 ]
 
 
