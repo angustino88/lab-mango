@@ -9,12 +9,18 @@ from ..insights.serializers import _BOUND_FORMAT, InsightRangeQuerySerializer, O
 
 
 class LabEfficiencySerializer(serializers.Serializer):
-    name = serializers.CharField()
-    lab_name = serializers.CharField()
-    computer_name = serializers.CharField()
-    efficiency = serializers.FloatField()
-    duration = serializers.FloatField()
-    booking = serializers.IntegerField()
+    name = serializers.CharField(help_text='The bench, or "No bench" for a computer that stood on none.')
+    lab_name = serializers.CharField(help_text="Same value as `name`.")
+    computer_name = serializers.CharField(
+        help_text="The computers whose agents reported the sessions, in name order, separated by commas."
+    )
+    efficiency = serializers.FloatField(
+        help_text="Bench utilization: `duration` against the official working hours in the window, 0-1."
+    )
+    duration = serializers.FloatField(
+        help_text="Hours in the window with someone logged in on the bench; sessions that overlap count once."
+    )
+    booking = serializers.IntegerField(help_text="Different booking codes used in those sessions.")
 
 
 class ProjectUsageSerializer(serializers.Serializer):

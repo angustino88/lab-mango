@@ -79,7 +79,10 @@ The feature exposes its boundary strictly through `public.py`:
     keys and invalid values return 400). `lab-usage-by-timeframe` takes the slot and the weekday from the lab's clock
     (`TIME_ZONE`), whatever offset the window is sent in; weekend time is not counted. The official working hours
     (Mon-Fri 09:00-17:00) behind `lab-efficiency` and `booked-vs-used` are read from the same clock; these two reports
-    accept a window of at most 1830 days (about five years).
+    accept a window of at most 1830 days (about five years). `lab-efficiency` is bench utilization: one row per
+    bench, its occupied time (from login to logout on any of its computers, overlaps once) over those hours; a computer
+    that stood on no bench has its own row, named "No bench". The leaderboard's `utilization_rate` has the same
+    occupied time but divides by the bench's available hours, so the two percentages can differ.
   - `GET, POST /storage-quota` (GET takes `log_date`: the measurements of that day on the lab's clock)
   - `GET, POST /lab-visits` (GET takes `unit`, `date_gte`, `date_lt`; the summary counts distinct visitors)
   - `GET /booked-vs-used` (reserved bench hours vs recorded session hours; per-bench booked hours, laboratory-wide used hours; same required `ends_at_gte` / `starts_at_lt` window, time clipped to it)

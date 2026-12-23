@@ -3581,7 +3581,7 @@
     "/api/labs/analytics/lab-efficiency": {
       "get": {
         "operationId": "labs_analytics_lab_efficiency_retrieve",
-        "description": "Efficiency and duration utilization for computing assets in laboratory benches.",
+        "description": "Bench utilization: the time each bench was in use, over the official working hours in the window.",
         "parameters": [
           {
             "in": "query",
@@ -114581,24 +114581,30 @@
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "description": "The bench, or \"No bench\" for a computer that stood on none."
           },
           "lab_name": {
-            "type": "string"
+            "type": "string",
+            "description": "Same value as `name`."
           },
           "computer_name": {
-            "type": "string"
+            "type": "string",
+            "description": "The computers whose agents reported the sessions, in name order, separated by commas."
           },
           "efficiency": {
             "type": "number",
-            "format": "double"
+            "format": "double",
+            "description": "Bench utilization: `duration` against the official working hours in the window, 0-1."
           },
           "duration": {
             "type": "number",
-            "format": "double"
+            "format": "double",
+            "description": "Hours in the window with someone logged in on the bench; sessions that overlap count once."
           },
           "booking": {
-            "type": "integer"
+            "type": "integer",
+            "description": "Different booking codes used in those sessions."
           }
         },
         "required": [

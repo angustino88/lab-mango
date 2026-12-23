@@ -1,6 +1,7 @@
 """Mathematical and calendar aggregation utilities for analytics projections."""
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING, Any
 
@@ -123,6 +124,19 @@ def calculate_timeslot_distribution(from_date: datetime, to_date: datetime) -> l
 def overlap_seconds(start: datetime, end: datetime, window_start: datetime, window_end: datetime) -> float:
     """Seconds of ``[start, end)`` inside ``[window_start, window_end)``; 0 when they only touch or miss."""
     return max(0.0, (min(end, window_end) - max(start, window_start)).total_seconds())
+
+
+def union_seconds(intervals: Iterable[tuple[datetime, datetime]]) -> float:
+    """Seconds covered by at least one interval: time where intervals overlap counts once."""
+    total = 0.0
+    covered_until: datetime | None = None
+    for start, end in sorted(intervals):
+        if covered_until is not None:
+            start = max(start, covered_until)
+        if end > start:
+            total += (end - start).total_seconds()
+            covered_until = end
+    return total
 
 
 def share_in_window(start: datetime, end: datetime, window_start: datetime, window_end: datetime) -> float:

@@ -23,6 +23,7 @@ from .calculations import (
     official_hours_in_window,
     overlap_seconds,
     share_in_window,
+    union_seconds,
 )
 
 
@@ -80,9 +81,11 @@ def get_bench_efficiency_rankings(
     sort_order: str = "desc",
     top_n: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Calculate asset efficiency over official laboratory operating hours.
+    """Bench utilization: the time each bench was occupied, over the official laboratory hours in the window.
 
-    Only the part of each session inside the window counts: its stored duration is scaled by that share.
+    A bench is occupied while anyone is logged in on any of its computers; sessions that overlap count once
+    (``docs/proposals/finance-and-lab-analytics.md`` section 5.3). Each session counts for the bench its computer
+    stood on at login. A computer that stood on no bench keeps a row of its own.
     """
     working_hours = official_hours_in_window(window_start, window_end)
     logs = LabSessionLog.objects.filter(
@@ -90,33 +93,44 @@ def get_bench_efficiency_rankings(
         logout_time__gte=window_start,
     ).select_related("computing_equipment", "bench")
 
-    durations: dict[tuple[str, str], float] = defaultdict(float)
-    bookings: dict[tuple[str, str], set[str]] = defaultdict(set)
+    names: dict[tuple[str, Any], str] = {}
+    intervals: dict[tuple[str, Any], list[tuple[datetime, datetime]]] = defaultdict(list)
+    computers: dict[tuple[str, Any], set[str]] = defaultdict(set)
+    bookings: dict[tuple[str, Any], set[str]] = defaultdict(set)
 
     for log in logs:
-        share = _session_share(log, window_start, window_end)
-        if share <= 0:
+        if log.login_time is None or log.logout_time is None:
+            continue
+        start, end = max(log.login_time, window_start), min(log.logout_time, window_end)
+        if end <= start:
             continue  # only touches the window: no time inside it, so neither hours nor its booking count
-        eq_name = getattr(log.computing_equipment, "name", None) or log.host_name or "N/A"
-        # The bench the computer stood on at login (resolved when the session was stored).
-        bench_name = (log.bench.name or log.bench.sku) if log.bench is not None else "No bench"
-        key = (bench_name, eq_name)
+        computer = getattr(log.computing_equipment, "name", None) or log.host_name or "N/A"
+        # Bench names can repeat, so rows are kept apart by the bench itself.
+        if log.bench is not None:
+            key: tuple[str, Any] = ("bench", log.bench_id)
+            names[key] = log.bench.name or log.bench.sku
+        else:
+            key = ("computer", log.computing_equipment_id or computer)
+            names[key] = "No bench"
+        intervals[key].append((start, end))
+        computers[key].add(computer)
         if log.booking_code:
             bookings[key].add(log.booking_code)
-        durations[key] += (log.duration_minutes or 0.0) * share / 60.0
 
     data = []
-    for (bench_name, eq_name), hours in durations.items():
+    for key, name in names.items():
+        hours = union_seconds(intervals[key]) / 3600
         efficiency = round(min(hours / working_hours, 1.0), 2) if working_hours > 0 else 0.0
         data.append({
-            "name": bench_name,
-            "lab_name": bench_name,
-            "computer_name": eq_name,
+            "name": name,
+            "lab_name": name,
+            "computer_name": ", ".join(sorted(computers[key])),
             "efficiency": efficiency,
             "duration": round(hours, 2),
-            "booking": len(bookings.get((bench_name, eq_name), set())),
+            "booking": len(bookings[key]),
         })
 
+    data.sort(key=lambda x: (x["name"], x["computer_name"]))
     data.sort(key=lambda x: x["efficiency"], reverse=(sort_order == "desc"))
     if top_n is not None and top_n > 0:
         data = data[:top_n]
