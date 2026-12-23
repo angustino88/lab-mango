@@ -1,14 +1,14 @@
 # Leaderboard Feature Architecture
 
-> Status: Verified against code on 2026-10-18 · Owner: Labs Engineering (Leaderboard)
+> Status: Verified against code on 2026-12-23 · Owner: Labs Engineering (Leaderboard)
 
 ## 1. Purpose and scope
 
 The leaderboard feature provides gamified user engagement scoring, laboratory and bench utilization rankings, weekly heatmaps, user/bench profiles, and operational dashboard summaries.
 
 - **In Scope:**
-  - Persona leaderboard: user points, work-from-office (WFO) vs work-from-home (WFH) ratios, extended-hours (20:00–06:00) session rates, booking compliance, and session duration metrics.
-  - Laboratory leaderboard: bench utilization ranking based on active session volume and distinct user engagement.
+  - Persona leaderboard: member scorecard (Booking Attendance, Booking Utilization, Release Rate, Session Hours) ranked by score, with Access Location (office / home / unknown by client network) and other context figures.
+  - Bench leaderboard: bench scorecard (Availability, Utilization, Booking Occupancy, Unused Booking Rate, Session Hours) ranked by score.
   - Profile summaries: detailed activity and booking statistics for individual benches and users.
   - Weekly utilization heatmaps (7 days x 24 hours).
   - High-level asset status dashboard summaries.
@@ -23,13 +23,13 @@ The leaderboard feature provides gamified user engagement scoring, laboratory an
 
 | Concept / Rule | Owned Here? | Notes |
 |---|---|---|
-| User persona points algorithm | Yes | Multi-factor engagement scoring |
-| Bench ranking algorithm | Yes | Activity-weighted bench scoring |
+| Member and bench scorecards | Yes | Headline KPIs against targets, 0-100 score (`queries/scorecard.py`) |
 | Weekly usage heatmaps | Yes | 7x24 session hour distribution |
 | Dashboard summary projection | Yes | Aggregate equipment lifecycle status counts |
 | `Bench` | No (Dependency) | Owned by `core.labs.features.benches` |
 | `BenchBooking` | No (Dependency) | Owned by `core.labs.features.bench_bookings` |
 | `LabSessionLog` | No (Dependency) | Owned by `core.labs.models.session` |
+| `ResourceDowntime` | No (Dependency) | Owned by `core.labs.features.downtime`; read-only, for bench Availability |
 | `User` | No (Dependency) | Owned by `core.users.models` |
 
 ---
@@ -42,9 +42,9 @@ The feature boundary is exposed through `public.py`:
   - `compute_leaderboard_persona(window_start: datetime, window_end: datetime) -> list[dict]`
   - `compute_leaderboard_lab(window_start: datetime, window_end: datetime) -> list[dict]`
   - `get_lab_profile(pk: int, window_start: datetime, window_end: datetime) -> dict`
-  - `get_lab_weekly_usage(pk: int) -> list[dict]`
+  - `get_lab_weekly_usage(pk: int, window_start: datetime, window_end: datetime) -> list[dict]`
   - `get_user_profile(pk: int, window_start: datetime, window_end: datetime) -> dict`
-  - `get_user_weekly_usage(pk: int) -> list[dict]`
+  - `get_user_weekly_usage(pk: int, window_start: datetime, window_end: datetime) -> list[dict]`
   - `get_dashboard_labs() -> list[dict]`
   - `get_dashboard_summary() -> dict`
 - **Domain Exceptions:**
@@ -52,8 +52,8 @@ The feature boundary is exposed through `public.py`:
   - `LeaderboardValidationError`
   - `ResourceNotFoundError`
 - **HTTP Endpoints (mounted under `/api/labs/`):**
-  - `GET /leaderboard/persona`: ranked list of users with points and operational metrics
-  - `GET /leaderboard/lab`: ranked list of benches by usage
+  - `GET /leaderboard/persona`: users ranked by scorecard score, with KPIs and context metrics
+  - `GET /leaderboard/lab`: benches ranked by scorecard score, with KPIs and context metrics
   - `GET /leaderboard/export`: export ranking data
   - `GET /benches/<id>/profile`: bench profile statistics (404 if bench missing)
   - `GET /benches/<id>/weekly-usage`: bench weekly heatmap
@@ -68,20 +68,20 @@ The feature boundary is exposed through `public.py`:
 ```mermaid
 flowchart LR
   api[api/views.py] --> public[public.py facade]
-  public --> queries[queries/selectors.py & helpers.py]
-  queries --> dep_models[core.labs.models (Bench, BenchBooking, LabSessionLog, User)]
+  public --> queries[queries/ & helpers.py]
+  queries --> dep_models[core.labs.models (Bench, BenchBooking, LabSessionLog, ResourceDowntime, User)]
 ```
 
 - API views never import Django models directly (`test_public_boundary.py` enforced).
 - All calculations are pure, side-effect free database reads.
+- Bench Availability reads the downtime feature's `ResourceDowntime` directly, for all benches in one query (same-app read; it never writes).
 - Missing entities cleanly raise `ResourceNotFoundError` which maps to HTTP 404 Problem Details.
 
 ---
 
 ## 5. Scoring algorithms and metrics
 
-Every KPI, its formula, inclusion rules, targets, weights, the assessment scoring and the points
-formula are documented in **[kpis.md](kpis.md)**, the single reference for this feature's metrics.
+Every KPI, its formula, inclusion rules, targets, the score and the assessment are documented in **[kpis.md](kpis.md)**, the single reference for this feature's metrics.
 
 Access to the KPI assessment: `GET /leaderboard/users/<id>/assessment` for lab coordinators and
 administrators (anyone) or a lab member (only their own, `IsOwnAssessmentOrLabStaff`);
@@ -108,4 +108,4 @@ stay readable by every lab member.
 
 - `core/labs/features/leaderboard/tests/test_public_boundary.py`: Enforces zero model imports in API views and public facade exports.
 - `tests/integration/test_leaderboard_api.py`: 10 integration tests verifying auth, date range filtering, empty display name resilience, and 404 handling.
-- `tests/unit/test_leaderboard_helpers.py`: 30 unit tests covering extended-hours rate math, downtime calculations, weekday counters, and cache timeouts.
+- `tests/unit/test_leaderboard_helpers.py`: unit tests covering extended-hours rate math, weekday counters and the date window.
