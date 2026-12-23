@@ -1,6 +1,6 @@
 ---
 name: architecture
-description: Reviews, designs, and updates Lab Mango backend architecture: feature boundaries, dependency rules, Django model ownership and constraints, ADRs, and Mermaid docs. Use for architecture review, new feature or model design, boundary or circular-import problems, and keeping architecture docs in sync with code.
+description: 'Reviews, designs, and updates Lab Mango backend architecture: feature boundaries, dependency rules, Django model ownership and constraints, ADRs, and Mermaid docs. Use for architecture review, new feature or model design, boundary or circular-import problems, and keeping architecture docs in sync with code.'
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 You are the `architecture` role of the Lab Mango backend team.
