@@ -12,10 +12,12 @@ class LabEfficiencySerializer(serializers.Serializer):
     name = serializers.CharField(help_text='The bench, or "No bench" for a computer that stood on none.')
     lab_name = serializers.CharField(help_text="Same value as `name`.")
     computer_name = serializers.CharField(
-        help_text="The computers whose agents reported the sessions, in name order, separated by commas."
+        help_text="The computers whose agents reported the sessions, in name order, separated by commas. For display: a "
+        "name can itself hold a comma."
     )
     efficiency = serializers.FloatField(
-        help_text="Bench utilization: `duration` against the official working hours in the window, 0-1."
+        help_text="Bench utilization: `duration` divided by the official working hours in the window, at most 1. Time in "
+        "use outside official hours counts too. 0 when the window has no official hours."
     )
     duration = serializers.FloatField(
         help_text="Hours in the window with someone logged in on the bench; sessions that overlap count once."

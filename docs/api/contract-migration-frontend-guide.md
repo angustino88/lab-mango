@@ -195,12 +195,17 @@ joins them inside the response (REL-16).
 | Equipment availability `equipment_id` + `equipment_name` | `equipment: {id, name}` |
 | Finance breakdown `source` | `{value, label}` |
 | `lab-efficiency` and `booked-vs-used` accept a window of any length | at most 1830 days between `ends_at_gte` and `starts_at_lt`, else `400` with `invalid_range` on `starts_at_lt` |
-| `lab-efficiency` has one row per bench and computer | one row per bench; `computer_name` lists its computers, separated by commas |
-| `lab-efficiency` `duration` sums the active time of the sessions | hours with someone logged in on the bench; sessions that overlap count once |
+| `lab-efficiency` has one row per bench and computer | one row per bench, which `top` and `order` now rank; `computer_name` lists its computers, separated by commas. A computer that stood on no bench keeps its own row, named "No bench" |
+| `lab-efficiency` `duration` sums the active time of the sessions | hours with someone logged in on the bench, idle or not; sessions that overlap count once |
+| `lab-efficiency` `efficiency` and `booking` are per computer | per bench: `efficiency` (still 0 to 1) follows the new `duration`, `booking` counts the different bookings on the bench |
 
 The 1830-day limit is breaking only for a custom period longer than about five years; no preset is. The two cards that
 can meet it are "Bench utilization" (formerly "Computer utilization") and "Booked vs used hours": until they show the server's message, they answer such
 a period with their general "Unable to load" alert, and Retry cannot help. The backend can be deployed first.
+
+The `lab-efficiency` fields keep their names and types, but their values change meaning, so old and new percentages do not
+compare. Deploy the backend first: the former card shows the new rows correctly, while the "Bench utilization" card on
+the former backend lists a bench once per computer. No stored data changes.
 
 ### Agent API (`/agent/*`, `/api/agents`)
 

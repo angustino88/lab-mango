@@ -54,6 +54,14 @@ def test_two_computers_on_one_bench_occupy_it_once():
     ]
 
 
+def test_sessions_inside_a_longer_one_add_nothing():
+    bench = BenchFactory()
+    for start, end in ((9, 15), (10, 11), (12, 14)):
+        _session(bench, ComputingEquipmentFactory(), start, end)
+
+    assert [row["duration"] for row in _rows()] == [6.0]
+
+
 def test_time_between_sessions_is_not_occupied():
     bench, computer = BenchFactory(), ComputingEquipmentFactory()
     _session(bench, computer, 9, 10)
@@ -74,6 +82,13 @@ def test_only_occupied_time_inside_the_window_counts():
     _session(bench, ComputingEquipmentFactory(), 10, 20)
 
     assert [(row["duration"], row["efficiency"]) for row in _rows(9, 13)] == [(4.0, 1.0)]
+
+
+def test_time_outside_official_hours_counts_up_to_the_cap():
+    _session(BenchFactory(), ComputingEquipmentFactory(), 18, 22)
+    _session(BenchFactory(), ComputingEquipmentFactory(), 0, 9)
+
+    assert [(row["duration"], row["efficiency"]) for row in _rows(0, 24)] == [(9.0, 1.0), (4.0, 0.5)]
 
 
 def test_two_benches_with_one_name_stay_apart():
@@ -102,3 +117,29 @@ def test_computers_on_no_bench_keep_a_row_each():
         ("No bench", "PC1", 2.0),
         ("No bench", "PC2", 1.0),
     ]
+
+
+def test_computers_that_are_not_linked_are_told_apart_by_host_name():
+    for host in ("host-a", "host-b"):
+        LabSessionLogFactory(
+            bench=None, computing_equipment=None, host_name=host, login_time=_at(9), logout_time=_at(10)
+        )
+
+    assert [row["computer_name"] for row in _rows()] == ["host-a", "host-b"]
+
+
+def test_order_and_top_rank_benches_with_equal_ones_by_name():
+    for name, hours in (("A", 1), ("B", 1), ("C", 3)):
+        _session(BenchFactory(name=name), ComputingEquipmentFactory(), 9, 9 + hours)
+
+    assert [row["name"] for row in _rows()] == ["C", "A", "B"]
+    assert [row["name"] for row in _rows(sort_order="asc")] == ["A", "B", "C"]
+    assert [row["name"] for row in _rows(top_n=1)] == ["C"]
+
+
+def test_query_count_does_not_grow_with_benches(django_assert_num_queries):
+    for _ in range(3):
+        _session(BenchFactory(), ComputingEquipmentFactory(), 9, 10)
+
+    with django_assert_num_queries(1):
+        assert len(_rows()) == 3
