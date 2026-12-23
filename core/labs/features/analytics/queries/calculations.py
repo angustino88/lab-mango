@@ -27,6 +27,8 @@ POPULATION_COUNT_FIELDS = ("active_laboratory_count", "active_user_count")
 DEFAULT_DAILY_WINDOW_DAYS = 30
 #: Longest daily series a caller may request (bounded read).
 MAX_DAILY_WINDOW_DAYS = 366
+#: Longest window whose official working hours are counted, about five years: the count walks every day in it.
+MAX_OFFICIAL_HOURS_WINDOW_DAYS = 1830
 
 
 def calculate_working_hours(from_date: datetime, to_date: datetime) -> float:
@@ -269,6 +271,7 @@ def aggregate_observation_buckets(
 __all__ = [
     "DEFAULT_DAILY_WINDOW_DAYS",
     "MAX_DAILY_WINDOW_DAYS",
+    "MAX_OFFICIAL_HOURS_WINDOW_DAYS",
     "POPULATION_COUNT_FIELDS",
     "SLOT_LABELS",
     "aggregate_observation_buckets",

@@ -173,8 +173,8 @@ class TestUtilizationWindow:
     @pytest.mark.parametrize(
         ("lower", "upper"),
         [
-            ("0001-01-01T00:00:00+14:00", "2026-03-03T00:00:00Z"),
-            ("2026-03-02T00:00:00Z", "9999-12-31T23:00:00Z"),
+            ("0001-01-01T00:00:00+14:00", "0001-01-02T00:00:00Z"),
+            ("9999-12-30T00:00:00Z", "9999-12-31T23:00:00Z"),
         ],
     )
     def test_a_bound_with_no_lab_time_is_refused(self, coord_client, url, lower, upper):
@@ -182,6 +182,31 @@ class TestUtilizationWindow:
 
         assert response.status_code == 400, response.content
         assert response.json()["error"]["code"] == "invalid_query"
+
+    @pytest.mark.parametrize("url", ["lab-efficiency", "booked-vs-used"])
+    @pytest.mark.parametrize("upper", ["2026-01-05T00:00:01+07:00", "9999-12-31T23:00:00Z"])
+    def test_a_window_over_five_years_is_refused(self, coord_client, url, upper):
+        # The longest window that starts on 1 January 2021 (1830 days) ends as 5 January 2026 begins in the lab.
+        response = coord_client.get(f"{BASE}/{url}", {"ends_at_gte": "2021-01-01", "starts_at_lt": upper})
+
+        assert response.status_code == 400, response.content
+        assert response.json()["error"]["details"] == [
+            {"field": "starts_at_lt", "code": "invalid_range", "message": "The window may cover at most 1830 days."}
+        ]
+
+    @pytest.mark.parametrize("url", ["lab-efficiency", "booked-vs-used"])
+    def test_a_window_of_five_years_is_accepted(self, coord_client, url):
+        window = {"ends_at_gte": "2021-01-01", "starts_at_lt": "2026-01-05"}
+
+        assert coord_client.get(f"{BASE}/{url}", window).status_code == 200
+
+    @pytest.mark.parametrize(
+        "url", ["project-usage", "user-lab-usage", "user-booking-efficiency", "lab-usage-by-timeframe"]
+    )
+    def test_reports_without_official_hours_still_accept_an_open_end(self, coord_client, url):
+        window = {"ends_at_gte": "2026-03-02", "starts_at_lt": "9999-12-31T23:00:00Z"}
+
+        assert coord_client.get(f"{BASE}/{url}", window).status_code == 200
 
     @pytest.mark.parametrize("url", ["lab-efficiency", "user-lab-usage", "lab-usage-by-timeframe"])
     @pytest.mark.parametrize("key", ["bogus", "from_date_time", "to_date_time"])

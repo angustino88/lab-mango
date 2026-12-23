@@ -2856,7 +2856,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Window end (excluded): counts bookings, sessions and equipment states whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
+            "description": "Window end (excluded): counts bookings and sessions whose start is before this instant (starts_at < value). Must be later than ends_at_gte, by at most 1830 days. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           }
         ],
@@ -3612,7 +3612,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Window end (excluded): counts sessions, bookings and usage records whose start is before this instant (starts_at < value). Must be later than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
+            "description": "Window end (excluded): counts sessions whose start is before this instant (starts_at < value). Must be later than ends_at_gte, by at most 1830 days. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {

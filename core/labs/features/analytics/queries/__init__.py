@@ -2,6 +2,7 @@
 from .calculations import (
     DEFAULT_DAILY_WINDOW_DAYS,
     MAX_DAILY_WINDOW_DAYS,
+    MAX_OFFICIAL_HOURS_WINDOW_DAYS,
     SLOT_LABELS,
     aggregate_observation_buckets,
     calculate_official_working_hours,
@@ -40,6 +41,7 @@ from .utilization import (
 __all__ = [
     "DEFAULT_DAILY_WINDOW_DAYS",
     "MAX_DAILY_WINDOW_DAYS",
+    "MAX_OFFICIAL_HOURS_WINDOW_DAYS",
     "SLOT_LABELS",
     "aggregate_observation_buckets",
     "calculate_official_working_hours",

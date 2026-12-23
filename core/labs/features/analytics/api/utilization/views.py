@@ -17,6 +17,7 @@ from ...public import (
 )
 from .serializers import (
     DateRangeAnalysisQuerySerializer,
+    LabEfficiencyQuerySerializer,
     LabEfficiencySerializer,
     LabUsageTimeframeSerializer,
     ProjectUsageSerializer,
@@ -50,7 +51,7 @@ class LabEfficiencyAPIView(_DateRangeAPIView):
     default_top = None
     query = staticmethod(get_bench_efficiency_rankings)
     get_contract = OperationContract(
-        query=DateRangeAnalysisQuerySerializer,
+        query=LabEfficiencyQuerySerializer,
         success=ResponseContract.success("LabEfficiency", LabEfficiencySerializer, many=True),
         bad_request=ResponseContract.bad_request(),
     )

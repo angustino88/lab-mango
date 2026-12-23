@@ -194,6 +194,7 @@ joins them inside the response (REL-16).
 | Booked-vs-used `bench_id` + `bench_name` | `bench: {id, name}` |
 | Equipment availability `equipment_id` + `equipment_name` | `equipment: {id, name}` |
 | Finance breakdown `source` | `{value, label}` |
+| `lab-efficiency` and `booked-vs-used` accept a window of any length | at most 1830 days between `ends_at_gte` and `starts_at_lt`, else `400` on `starts_at_lt` |
 
 ### Agent API (`/agent/*`, `/api/agents`)
 

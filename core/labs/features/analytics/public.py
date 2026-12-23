@@ -26,6 +26,7 @@ from .exceptions import (
 from .queries import (
     DEFAULT_DAILY_WINDOW_DAYS,
     MAX_DAILY_WINDOW_DAYS,
+    MAX_OFFICIAL_HOURS_WINDOW_DAYS,
     SLOT_LABELS,
     aggregate_observation_buckets,
     calculate_official_working_hours,
@@ -62,6 +63,7 @@ __all__ = [
     "AnalyticsValidationError",
     "DEFAULT_DAILY_WINDOW_DAYS",
     "MAX_DAILY_WINDOW_DAYS",
+    "MAX_OFFICIAL_HOURS_WINDOW_DAYS",
     "RecordFacilityVisitInput",
     "RecordStorageQuotaBatchInput",
     "RecordStorageQuotaInput",

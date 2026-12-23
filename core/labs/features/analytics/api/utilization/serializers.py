@@ -4,7 +4,8 @@ from rest_framework import serializers
 
 from core.common.api.temporal_query import TemporalBoundField
 
-from ..insights.serializers import _BOUND_FORMAT, InsightRangeQuerySerializer
+from ...public import MAX_OFFICIAL_HOURS_WINDOW_DAYS
+from ..insights.serializers import _BOUND_FORMAT, InsightRangeQuerySerializer, OfficialHoursWindowMixin
 
 
 class LabEfficiencySerializer(serializers.Serializer):
@@ -66,3 +67,14 @@ class DateRangeAnalysisQuerySerializer(TimeframeQuerySerializer):
     order = serializers.ChoiceField(choices=["asc", "desc"], required=False, default="desc")
     top = serializers.IntegerField(required=False, min_value=1)
 
+
+class LabEfficiencyQuerySerializer(OfficialHoursWindowMixin, DateRangeAnalysisQuerySerializer):
+    """The report window, at most ``MAX_OFFICIAL_HOURS_WINDOW_DAYS`` long."""
+
+    starts_at_lt = TemporalBoundField(
+        required=True,
+        help_text=(
+            "Window end (excluded): counts sessions whose start is before this instant (starts_at < value). "
+            f"Must be later than ends_at_gte, by at most {MAX_OFFICIAL_HOURS_WINDOW_DAYS} days. {_BOUND_FORMAT}"
+        ),
+    )
