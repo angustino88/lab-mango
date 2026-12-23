@@ -58767,7 +58767,7 @@
       "method": "POST",
       "operation_id": "labs_benches_actions_favorite_create_by_bench_id",
       "summary": "Favorite Benches by Bench ID",
-      "description": "HTTP mapping for domain commands and selector projections.",
+      "description": "The dashboard star: a personal bookmark of the caller, not a change to the bench.",
       "tags": [
         "Benches"
       ],
@@ -59105,7 +59105,7 @@
       "method": "DELETE",
       "operation_id": "labs_benches_actions_favorite_destroy_by_bench_id",
       "summary": "Favorite Benches by Bench ID",
-      "description": "HTTP mapping for domain commands and selector projections.",
+      "description": "The dashboard star: a personal bookmark of the caller, not a change to the bench.",
       "tags": [
         "Benches"
       ],

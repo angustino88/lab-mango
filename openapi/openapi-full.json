@@ -12664,7 +12664,7 @@
     "/api/labs/benches/{bench_id}/actions/favorite": {
       "post": {
         "operationId": "labs_benches_actions_favorite_create_by_bench_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "The dashboard star: a personal bookmark of the caller, not a change to the bench.",
         "parameters": [
           {
             "in": "path",
@@ -12752,7 +12752,7 @@
       },
       "delete": {
         "operationId": "labs_benches_actions_favorite_destroy_by_bench_id",
-        "description": "HTTP mapping for domain commands and selector projections.",
+        "description": "The dashboard star: a personal bookmark of the caller, not a change to the bench.",
         "parameters": [
           {
             "in": "path",

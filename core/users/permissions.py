@@ -25,7 +25,10 @@ class LabsPermission(models.TextChoices):
     """Every Labs permission. The label describes what it allows."""
 
     # Lab Member
-    DASHBOARD_READ = "dashboard.read", "Read the dashboard: overview, summary and bench detail with equipment mapping"
+    DASHBOARD_READ = (
+        "dashboard.read",
+        "Read the dashboard: overview, summary and bench detail with equipment mapping; star benches for oneself",
+    )
     LEADERBOARD_READ = (
         "leaderboard.read",
         "Read the leaderboard, bench and user profiles and usage, and one's own assessment",
