@@ -46,7 +46,8 @@ to repeat.
 8. Report every check as **passed / failed / not run** with the exact command. Never report "passed"
    without having seen the output.
 9. Never print or commit secrets or production data. No production deploy, destructive action,
-   production-data change, or access-control change without explicit human authorization.
+   production-data change, or change to live roles, permissions, or credentials without explicit human
+   authorization. A code change to access control is T2: the owner approves it before merge.
 10. Every changed hunk traces to the task. No unrelated refactors or reformatting.
 
 ## Risk tiers (decide first; if unsure, take the higher tier)
