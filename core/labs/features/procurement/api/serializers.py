@@ -369,6 +369,7 @@ class RequisitionApprovalSummarySerializer(serializers.Serializer):
 
 
 def approval_payload(requisition, user) -> dict[str, object]:
+    """Input of ``RequisitionApprovalSummarySerializer``: people stay user rows, which it turns into references."""
     state = public.approval_state(requisition)
     latest = state.latest
     pending = latest if latest is not None and latest.is_pending else None
@@ -382,11 +383,11 @@ def approval_payload(requisition, user) -> dict[str, object]:
         "can_decide": bool(
             is_draft and state.status == "pending" and public.can_decide_approval(requisition, user, pending=pending)
         ),
-        "requested_by": person_payload(latest.requested_by) if latest else None,
+        "requested_by": latest.requested_by if latest else None,
         "requested_at": latest.requested_at if latest else None,
-        "approvers": [person_payload(user) for user in latest.approvers.all()] if latest else [],
+        "approvers": latest.approvers.all() if latest else [],
         "note": latest.note if latest else "",
-        "decided_by": person_payload(latest.decided_by) if latest else None,
+        "decided_by": latest.decided_by if latest else None,
         "decided_at": latest.decided_at if latest else None,
         "reason": latest.reason if latest else "",
     }

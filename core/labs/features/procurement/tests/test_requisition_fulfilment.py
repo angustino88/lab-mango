@@ -746,6 +746,29 @@ def test_approval_is_required_when_configured_and_enforces_segregation_of_duties
     assert RequisitionAuditEvent.objects.filter(requisition_id=requisition_id, action="approval").count() == 4
 
 
+def test_approval_names_the_requester_the_approvers_and_who_decided(owner, approver, admin):
+    owner_client = _client(owner)
+    requisition_id = _create(owner_client)
+    owner_ref = {"id": owner.pk, "username": "rq-owner", "display_name": "Owner"}
+    approver_ref = {"id": approver.pk, "username": "rq-approver", "display_name": "Approver"}
+
+    not_requested = _detail(owner_client, requisition_id)[1]["approval"]
+    assert (not_requested["requested_by"], not_requested["approvers"], not_requested["decided_by"]) == (None, [], None)
+
+    asked = [approver.pk, admin.pk]
+    requested = _post(owner_client, requisition_id, "request-approval", {"approver_ids": asked})
+    assert requested.status_code == 200, requested.content
+    pending = requested.json()["data"]["approval"]
+    assert pending["requested_by"] == owner_ref
+    assert {person["username"] for person in pending["approvers"]} == {"rq-approver", admin.username}
+    assert approver_ref in pending["approvers"]
+    assert pending["decided_by"] is None
+
+    approved = _post(_client(approver), requisition_id, "approve", {})
+    assert approved.status_code == 200, approved.content
+    assert approved.json()["data"]["approval"]["decided_by"] == approver_ref
+
+
 def test_approval_is_optional_by_default_and_a_pending_request_is_withdrawn_on_commit(owner, approver):
     owner_client = _client(owner)
     requisition_id = _create(owner_client)
