@@ -12,7 +12,7 @@
 * Plain Labs user also reads the booking bench picker (benches/booking-choices), which the booking screen
   needs (owner decision 2026-11-17).
 * Plain Labs user stars and unstars benches for themselves on the dashboard; they still cannot read or change the
-  bench register.
+  bench register (owner decision 2026-12-23).
 * Plain Labs user reads and writes 5S audits: owners self-audit their own room, station or bench, enforced per
   audit (5S decision D2, docs/proposals/five-s-audit.md).
 
