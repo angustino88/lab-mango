@@ -9,19 +9,23 @@ from rest_framework.response import Response
 from core.common.api.api_views import AppListAPIView
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.labs.features.base import DASHBOARD_ACCESS, FeatureAPIView
-from core.labs.features.base.serializers import NamedReferenceSerializer
-from core.labs.features.locations.public import list_rooms
 
 from ..queries import (
+    get_building_overview,
     get_dashboard_bench_detail,
     get_dashboard_summary,
+    list_building_overviews,
     list_dashboard_benches,
+    list_dashboard_rooms,
 )
 from .serializers import (
     DashboardBenchDetailSerializer,
     DashboardBenchSerializer,
+    DashboardBuildingDetailSerializer,
+    DashboardBuildingSerializer,
     DashboardOperationalSummarySerializer,
     DashboardQueryFilterSerializer,
+    DashboardRoomSerializer,
 )
 
 
@@ -51,13 +55,13 @@ class DashboardOverviewAPIView(FeatureAPIView, AppListAPIView):
 
 
 class DashboardRoomListAPIView(FeatureAPIView, AppListAPIView):
-    """Room names for navigating the interactive dashboard."""
+    """Rooms with their building and floor, for navigating the interactive dashboard."""
 
     permission_classes = DASHBOARD_ACCESS
     schema_tags = ("Dashboard",)
     get_contract = OperationContract(
         query=PageNumberQuerySerializer,
-        success=ResponseContract.paginated("DashboardRoomList", NamedReferenceSerializer),
+        success=ResponseContract.paginated("DashboardRoomList", DashboardRoomSerializer),
         bad_request=ResponseContract.bad_request(),
     )
 
@@ -65,7 +69,40 @@ class DashboardRoomListAPIView(FeatureAPIView, AppListAPIView):
         _, error = self.validate_query()
         if error is not None:
             return error
-        return self.list_response_sync(list_rooms().order_by("pk").values("id", "name"))
+        return self.list_response_sync(list_dashboard_rooms())
+
+
+class DashboardBuildingListAPIView(FeatureAPIView, AppListAPIView):
+    """Buildings for the site map, each with the condition and capacity of its rooms together."""
+
+    permission_classes = DASHBOARD_ACCESS
+    schema_tags = ("Dashboard",)
+    get_contract = OperationContract(
+        query=PageNumberQuerySerializer,
+        success=ResponseContract.paginated("DashboardBuildingList", DashboardBuildingSerializer),
+        bad_request=ResponseContract.bad_request(),
+    )
+
+    def handle_get(self, request: Request, *args, **kwargs) -> Response:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        return self.list_response_sync(list_building_overviews())
+
+
+class DashboardBuildingDetailAPIView(FeatureAPIView):
+    """One building with its floors and rooms."""
+
+    permission_classes = DASHBOARD_ACCESS
+    schema_tags = ("Dashboard",)
+    get_contract = OperationContract(
+        success=ResponseContract.success("DashboardBuildingDetailData", DashboardBuildingDetailSerializer),
+        not_found=ResponseContract.not_found(),
+        bad_request=ResponseContract.bad_request(),
+    )
+
+    def handle_get(self, request: Request, building_id: int, *args, **kwargs) -> Response:
+        return self.respond(get_building_overview(building_id=building_id))
 
 
 class DashboardSummaryAPIView(FeatureAPIView):
@@ -106,6 +143,8 @@ class DashboardBenchDetailAPIView(FeatureAPIView):
 
 __all__ = (
     "DashboardBenchDetailAPIView",
+    "DashboardBuildingDetailAPIView",
+    "DashboardBuildingListAPIView",
     "DashboardOverviewAPIView",
     "DashboardSummaryAPIView",
 )

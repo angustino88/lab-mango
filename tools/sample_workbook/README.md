@@ -13,7 +13,7 @@ database).
 2. Generate:
 
    ```bash
-   uv run python -m tools.sample_workbook labmango-data-template-v2.1.xlsx -o sample.xlsx --rows 100 --owner jdoe
+   uv run python -m tools.sample_workbook labmango-data-template-v2.2.xlsx -o sample.xlsx --rows 100 --owner jdoe
    ```
 
 3. Upload `sample.xlsx` with **Check**, then **Apply**.

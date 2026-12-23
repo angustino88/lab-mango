@@ -21,6 +21,8 @@ def test_public_exports_are_explicit():
         "record_discoveries",
         "resolve_placement",
         "room_feed_power",
+        "room_levels",
+        "worst",
     }
     for name in public.__all__:
         assert hasattr(public, name)

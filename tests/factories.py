@@ -57,6 +57,35 @@ def grant_labs_role(user: User, role: str = "coord") -> User:
     return user
 
 
+def store_telemetry_level(level: str, *, heard_at=None, value=1, metric_id="humidity_percent", **resource):
+    """A resource (``room=``, ``station=``, ...) with a stored level and one reading. Needs the seeded metrics."""
+    from uuid import uuid4
+
+    from django.utils import timezone
+
+    from core.labs.models.telemetry import (
+        TelemetryChannel,
+        TelemetryDevice,
+        TelemetryLatest,
+        TelemetryTarget,
+        TelemetryTargetLevel,
+    )
+
+    now = timezone.now()
+    heard_at = heard_at or now
+    target, _ = TelemetryTarget.objects.get_or_create(target_type=next(iter(resource)), **resource)
+    TelemetryTargetLevel.objects.update_or_create(
+        target=target, defaults={"level": level, "changed_at": now, "evaluated_at": now}
+    )
+    device = TelemetryDevice.objects.create(role="gateway", kind="room_host", device_uid=f"gw-{uuid4()}")
+    channel = TelemetryChannel.objects.create(source=device, metric_id=metric_id, label=str(uuid4()))
+    TelemetryLatest.objects.create(
+        channel=channel, target=target, metric_id=metric_id, gateway=device, sample_id=uuid4(),
+        observed_at=heard_at, received_at=heard_at, status="ok", value=value,
+    )
+    return target
+
+
 class UserFactory(factory.django.DjangoModelFactory):
     class Meta:
         model = User

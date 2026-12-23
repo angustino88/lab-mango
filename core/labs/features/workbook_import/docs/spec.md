@@ -128,8 +128,9 @@ Rules of update mode:
 | A row is matched by its exact asset tag among active records; no match creates the record | The asset tag is the business key and the active-SKU constraint already enforces it |
 | The asset tag never changes (also enforced by the update APIs: `409 resource_field_immutable`) | Owner decision; bookings, labels and integrations refer to it |
 | A blank cell keeps the stored value; an import cannot clear a field | Exported files and partial files are both safe to upload |
+| Buildings are matched by name and city; `Address`, `Latitude`, `Longitude` and `Time Zone` are updated. Other reference sheets are matched, never changed | Many buildings can be placed on the site map from one exported file |
 | A row equal to the stored record is `existing` and writes nothing (values compared ignoring 2 vs 2.0, spacing) | The report shows what really changes; re-importing an export is a no-op |
-| Updates go through the owners' update commands: `update_room`, `update_station`, `update_station_slot`, `update_bench`, `update_equipment`, `change_*_lifecycle`, `change_condition`, `change_lifecycle`, `place_equipment`; grid changes re-run `generate_room_slots` | Same validation and row locks as the app |
+| Updates go through the owners' update commands: `update_building`, `update_room`, `update_station`, `update_station_slot`, `update_bench`, `update_equipment`, `change_*_lifecycle`, `change_condition`, `change_lifecycle`, `place_equipment`; grid changes re-run `generate_room_slots` | Same validation and row locks as the app |
 | Space condition: operational → maintenance / out of service opens a downtime; any other change is a warning (`condition_not_changed`) | Ending or changing an open downtime is a decision about that window (bookings, reason), made in the app |
 | Equipment condition and lifecycle use the equipment commands, which handle both directions | |
 | Detail-sheet rows are written as given (counted as updated) | Relations and many-to-many values are not diffed in this slice |

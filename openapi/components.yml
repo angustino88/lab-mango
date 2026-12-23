@@ -6708,10 +6708,32 @@ components:
         city_id:
           type: integer
           writeOnly: true
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          readOnly: true
+          nullable: true
+        timezone:
+          type: string
+          nullable: true
+          readOnly: true
+          description: IANA name; null when not recorded.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
       required:
       - city
+      - coordinates
+      - created_at
       - id
       - name
+      - timezone
+      - updated_at
     BuildingCatalogListGeoSerializersBuildingPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -6779,6 +6801,14 @@ components:
       - city_id
       - id
       - name
+    BuildingCreateGeoSerializersBuildingDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BuildingCatalogItem'
+      required:
+      - data
     BuildingReferenceCreateSerializersBuildingCatalogRecordDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -6839,6 +6869,41 @@ components:
           $ref: '#/components/schemas/BuildingReferenceListSerializersBuildingCatalogRecordPagination'
       required:
       - pagination
+    BuildingUpdateGeoSerializersBuildingDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BuildingCatalogItem'
+      required:
+      - data
+    BuildingWrite:
+      type: object
+      description: A building and where it stands. On PATCH an omitted key is unchanged.
+      properties:
+        name:
+          type: string
+          description: Unique in its city.
+          maxLength: 100
+        city_id:
+          type: integer
+          minimum: 1
+        address:
+          type: string
+          maxLength: 255
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          nullable: true
+          description: Both numbers together; null takes the building off the map.
+        timezone:
+          type: string
+          nullable: true
+          description: IANA name, e.g. Asia/Ho_Chi_Minh.
+          maxLength: 64
+      required:
+      - city_id
+      - name
     BulkError:
       type: object
       properties:
@@ -8559,6 +8624,417 @@ components:
       - starts_at
       - status
       x-embedded-resource: true
+    DashboardBuilding:
+      type: object
+      description: 'A building on the site map with the condition and capacity of
+        its rooms together.
+
+
+        `level` is the worst telemetry level of everything located inside; `unknown`
+        when nothing reported for 15 minutes.
+
+        Racks count while they are in service.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        station_count:
+          type: integer
+          readOnly: true
+        rack_count:
+          type: integer
+          readOnly: true
+        rack_units_total:
+          type: integer
+          readOnly: true
+        rack_units_used:
+          type: integer
+          readOnly: true
+        power_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when no power meter reports.
+        power_capacity_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when not recorded.
+        power_usage_percent:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Power used of capacity, over the rooms that have both; can
+            exceed 100. Null when none has.
+        observed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Newest temperature, humidity or power reading of the last 15
+            minutes.
+        name:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        timezone:
+          type: string
+          nullable: true
+          readOnly: true
+          description: IANA name; null when not recorded.
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          readOnly: true
+          nullable: true
+        city:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+        country:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+        room_count:
+          type: integer
+          readOnly: true
+        critical_room_count:
+          type: integer
+          readOnly: true
+        warning_room_count:
+          type: integer
+          readOnly: true
+        unknown_room_count:
+          type: integer
+          readOnly: true
+          description: Rooms in which nothing reports.
+      required:
+      - address
+      - city
+      - coordinates
+      - country
+      - critical_room_count
+      - id
+      - level
+      - name
+      - observed_at
+      - power_capacity_w
+      - power_usage_percent
+      - power_w
+      - rack_count
+      - rack_units_total
+      - rack_units_used
+      - room_count
+      - station_count
+      - timezone
+      - unknown_room_count
+      - warning_room_count
+    DashboardBuildingDetail:
+      type: object
+      description: 'A building on the site map with the condition and capacity of
+        its rooms together.
+
+
+        `level` is the worst telemetry level of everything located inside; `unknown`
+        when nothing reported for 15 minutes.
+
+        Racks count while they are in service.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        station_count:
+          type: integer
+          readOnly: true
+        rack_count:
+          type: integer
+          readOnly: true
+        rack_units_total:
+          type: integer
+          readOnly: true
+        rack_units_used:
+          type: integer
+          readOnly: true
+        power_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when no power meter reports.
+        power_capacity_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when not recorded.
+        power_usage_percent:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Power used of capacity, over the rooms that have both; can
+            exceed 100. Null when none has.
+        observed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Newest temperature, humidity or power reading of the last 15
+            minutes.
+        name:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        timezone:
+          type: string
+          nullable: true
+          readOnly: true
+          description: IANA name; null when not recorded.
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          readOnly: true
+          nullable: true
+        city:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+        country:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+        room_count:
+          type: integer
+          readOnly: true
+        critical_room_count:
+          type: integer
+          readOnly: true
+        warning_room_count:
+          type: integer
+          readOnly: true
+        unknown_room_count:
+          type: integer
+          readOnly: true
+          description: Rooms in which nothing reports.
+        floors:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardBuildingFloor'
+          readOnly: true
+          description: Top storey first; floors without a number last.
+      required:
+      - address
+      - city
+      - coordinates
+      - country
+      - critical_room_count
+      - floors
+      - id
+      - level
+      - name
+      - observed_at
+      - power_capacity_w
+      - power_usage_percent
+      - power_w
+      - rack_count
+      - rack_units_total
+      - rack_units_used
+      - room_count
+      - station_count
+      - timezone
+      - unknown_room_count
+      - warning_room_count
+    DashboardBuildingDetailDataSerializersDashboardBuildingDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/DashboardBuildingDetail'
+      required:
+      - data
+    DashboardBuildingFloor:
+      type: object
+      description: The rooms on one storey, read from the rooms' floor text.
+      properties:
+        number:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: 0 = ground floor, negative = basement. Null when the rooms'
+            floor text names no storey.
+        name:
+          type: string
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        rooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardBuildingRoom'
+          readOnly: true
+      required:
+      - level
+      - name
+      - number
+      - rooms
+    DashboardBuildingListSerializersDashboardBuildingPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/DashboardBuildingListSerializersDashboardBuildingPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardBuilding'
+      required:
+      - data
+      - meta
+    DashboardBuildingListSerializersDashboardBuildingPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    DashboardBuildingListSerializersDashboardBuildingPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/DashboardBuildingListSerializersDashboardBuildingPagination'
+      required:
+      - pagination
+    DashboardBuildingRoom:
+      type: object
+      description: Condition and capacity, the same keys for a building and a room.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        station_count:
+          type: integer
+          readOnly: true
+        rack_count:
+          type: integer
+          readOnly: true
+        rack_units_total:
+          type: integer
+          readOnly: true
+        rack_units_used:
+          type: integer
+          readOnly: true
+        power_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when no power meter reports.
+        power_capacity_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when not recorded.
+        power_usage_percent:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Power used of capacity, over the rooms that have both; can
+            exceed 100. Null when none has.
+        observed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Newest temperature, humidity or power reading of the last 15
+            minutes.
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        length_m:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        width_m:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        temperature_c:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        humidity_percent:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+      required:
+      - humidity_percent
+      - id
+      - length_m
+      - level
+      - name
+      - observed_at
+      - power_capacity_w
+      - power_usage_percent
+      - power_w
+      - rack_count
+      - rack_units_total
+      - rack_units_used
+      - sku
+      - station_count
+      - temperature_c
+      - width_m
+      x-embedded-resource: true
     DashboardComputing:
       type: object
       description: Attached computing equipment and real-time remote session state.
@@ -8861,20 +9337,47 @@ components:
       required:
       - data
       - meta
-    DashboardRoomListSerializersNamedReferencePaginatedResponse:
+    DashboardRoom:
+      type: object
+      description: A room to open on the 3D dashboard, with the building and floor
+        that lead to it.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        building:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          nullable: true
+          readOnly: true
+          description: Null when the room has no building.
+        floor_name:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Display name of the floor; null when not recorded.
+      required:
+      - building
+      - floor_name
+      - id
+      - name
+    DashboardRoomListSerializersDashboardRoomPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         meta:
-          $ref: '#/components/schemas/DashboardRoomListSerializersNamedReferencePaginationMeta'
+          $ref: '#/components/schemas/DashboardRoomListSerializersDashboardRoomPaginationMeta'
         data:
           type: array
           items:
-            $ref: '#/components/schemas/LabsNamedReference'
+            $ref: '#/components/schemas/DashboardRoom'
       required:
       - data
       - meta
-    DashboardRoomListSerializersNamedReferencePagination:
+    DashboardRoomListSerializersDashboardRoomPagination:
       type: object
       properties:
         count:
@@ -8898,11 +9401,11 @@ components:
       - page
       - page_size
       - previous
-    DashboardRoomListSerializersNamedReferencePaginationMeta:
+    DashboardRoomListSerializersDashboardRoomPaginationMeta:
       type: object
       properties:
         pagination:
-          $ref: '#/components/schemas/DashboardRoomListSerializersNamedReferencePagination'
+          $ref: '#/components/schemas/DashboardRoomListSerializersDashboardRoomPagination'
       required:
       - pagination
     DashboardUnpaginatedResponse:
@@ -21653,6 +22156,24 @@ components:
       - x
       - y
       - z
+    LabsCoordinates:
+      type: object
+      description: A WGS 84 position as `{latitude, longitude}` numbers (request TYP-13,
+        response FMT-10).
+      properties:
+        latitude:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        longitude:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      required:
+      - latitude
+      - longitude
     LabsDowntimeResource:
       type: object
       description: REL-13 polymorphic relation to the room, station, bench or equipment
@@ -26787,6 +27308,30 @@ components:
           oneOf:
           - $ref: '#/components/schemas/RackFaceEnum'
           - $ref: '#/components/schemas/BlankEnum'
+    PatchedBuildingWrite:
+      type: object
+      description: A building and where it stands. On PATCH an omitted key is unchanged.
+      properties:
+        name:
+          type: string
+          description: Unique in its city.
+          maxLength: 100
+        city_id:
+          type: integer
+          minimum: 1
+        address:
+          type: string
+          maxLength: 255
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          nullable: true
+          description: Both numbers together; null takes the building off the map.
+        timezone:
+          type: string
+          nullable: true
+          description: IANA name, e.g. Asia/Ho_Chi_Minh.
+          maxLength: 64
     PatchedChannelUpdate:
       type: object
       properties:

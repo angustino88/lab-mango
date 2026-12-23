@@ -62,7 +62,7 @@ class LabsPermission(models.TextChoices):
     ASSESSMENT_READ_ANY = "assessment.read_any", "Read the KPI assessment of any user or bench"
     REFERENCE_DATA_IMPORT = (
         "reference_data.import",
-        "Add lab reference data: lab projects and bench, location and license catalogs",
+        "Add lab reference data: lab projects and bench, location and license catalogs; set where a building stands",
     )
     AGENT_MANAGE = "agent.manage", "Read, register, grant, revoke and decommission agents"
     SERVICE_DESK_HANDLE = "service_desk.handle", "Handle service desk tickets as an agent"

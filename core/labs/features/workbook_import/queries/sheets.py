@@ -1,4 +1,4 @@
-"""Declared sheets and columns of the data workbook (template v2.1).
+"""Declared sheets and columns of the data workbook (template v2.2).
 
 One declaration drives both the downloadable template and the importer, so the two cannot drift.
 Sheets are listed in import order: references, spaces, equipment, and licenses.
@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-TEMPLATE_VERSION = "2.1"
+TEMPLATE_VERSION = "2.2"
 FIRST_DATA_ROW = 4
 HEADER_ROW = 2
 MAX_DATA_ROWS = 5000
@@ -219,11 +219,14 @@ SHEETS: tuple[Sheet, ...] = (
         "buildings",
         "Buildings",
         "A Reference",
-        "Buildings and their city",
+        "Buildings, their city and their place on the site map",
         (
             Column("name", "Building", required=True, max_length=100),
             Column("city", "City", hint="Pick from Cities", choices=sheet_range("Cities")),
             Column("address", "Address", max_length=255),
+            Column("latitude", "Latitude", DECIMAL, hint="Decimal degrees, e.g. 10.776900"),
+            Column("longitude", "Longitude", DECIMAL, hint="Decimal degrees, e.g. 106.700900"),
+            Column("timezone", "Time Zone", hint="e.g. Asia/Ho_Chi_Minh", max_length=64, width=24),
         ),
     ),
     Sheet(

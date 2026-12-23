@@ -396,6 +396,10 @@ paths:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard
   /api/labs/dashboard/benches/{bench_id}:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1benches~1{bench_id}
+  /api/labs/dashboard/buildings:
+    $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1buildings
+  /api/labs/dashboard/buildings/{building_id}:
+    $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1buildings~1{building_id}
   /api/labs/dashboard/rooms:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1rooms
   /api/labs/dashboard/summary:

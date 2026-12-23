@@ -9,7 +9,7 @@ from typing import Any
 import pytest
 from openpyxl import load_workbook
 
-from core.labs.models import Bench, Room, Station
+from core.labs.models import Bench, Building, Room, Station
 from core.labs.models.resource.equipment.equipment import Equipment
 from tests.factories import UserFactory, grant_labs_role
 
@@ -213,3 +213,80 @@ def test_real_sizes_import_with_fractions_or_in_part_and_survive_an_export(admin
     assert desk.dimensions == {"width_mm": 1500}
     refused = _post(admin_client, _furniture(800, 0, None), mode="upsert")
     assert any("between 1 and 20000" in problem["message"] for problem in _errors(refused))
+
+
+_BUILDING_HEADERS = ["Building *", "City", "Address", "Latitude", "Longitude", "Time Zone"]
+
+
+def _buildings(*rows: list[Any]) -> bytes:
+    return build_xlsx({"Cities": (["City *", "Country"], [["Hue", ""]]), "Buildings": (_BUILDING_HEADERS, list(rows))})
+
+
+def test_buildings_are_added_with_their_place_and_corrected_in_update_mode(admin_client):
+    placed = ["HUE-LAB", "Hue", "1 Le Loi", 16.4637, 107.5909, "Asia/Ho_Chi_Minh"]
+    created = _post(admin_client, _buildings(placed, ["HUE-ANNEX", "Hue", "", None, None, None]), apply=True)
+    assert created.status_code == 200, created.json()
+    assert _sheets(created)["buildings"]["created"] == 2
+    lab = Building.objects.get(name="HUE-LAB")
+    assert lab.coordinates == {"latitude": 16.4637, "longitude": 107.5909}
+    assert lab.timezone == "Asia/Ho_Chi_Minh"
+    assert Building.objects.get(name="HUE-ANNEX").coordinates is None
+
+    # The export carries the position, so it can be corrected there and imported again.
+    exported = load_workbook(io.BytesIO(admin_client.get(EXPORT_URL).content))["Buildings"]
+    rows = {row[0].value: [cell.value for cell in row[:6]] for row in exported.iter_rows(min_row=4) if row[0].value}
+    assert [float(value) for value in rows["HUE-LAB"][3:5]] == [16.4637, 107.5909]
+
+    moved = ["HUE-ANNEX", "Hue", "", 16.47, 107.6, None]
+    refused = _post(admin_client, _buildings(placed, moved), apply=True)  # create mode never changes a record
+    assert _sheets(refused)["buildings"]["existing"] == 2
+    assert Building.objects.get(name="HUE-ANNEX").coordinates is None
+    updated = _post(admin_client, _buildings(placed, moved), mode="upsert", apply=True)
+    assert (_sheets(updated)["buildings"]["updated"], _sheets(updated)["buildings"]["existing"]) == (1, 1)
+    assert Building.objects.get(name="HUE-ANNEX").coordinates == {"latitude": 16.47, "longitude": 107.6}
+
+
+@pytest.mark.parametrize(
+    ("place", "column"),
+    [
+        ([16.4637, None, None], "Longitude"),
+        ([None, 107.5909, None], "Latitude"),
+        ([107.5909, 16.4637, None], "Latitude"),
+        ([1e30, 107.5909, None], "Latitude"),
+        ([16.4637, 107.5909, "GMT+7"], "Time Zone"),
+    ],
+)
+def test_a_wrong_position_names_its_column(admin_client, place, column):
+    (error,) = _errors(_post(admin_client, _buildings(["HUE-LAB", "Hue", "", *place])))
+    assert (error["sheet"], error["row"], error["column"]) == ("Buildings", 4, column)
+
+
+def test_buildings_without_a_name_are_not_called_duplicates(admin_client):
+    rows = [["", "Hue", "", None, None, None]] * 2
+    errors = _errors(_post(admin_client, _buildings(*rows)))
+    assert [(error["row"], error["column"]) for error in errors] == [(4, "Building"), (5, "Building")]
+
+
+def test_one_building_name_in_two_cities_survives_import_and_export(admin_client):
+    workbook = build_xlsx(
+        {
+            "Cities": (["City *", "Country"], [["Hue", ""], ["Hanoi", ""]]),
+            "Buildings": (["Building *", "City"], [["Main", "Hue"], ["Main", "Hanoi"]]),  # columns of template 2.1
+        }
+    )
+    assert _sheets(_post(admin_client, workbook, apply=True))["buildings"]["created"] == 2
+    check = _post(admin_client, admin_client.get(EXPORT_URL).content, mode="upsert")
+    assert check.json()["data"]["is_valid"] is True, _errors(check)
+    assert _sheets(check)["buildings"]["existing"] == 2
+
+
+def test_update_mode_changes_address_and_time_zone_and_ignores_extra_decimals(admin_client):
+    first = ["HUE-LAB", "Hue", "1 Le Loi", 16.463712345, 107.590912345, None]
+    assert _post(admin_client, _buildings(first), apply=True).status_code == 200
+    again = _post(admin_client, _buildings(first), mode="upsert")
+    assert _sheets(again)["buildings"]["existing"] == 1
+    corrected = ["HUE-LAB", "Hue", "2 Le Loi", None, None, "Asia/Ho_Chi_Minh"]
+    assert _sheets(_post(admin_client, _buildings(corrected), mode="upsert", apply=True))["buildings"]["updated"] == 1
+    lab = Building.objects.get()
+    assert (lab.address, lab.timezone) == ("2 Le Loi", "Asia/Ho_Chi_Minh")
+    assert lab.coordinates == {"latitude": 16.463712, "longitude": 107.590912}

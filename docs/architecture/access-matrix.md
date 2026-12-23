@@ -23,7 +23,7 @@ every permission.
 | `bench_booking.approve` | Approve or reject bench bookings that need approval |  | yes | yes |  |  |
 | `bench_booking.book_during_downtime` | Book benches during downtime windows that stay open to lab operators |  | yes | yes |  |  |
 | `assessment.read_any` | Read the KPI assessment of any user or bench |  | yes | yes |  |  |
-| `reference_data.import` | Add lab reference data: lab projects and bench, location and license catalogs |  | yes | yes |  |  |
+| `reference_data.import` | Add lab reference data: lab projects and bench, location and license catalogs; set where a building stands |  | yes | yes |  |  |
 | `agent.manage` | Read, register, grant, revoke and decommission agents |  | yes | yes |  |  |
 | `service_desk.handle` | Handle service desk tickets as an agent |  | yes | yes |  |  |
 | `five_s_audit.conduct` | Start and run 5S audits of any room, station or bench; read every 5S audit and the 5S overview |  | yes | yes |  |  |

@@ -1,4 +1,5 @@
 from decimal import Decimal
+from zoneinfo import available_timezones
 
 from django.contrib.postgres.indexes import GinIndex
 from django.core.exceptions import ValidationError
@@ -56,8 +57,14 @@ class City(TimeStampedModel, UserStampedModel):
         ]
 
 
+def validate_timezone(value):
+    """An IANA region name or UTC. Abbreviations such as CET are refused (request standard TYP-11)."""
+    if value and (value not in available_timezones() or ("/" not in value and value != "UTC")):
+        raise ValidationError("Enter an IANA time zone name, e.g. Asia/Ho_Chi_Minh.", code="invalid_choice")
+
+
 class Building(TimeStampedModel, UserStampedModel):
-    """A building inside a city."""
+    """A building inside a city, optionally placed on the site map by its coordinates."""
 
     name = models.CharField(max_length=100)
     city = models.ForeignKey(
@@ -68,9 +75,37 @@ class Building(TimeStampedModel, UserStampedModel):
         related_name="buildings",
     )
     address = models.CharField(max_length=255, blank=True, default="")
+    latitude = models.DecimalField(
+        max_digits=8,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text="WGS 84 latitude, -90 to 90. Set together with the longitude; empty = not on the site map.",
+    )
+    longitude = models.DecimalField(
+        max_digits=9,
+        decimal_places=6,
+        null=True,
+        blank=True,
+        help_text="WGS 84 longitude, -180 to 180. Set together with the latitude.",
+    )
+    timezone = models.CharField(
+        max_length=64,
+        blank=True,
+        default="",
+        validators=[validate_timezone],
+        help_text="IANA name of the local time zone, e.g. Asia/Ho_Chi_Minh. Empty = not recorded.",
+    )
 
     def __str__(self):
         return self.name
+
+    @property
+    def coordinates(self) -> dict[str, float] | None:
+        """``{"latitude", "longitude"}`` in WGS 84, or None when the building is not on the map."""
+        if self.latitude is None or self.longitude is None:
+            return None
+        return {"latitude": float(self.latitude), "longitude": float(self.longitude)}
 
     class Meta:
         app_label = "labs"
@@ -81,6 +116,18 @@ class Building(TimeStampedModel, UserStampedModel):
                 fields=("name",),
                 condition=models.Q(city__isnull=True),
                 name="building_name_without_city_uniq",
+            ),
+            models.CheckConstraint(
+                # The explicit "not null" matters: a check that evaluates to NULL passes in SQL, so half a position
+                # would otherwise be accepted.
+                condition=models.Q(latitude__isnull=True, longitude__isnull=True)
+                | models.Q(
+                    latitude__isnull=False,
+                    longitude__isnull=False,
+                    latitude__range=(-90, 90),
+                    longitude__range=(-180, 180),
+                ),
+                name="building_coordinates_valid",
             ),
         ]
         indexes = [
