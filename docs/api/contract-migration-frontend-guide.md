@@ -237,6 +237,46 @@ seat. Assigning beyond `seats` is now `409` (it used to succeed).
 Persona, lab and export rows were sent unserialized, so `last_remote` was still on the wire. They are now
 serialized: the key is `last_remote_at`, as documented.
 
+### Leaderboard scorecards (breaking)
+
+Members and benches are ranked by one scorecard ([kpis.md](../../core/labs/features/leaderboard/docs/kpis.md)); the score
+on the board is the score in the assessment.
+
+`leaderboard/export` returns the member or bench rows below, so it changes with them.
+
+| Endpoint | Before | After |
+| --- | --- | --- |
+| Member and bench rows, `leaderboard/users/{id}/profile` | `points` | `score` (0-100, null with too little evidence) |
+| Member rows | `wfo_rate`, `wfh_rate` | `office_session_rate`, `home_session_rate`, `unknown_location_rate`, `access_location` |
+| Member and bench rows | `booking_compliance` | `booking_attendance`, with `resolved_bookings` and (members) `attended_bookings` |
+| Member rows | `usage_efficiency` | removed; see `session_hours` against `session_hours_target` |
+| Member rows, new | | `released_hours` |
+| Bench rows, new | | `session_hours`, `session_hours_target`, `availability`, `reserved_unused_rate`, `reserved_unused_minutes`, `held_minutes`, `nominal_minutes`, `available_minutes` |
+| `.../assessment` | values and targets always 0-1 | `unit` says `ratio` or `hours`; `target` may be null; `attainment` is new |
+| `.../weekly-usage` | always 168 slots of 0; query parameters ignored | session minutes; optional `date_gte` / `date_lt` (default: the last 30 days); any other parameter is a 400 |
+
+Same name, new meaning (bench rows):
+
+| Field | Before | After |
+| --- | --- | --- |
+| `utilization_rate` | active time against nominal hours | time with at least one session against available hours; null without available hours |
+| `booking_fill` | booked time against nominal hours | time the bookings held the bench against available hours; null without available hours |
+| `downtime_minutes` | always 0 | recorded downtime in the window |
+
+Assessment `kpis[].kpi.value`:
+
+| Before | After |
+| --- | --- |
+| `show_up_rate` | `booking_attendance` |
+| `early_release_rate` | `release_rate` |
+| `booking_utilization_rate`, `bench_utilization_rate`, `booking_occupancy_rate` | unchanged |
+| `active_time_ratio`, `slot_adherence_rate`, `ad_hoc_session_rate`, `workday_utilization_rate`, `extended_hours_activity` | no longer assessed |
+| | new: `session_hours`, `availability`, `reserved_unused_rate` |
+
+Migration: the web app has read the new fields since its scorecard release, and nothing else in this repository reads the
+old ones, so they are replaced without a deprecation period. Any other client of these endpoints must switch before this
+is deployed. Rolling back is redeploying the previous version: there is no migration and no stored data to change.
+
 ### Service Desk tickets
 
 | Field | Before | After |
