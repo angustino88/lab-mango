@@ -194,7 +194,11 @@ joins them inside the response (REL-16).
 | Booked-vs-used `bench_id` + `bench_name` | `bench: {id, name}` |
 | Equipment availability `equipment_id` + `equipment_name` | `equipment: {id, name}` |
 | Finance breakdown `source` | `{value, label}` |
-| `lab-efficiency` and `booked-vs-used` accept a window of any length | at most 1830 days between `ends_at_gte` and `starts_at_lt`, else `400` on `starts_at_lt` |
+| `lab-efficiency` and `booked-vs-used` accept a window of any length | at most 1830 days between `ends_at_gte` and `starts_at_lt`, else `400` with `invalid_range` on `starts_at_lt` |
+
+The 1830-day limit is breaking only for a custom period longer than about five years; no preset is. The two cards that
+can meet it are "Computer utilization" and "Booked vs used hours": until they show the server's message, they answer such
+a period with their general "Unable to load" alert, and Retry cannot help. The backend can be deployed first.
 
 ### Agent API (`/agent/*`, `/api/agents`)
 

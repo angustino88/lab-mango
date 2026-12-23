@@ -4,7 +4,7 @@ from rest_framework import serializers
 
 from core.common.api.temporal_query import TemporalBoundField
 
-from ...public import MAX_OFFICIAL_HOURS_WINDOW_DAYS
+from ...queries import MAX_OFFICIAL_HOURS_WINDOW_DAYS
 from ..insights.serializers import _BOUND_FORMAT, InsightRangeQuerySerializer, OfficialHoursWindowMixin
 
 
@@ -71,6 +71,14 @@ class DateRangeAnalysisQuerySerializer(TimeframeQuerySerializer):
 class LabEfficiencyQuerySerializer(OfficialHoursWindowMixin, DateRangeAnalysisQuerySerializer):
     """The report window, at most ``MAX_OFFICIAL_HOURS_WINDOW_DAYS`` long."""
 
+    ends_at_gte = TemporalBoundField(
+        required=True,
+        help_text=(
+            "Window start (included): counts sessions whose end is at or after this instant (ends_at >= value); "
+            "only their time inside the window counts, and one that only touches this bound has none and is left "
+            f"out. {_BOUND_FORMAT}"
+        ),
+    )
     starts_at_lt = TemporalBoundField(
         required=True,
         help_text=(

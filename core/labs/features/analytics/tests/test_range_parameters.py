@@ -201,10 +201,17 @@ class TestUtilizationWindow:
         assert coord_client.get(f"{BASE}/{url}", window).status_code == 200
 
     @pytest.mark.parametrize(
-        "url", ["project-usage", "user-lab-usage", "user-booking-efficiency", "lab-usage-by-timeframe"]
+        "url",
+        [
+            "project-usage",
+            "user-lab-usage",
+            "user-booking-efficiency",
+            "lab-usage-by-timeframe",
+            "equipment-availability",
+        ],
     )
     def test_reports_without_official_hours_still_accept_an_open_end(self, coord_client, url):
-        window = {"ends_at_gte": "2026-03-02", "starts_at_lt": "9999-12-31T23:00:00Z"}
+        window = {"ends_at_gte": "2026-03-02", "starts_at_lt": "9999-12-31"}
 
         assert coord_client.get(f"{BASE}/{url}", window).status_code == 200
 
@@ -291,7 +298,7 @@ class TestInsightWindow:
         assert error["code"] == "invalid_query"
         assert [detail["field"] for detail in error["details"]] == [old]
 
-    @pytest.mark.parametrize("url", ["booked-vs-used", "equipment-availability"])
+    @pytest.mark.parametrize("url", ["lab-efficiency", "booked-vs-used", "equipment-availability"])
     def test_equal_bounds_are_an_empty_window(self, coord_client, url):
         response = coord_client.get(
             f"{BASE}/{url}", {"ends_at_gte": LOWER.isoformat(), "starts_at_lt": LOWER.isoformat()}

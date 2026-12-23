@@ -9,7 +9,7 @@ from rest_framework import serializers
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 from core.labs.features.base.serializers import NamedReferenceSerializer
 
-from ...public import MAX_OFFICIAL_HOURS_WINDOW_DAYS
+from ...queries import MAX_OFFICIAL_HOURS_WINDOW_DAYS
 
 
 class ReportPeriodSerializer(serializers.Serializer):
@@ -65,6 +65,13 @@ class OfficialHoursWindowMixin:
 class BookedVsUsedQuerySerializer(OfficialHoursWindowMixin, InsightRangeQuerySerializer):
     """The report window, at most ``MAX_OFFICIAL_HOURS_WINDOW_DAYS`` long."""
 
+    ends_at_gte = TemporalBoundField(
+        required=True,
+        help_text=(
+            "Window start (included): counts bookings and sessions whose end is at or after this instant "
+            f"(ends_at >= value). {_BOUND_FORMAT}"
+        ),
+    )
     starts_at_lt = TemporalBoundField(
         required=True,
         help_text=(
