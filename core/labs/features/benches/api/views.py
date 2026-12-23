@@ -9,7 +9,7 @@ from core.common.api.filtering import FilterMetadataMixin, FilterMetadataSeriali
 from core.common.api.options import OptionsQueryMixin, SizeClass
 from core.common.api.pagination import PageNumberQuerySerializer, with_page_query
 from core.labs.features.base import BENCH_BOOKING_ACCESS, CommandAPIView, FeatureAPIView, operation
-from core.labs.features.base.access import LAB_OPERATIONS_ACCESS
+from core.labs.features.base.access import BENCH_FAVORITE_ACCESS, LAB_OPERATIONS_ACCESS
 from core.labs.features.base.common import OptionsAPIView
 from core.labs.features.base.resource_images import ResourceImageAPIView
 from core.labs.features.benches.application import bench_images, services
@@ -162,6 +162,9 @@ class BenchForceDeleteAPIView(BenchAPIView):
 
 
 class BenchFavoriteAPIView(BenchAPIView):
+    """The dashboard star: a personal bookmark of the caller, not a change to the bench."""
+
+    permission_classes = BENCH_FAVORITE_ACCESS
     post_contract = operation("BenchFavorite", BenchFavoriteSerializer)
     delete_contract = operation("BenchFavoriteDelete", None, delete=True)
 

@@ -12,7 +12,7 @@ every permission.
 
 | Permission | Allows | Lab Member (`member`) | Lab Coordinator (`coord`) | Lab Administrator (`admin`) | Lab Storekeeper (`storekeeper`) | Lab Finance (`finance`) |
 |---|---|---|---|---|---|---|
-| `dashboard.read` | Read the dashboard: overview, summary and bench detail with equipment mapping | yes | yes | yes |  |  |
+| `dashboard.read` | Read the dashboard: overview, summary and bench detail with equipment mapping; star benches for oneself | yes | yes | yes |  |  |
 | `leaderboard.read` | Read the leaderboard, bench and user profiles and usage, and one's own assessment | yes | yes | yes |  |  |
 | `bench_booking.manage_own` | Create, change and cancel one's own bench bookings; read the bench picker and lab projects for booking | yes | yes | yes |  |  |
 | `organization.read` | Read the organization lookups (departments, groups) other screens use | yes | yes | yes |  |  |
