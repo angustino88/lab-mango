@@ -26,7 +26,7 @@ The Analytics feature calculates longitudinal operational trends, booking effici
 | `GET /api/labs/analytics/finance/expense-type-breakdown` | `FinanceBreakdownAPIView` | Expense distribution by type. |
 | `GET /api/labs/analytics/bench-group` | `BenchGroupSummaryAPIView` | Canonical bench count per bench group. |
 | `GET /api/labs/analytics/lab-equipment-status` | `EquipmentStatusSummaryAPIView` | Status distribution time-series. |
-| `GET /api/labs/analytics/lab-efficiency` | `LabEfficiencyAPIView` | Bench utilization: occupied time over official working hours, per bench. |
+| `GET /api/labs/analytics/lab-efficiency` | `LabEfficiencyAPIView` | Bench utilization: share of the official working hours each bench was occupied. |
 | `GET /api/labs/analytics/project-usage` | `ProjectUsageAPIView` | Hours utilized per project. |
 | `GET /api/labs/analytics/user-lab-usage` | `UserLabUsageAPIView` | Lab bench hours per user. |
 | `GET /api/labs/analytics/user-booking-efficiency` | `UserBookingEfficiencyAPIView` | Reserved vs actual hours utilized. |

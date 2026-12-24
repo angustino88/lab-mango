@@ -3589,7 +3589,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "Window start (included): counts sessions whose end is at or after this instant (ends_at >= value); only their time inside the window counts, and one that only touches this bound has none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
+            "description": "Window start (included): counts sessions whose end is at or after this instant (ends_at >= value); only their time inside the window and inside official working hours counts, and one with none is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).",
             "required": true
           },
           {
@@ -114590,7 +114590,7 @@
           },
           "computer_name": {
             "type": "string",
-            "description": "The computers whose agents reported the sessions, in name order, separated by commas. For display: a name can itself hold a comma."
+            "description": "The bench's computers used in official working hours, in name order, separated by commas. For display: a name can itself hold a comma."
           },
           "efficiency": {
             "type": "number",
@@ -114604,7 +114604,7 @@
           },
           "booking": {
             "type": "integer",
-            "description": "Different booking codes used in those sessions."
+            "description": "Different booking codes used on the bench in official working hours."
           }
         },
         "required": [

@@ -249,6 +249,8 @@ Rules:
   computer moved between benches counts toward the right bench on each date.
 - For booked-versus-used, the union is clipped to the booking window. Time outside the window is
   reported separately as overrun, so booked-versus-used never exceeds 100%.
+- For the Bench utilization report (`lab-efficiency`), the union is clipped to official working hours, so evening and
+  weekend use does not count and 100% means every working hour (owner decision, 2026-12-24).
 - Temp-login sessions on the bench join the union too: the bench was occupied, whoever used it.
 - The union uses login and logout times, because active time is a single number with no interval.
 - The agent is not asked to block a second computer. Agents do not coordinate with each other, and

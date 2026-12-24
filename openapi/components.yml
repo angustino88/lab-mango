@@ -21613,8 +21613,9 @@ components:
           description: Same value as `name`.
         computer_name:
           type: string
-          description: 'The computers whose agents reported the sessions, in name
-            order, separated by commas. For display: a name can itself hold a comma.'
+          description: 'The bench''s computers used in official working hours, in
+            name order, separated by commas. For display: a name can itself hold a
+            comma.'
         efficiency:
           type: number
           format: double
@@ -21628,7 +21629,8 @@ components:
             once. A bench with none has no row.
         booking:
           type: integer
-          description: Different booking codes used in those sessions.
+          description: Different booking codes used on the bench in official working
+            hours.
       required:
       - booking
       - computer_name

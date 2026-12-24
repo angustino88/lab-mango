@@ -12,8 +12,8 @@ class LabEfficiencySerializer(serializers.Serializer):
     name = serializers.CharField(help_text='The bench, or "No bench" for a computer that stood on none.')
     lab_name = serializers.CharField(help_text="Same value as `name`.")
     computer_name = serializers.CharField(
-        help_text="The computers whose agents reported the sessions, in name order, separated by commas. For display: a "
-        "name can itself hold a comma."
+        help_text="The bench's computers used in official working hours, in name order, separated by commas. For display: "
+        "a name can itself hold a comma."
     )
     efficiency = serializers.FloatField(
         help_text="Bench utilization: `duration` divided by the official working hours in the window, 0-1."
@@ -22,7 +22,7 @@ class LabEfficiencySerializer(serializers.Serializer):
         help_text="Official working hours in the window (Mon-Fri 09:00-17:00 lab time) with someone logged in on the "
         "bench; sessions that overlap count once. A bench with none has no row."
     )
-    booking = serializers.IntegerField(help_text="Different booking codes used in those sessions.")
+    booking = serializers.IntegerField(help_text="Different booking codes used on the bench in official working hours.")
 
 
 class ProjectUsageSerializer(serializers.Serializer):
@@ -83,7 +83,7 @@ class LabEfficiencyQuerySerializer(OfficialHoursWindowMixin, DateRangeAnalysisQu
         required=True,
         help_text=(
             "Window start (included): counts sessions whose end is at or after this instant (ends_at >= value); "
-            "only their time inside the window counts, and one that only touches this bound has none and is left "
+            "only their time inside the window and inside official working hours counts, and one with none is left "
             f"out. {_BOUND_FORMAT}"
         ),
     )
