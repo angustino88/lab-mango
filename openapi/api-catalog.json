@@ -64843,13 +64843,15 @@
                     }
                   },
                   "previous_period": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "description": "The equal-length period before `period`. Not evaluated with all_time=true: `previous_score` and every `previous_value` are then null."
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
                   },
                   "rating": {
                     "allOf": [
@@ -64868,7 +64870,7 @@
                   "previous_score": {
                     "type": "integer",
                     "nullable": true,
-                    "description": "Score of the previous period."
+                    "description": "Score of `previous_period`; null with all_time=true, which does not evaluate that period."
                   },
                   "summary": {
                     "type": "string"
@@ -64926,7 +64928,10 @@
                 "type": null,
                 "description": null
               },
-              "previous_period": {},
+              "previous_period": {
+                "type": null,
+                "description": null
+              },
               "rating": {},
               "score": 1,
               "previous_score": 1,
@@ -182666,13 +182671,15 @@
                     }
                   },
                   "previous_period": {
-                    "allOf": [
-                      {
-                        "type": "object",
-                        "description": "(max nesting depth reached)"
-                      }
-                    ],
-                    "description": "The equal-length period before `period`. Not evaluated with all_time=true: `previous_score` and every `previous_value` are then null."
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
                   },
                   "rating": {
                     "allOf": [
@@ -182691,7 +182698,7 @@
                   "previous_score": {
                     "type": "integer",
                     "nullable": true,
-                    "description": "Score of the previous period."
+                    "description": "Score of `previous_period`; null with all_time=true, which does not evaluate that period."
                   },
                   "summary": {
                     "type": "string"
@@ -182749,7 +182756,10 @@
                 "type": null,
                 "description": null
               },
-              "previous_period": {},
+              "previous_period": {
+                "type": null,
+                "description": null
+              },
               "rating": {},
               "score": 1,
               "previous_score": 1,

@@ -255,15 +255,13 @@ class AssessmentSerializer(serializers.Serializer):
     """KPI assessment of a user or bench. Lab coordinators and administrators only."""
 
     period = AssessmentPeriodSerializer()
-    previous_period = AssessmentPeriodSerializer(
-        help_text=(
-            "The equal-length period before `period`. Not evaluated with all_time=true: "
-            "`previous_score` and every `previous_value` are then null."
-        )
-    )
+    previous_period = AssessmentPeriodSerializer()
     rating = choice_field(AssessmentRating.choices)
     score = serializers.IntegerField(allow_null=True, help_text="KPI score 0-100; null with too little data.")
-    previous_score = serializers.IntegerField(allow_null=True, help_text="Score of the previous period.")
+    previous_score = serializers.IntegerField(
+        allow_null=True,
+        help_text="Score of `previous_period`; null with all_time=true, which does not evaluate that period.",
+    )
     summary = serializers.CharField()
     total_sessions = serializers.IntegerField()
     total_bookings = serializers.IntegerField()

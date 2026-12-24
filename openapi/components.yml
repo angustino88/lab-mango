@@ -22433,10 +22433,7 @@ components:
         period:
           $ref: '#/components/schemas/LeaderboardAssessmentPeriod'
         previous_period:
-          allOf:
-          - $ref: '#/components/schemas/LeaderboardAssessmentPeriod'
-          description: 'The equal-length period before `period`. Not evaluated with
-            all_time=true: `previous_score` and every `previous_value` are then null.'
+          $ref: '#/components/schemas/LeaderboardAssessmentPeriod'
         rating:
           allOf:
           - $ref: '#/components/schemas/Choice'
@@ -22448,7 +22445,8 @@ components:
         previous_score:
           type: integer
           nullable: true
-          description: Score of the previous period.
+          description: Score of `previous_period`; null with all_time=true, which
+            does not evaluate that period.
         summary:
           type: string
         total_sessions:
