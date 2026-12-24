@@ -64782,6 +64782,15 @@
       ],
       "parameters": [
         {
+          "name": "all_time",
+          "in": "query",
+          "required": false,
+          "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt.",
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
           "name": "date_gte",
           "in": "query",
           "required": false,
@@ -65218,6 +65227,15 @@
         "Leaderboard"
       ],
       "parameters": [
+        {
+          "name": "all_time",
+          "in": "query",
+          "required": false,
+          "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt.",
+          "schema": {
+            "type": "boolean"
+          }
+        },
         {
           "name": "date_gte",
           "in": "query",
@@ -66421,6 +66439,15 @@
         "Leaderboard"
       ],
       "parameters": [
+        {
+          "name": "all_time",
+          "in": "query",
+          "required": false,
+          "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt.",
+          "schema": {
+            "type": "boolean"
+          }
+        },
         {
           "name": "date_gte",
           "in": "query",
@@ -181113,6 +181140,15 @@
       ],
       "parameters": [
         {
+          "name": "all_time",
+          "in": "query",
+          "required": false,
+          "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt.",
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
           "name": "date_gte",
           "in": "query",
           "required": false,
@@ -181617,6 +181653,15 @@
       ],
       "parameters": [
         {
+          "name": "all_time",
+          "in": "query",
+          "required": false,
+          "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt.",
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
           "name": "date_gte",
           "in": "query",
           "required": false,
@@ -182066,6 +182111,15 @@
         "Leaderboard"
       ],
       "parameters": [
+        {
+          "name": "all_time",
+          "in": "query",
+          "required": false,
+          "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt.",
+          "schema": {
+            "type": "boolean"
+          }
+        },
         {
           "name": "date_gte",
           "in": "query",
@@ -182556,6 +182610,15 @@
       ],
       "parameters": [
         {
+          "name": "all_time",
+          "in": "query",
+          "required": false,
+          "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt.",
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
           "name": "date_gte",
           "in": "query",
           "required": false,
@@ -182993,6 +183056,15 @@
       ],
       "parameters": [
         {
+          "name": "all_time",
+          "in": "query",
+          "required": false,
+          "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt.",
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
           "name": "date_gte",
           "in": "query",
           "required": false,
@@ -183360,6 +183432,15 @@
         "Leaderboard"
       ],
       "parameters": [
+        {
+          "name": "all_time",
+          "in": "query",
+          "required": false,
+          "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt.",
+          "schema": {
+            "type": "boolean"
+          }
+        },
         {
           "name": "date_gte",
           "in": "query",

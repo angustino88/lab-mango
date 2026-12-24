@@ -14048,6 +14048,14 @@
         "parameters": [
           {
             "in": "query",
+            "name": "all_time",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt."
+          },
+          {
+            "in": "query",
             "name": "date_gte",
             "schema": {
               "type": "string"
@@ -14152,6 +14160,14 @@
         "operationId": "labs_benches_profile_retrieve_by_id",
         "description": "Retrieve laboratory bench performance profile.",
         "parameters": [
+          {
+            "in": "query",
+            "name": "all_time",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt."
+          },
           {
             "in": "query",
             "name": "date_gte",
@@ -14466,6 +14482,14 @@
         "operationId": "labs_benches_weekly_usage_retrieve_by_id",
         "description": "Session minutes on a bench per weekday and hour over the date range (default: last 30 days).",
         "parameters": [
+          {
+            "in": "query",
+            "name": "all_time",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt."
+          },
           {
             "in": "query",
             "name": "date_gte",
@@ -43022,6 +43046,14 @@
         "parameters": [
           {
             "in": "query",
+            "name": "all_time",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt."
+          },
+          {
+            "in": "query",
             "name": "date_gte",
             "schema": {
               "type": "string"
@@ -43124,6 +43156,14 @@
         "parameters": [
           {
             "in": "query",
+            "name": "all_time",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt."
+          },
+          {
+            "in": "query",
             "name": "date_gte",
             "schema": {
               "type": "string"
@@ -43212,6 +43252,14 @@
         "parameters": [
           {
             "in": "query",
+            "name": "all_time",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt."
+          },
+          {
+            "in": "query",
             "name": "date_gte",
             "schema": {
               "type": "string"
@@ -43298,6 +43346,14 @@
         "operationId": "labs_leaderboard_users_assessment_retrieve_by_id",
         "description": "KPI assessment of one user: scorecard, rating, strengths, development areas and trend.\n\nHolders of ``assessment.read_any`` (lab operators) read anyone's; a Lab Member reads only their own. The route\nfollows the leaderboard policy (lab members read); the subject is checked per request.",
         "parameters": [
+          {
+            "in": "query",
+            "name": "all_time",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt."
+          },
           {
             "in": "query",
             "name": "date_gte",
@@ -43406,6 +43462,14 @@
         "parameters": [
           {
             "in": "query",
+            "name": "all_time",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt."
+          },
+          {
+            "in": "query",
             "name": "date_gte",
             "schema": {
               "type": "string"
@@ -43510,6 +43574,14 @@
         "operationId": "labs_leaderboard_users_weekly_usage_retrieve_by_id",
         "description": "Session minutes of a user per weekday and hour over the date range (default: last 30 days).",
         "parameters": [
+          {
+            "in": "query",
+            "name": "all_time",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "true: from the day of the lab's first recorded session until now, at most 1830 days. Not together with date_gte or date_lt."
+          },
           {
             "in": "query",
             "name": "date_gte",

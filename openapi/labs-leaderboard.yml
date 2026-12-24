@@ -13,6 +13,12 @@ paths:
         route follows the leaderboard policy).'
       parameters:
       - in: query
+        name: all_time
+        schema:
+          type: boolean
+        description: 'true: from the day of the lab''s first recorded session until
+          now, at most 1830 days. Not together with date_gte or date_lt.'
+      - in: query
         name: date_gte
         schema:
           type: string
@@ -78,6 +84,12 @@ paths:
       operationId: labs_benches_profile_retrieve_by_id
       description: Retrieve laboratory bench performance profile.
       parameters:
+      - in: query
+        name: all_time
+        schema:
+          type: boolean
+        description: 'true: from the day of the lab''s first recorded session until
+          now, at most 1830 days. Not together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
@@ -146,6 +158,12 @@ paths:
       description: 'Session minutes on a bench per weekday and hour over the date
         range (default: last 30 days).'
       parameters:
+      - in: query
+        name: all_time
+        schema:
+          type: boolean
+        description: 'true: from the day of the lab''s first recorded session until
+          now, at most 1830 days. Not together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
@@ -258,6 +276,12 @@ paths:
       description: Export leaderboard performance data.
       parameters:
       - in: query
+        name: all_time
+        schema:
+          type: boolean
+        description: 'true: from the day of the lab''s first recorded session until
+          now, at most 1830 days. Not together with date_gte or date_lt.'
+      - in: query
         name: date_gte
         schema:
           type: string
@@ -326,6 +350,12 @@ paths:
       description: Laboratory and bench utilization rankings.
       parameters:
       - in: query
+        name: all_time
+        schema:
+          type: boolean
+        description: 'true: from the day of the lab''s first recorded session until
+          now, at most 1830 days. Not together with date_gte or date_lt.'
+      - in: query
         name: date_gte
         schema:
           type: string
@@ -381,6 +411,12 @@ paths:
       operationId: labs_leaderboard_persona_retrieve
       description: User performance rankings and operational metrics.
       parameters:
+      - in: query
+        name: all_time
+        schema:
+          type: boolean
+        description: 'true: from the day of the lab''s first recorded session until
+          now, at most 1830 days. Not together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
@@ -445,6 +481,12 @@ paths:
         follows the leaderboard policy (lab members read); the subject is checked
         per request.'
       parameters:
+      - in: query
+        name: all_time
+        schema:
+          type: boolean
+        description: 'true: from the day of the lab''s first recorded session until
+          now, at most 1830 days. Not together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
@@ -511,6 +553,12 @@ paths:
       operationId: labs_leaderboard_users_profile_retrieve_by_id
       description: User profile ranking and session summary.
       parameters:
+      - in: query
+        name: all_time
+        schema:
+          type: boolean
+        description: 'true: from the day of the lab''s first recorded session until
+          now, at most 1830 days. Not together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
@@ -579,6 +627,12 @@ paths:
       description: 'Session minutes of a user per weekday and hour over the date range
         (default: last 30 days).'
       parameters:
+      - in: query
+        name: all_time
+        schema:
+          type: boolean
+        description: 'true: from the day of the lab''s first recorded session until
+          now, at most 1830 days. Not together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:

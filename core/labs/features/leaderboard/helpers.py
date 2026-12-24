@@ -8,8 +8,8 @@ from django.conf import settings
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
-# Longest accepted window: 731 days, e.g. date_gte=2024-01-01&date_lt=2026-01-01.
-MAX_WINDOW = timedelta(days=731)
+# Longest accepted window, about five years: the same limit as the Bench utilization report.
+MAX_WINDOW = timedelta(days=1830)
 
 
 def _extended_hours_overlap_seconds(login_dt: datetime, logout_dt: datetime, tz: ZoneInfo) -> float:

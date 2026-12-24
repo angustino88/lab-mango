@@ -276,6 +276,11 @@ Same name, new meaning (bench rows):
 | `booking_fill` | booked time against nominal hours | time the bookings held the bench against available hours; null without available hours |
 | `downtime_minutes` | always 0 | recorded downtime in the window |
 
+New query parameter on the leaderboard rankings, export, profiles, weekly usage and assessments: `all_time=true` covers
+the day of the lab's first recorded session until now, at most 1830 days. Sending no parameters still means the last 30
+days. It is a 400 together with `date_gte` or `date_lt`. In an assessment `previous_value` and `previous_score` are then
+null, and `previous_period` can be ignored. A date window may now cover 1830 days instead of 731.
+
 Assessment `kpis[].kpi.value`:
 
 | Before | After |

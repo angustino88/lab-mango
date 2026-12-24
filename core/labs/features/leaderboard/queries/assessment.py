@@ -208,24 +208,32 @@ def _previous_window(window_start: datetime, window_end: datetime) -> datetime:
     return window_start - (window_end - window_start)
 
 
-def get_user_assessment(pk: int, window_start: datetime, window_end: datetime) -> dict[str, Any]:
-    """KPI assessment of one active user for the window, with the previous window for the trend."""
+def get_user_assessment(
+    pk: int, window_start: datetime, window_end: datetime, *, with_previous: bool = True
+) -> dict[str, Any]:
+    """KPI assessment of one active user for the window, with the previous window for the trend unless left out."""
     if not get_user_model().objects.filter(pk=pk, is_active=True).exists():
         raise ResourceNotFoundError(f"User {pk} not found")
     previous_start = _previous_window(window_start, window_end)
     current = next(iter(compute_leaderboard_persona(window_start, window_end, user_id=pk)), None)
-    previous = next(iter(compute_leaderboard_persona(previous_start, window_start, user_id=pk)), None)
+    previous = None
+    if with_previous:
+        previous = next(iter(compute_leaderboard_persona(previous_start, window_start, user_id=pk)), None)
     row = current or {"total_sessions": 0, "total_bookings": 0}
     return _assess(MEMBER_KPIS, row, previous, window_start, window_end, previous_start, has_member_evidence)
 
 
-def get_bench_assessment(pk: int, window_start: datetime, window_end: datetime) -> dict[str, Any]:
-    """KPI assessment of one bench for the window, with the previous window for the trend."""
+def get_bench_assessment(
+    pk: int, window_start: datetime, window_end: datetime, *, with_previous: bool = True
+) -> dict[str, Any]:
+    """KPI assessment of one bench for the window, with the previous window for the trend unless left out."""
     if not Bench.objects.filter(pk=pk, deleted_at__isnull=True).exists():
         raise ResourceNotFoundError(f"Bench {pk} not found")
     previous_start = _previous_window(window_start, window_end)
     current = next(iter(compute_leaderboard_lab(window_start, window_end, bench_id=pk)), None)
-    previous = next(iter(compute_leaderboard_lab(previous_start, window_start, bench_id=pk)), None)
+    previous = None
+    if with_previous:
+        previous = next(iter(compute_leaderboard_lab(previous_start, window_start, bench_id=pk)), None)
     row = current or {"total_sessions": 0, "total_bookings": 0}
     return _assess(BENCH_KPIS, row, previous, window_start, window_end, previous_start, has_bench_evidence)
 

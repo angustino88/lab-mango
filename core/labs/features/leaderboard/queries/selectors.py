@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.db.models import Q
+from django.db.models import Min, Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
@@ -26,6 +26,7 @@ from core.labs.models import (
 
 from ..exceptions import ResourceNotFoundError
 from ..helpers import (
+    MAX_WINDOW,
     calculate_extended_hours_rate_from_tuples,
     clamp,
     count_weekdays,
@@ -205,6 +206,20 @@ def _access_mix(rows: list[dict[str, Any]]) -> dict[str, Any]:
         "unknown_location_rate": _ratio(counts[AccessLocation.UNKNOWN], total),
         "access_location": main,
     }
+
+
+def get_all_time_window() -> tuple[datetime, datetime]:
+    """The window from the day of the lab's first recorded session until now, at most ``MAX_WINDOW`` long.
+
+    Starting at the first session keeps the time before the lab had data out of the capacity figures.
+    Without any session it is the default window, the last 30 days.
+    """
+    now = timezone.now().astimezone(ZoneInfo(settings.TIME_ZONE))
+    first_login = _window_sessions(now - MAX_WINDOW, now).aggregate(first=Min("login_time"))["first"]
+    if first_login is None:
+        return now - timedelta(days=30), now
+    first_day = first_login.astimezone(now.tzinfo).replace(hour=0, minute=0, second=0, microsecond=0)
+    return max(first_day, now - MAX_WINDOW), now
 
 
 def _window_days(window_start: datetime, window_end: datetime) -> float:

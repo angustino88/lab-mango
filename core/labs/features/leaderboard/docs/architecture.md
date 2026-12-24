@@ -95,7 +95,7 @@ stay readable by every lab member.
 ## 6. Security and authorization
 
 - All endpoints enforce `HasAPIKey | IsAuthenticated` via `FeatureAPIView`.
-- The date window query inputs (`date_gte`, included; `date_lt`, excluded; `YYYY-MM-DD`, server time zone) are validated: strict dates, `date_lt` later than `date_gte`, and a window of at most 731 days (`date_gte=2024-01-01&date_lt=2026-01-01`). Selectors receive the half-open window `[window_start, window_end)`.
+- The date window query inputs (`date_gte`, included; `date_lt`, excluded; `YYYY-MM-DD`, server time zone) are validated: strict dates, `date_lt` later than `date_gte`, and a window of at most 1830 days, as in the Bench utilization report. `all_time=true` replaces both bounds: from the day of the first recorded session until now, within the same limit. Selectors receive the half-open window `[window_start, window_end)`.
 
 ---
 

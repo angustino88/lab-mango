@@ -19,6 +19,7 @@ from ..public import (
     AssessmentAccessDenied,
     compute_leaderboard_lab,
     compute_leaderboard_persona,
+    get_all_time_window,
     get_bench_assessment,
     get_dashboard_labs,
     get_dashboard_summary,
@@ -44,11 +45,13 @@ from .serializers import (
 
 
 def _date_window(query) -> tuple:
-    """The window ``[date_gte, date_lt)`` from the validated query (default: the last 30 days).
+    """The window ``[date_gte, date_lt)`` from the validated query (default: the last 30 days), or all time.
 
     ``validate_query`` has already allowlisted the keys and parsed the bounds (QRY-1, QRY-3); only the span limit is
     checked here, as a 400 ``invalid_query`` on the bound that breaks it.
     """
+    if query.get("all_time"):
+        return get_all_time_window()
     try:
         return parse_date_range(query.get("date_gte"), query.get("date_lt"), timezone.now() - timedelta(days=30))
     except DRFValidationError as error:
@@ -232,7 +235,9 @@ class UserAssessmentAPIView(FeatureAPIView):
         if error is not None:
             return error
         window_start, window_end = _date_window(query)
-        return self.respond_data(get_user_assessment(pk, window_start, window_end))
+        # All time has no earlier period to compare with.
+        with_previous = not query.get("all_time")
+        return self.respond_data(get_user_assessment(pk, window_start, window_end, with_previous=with_previous))
 
 
 class BenchAssessmentAPIView(FeatureAPIView):
@@ -256,7 +261,9 @@ class BenchAssessmentAPIView(FeatureAPIView):
         if error is not None:
             return error
         window_start, window_end = _date_window(query)
-        return self.respond_data(get_bench_assessment(pk, window_start, window_end))
+        # All time has no earlier period to compare with.
+        with_previous = not query.get("all_time")
+        return self.respond_data(get_bench_assessment(pk, window_start, window_end, with_previous=with_previous))
 
 
 class DashboardSummaryAPIView(FeatureAPIView):

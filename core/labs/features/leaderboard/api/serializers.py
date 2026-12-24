@@ -5,6 +5,7 @@ from __future__ import annotations
 from drf_api_contracts import PaginatedResponseEnvelopeSerializer, ResponseEnvelopeSerializer
 from rest_framework import serializers
 
+from core.common.api.filtering import StrictBooleanField
 from core.common.api.summary_serializers import choice_field
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 
@@ -288,7 +289,10 @@ class DashboardSummaryDataSerializer(serializers.Serializer):
 
 
 class LeaderboardDateRangeQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
-    """KPI window ``[date_gte, date_lt)`` in server-time-zone days; default: the last 30 days, at most 731 days."""
+    """KPI window ``[date_gte, date_lt)`` in server-time-zone days; default: the last 30 days, at most 1830 days.
+
+    ``all_time=true`` asks for everything recorded instead, so it takes no bounds.
+    """
 
     temporal_range_fields = ("date_gte", "date_lt")
 
@@ -305,6 +309,19 @@ class LeaderboardDateRangeQuerySerializer(TemporalRangeQueryMixin, serializers.S
             "For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
         ),
     )
+    all_time = StrictBooleanField(
+        required=False,
+        help_text=(
+            "true: from the day of the lab's first recorded session until now, at most 1830 days. "
+            "Not together with date_gte or date_lt."
+        ),
+    )
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if attrs.get("all_time") and ("date_gte" in attrs or "date_lt" in attrs):
+            raise serializers.ValidationError({"all_time": "Use without date_gte and date_lt."}, code="invalid")
+        return attrs
 
 
 class LeaderboardExportQuerySerializer(LeaderboardDateRangeQuerySerializer):

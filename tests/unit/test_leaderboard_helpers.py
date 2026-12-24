@@ -90,11 +90,11 @@ class TestParseDateRange:
         assert start == baseline
         assert (timezone.now() - end).total_seconds() < 5
 
-    def test_731_days_is_the_longest_window(self):
+    def test_1830_days_is_the_longest_window(self):
         baseline = datetime(2026, 1, 1, tzinfo=_TZ)
-        parse_date_range(date(2024, 1, 1), date(2026, 1, 1), baseline)
+        parse_date_range(date(2021, 1, 1), date(2026, 1, 5), baseline)
         with pytest.raises(ValidationError) as error:
-            parse_date_range(date(2024, 1, 1), date(2026, 1, 2), baseline)
+            parse_date_range(date(2021, 1, 1), date(2026, 1, 6), baseline)
         assert set(error.value.detail) == {"date_lt"}
 
 
