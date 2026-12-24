@@ -82,9 +82,9 @@ The feature exposes its boundary strictly through `public.py`:
     accept a window of at most 1830 days (about five years). `lab-efficiency` is bench utilization: one row per
     bench, the share of those hours it was occupied (from login to logout on any of its computers, overlaps once). Time
     outside official hours does not count, and a bench with none inside them has no row; a computer that stood on no
-    bench has its own row, named "No bench". The leaderboard's `utilization_rate` also counts overlaps once, but it
-    takes whole sessions that started in the window, evenings and weekends included, and divides by the bench's
-    available hours, so the two percentages can differ.
+    bench has its own row, named "No bench". The leaderboard's `utilization_rate` counts the same official
+    hours, but only of sessions that started in the window, and divides them by the bench's available hours (less
+    downtime), so the two percentages can still differ a little.
   - `GET, POST /storage-quota` (GET takes `log_date`: the measurements of that day on the lab's clock)
   - `GET, POST /lab-visits` (GET takes `unit`, `date_gte`, `date_lt`; the summary counts distinct visitors)
   - `GET /booked-vs-used` (reserved bench hours vs recorded session hours; per-bench booked hours, laboratory-wide used hours; same required `ends_at_gte` / `starts_at_lt` window, time clipped to it)

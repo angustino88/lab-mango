@@ -987,8 +987,9 @@ components:
           type: number
           format: double
           nullable: true
-          description: Time with at least one session (concurrent sessions once) against
-            available minutes, 0-1.
+          description: Official working time (Mon-Fri 09:00-17:00 lab time) with at
+            least one session, concurrent sessions once, against available minutes,
+            0-1.
         booking_fill:
           type: number
           format: double

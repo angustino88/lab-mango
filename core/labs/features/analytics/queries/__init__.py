@@ -11,6 +11,7 @@ from .calculations import (
     calculate_working_hours,
     get_nearest_monday,
     get_nearest_tuesday,
+    official_hours_in_window,
     resolve_daily_window,
 )
 from .insights import (
@@ -66,5 +67,6 @@ __all__ = [
     "get_user_booking_compliance",
     "get_user_utilization",
     "list_storage_quota_measurements",
+    "official_hours_in_window",
     "resolve_daily_window",
 ]

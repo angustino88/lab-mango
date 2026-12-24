@@ -152,7 +152,8 @@ class LeaderboardLabSerializer(serializers.Serializer):
     total_usage_minutes = serializers.FloatField(required=False, default=0.0, help_text="Active minutes on the bench.")
     utilization_rate = serializers.FloatField(
         allow_null=True,
-        help_text="Time with at least one session (concurrent sessions once) against available minutes, 0-1.",
+        help_text="Official working time (Mon-Fri 09:00-17:00 lab time) with at least one session, concurrent sessions "
+        "once, against available minutes, 0-1.",
     )
     booking_fill = serializers.FloatField(
         allow_null=True, help_text="Booking Occupancy: held booking minutes against available minutes, 0-1."

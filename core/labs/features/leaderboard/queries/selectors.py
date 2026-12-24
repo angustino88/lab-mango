@@ -13,6 +13,7 @@ from django.db.models import Q
 from django.db.models.functions import Lower
 from django.utils import timezone
 
+from core.labs.features.analytics.public import official_hours_in_window
 from core.labs.features.equipment.public import get_equipment_status_summary
 from core.labs.models import (
     Bench,
@@ -365,7 +366,8 @@ def compute_leaderboard_lab(
 
     Sessions count for the bench the computer stood on at login (``LabSessionLog.bench``), so moving a
     computer later does not move its history. Nominal capacity is 8 hours per weekday; recorded downtime
-    takes its share of the window off it. Five queries in total, whatever the number of benches.
+    takes its share of the window off it. Utilization counts only official working hours, as the Bench utilization
+    report does (``analytics``); every other figure counts whole sessions. Five queries in total, whatever the number of benches.
     """
     benches = list(Bench.objects.filter(deleted_at__isnull=True).values("id", "name"))
     sessions_by_bench: dict[int, list[dict[str, Any]]] = defaultdict(list)
@@ -398,6 +400,8 @@ def compute_leaderboard_lab(
         rows = sessions_by_bench.get(bench["id"], [])
         bench_bookings = bookings_by_bench.get(bench["id"], [])
         intervals = [(r["login_time"], r["logout_time"]) for r in rows]
+        occupied = _clip(_merge(intervals), window_start, window_end)  # concurrent sessions occupy the bench once
+        official_hours = sum(official_hours_in_window(start, end) for start, end in occupied)
         active_min = sum(_active_seconds(r) for r in rows) / 60
         users = {r["user_id"] or _login_key(r["remote_user"]) for r in rows} - {""}
         booking = _booking_kpis(bench_bookings, usage)
@@ -411,8 +415,7 @@ def compute_leaderboard_lab(
                 "name": bench["name"],
                 # Headline KPIs (scored).
                 "availability": availability,
-                # Concurrent sessions on one bench occupy it once.
-                "utilization_rate": _ratio(_length(_merge(intervals)) / 60, available_min),
+                "utilization_rate": _ratio(official_hours * 60, available_min),
                 "booking_fill": _ratio(booking["held_minutes"], available_min),
                 "reserved_unused_rate": booking["reserved_unused_rate"],
                 # Concurrent sessions by different members each count: the work run on the bench.

@@ -271,7 +271,7 @@ Same name, new meaning (bench rows):
 
 | Field | Before | After |
 | --- | --- | --- |
-| `utilization_rate` | active time against nominal hours | time with at least one session against available hours; null without available hours |
+| `utilization_rate` | active time against nominal hours | official working hours (Mon-Fri 09:00-17:00 lab time) with at least one session against available hours; null without available hours |
 | `booking_fill` | booked time against nominal hours | time the bookings held the bench against available hours; null without available hours |
 | `downtime_minutes` | always 0 | recorded downtime in the window |
 

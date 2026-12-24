@@ -27,6 +27,7 @@ assessment key is `kpis[].kpi.value` of `GET .../assessment`.
 | **Nominal hours** | 8 hours per weekday of the window. There is no bench schedule yet. |
 | **Downtime** | Recorded, not cancelled `ResourceDowntime` windows of the bench, clipped to the window (up to now), overlaps counted once. Downtime of a room or station is not yet included. |
 | **Available hours** | Nominal hours × Availability. |
+| **Official working hours** | Monday to Friday, 09:00–17:00 lab time (`official_hours_in_window`, analytics feature). Only bench Utilization is limited to them; bookings, holds and Session Hours count at any time. |
 
 Ratios are fractions `0–1` rounded to 2 decimals, shown as percentages. A KPI is **null** ("—") when its
 denominator is zero; null KPIs are left out of the score.
@@ -73,7 +74,7 @@ Example: four bookings used fully and one no-show → Attendance 4 ÷ 5 = 80 % (
 | KPI | API field | Assessment key | Formula | Target |
 |---|---|---|---|---:|
 | **Availability** | `availability` | `availability` | `1 − downtime ÷ window length` (window up to now) | ≥ 95 % |
-| **Utilization** | `utilization_rate` | `bench_utilization_rate` | union of the bench's session intervals ÷ available hours | ≥ 70 % |
+| **Utilization** | `utilization_rate` | `bench_utilization_rate` | union of the bench's session intervals inside official working hours ÷ available hours | ≥ 70 % |
 | **Booking Occupancy** | `booking_fill` | `booking_occupancy_rate` | Σ hold ÷ available hours | ≥ 50 % |
 | **Unused Booking Rate** | `reserved_unused_rate` (`reserved_unused_minutes`) | `reserved_unused_rate` | Σ (hold − timeline ∩ hold) ÷ Σ hold: no-shows and unreleased time | ≤ 10 % |
 | **Session Hours** | `session_hours` | `session_hours` | Σ session time on the bench, in hours; concurrent sessions by different members each count | lab target |
