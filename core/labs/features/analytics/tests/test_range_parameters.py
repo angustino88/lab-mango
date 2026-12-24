@@ -95,12 +95,13 @@ class TestUtilizationWindow:
         LabSessionLogFactory(
             bench=None,
             booking_code="BOOKING-TOUCH",
-            login_time=LOWER - timedelta(hours=1),
-            logout_time=LOWER,
-            active_duration_seconds=3600,
-        )
+            login_time=LOWER + timedelta(hours=2),
+            logout_time=LOWER + timedelta(hours=4),
+            active_duration_seconds=2 * 3600,
+        )  # Monday 09:00-11:00 in the lab, official hours that end as the window starts
+        window = {**WINDOW, "ends_at_gte": (LOWER + timedelta(hours=4)).isoformat()}
 
-        data = coord_client.get(f"{BASE}/lab-efficiency", {**WINDOW, "top": "10"}).json()["data"]
+        data = coord_client.get(f"{BASE}/lab-efficiency", {**window, "top": "10"}).json()["data"]
 
         assert data == []
 
