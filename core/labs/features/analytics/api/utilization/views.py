@@ -46,7 +46,7 @@ class _DateRangeAPIView(FeatureAPIView):
 
 
 class LabEfficiencyAPIView(_DateRangeAPIView):
-    """Bench utilization: the time each bench was in use, over the official working hours in the window."""
+    """Bench utilization: the share of the official working hours in the window that each bench was in use."""
 
     default_top = None
     query = staticmethod(get_bench_efficiency_rankings)

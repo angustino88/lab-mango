@@ -16,11 +16,11 @@ class LabEfficiencySerializer(serializers.Serializer):
         "name can itself hold a comma."
     )
     efficiency = serializers.FloatField(
-        help_text="Bench utilization: `duration` divided by the official working hours in the window, at most 1. Time in "
-        "use outside official hours counts too. 0 when the window has no official hours."
+        help_text="Bench utilization: `duration` divided by the official working hours in the window, 0-1."
     )
     duration = serializers.FloatField(
-        help_text="Hours in the window with someone logged in on the bench; sessions that overlap count once."
+        help_text="Official working hours in the window (Mon-Fri 09:00-17:00 lab time) with someone logged in on the "
+        "bench; sessions that overlap count once. A bench with none has no row."
     )
     booking = serializers.IntegerField(help_text="Different booking codes used in those sessions.")
 

@@ -196,8 +196,8 @@ joins them inside the response (REL-16).
 | Finance breakdown `source` | `{value, label}` |
 | `lab-efficiency` and `booked-vs-used` accept a window of any length | at most 1830 days between `ends_at_gte` and `starts_at_lt`, else `400` with `invalid_range` on `starts_at_lt` |
 | `lab-efficiency` has one row per bench and computer | one row per bench, which `top` and `order` now rank; `computer_name` lists its computers, separated by commas. A computer that stood on no bench keeps its own row, named "No bench" |
-| `lab-efficiency` `duration` sums the active time of the sessions | hours with someone logged in on the bench, idle or not; sessions that overlap count once |
-| `lab-efficiency` `efficiency` and `booking` are per computer | per bench: `efficiency` (still 0 to 1) follows the new `duration`, `booking` counts the different bookings on the bench |
+| `lab-efficiency` `duration` sums the active time of the sessions | official working hours (Mon-Fri 09:00-17:00 lab time) with someone logged in on the bench, idle or not; sessions that overlap count once. A bench used only outside those hours has no row |
+| `lab-efficiency` `efficiency` and `booking` are per computer | per bench: `efficiency` (still 0 to 1) follows the new `duration`, `booking` counts the different bookings used on the bench in official working hours |
 
 The 1830-day limit is breaking only for a custom period longer than about five years; no preset is. The two cards that
 can meet it are "Bench utilization" (formerly "Computer utilization") and "Booked vs used hours": until they show the server's message, they answer such

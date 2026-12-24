@@ -81,12 +81,13 @@ class TestUtilizationWindow:
     def test_lab_efficiency_counts_only_session_time_inside_the_window(self, coord_client):
         LabSessionLogFactory(
             bench=None,
-            login_time=LOWER - timedelta(hours=2),
-            logout_time=LOWER + timedelta(hours=2),
+            login_time=LOWER + timedelta(hours=2),
+            logout_time=LOWER + timedelta(hours=6),
             active_duration_seconds=4 * 3600,
-        )  # 4 h session, 2 h inside
+        )  # 4 h session, Monday 09:00-13:00 in the lab, 2 h inside a window that starts at 11:00
+        window = {**WINDOW, "ends_at_gte": (LOWER + timedelta(hours=4)).isoformat()}
 
-        data = coord_client.get(f"{BASE}/lab-efficiency", {**WINDOW, "top": "10"}).json()["data"]
+        data = coord_client.get(f"{BASE}/lab-efficiency", {**window, "top": "10"}).json()["data"]
 
         assert [row["duration"] for row in data] == [2.0]
 

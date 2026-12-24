@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 758,
-  "generated_at": "2026-12-23",
+  "generated_at": "2026-12-24",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -14476,7 +14476,7 @@
       "method": "GET",
       "operation_id": "labs_analytics_lab_efficiency_retrieve",
       "summary": "Get Analytics Lab Efficiency",
-      "description": "Bench utilization: the time each bench was in use, over the official working hours in the window.",
+      "description": "Bench utilization: the share of the official working hours in the window that each bench was in use.",
       "tags": [
         "Analytics"
       ],
@@ -14554,12 +14554,12 @@
                     "efficiency": {
                       "type": "number",
                       "format": "double",
-                      "description": "Bench utilization: `duration` divided by the official working hours in the window, at most 1. Time in use outside official hours counts too. 0 when the window has no official hours."
+                      "description": "Bench utilization: `duration` divided by the official working hours in the window, 0-1."
                     },
                     "duration": {
                       "type": "number",
                       "format": "double",
-                      "description": "Hours in the window with someone logged in on the bench; sessions that overlap count once."
+                      "description": "Official working hours in the window (Mon-Fri 09:00-17:00 lab time) with someone logged in on the bench; sessions that overlap count once. A bench with none has no row."
                     },
                     "booking": {
                       "type": "integer",

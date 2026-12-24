@@ -126,17 +126,15 @@ def overlap_seconds(start: datetime, end: datetime, window_start: datetime, wind
     return max(0.0, (min(end, window_end) - max(start, window_start)).total_seconds())
 
 
-def union_seconds(intervals: Iterable[tuple[datetime, datetime]]) -> float:
-    """Seconds covered by at least one interval: time where intervals overlap counts once."""
-    total = 0.0
-    covered_until: datetime | None = None
+def merge_intervals(intervals: Iterable[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    """The periods covered by at least one interval, in order: intervals that overlap or touch become one."""
+    merged: list[tuple[datetime, datetime]] = []
     for start, end in sorted(intervals):
-        if covered_until is not None:
-            start = max(start, covered_until)
-        if end > start:
-            total += (end - start).total_seconds()
-            covered_until = end
-    return total
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
 
 
 def share_in_window(start: datetime, end: datetime, window_start: datetime, window_end: datetime) -> float:

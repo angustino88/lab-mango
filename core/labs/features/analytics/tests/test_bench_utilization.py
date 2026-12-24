@@ -1,4 +1,4 @@
-"""``lab-efficiency`` is bench utilization: one row per bench, measured by its occupied time.
+"""``lab-efficiency`` is bench utilization: one row per bench, the official working hours it was occupied.
 
 Definition: ``docs/proposals/finance-and-lab-analytics.md`` section 5.3. A computer reports its sessions through its
 agent, and each session belongs to the bench the computer stood on at login.
@@ -84,11 +84,37 @@ def test_only_occupied_time_inside_the_window_counts():
     assert [(row["duration"], row["efficiency"]) for row in _rows(9, 13)] == [(4.0, 1.0)]
 
 
-def test_time_outside_official_hours_counts_up_to_the_cap():
-    _session(BenchFactory(), ComputingEquipmentFactory(), 18, 22)
-    _session(BenchFactory(), ComputingEquipmentFactory(), 0, 9)
+def test_only_official_working_hours_count():
+    bench, computer = BenchFactory(), ComputingEquipmentFactory()
+    _session(bench, computer, 7, 11, booking_code="MORNING")
+    _session(bench, computer, 16, 20, booking_code="AFTERNOON")
+    _session(bench, ComputingEquipmentFactory(name="Evening PC"), 21, 23, booking_code="EVENING")
 
-    assert [(row["duration"], row["efficiency"]) for row in _rows(0, 24)] == [(9.0, 1.0), (4.0, 0.5)]
+    # 09:00-11:00 and 16:00-17:00 of the eight working hours; the evening adds no booking and no computer.
+    assert [(r["duration"], r["efficiency"], r["booking"], r["computer_name"]) for r in _rows(0, 24)] == [
+        (3.0, 0.38, 2, computer.name)
+    ]
+
+
+def test_a_login_left_open_over_the_weekend_counts_only_its_working_hours():
+    _session(BenchFactory(), ComputingEquipmentFactory(), 4 * 24 + 16, 7 * 24 + 10)  # Friday 16:00 to Monday 10:00
+
+    # Two weeks have 80 working hours: one was used on Friday and one on Monday.
+    assert [(row["duration"], row["efficiency"]) for row in _rows(0, 14 * 24)] == [(2.0, 0.03)]
+
+
+def test_full_use_of_the_working_hours_is_one():
+    _session(BenchFactory(), ComputingEquipmentFactory(), 0, 7 * 24)
+
+    assert [(row["duration"], row["efficiency"]) for row in _rows(0, 7 * 24)] == [(40.0, 1.0)]
+
+
+def test_a_bench_used_only_outside_working_hours_has_no_row():
+    _session(BenchFactory(), ComputingEquipmentFactory(), 17, 22)
+    _session(BenchFactory(), ComputingEquipmentFactory(), 5 * 24 + 9, 5 * 24 + 17)  # Saturday
+
+    assert _rows(0, 7 * 24) == []
+    assert _rows(5 * 24, 7 * 24) == []  # a weekend has no working hours to divide by
 
 
 def test_two_benches_with_one_name_stay_apart():

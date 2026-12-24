@@ -20,10 +20,10 @@ from core.labs.models import (
 from .calculations import (
     SLOT_LABELS,
     calculate_timeslot_distribution,
+    merge_intervals,
     official_hours_in_window,
     overlap_seconds,
     share_in_window,
-    union_seconds,
 )
 
 
@@ -81,11 +81,12 @@ def get_bench_efficiency_rankings(
     sort_order: str = "desc",
     top_n: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Bench utilization: the time each bench was occupied, over the official laboratory hours in the window.
+    """Bench utilization: the share of the official laboratory hours in the window that each bench was occupied.
 
     A bench is occupied while anyone is logged in on any of its computers; sessions that overlap count once
     (``docs/proposals/finance-and-lab-analytics.md`` section 5.3). Each session counts for the bench its computer
-    stood on at login. A computer that stood on no bench keeps a row of its own.
+    stood on at login. A computer that stood on no bench keeps a row of its own. Time outside official hours does not
+    count, so a session with none inside them adds nothing, its booking and computer included.
     """
     working_hours = official_hours_in_window(window_start, window_end)
     logs = LabSessionLog.objects.filter(
@@ -102,8 +103,8 @@ def get_bench_efficiency_rankings(
         if log.login_time is None or log.logout_time is None:
             continue
         start, end = max(log.login_time, window_start), min(log.logout_time, window_end)
-        if end <= start:
-            continue  # only touches the window: no time inside it, so neither hours nor its booking count
+        if official_hours_in_window(start, end) <= 0:
+            continue
         computer = getattr(log.computing_equipment, "name", None) or log.host_name or "N/A"
         # Bench names can repeat, so rows are kept apart by the bench itself.
         if log.bench is not None:
@@ -119,13 +120,12 @@ def get_bench_efficiency_rankings(
 
     data = []
     for key, name in names.items():
-        hours = union_seconds(intervals[key]) / 3600
-        efficiency = round(min(hours / working_hours, 1.0), 2) if working_hours > 0 else 0.0
+        hours = sum(official_hours_in_window(start, end) for start, end in merge_intervals(intervals[key]))
         data.append({
             "name": name,
             "lab_name": name,
             "computer_name": ", ".join(sorted(computers[key])),
-            "efficiency": efficiency,
+            "efficiency": round(hours / working_hours, 2),
             "duration": round(hours, 2),
             "booking": len(bookings[key]),
         })
