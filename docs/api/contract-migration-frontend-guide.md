@@ -271,7 +271,8 @@ Same name, new meaning (bench rows):
 
 | Field | Before | After |
 | --- | --- | --- |
-| `utilization_rate` | active time against nominal hours | official working hours (Mon-Fri 09:00-17:00 lab time) with at least one session against available hours; null without available hours |
+| `utilization_rate` | active time against nominal hours | time with at least one session against available hours; null without available hours |
+| `utilization_rate`, later change | time with at least one session at any hour | only official working hours (Mon-Fri 09:00-17:00 lab time) with at least one session; target 70% instead of 60%. `score`, rank and the assessment of a bench move with it, for past periods too |
 | `booking_fill` | booked time against nominal hours | time the bookings held the bench against available hours; null without available hours |
 | `downtime_minutes` | always 0 | recorded downtime in the window |
 
@@ -281,7 +282,8 @@ Assessment `kpis[].kpi.value`:
 | --- | --- |
 | `show_up_rate` | `booking_attendance` |
 | `early_release_rate` | `release_rate` |
-| `booking_utilization_rate`, `bench_utilization_rate`, `booking_occupancy_rate` | unchanged |
+| `booking_utilization_rate`, `booking_occupancy_rate` | unchanged |
+| `bench_utilization_rate` | same name; value and target changed with `utilization_rate` above |
 | `active_time_ratio`, `slot_adherence_rate`, `ad_hoc_session_rate`, `workday_utilization_rate`, `extended_hours_activity` | no longer assessed |
 | | new: `session_hours`, `availability`, `reserved_unused_rate` |
 

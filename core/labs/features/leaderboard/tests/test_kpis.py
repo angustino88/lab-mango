@@ -264,7 +264,7 @@ def test_lab_kpis_use_the_bench_at_login_and_stay_at_five_queries():
     assert row["active_users"] == 2
     assert row["availability"] == 1.0
     assert row["session_hours"] == 6.0  # 4 h + 2 h, the overlap counted for each member
-    assert row["utilization_rate"] == round(2 * 60 / (5 * 480), 2)  # 15:00-20:00 lab time occupied once, 2 h official
+    assert row["utilization_rate"] == round(2 * 60 / (5 * 480), 2)  # 15:00-20:00 lab time, 2 h official
     assert row["booking_fill"] == round(8 * 60 / (5 * 480), 2)  # both bookings held their 4 h
     assert (row["reserved_unused_minutes"], row["reserved_unused_rate"]) == (240.0, 0.5)
     assert (row["total_bookings"], row["no_show_bookings"], row["booking_attendance"]) == (2, 1, 0.5)
@@ -290,6 +290,17 @@ def test_bench_utilization_counts_only_official_working_hours():
 
 
 @pytest.mark.django_db
+def test_bench_utilization_counts_overlaps_once_and_leaves_out_gaps():
+    bench = BenchFactory()
+    for start, end in ((9, 13), (10, 11), (12, 15), (16, 17)):
+        LabSessionLogFactory(bench=bench, login_time=lab(7, start), logout_time=lab(7, end))
+
+    row = compute_leaderboard_lab(lab(7, 0), lab(8, 0), bench_id=bench.pk)[0]
+
+    assert row["utilization_rate"] == round(7 / 8, 2)  # 09:00-15:00 and 16:00-17:00
+
+
+@pytest.mark.django_db
 def test_bench_utilization_leaves_out_time_after_the_window():
     bench = BenchFactory()
     LabSessionLogFactory(bench=bench, login_time=lab(7, 16), logout_time=lab(8, 17))
@@ -305,6 +316,7 @@ def test_recorded_bench_downtime_reduces_availability():
     ResourceDowntime.for_new_resource(
         bench, condition=ResourceCondition.IN_MAINTENANCE, starts_at=at(7, 0), ends_at=at(8, 0)
     ).save()
+    LabSessionLogFactory(bench=bench, login_time=lab(8, 9), logout_time=lab(8, 17))
     window = END - START
 
     row = compute_leaderboard_lab(START, END, bench_id=bench.pk)[0]
@@ -312,6 +324,7 @@ def test_recorded_bench_downtime_reduces_availability():
     assert row["downtime_minutes"] == 24 * 60
     assert row["availability"] == round(1 - 86400 / window.total_seconds(), 2)
     assert row["available_minutes"] == round(5 * 480 * row["availability"], 2)
+    assert row["utilization_rate"] == 0.25  # one working day of the four left
 
 
 @pytest.mark.django_db

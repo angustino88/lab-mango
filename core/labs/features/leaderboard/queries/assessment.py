@@ -61,7 +61,7 @@ def _strength(kpi: str, v: float, row: dict[str, Any]) -> str:
         K.RELEASE_RATE: f"Releases the bench when done: {_h(row.get('released_hours'))} released early ({_pct(v)}).",
         K.SESSION_HOURS: f"Regular lab use: {_h(v)} of sessions against a target of {_h(row.get('session_hours_target'))}.",
         K.AVAILABILITY: f"Dependable: in service {_pct(v)} of the period.",
-        K.BENCH_UTILIZATION_RATE: f"Well used: sessions ran {_pct(v)} of available hours.",
+        K.BENCH_UTILIZATION_RATE: f"Well used: sessions ran {_pct(v)} of available working hours.",
         K.BOOKING_OCCUPANCY_RATE: f"In demand: bookings held {_pct(v)} of available hours.",
         K.RESERVED_UNUSED_RATE: f"Little blocked time: {_hours(row.get('reserved_unused_minutes'))} booked but unused "
         f"({_pct(v)} of held time).",
@@ -93,7 +93,7 @@ def _development(kpi: str, v: float, row: dict[str, Any]) -> tuple[str, str]:
             "Raise maintenance and investigate repeat outages.",
         ),
         K.BENCH_UTILIZATION_RATE: (
-            f"Low utilization: sessions ran {_pct(v)} of available hours.",
+            f"Low utilization: sessions ran {_pct(v)} of available working hours.",
             "Promote the bench to teams waiting for capacity, or consider pooling or reassigning it.",
         ),
         K.BOOKING_OCCUPANCY_RATE: (

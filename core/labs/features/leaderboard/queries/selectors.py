@@ -367,7 +367,8 @@ def compute_leaderboard_lab(
     Sessions count for the bench the computer stood on at login (``LabSessionLog.bench``), so moving a
     computer later does not move its history. Nominal capacity is 8 hours per weekday; recorded downtime
     takes its share of the window off it. Utilization counts only official working hours, as the Bench utilization
-    report does (``analytics``); every other figure counts whole sessions. Five queries in total, whatever the number of benches.
+    report does (``analytics``); the other figures are not limited to them. Five queries in total, whatever the
+    number of benches.
     """
     benches = list(Bench.objects.filter(deleted_at__isnull=True).values("id", "name"))
     sessions_by_bench: dict[int, list[dict[str, Any]]] = defaultdict(list)

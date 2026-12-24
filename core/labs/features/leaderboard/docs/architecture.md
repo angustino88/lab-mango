@@ -69,12 +69,14 @@ The feature boundary is exposed through `public.py`:
 flowchart LR
   api[api/views.py] --> public[public.py facade]
   public --> queries[queries/ & helpers.py]
+  queries --> dep_analytics[analytics public.py (official_hours_in_window)]
   queries --> dep_models[core.labs.models (Bench, BenchBooking, LabSessionLog, ResourceDowntime, User)]
 ```
 
 - API views never import Django models directly (`test_public_boundary.py` enforced).
 - All calculations are pure, side-effect free database reads.
 - Bench Availability reads the downtime feature's `ResourceDowntime` directly, for all benches in one query (same-app read; it never writes).
+- Bench Utilization takes the official working hours from the analytics feature's `public.py`, so it counts the same hours as the Bench utilization report. Analytics does not import this feature.
 - Missing entities cleanly raise `ResourceNotFoundError` which maps to HTTP 404 Problem Details.
 
 ---
