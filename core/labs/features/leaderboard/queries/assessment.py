@@ -7,7 +7,7 @@ the requested one.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from django.contrib.auth import get_user_model
@@ -15,7 +15,7 @@ from django.db import models
 
 from core.labs.models import Bench
 
-from ..exceptions import ResourceNotFoundError
+from ..exceptions import LeaderboardValidationError, ResourceNotFoundError
 from .scorecard import (
     BENCH_KPIS,
     MEMBER_KPIS,
@@ -205,7 +205,13 @@ def _assess(
 
 
 def _previous_window(window_start: datetime, window_end: datetime) -> datetime:
-    return window_start - (window_end - window_start)
+    try:
+        previous_start = window_start - (window_end - window_start)
+        previous_start.astimezone(UTC)  # the database compares in UTC
+    except OverflowError as error:
+        message = "Too early: there is no earlier period of this length to compare with."
+        raise LeaderboardValidationError("Invalid date window.", details={"date_gte": message}) from error
+    return previous_start
 
 
 def get_user_assessment(

@@ -13,7 +13,7 @@ assessment key is `kpis[].kpi.value` of `GET .../assessment`.
 
 | Term | Definition |
 |---|---|
-| **Window** | The requested period `[date_gte, date_lt)`: from `date_gte` 00:00 (included) to `date_lt` 00:00 (excluded), server time zone (default: the last 30 days, at most 1830 days). With `all_time=true` it runs from the day of the lab's first recorded session until now, so time before the lab had data does not lower the figures. For April 6–10, send `date_gte=2026-04-06&date_lt=2026-04-11`. |
+| **Window** | The requested period `[date_gte, date_lt)`: from `date_gte` 00:00 (included) to `date_lt` 00:00 (excluded), server time zone (default: the last 30 days, at most 1830 days). With `all_time=true` it runs from the day of the lab's first recorded session until now, so time before the lab had data does not lower the figures; with no session recorded it is the last 30 days. For April 6–10, send `date_gte=2026-04-06&date_lt=2026-04-11`. |
 | **Session** | One completed remote session reported by the agent (`LabSessionLog`) with a login and a logout, whose login falls in the window. Session time is `logout − login`. |
 | **Session owner** | The app user the session log resolved (`LabSessionLog.user`); for older rows without that link, the user whose username equals the login name (case ignored, `DOMAIN\` dropped). An ambiguous name counts for nobody. |
 | **Session bench** | The bench the computer stood on at login (`LabSessionLog.bench`). |

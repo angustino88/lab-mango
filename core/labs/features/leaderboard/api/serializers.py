@@ -220,7 +220,7 @@ class AssessmentKpiResultSerializer(serializers.Serializer):
     # ratio: value and target are 0-1; hours: they are hours.
     unit = choice_field(KpiUnit.choices)
     value = serializers.FloatField(allow_null=True, help_text="In the unit; null when the KPI does not apply.")
-    previous_value = serializers.FloatField(allow_null=True, help_text="Same KPI in the previous period.")
+    previous_value = serializers.FloatField(allow_null=True, help_text="Same KPI in the previous period; null with all_time=true.")
     target = serializers.FloatField(
         allow_null=True, help_text="Target in the unit; a ceiling when is_higher_better is false."
     )
@@ -255,7 +255,12 @@ class AssessmentSerializer(serializers.Serializer):
     """KPI assessment of a user or bench. Lab coordinators and administrators only."""
 
     period = AssessmentPeriodSerializer()
-    previous_period = AssessmentPeriodSerializer()
+    previous_period = AssessmentPeriodSerializer(
+        help_text=(
+            "The equal-length period before `period`. Not evaluated with all_time=true: "
+            "`previous_score` and every `previous_value` are then null."
+        )
+    )
     rating = choice_field(AssessmentRating.choices)
     score = serializers.IntegerField(allow_null=True, help_text="KPI score 0-100; null with too little data.")
     previous_score = serializers.IntegerField(allow_null=True, help_text="Score of the previous period.")
@@ -299,21 +304,24 @@ class LeaderboardDateRangeQuerySerializer(TemporalRangeQueryMixin, serializers.S
     date_gte = TemporalBoundField(
         mode="date",
         required=False,
-        help_text="Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone).",
+        help_text=(
+            "Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). "
+            "Default: 30 days ago. The window covers at most 1830 days."
+        ),
     )
     date_lt = TemporalBoundField(
         mode="date",
         required=False,
         help_text=(
             "Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). "
-            "For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
+            "Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
         ),
     )
     all_time = StrictBooleanField(
         required=False,
         help_text=(
             "true: from the day of the lab's first recorded session until now, at most 1830 days. "
-            "Not together with date_gte or date_lt."
+            "The last 30 days when no session is recorded. Not together with date_gte or date_lt."
         ),
     )
 

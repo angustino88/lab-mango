@@ -280,6 +280,8 @@ New query parameter on the leaderboard rankings, export, profiles, weekly usage 
 the day of the lab's first recorded session until now, at most 1830 days. Sending no parameters still means the last 30
 days. It is a 400 together with `date_gte` or `date_lt`. In an assessment `previous_value` and `previous_score` are then
 null, and `previous_period` can be ignored. A date window may now cover 1830 days instead of 731.
+Deploy every backend before the web app that sends `all_time`, and roll the web app back first: an older backend answers
+400 to the unknown parameter.
 
 Assessment `kpis[].kpi.value`:
 

@@ -22433,7 +22433,10 @@ components:
         period:
           $ref: '#/components/schemas/LeaderboardAssessmentPeriod'
         previous_period:
-          $ref: '#/components/schemas/LeaderboardAssessmentPeriod'
+          allOf:
+          - $ref: '#/components/schemas/LeaderboardAssessmentPeriod'
+          description: 'The equal-length period before `period`. Not evaluated with
+            all_time=true: `previous_score` and every `previous_value` are then null.'
         rating:
           allOf:
           - $ref: '#/components/schemas/Choice'
@@ -22520,7 +22523,7 @@ components:
           type: number
           format: double
           nullable: true
-          description: Same KPI in the previous period.
+          description: Same KPI in the previous period; null with all_time=true.
         target:
           type: number
           format: double

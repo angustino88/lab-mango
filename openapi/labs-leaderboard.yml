@@ -17,19 +17,21 @@ paths:
         schema:
           type: boolean
         description: 'true: from the day of the lab''s first recorded session until
-          now, at most 1830 days. Not together with date_gte or date_lt.'
+          now, at most 1830 days. The last 30 days when no session is recorded. Not
+          together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
           type: string
         description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
-          server time zone).'
+          server time zone). Default: 30 days ago. The window covers at most 1830
+          days.'
       - in: query
         name: date_lt
         schema:
           type: string
         description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
-          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
+          server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: path
         name: id
         schema:
@@ -89,19 +91,21 @@ paths:
         schema:
           type: boolean
         description: 'true: from the day of the lab''s first recorded session until
-          now, at most 1830 days. Not together with date_gte or date_lt.'
+          now, at most 1830 days. The last 30 days when no session is recorded. Not
+          together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
           type: string
         description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
-          server time zone).'
+          server time zone). Default: 30 days ago. The window covers at most 1830
+          days.'
       - in: query
         name: date_lt
         schema:
           type: string
         description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
-          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
+          server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: path
         name: id
         schema:
@@ -163,19 +167,21 @@ paths:
         schema:
           type: boolean
         description: 'true: from the day of the lab''s first recorded session until
-          now, at most 1830 days. Not together with date_gte or date_lt.'
+          now, at most 1830 days. The last 30 days when no session is recorded. Not
+          together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
           type: string
         description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
-          server time zone).'
+          server time zone). Default: 30 days ago. The window covers at most 1830
+          days.'
       - in: query
         name: date_lt
         schema:
           type: string
         description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
-          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
+          server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: path
         name: id
         schema:
@@ -280,19 +286,21 @@ paths:
         schema:
           type: boolean
         description: 'true: from the day of the lab''s first recorded session until
-          now, at most 1830 days. Not together with date_gte or date_lt.'
+          now, at most 1830 days. The last 30 days when no session is recorded. Not
+          together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
           type: string
         description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
-          server time zone).'
+          server time zone). Default: 30 days ago. The window covers at most 1830
+          days.'
       - in: query
         name: date_lt
         schema:
           type: string
         description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
-          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
+          server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: query
         name: type
         schema:
@@ -354,19 +362,21 @@ paths:
         schema:
           type: boolean
         description: 'true: from the day of the lab''s first recorded session until
-          now, at most 1830 days. Not together with date_gte or date_lt.'
+          now, at most 1830 days. The last 30 days when no session is recorded. Not
+          together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
           type: string
         description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
-          server time zone).'
+          server time zone). Default: 30 days ago. The window covers at most 1830
+          days.'
       - in: query
         name: date_lt
         schema:
           type: string
         description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
-          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
+          server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       tags:
       - Leaderboard
       security:
@@ -416,19 +426,21 @@ paths:
         schema:
           type: boolean
         description: 'true: from the day of the lab''s first recorded session until
-          now, at most 1830 days. Not together with date_gte or date_lt.'
+          now, at most 1830 days. The last 30 days when no session is recorded. Not
+          together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
           type: string
         description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
-          server time zone).'
+          server time zone). Default: 30 days ago. The window covers at most 1830
+          days.'
       - in: query
         name: date_lt
         schema:
           type: string
         description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
-          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
+          server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       tags:
       - Leaderboard
       security:
@@ -486,19 +498,21 @@ paths:
         schema:
           type: boolean
         description: 'true: from the day of the lab''s first recorded session until
-          now, at most 1830 days. Not together with date_gte or date_lt.'
+          now, at most 1830 days. The last 30 days when no session is recorded. Not
+          together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
           type: string
         description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
-          server time zone).'
+          server time zone). Default: 30 days ago. The window covers at most 1830
+          days.'
       - in: query
         name: date_lt
         schema:
           type: string
         description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
-          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
+          server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: path
         name: id
         schema:
@@ -558,19 +572,21 @@ paths:
         schema:
           type: boolean
         description: 'true: from the day of the lab''s first recorded session until
-          now, at most 1830 days. Not together with date_gte or date_lt.'
+          now, at most 1830 days. The last 30 days when no session is recorded. Not
+          together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
           type: string
         description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
-          server time zone).'
+          server time zone). Default: 30 days ago. The window covers at most 1830
+          days.'
       - in: query
         name: date_lt
         schema:
           type: string
         description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
-          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
+          server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: path
         name: id
         schema:
@@ -632,19 +648,21 @@ paths:
         schema:
           type: boolean
         description: 'true: from the day of the lab''s first recorded session until
-          now, at most 1830 days. Not together with date_gte or date_lt.'
+          now, at most 1830 days. The last 30 days when no session is recorded. Not
+          together with date_gte or date_lt.'
       - in: query
         name: date_gte
         schema:
           type: string
         description: 'Window start: midnight at the start of this day (included; YYYY-MM-DD,
-          server time zone).'
+          server time zone). Default: 30 days ago. The window covers at most 1830
+          days.'
       - in: query
         name: date_lt
         schema:
           type: string
         description: 'Window end: midnight at the start of this day (excluded; YYYY-MM-DD,
-          server time zone). For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
+          server time zone). Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11.'
       - in: path
         name: id
         schema:
@@ -811,7 +829,10 @@ components:
         period:
           $ref: '#/components/schemas/LeaderboardAssessmentPeriod'
         previous_period:
-          $ref: '#/components/schemas/LeaderboardAssessmentPeriod'
+          allOf:
+          - $ref: '#/components/schemas/LeaderboardAssessmentPeriod'
+          description: 'The equal-length period before `period`. Not evaluated with
+            all_time=true: `previous_score` and every `previous_value` are then null.'
         rating:
           allOf:
           - $ref: '#/components/schemas/Choice'
@@ -898,7 +919,7 @@ components:
           type: number
           format: double
           nullable: true
-          description: Same KPI in the previous period.
+          description: Same KPI in the previous period; null with all_time=true.
         target:
           type: number
           format: double

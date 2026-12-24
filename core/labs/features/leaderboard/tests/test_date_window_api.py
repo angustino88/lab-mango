@@ -11,7 +11,8 @@ from freezegun import freeze_time
 from rest_framework.test import APIClient
 
 from core.labs.features.leaderboard.public import get_all_time_window
-from tests.factories import BenchFactory, LabSessionLogFactory, UserFactory, grant_labs_role
+from core.labs.models import BookingStatus
+from tests.factories import BenchBookingFactory, BenchFactory, LabSessionLogFactory, UserFactory, grant_labs_role
 
 
 def _midnight(day: int) -> datetime:
@@ -163,6 +164,34 @@ def test_all_time_starts_on_the_day_of_the_first_session(api):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("path", "figure"),
+    [
+        ("leaderboard/persona", lambda rows: rows[0]["total_sessions"]),
+        ("leaderboard/lab", lambda rows: rows[0]["total_sessions"]),
+        ("leaderboard/export", lambda rows: rows[0]["total_sessions"]),
+        ("leaderboard/users/{user}/weekly-usage", lambda slots: sum(slot["usage"] for slot in slots) / 60),
+        ("benches/{bench}/weekly-usage", lambda slots: sum(slot["usage"] for slot in slots) / 60),
+    ],
+)
+def test_all_time_reaches_rankings_export_and_weekly_usage(api, path, figure):
+    user, bench = UserFactory(username="all-time-lists"), BenchFactory()
+    url = f"/api/labs/{path.format(user=user.pk, bench=bench.pk)}"
+    with freeze_time(NOW):
+        for login in (_midnight(14) - timedelta(days=60), _midnight(14)):
+            _session(user, bench, login)
+
+        assert figure(api.get(url).json()["data"]) == 1
+        assert figure(api.get(url, {"all_time": "true"}).json()["data"]) == 2
+
+
+@pytest.mark.django_db
+def test_all_time_false_still_takes_dates(api):
+    query = {"all_time": "false", "date_gte": "2026-04-06", "date_lt": "2026-04-11"}
+    assert api.get("/api/labs/leaderboard/lab", query).status_code == 200
+
+
+@pytest.mark.django_db
 def test_all_time_reaches_back_at_most_1830_days(api):
     user, bench = UserFactory(username="long-history"), BenchFactory()
     with freeze_time(NOW):
@@ -184,9 +213,45 @@ def test_all_time_assessment_has_no_previous_figures(api):
     user, bench = UserFactory(username="all-time-assessed"), BenchFactory()
     with freeze_time(NOW):
         _session(user, bench, _midnight(7))
+        # A missed booking before the first session is a figure of the period before.
+        BenchBookingFactory(
+            bench=bench,
+            requester=user,
+            starts_at=_midnight(3),
+            ends_at=_midnight(3) + timedelta(hours=2),
+            status=BookingStatus.EXPIRED,
+        )
+        same_days = {"date_gte": "2026-04-07", "date_lt": "2026-04-16"}
         for path in (f"/api/labs/leaderboard/users/{user.pk}/assessment", f"/api/labs/benches/{bench.pk}/assessment"):
             data = api.get(path, {"all_time": "true"}).json()["data"]
 
             assert datetime.fromisoformat(data["period"]["starts_at"]) == _midnight(7)
             assert data["previous_score"] is None
             assert {kpi["previous_value"] for kpi in data["kpis"]} == {None}
+            # The same days as a date window are compared with the days before.
+            dated = api.get(path, same_days).json()["data"]
+            assert {kpi["previous_value"] for kpi in dated["kpis"]} != {None}
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("subject", ["user", "bench"])
+def test_assessment_without_room_for_an_earlier_period_is_400(api, subject):
+    path = {
+        "user": f"/api/labs/leaderboard/users/{UserFactory().pk}/assessment",
+        "bench": f"/api/labs/benches/{BenchFactory().pk}/assessment",
+    }[subject]
+
+    response = api.get(path, {"date_gte": "0003-01-03", "date_lt": "0008-01-03"})
+
+    assert response.status_code == 400
+    error = response.json()["error"]
+    assert (error["code"], error["details"][0]["field"]) == ("invalid_query", "date_gte")
+
+
+@pytest.mark.django_db
+def test_member_gets_no_all_time_assessment_of_someone_else():
+    client = APIClient()
+    client.force_authenticate(user=grant_labs_role(UserFactory(), "member"))
+    path = f"/api/labs/leaderboard/users/{UserFactory().pk}/assessment"
+
+    assert client.get(path, {"all_time": "true"}).status_code == 403
