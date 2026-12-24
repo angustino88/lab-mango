@@ -40,7 +40,7 @@ Revised 28 November 2026 · Examples use illustrative data.
 | KPI | Question | Formula | Initial target | Action when out of range |
 |---|---|---|---:|---|
 | **Availability** | Is the bench in service when scheduled? | Available hours ÷ scheduled hours, where available = scheduled − verified downtime | ≥ 95 % | Raise maintenance; investigate repeat outages |
-| **Utilization** | Is the bench actually used? | Union of remote session intervals inside available hours ÷ available hours | ≥ 60 % | Below 30 %: consider pooling or reassigning. Above 85 %: plan capacity |
+| **Utilization** | Is the bench actually used? | Union of remote session intervals inside available hours ÷ available hours | ≥ 70 % (60 % until 24 December 2026) | Below 30 %: consider pooling or reassigning. Above 85 %: plan capacity |
 | **Booking Occupancy** | Is there demand for the bench? | Hours held by bookings (each hold ends when the calendar reopens) ÷ available hours | ≥ 50 % | Compare with Utilization to separate low demand from wasted bookings |
 | **Reserved Unused Hours** | How much capacity is blocked but not used? | Held booking hours − used hours within them. Includes no-show bookings and unreleased tails. Scored as a share of held hours (lower is better). | ≤ 10 % of held hours | Follow up with the members behind the largest totals |
 | **Session Hours** | How much work runs on the bench? | Sum of valid remote session time on the bench; concurrent sessions by different members count separately. Attainment = min(1, hours ÷ target). | Lab target per period (default: lab median bench) | Low: promote or reassign the bench. High with high Utilization: plan capacity |
@@ -120,18 +120,18 @@ What the board tells the manager:
 | Bench | Availability | Utilization | Occupancy | Reserved Unused | Session Hours | Score |
 |---|---:|---:|---:|---:|---:|---:|
 | 1 | 100 % → 1.00 | 70 % → 1.00 | 75 % → 1.00 | 13 % → 0.96 Near | 150 h → 1.00 | **99** |
-| 3 | 98 % → 1.00 | 60 % → 1.00 | 51 % → 1.00 | 13 % → 0.97 Near | 110 h → 0.92 Near | **98** |
-| 2 | 90 % → 0.95 Near | 25 % → 0.42 Below | 50 % → 1.00 | 58 % → 0.46 Below | 40 h → 0.33 Below | **63** |
+| 3 | 98 % → 1.00 | 60 % → 0.86 Near | 51 % → 1.00 | 13 % → 0.97 Near | 110 h → 0.92 Near | **95** |
+| 2 | 90 % → 0.95 Near | 25 % → 0.36 Below | 50 % → 1.00 | 58 % → 0.46 Below | 40 h → 0.33 Below | **62** |
 
-Working for bench 2: Availability 90 % ÷ 95 % = 0.95. Utilization 25 % ÷ 60 % = 0.42. Occupancy 50 % meets
+Working for bench 2: Availability 90 % ÷ 95 % = 0.95. Utilization 25 % ÷ 70 % = 0.36. Occupancy 50 % meets
 50 % (1.00). Reserved Unused is 42 ÷ 72 = 58 %, so 1 − (0.58 − 0.10) ÷ 0.90 = 0.46. Session Hours
-40 ÷ 120 = 0.33. The score is (0.95 + 0.42 + 1 + 0.46 + 0.33) ÷ 5 = 0.63, so **63**.
+40 ÷ 120 = 0.33. The score is (0.95 + 0.36 + 1 + 0.46 + 0.33) ÷ 5 = 0.62, so **62**.
 
 What the board tells the manager:
 
 - **Bench 1** is the busiest. Session Hours (150 h) is higher than the used union (112 h) because members
   share it at the same time. With 70 % Utilization, plan extra capacity before it becomes a bottleneck.
-- **Bench 3** is healthy. It is just below the hours target.
+- **Bench 3** is healthy. It is just below the utilization and hours targets.
 - **Bench 2** looks booked (50 % Occupancy), but most of that time is unused: 42 of 72 held hours are idle,
   and 16 h of downtime cut its availability. Fix the downtime, follow up with the members holding the
   unused bookings, and consider pooling the bench if Session Hours stays low.

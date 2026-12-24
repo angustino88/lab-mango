@@ -17,6 +17,7 @@ from core.labs.features.leaderboard.public import (
     get_user_profile,
     get_user_weekly_usage,
 )
+from core.labs.features.leaderboard.queries.scorecard import BENCH_KPIS, AssessmentKpi
 from core.labs.models import (
     Bench,
     BookingApprovalStatus,
@@ -351,3 +352,15 @@ def test_profiles_report_the_leaderboard_figures_and_top_projects():
         1,
         ["Apollo"],
     )
+
+
+@pytest.mark.parametrize(
+    ("value", "status", "attainment"),
+    [(0.70, "met", 1.0), (0.69, "near", 0.69 / 0.70), (0.55, "near", 0.55 / 0.70), (0.54, "below", 0.54 / 0.70)],
+)
+def test_bench_utilization_target_is_70_percent(value, status, attainment):
+    kpi = next(d for d in BENCH_KPIS if d.kpi == AssessmentKpi.BENCH_UTILIZATION_RATE)
+
+    assert kpi.target == 0.70
+    assert kpi.status(value, kpi.target) == status
+    assert kpi.attainment(value, kpi.target) == pytest.approx(attainment)
