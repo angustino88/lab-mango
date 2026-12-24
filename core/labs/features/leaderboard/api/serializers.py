@@ -5,6 +5,7 @@ from __future__ import annotations
 from drf_api_contracts import PaginatedResponseEnvelopeSerializer, ResponseEnvelopeSerializer
 from rest_framework import serializers
 
+from core.common.api.filtering import StrictBooleanField
 from core.common.api.summary_serializers import choice_field
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 
@@ -152,7 +153,8 @@ class LeaderboardLabSerializer(serializers.Serializer):
     total_usage_minutes = serializers.FloatField(required=False, default=0.0, help_text="Active minutes on the bench.")
     utilization_rate = serializers.FloatField(
         allow_null=True,
-        help_text="Time with at least one session (concurrent sessions once) against available minutes, 0-1.",
+        help_text="Official working time (Mon-Fri 09:00-17:00 lab time) with at least one session, concurrent sessions "
+        "once, against available minutes, 0-1.",
     )
     booking_fill = serializers.FloatField(
         allow_null=True, help_text="Booking Occupancy: held booking minutes against available minutes, 0-1."
@@ -218,7 +220,7 @@ class AssessmentKpiResultSerializer(serializers.Serializer):
     # ratio: value and target are 0-1; hours: they are hours.
     unit = choice_field(KpiUnit.choices)
     value = serializers.FloatField(allow_null=True, help_text="In the unit; null when the KPI does not apply.")
-    previous_value = serializers.FloatField(allow_null=True, help_text="Same KPI in the previous period.")
+    previous_value = serializers.FloatField(allow_null=True, help_text="Same KPI in the previous period; null with all_time=true.")
     target = serializers.FloatField(
         allow_null=True, help_text="Target in the unit; a ceiling when is_higher_better is false."
     )
@@ -256,7 +258,10 @@ class AssessmentSerializer(serializers.Serializer):
     previous_period = AssessmentPeriodSerializer()
     rating = choice_field(AssessmentRating.choices)
     score = serializers.IntegerField(allow_null=True, help_text="KPI score 0-100; null with too little data.")
-    previous_score = serializers.IntegerField(allow_null=True, help_text="Score of the previous period.")
+    previous_score = serializers.IntegerField(
+        allow_null=True,
+        help_text="Score of `previous_period`; null with all_time=true, which does not evaluate that period.",
+    )
     summary = serializers.CharField()
     total_sessions = serializers.IntegerField()
     total_bookings = serializers.IntegerField()
@@ -287,23 +292,42 @@ class DashboardSummaryDataSerializer(serializers.Serializer):
 
 
 class LeaderboardDateRangeQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
-    """KPI window ``[date_gte, date_lt)`` in server-time-zone days; default: the last 30 days, at most 731 days."""
+    """KPI window ``[date_gte, date_lt)`` in server-time-zone days; default: the last 30 days, at most 1830 days.
+
+    ``all_time=true`` asks for everything recorded instead, so it takes no bounds.
+    """
 
     temporal_range_fields = ("date_gte", "date_lt")
 
     date_gte = TemporalBoundField(
         mode="date",
         required=False,
-        help_text="Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone).",
+        help_text=(
+            "Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). "
+            "Default: 30 days ago. The window covers at most 1830 days."
+        ),
     )
     date_lt = TemporalBoundField(
         mode="date",
         required=False,
         help_text=(
             "Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). "
-            "For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
+            "Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
         ),
     )
+    all_time = StrictBooleanField(
+        required=False,
+        help_text=(
+            "true: from the day of the lab's first recorded session until now, at most 1830 days. "
+            "The last 30 days when no session is recorded. Not together with date_gte or date_lt."
+        ),
+    )
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if attrs.get("all_time") and ("date_gte" in attrs or "date_lt" in attrs):
+            raise serializers.ValidationError({"all_time": "Use without date_gte and date_lt."}, code="invalid")
+        return attrs
 
 
 class LeaderboardExportQuerySerializer(LeaderboardDateRangeQuerySerializer):

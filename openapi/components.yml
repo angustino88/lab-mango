@@ -21607,18 +21607,30 @@ components:
       properties:
         name:
           type: string
+          description: The bench, or "No bench" for a computer that stood on none.
         lab_name:
           type: string
+          description: Same value as `name`.
         computer_name:
           type: string
+          description: 'The bench''s computers used in official working hours, in
+            name order, separated by commas. For display: a name can itself hold a
+            comma.'
         efficiency:
           type: number
           format: double
+          description: 'Bench utilization: `duration` divided by the official working
+            hours in the window, 0-1.'
         duration:
           type: number
           format: double
+          description: Official working hours in the window (Mon-Fri 09:00-17:00 lab
+            time) with someone logged in on the bench; sessions that overlap count
+            once. A bench with none has no row.
         booking:
           type: integer
+          description: Different booking codes used on the bench in official working
+            hours.
       required:
       - booking
       - computer_name
@@ -22433,7 +22445,8 @@ components:
         previous_score:
           type: integer
           nullable: true
-          description: Score of the previous period.
+          description: Score of `previous_period`; null with all_time=true, which
+            does not evaluate that period.
         summary:
           type: string
         total_sessions:
@@ -22508,7 +22521,7 @@ components:
           type: number
           format: double
           nullable: true
-          description: Same KPI in the previous period.
+          description: Same KPI in the previous period; null with all_time=true.
         target:
           type: number
           format: double
@@ -22651,8 +22664,9 @@ components:
           type: number
           format: double
           nullable: true
-          description: Time with at least one session (concurrent sessions once) against
-            available minutes, 0-1.
+          description: Official working time (Mon-Fri 09:00-17:00 lab time) with at
+            least one session, concurrent sessions once, against available minutes,
+            0-1.
         booking_fill:
           type: number
           format: double

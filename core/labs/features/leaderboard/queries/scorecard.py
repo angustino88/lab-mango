@@ -103,7 +103,7 @@ MEMBER_KPIS = (
 )
 BENCH_KPIS = (
     KpiDefinition(K.AVAILABILITY, "availability", target=0.95),
-    KpiDefinition(K.BENCH_UTILIZATION_RATE, "utilization_rate", target=0.60),
+    KpiDefinition(K.BENCH_UTILIZATION_RATE, "utilization_rate", target=0.70),
     KpiDefinition(K.BOOKING_OCCUPANCY_RATE, "booking_fill", target=0.50),
     KpiDefinition(K.RESERVED_UNUSED_RATE, "reserved_unused_rate", target=0.10, is_higher_better=False),
     KpiDefinition(

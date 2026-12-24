@@ -7,7 +7,7 @@ the requested one.
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from django.contrib.auth import get_user_model
@@ -15,7 +15,7 @@ from django.db import models
 
 from core.labs.models import Bench
 
-from ..exceptions import ResourceNotFoundError
+from ..exceptions import LeaderboardValidationError, ResourceNotFoundError
 from .scorecard import (
     BENCH_KPIS,
     MEMBER_KPIS,
@@ -61,7 +61,7 @@ def _strength(kpi: str, v: float, row: dict[str, Any]) -> str:
         K.RELEASE_RATE: f"Releases the bench when done: {_h(row.get('released_hours'))} released early ({_pct(v)}).",
         K.SESSION_HOURS: f"Regular lab use: {_h(v)} of sessions against a target of {_h(row.get('session_hours_target'))}.",
         K.AVAILABILITY: f"Dependable: in service {_pct(v)} of the period.",
-        K.BENCH_UTILIZATION_RATE: f"Well used: sessions ran {_pct(v)} of available hours.",
+        K.BENCH_UTILIZATION_RATE: f"Well used: sessions ran {_pct(v)} of available working hours.",
         K.BOOKING_OCCUPANCY_RATE: f"In demand: bookings held {_pct(v)} of available hours.",
         K.RESERVED_UNUSED_RATE: f"Little blocked time: {_hours(row.get('reserved_unused_minutes'))} booked but unused "
         f"({_pct(v)} of held time).",
@@ -93,7 +93,7 @@ def _development(kpi: str, v: float, row: dict[str, Any]) -> tuple[str, str]:
             "Raise maintenance and investigate repeat outages.",
         ),
         K.BENCH_UTILIZATION_RATE: (
-            f"Low utilization: sessions ran {_pct(v)} of available hours.",
+            f"Low utilization: sessions ran {_pct(v)} of available working hours.",
             "Promote the bench to teams waiting for capacity, or consider pooling or reassigning it.",
         ),
         K.BOOKING_OCCUPANCY_RATE: (
@@ -205,27 +205,41 @@ def _assess(
 
 
 def _previous_window(window_start: datetime, window_end: datetime) -> datetime:
-    return window_start - (window_end - window_start)
+    try:
+        previous_start = window_start - (window_end - window_start)
+        previous_start.astimezone(UTC)  # the database compares in UTC
+    except OverflowError as error:
+        message = "Too early: there is no earlier period of this length to compare with."
+        raise LeaderboardValidationError("Invalid date window.", details={"date_gte": message}) from error
+    return previous_start
 
 
-def get_user_assessment(pk: int, window_start: datetime, window_end: datetime) -> dict[str, Any]:
-    """KPI assessment of one active user for the window, with the previous window for the trend."""
+def get_user_assessment(
+    pk: int, window_start: datetime, window_end: datetime, *, with_previous: bool = True
+) -> dict[str, Any]:
+    """KPI assessment of one active user for the window, with the previous window for the trend unless left out."""
     if not get_user_model().objects.filter(pk=pk, is_active=True).exists():
         raise ResourceNotFoundError(f"User {pk} not found")
     previous_start = _previous_window(window_start, window_end)
     current = next(iter(compute_leaderboard_persona(window_start, window_end, user_id=pk)), None)
-    previous = next(iter(compute_leaderboard_persona(previous_start, window_start, user_id=pk)), None)
+    previous = None
+    if with_previous:
+        previous = next(iter(compute_leaderboard_persona(previous_start, window_start, user_id=pk)), None)
     row = current or {"total_sessions": 0, "total_bookings": 0}
     return _assess(MEMBER_KPIS, row, previous, window_start, window_end, previous_start, has_member_evidence)
 
 
-def get_bench_assessment(pk: int, window_start: datetime, window_end: datetime) -> dict[str, Any]:
-    """KPI assessment of one bench for the window, with the previous window for the trend."""
+def get_bench_assessment(
+    pk: int, window_start: datetime, window_end: datetime, *, with_previous: bool = True
+) -> dict[str, Any]:
+    """KPI assessment of one bench for the window, with the previous window for the trend unless left out."""
     if not Bench.objects.filter(pk=pk, deleted_at__isnull=True).exists():
         raise ResourceNotFoundError(f"Bench {pk} not found")
     previous_start = _previous_window(window_start, window_end)
     current = next(iter(compute_leaderboard_lab(window_start, window_end, bench_id=pk)), None)
-    previous = next(iter(compute_leaderboard_lab(previous_start, window_start, bench_id=pk)), None)
+    previous = None
+    if with_previous:
+        previous = next(iter(compute_leaderboard_lab(previous_start, window_start, bench_id=pk)), None)
     row = current or {"total_sessions": 0, "total_bookings": 0}
     return _assess(BENCH_KPIS, row, previous, window_start, window_end, previous_start, has_bench_evidence)
 

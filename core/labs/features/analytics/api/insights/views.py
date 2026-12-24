@@ -8,6 +8,7 @@ from core.labs.features.base.common import FeatureAPIView
 
 from ...public import get_booked_vs_used, get_equipment_availability
 from .serializers import (
+    BookedVsUsedQuerySerializer,
     BookedVsUsedSerializer,
     EquipmentAvailabilitySerializer,
     InsightRangeQuerySerializer,
@@ -19,7 +20,7 @@ class BookedVsUsedAPIView(FeatureAPIView):
 
     schema_tags = ("Analytics",)
     get_contract = OperationContract(
-        query=InsightRangeQuerySerializer,
+        query=BookedVsUsedQuerySerializer,
         success=ResponseContract.success("BookedVsUsedAnalytics", BookedVsUsedSerializer),
         bad_request=ResponseContract.bad_request(),
     )

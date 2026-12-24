@@ -6,6 +6,7 @@ from datetime import datetime
 from typing import Any
 
 from django.db.models import Count, Q
+from django.utils import timezone
 
 from core.labs.features.equipment.public import get_equipment_status_summary
 from core.labs.models import (
@@ -18,8 +19,9 @@ from core.labs.models import (
 
 from .calculations import (
     SLOT_LABELS,
-    calculate_official_working_hours,
     calculate_timeslot_distribution,
+    merge_intervals,
+    official_hours_in_window,
     overlap_seconds,
     share_in_window,
 )
@@ -79,43 +81,56 @@ def get_bench_efficiency_rankings(
     sort_order: str = "desc",
     top_n: int | None = None,
 ) -> list[dict[str, Any]]:
-    """Calculate asset efficiency over official laboratory operating hours.
+    """Bench utilization: the share of the official laboratory hours in the window that each bench was occupied.
 
-    Only the part of each session inside the window counts: its stored duration is scaled by that share.
+    A bench is occupied while anyone is logged in on any of its computers; sessions that overlap count once
+    (``docs/proposals/finance-and-lab-analytics.md`` section 5.3). Each session counts for the bench its computer
+    stood on at login. A computer that stood on no bench keeps a row of its own. Time outside official hours does not
+    count, so a session with none inside them adds nothing, its booking and computer included.
     """
-    working_hours = calculate_official_working_hours(window_start, window_end)
+    working_hours = official_hours_in_window(window_start, window_end)
     logs = LabSessionLog.objects.filter(
         login_time__lt=window_end,
         logout_time__gte=window_start,
     ).select_related("computing_equipment", "bench")
 
-    durations: dict[tuple[str, str], float] = defaultdict(float)
-    bookings: dict[tuple[str, str], set[str]] = defaultdict(set)
+    names: dict[tuple[str, Any], str] = {}
+    intervals: dict[tuple[str, Any], list[tuple[datetime, datetime]]] = defaultdict(list)
+    computers: dict[tuple[str, Any], set[str]] = defaultdict(set)
+    bookings: dict[tuple[str, Any], set[str]] = defaultdict(set)
 
     for log in logs:
-        share = _session_share(log, window_start, window_end)
-        if share <= 0:
-            continue  # only touches the window: no time inside it, so neither hours nor its booking count
-        eq_name = getattr(log.computing_equipment, "name", None) or log.host_name or "N/A"
-        # The bench the computer stood on at login (resolved when the session was stored).
-        bench_name = (log.bench.name or log.bench.sku) if log.bench is not None else "No bench"
-        key = (bench_name, eq_name)
+        if log.login_time is None or log.logout_time is None:
+            continue
+        start, end = max(log.login_time, window_start), min(log.logout_time, window_end)
+        if official_hours_in_window(start, end) <= 0:
+            continue
+        computer = getattr(log.computing_equipment, "name", None) or log.host_name or "N/A"
+        # Bench names can repeat, so rows are kept apart by the bench itself.
+        if log.bench is not None:
+            key: tuple[str, Any] = ("bench", log.bench_id)
+            names[key] = log.bench.name or log.bench.sku
+        else:
+            key = ("computer", log.computing_equipment_id or computer)
+            names[key] = "No bench"
+        intervals[key].append((start, end))
+        computers[key].add(computer)
         if log.booking_code:
             bookings[key].add(log.booking_code)
-        durations[key] += (log.duration_minutes or 0.0) * share / 60.0
 
     data = []
-    for (bench_name, eq_name), hours in durations.items():
-        efficiency = round(min(hours / working_hours, 1.0), 2) if working_hours > 0 else 0.0
+    for key, name in names.items():
+        hours = sum(official_hours_in_window(start, end) for start, end in merge_intervals(intervals[key]))
         data.append({
-            "name": bench_name,
-            "lab_name": bench_name,
-            "computer_name": eq_name,
-            "efficiency": efficiency,
+            "name": name,
+            "lab_name": name,
+            "computer_name": ", ".join(sorted(computers[key])),
+            "efficiency": round(hours / working_hours, 2),
             "duration": round(hours, 2),
-            "booking": len(bookings.get((bench_name, eq_name), set())),
+            "booking": len(bookings[key]),
         })
 
+    data.sort(key=lambda x: (x["name"], x["computer_name"]))
     data.sort(key=lambda x: x["efficiency"], reverse=(sort_order == "desc"))
     if top_n is not None and top_n > 0:
         data = data[:top_n]
@@ -260,7 +275,8 @@ def get_timeframe_utilization(
     window_start: datetime,
     window_end: datetime,
 ) -> list[dict[str, Any]]:
-    """Partition the session time inside the window across standard daily timeslot buckets."""
+    """Partition the weekday session time inside the window into two-hour slots of the lab's day (``TIME_ZONE``)."""
+    lab_time = timezone.get_default_timezone()
     usage = [0.0] * 12
     logs = LabSessionLog.objects.filter(
         login_time__lt=window_end,
@@ -272,10 +288,10 @@ def get_timeframe_utilization(
         logout = log["logout_time"]
         if not login or not logout:
             continue
-        # Clip in the session's own zone: the buckets are read from the start's wall-clock hour and weekday,
+        # The slot and the weekday are read from the wall clock, so it must be the lab's: the database returns UTC,
         # and the bounds arrive in whatever offset the client sent.
-        start = max(login, window_start.astimezone(login.tzinfo))
-        end = min(logout, window_end.astimezone(logout.tzinfo))
+        start = timezone.localtime(max(login, window_start), lab_time)
+        end = timezone.localtime(min(logout, window_end), lab_time)
         slots = calculate_timeslot_distribution(start, end)
         for i, hours in enumerate(slots):
             usage[i] += hours

@@ -17,6 +17,7 @@ from ...public import (
 )
 from .serializers import (
     DateRangeAnalysisQuerySerializer,
+    LabEfficiencyQuerySerializer,
     LabEfficiencySerializer,
     LabUsageTimeframeSerializer,
     ProjectUsageSerializer,
@@ -45,12 +46,12 @@ class _DateRangeAPIView(FeatureAPIView):
 
 
 class LabEfficiencyAPIView(_DateRangeAPIView):
-    """Efficiency and duration utilization for computing assets in laboratory benches."""
+    """Bench utilization: the share of the official working hours in the window that each bench was in use."""
 
     default_top = None
     query = staticmethod(get_bench_efficiency_rankings)
     get_contract = OperationContract(
-        query=DateRangeAnalysisQuerySerializer,
+        query=LabEfficiencyQuerySerializer,
         success=ResponseContract.success("LabEfficiency", LabEfficiencySerializer, many=True),
         bad_request=ResponseContract.bad_request(),
     )

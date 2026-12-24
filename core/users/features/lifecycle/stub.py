@@ -110,7 +110,12 @@ def ensure_stub_user(data: StubUserInput) -> StubUserResult:
     with transaction.atomic():
         user, created = User.objects.get_or_create(
             username=data.username,
-            defaults={"name": data.name, "email": data.email, "is_urs_managed": False},
+            defaults={
+                "name": data.name,
+                "display_name": data.name,
+                "email": data.email,
+                "is_urs_managed": False,
+            },
         )
         user = User.objects.select_for_update().get(pk=user.pk)
         if user.is_urs_managed:
@@ -119,7 +124,13 @@ def ensure_stub_user(data: StubUserInput) -> StubUserResult:
         if created:
             user.set_unusable_password()
             user.save(update_fields=["password"])
-        wanted_fields = {"name": data.name, "email": data.email, "extra_labs_roles": sorted(data.extra_labs_roles)}
+        # ``display_name`` is the name the app shows; a real sign-in copies it from the Entra token.
+        wanted_fields = {
+            "name": data.name,
+            "display_name": data.name,
+            "email": data.email,
+            "extra_labs_roles": sorted(data.extra_labs_roles),
+        }
         updates = [field for field, value in wanted_fields.items() if getattr(user, field) != value]
         if updates:
             for field in updates:

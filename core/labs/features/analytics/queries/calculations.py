@@ -1,12 +1,15 @@
 """Mathematical and calendar aggregation utilities for analytics projections."""
 from __future__ import annotations
 
+from collections.abc import Iterable
 from datetime import date, datetime, time, timedelta
 from typing import TYPE_CHECKING, Any
 
 from django.db.models import Max, Sum
 from django.db.models.functions import Extract, TruncDate
 from django.utils import timezone
+
+from ..exceptions import AnalyticsValidationError
 
 if TYPE_CHECKING:
     from django.db.models import QuerySet
@@ -25,6 +28,8 @@ POPULATION_COUNT_FIELDS = ("active_laboratory_count", "active_user_count")
 DEFAULT_DAILY_WINDOW_DAYS = 30
 #: Longest daily series a caller may request (bounded read).
 MAX_DAILY_WINDOW_DAYS = 366
+#: Longest window whose official working hours are counted, about five years: the count walks every day in it.
+MAX_OFFICIAL_HOURS_WINDOW_DAYS = 1830
 
 
 def calculate_working_hours(from_date: datetime, to_date: datetime) -> float:
@@ -49,7 +54,11 @@ def calculate_working_hours(from_date: datetime, to_date: datetime) -> float:
 
 
 def calculate_official_working_hours(from_date: datetime, to_date: datetime) -> float:
-    """Calculate official laboratory operating hours (Mon-Fri 09:00 to 17:00)."""
+    """Calculate official laboratory operating hours (Mon-Fri 09:00 to 17:00).
+
+    The day and the hours are read from the wall clock of the arguments:
+    ``official_hours_in_window`` passes them in lab time.
+    """
     official_seconds: float = 0.0
     current = from_date
 
@@ -72,6 +81,14 @@ def calculate_official_working_hours(from_date: datetime, to_date: datetime) -> 
         current = period_end
 
     return official_seconds / 3600.0
+
+
+def official_hours_in_window(window_start: datetime, window_end: datetime) -> float:
+    """Official working hours inside the window on the lab's clock (``TIME_ZONE``), whatever offset it was sent in."""
+    try:
+        return calculate_official_working_hours(timezone.localtime(window_start), timezone.localtime(window_end))
+    except OverflowError as error:  # the first or last hours of the datetime range have no lab time
+        raise AnalyticsValidationError("The window must be representable in the lab's time zone.") from error
 
 
 def calculate_timeslot_distribution(from_date: datetime, to_date: datetime) -> list[float]:
@@ -107,6 +124,17 @@ def calculate_timeslot_distribution(from_date: datetime, to_date: datetime) -> l
 def overlap_seconds(start: datetime, end: datetime, window_start: datetime, window_end: datetime) -> float:
     """Seconds of ``[start, end)`` inside ``[window_start, window_end)``; 0 when they only touch or miss."""
     return max(0.0, (min(end, window_end) - max(start, window_start)).total_seconds())
+
+
+def merge_intervals(intervals: Iterable[tuple[datetime, datetime]]) -> list[tuple[datetime, datetime]]:
+    """The periods covered by at least one interval, in order: intervals that overlap or touch become one."""
+    merged: list[tuple[datetime, datetime]] = []
+    for start, end in sorted(intervals):
+        if merged and start <= merged[-1][1]:
+            merged[-1] = (merged[-1][0], max(merged[-1][1], end))
+        else:
+            merged.append((start, end))
+    return merged
 
 
 def share_in_window(start: datetime, end: datetime, window_start: datetime, window_end: datetime) -> float:
@@ -255,6 +283,7 @@ def aggregate_observation_buckets(
 __all__ = [
     "DEFAULT_DAILY_WINDOW_DAYS",
     "MAX_DAILY_WINDOW_DAYS",
+    "MAX_OFFICIAL_HOURS_WINDOW_DAYS",
     "POPULATION_COUNT_FIELDS",
     "SLOT_LABELS",
     "aggregate_observation_buckets",
@@ -265,6 +294,7 @@ __all__ = [
     "get_nearest_monday",
     "get_nearest_tuesday",
     "local_day_start",
+    "official_hours_in_window",
     "overlap_seconds",
     "resolve_daily_window",
     "share_in_window",

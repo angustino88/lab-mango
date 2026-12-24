@@ -13,7 +13,7 @@ assessment key is `kpis[].kpi.value` of `GET .../assessment`.
 
 | Term | Definition |
 |---|---|
-| **Window** | The requested period `[date_gte, date_lt)`: from `date_gte` 00:00 (included) to `date_lt` 00:00 (excluded), server time zone (default: the last 30 days). For April 6–10, send `date_gte=2026-04-06&date_lt=2026-04-11`. |
+| **Window** | The requested period `[date_gte, date_lt)`: from `date_gte` 00:00 (included) to `date_lt` 00:00 (excluded), server time zone (default: the last 30 days, at most 1830 days). With `all_time=true` it runs from the day of the lab's first recorded session until now, so time before the lab had data does not lower the figures; with no session recorded it is the last 30 days. For April 6–10, send `date_gte=2026-04-06&date_lt=2026-04-11`. |
 | **Session** | One completed remote session reported by the agent (`LabSessionLog`) with a login and a logout, whose login falls in the window. Session time is `logout − login`. |
 | **Session owner** | The app user the session log resolved (`LabSessionLog.user`); for older rows without that link, the user whose username equals the login name (case ignored, `DOMAIN\` dropped). An ambiguous name counts for nobody. |
 | **Session bench** | The bench the computer stood on at login (`LabSessionLog.bench`). |
@@ -27,6 +27,7 @@ assessment key is `kpis[].kpi.value` of `GET .../assessment`.
 | **Nominal hours** | 8 hours per weekday of the window. There is no bench schedule yet. |
 | **Downtime** | Recorded, not cancelled `ResourceDowntime` windows of the bench, clipped to the window (up to now), overlaps counted once. Downtime of a room or station is not yet included. |
 | **Available hours** | Nominal hours × Availability. |
+| **Official working hours** | Monday to Friday, 09:00–17:00 lab time (`official_hours_in_window`, analytics feature). Only bench Utilization is limited to them; bookings, holds and Session Hours count at any time. |
 
 Ratios are fractions `0–1` rounded to 2 decimals, shown as percentages. A KPI is **null** ("—") when its
 denominator is zero; null KPIs are left out of the score.
@@ -73,7 +74,7 @@ Example: four bookings used fully and one no-show → Attendance 4 ÷ 5 = 80 % (
 | KPI | API field | Assessment key | Formula | Target |
 |---|---|---|---|---:|
 | **Availability** | `availability` | `availability` | `1 − downtime ÷ window length` (window up to now) | ≥ 95 % |
-| **Utilization** | `utilization_rate` | `bench_utilization_rate` | union of the bench's session intervals ÷ available hours | ≥ 60 % |
+| **Utilization** | `utilization_rate` | `bench_utilization_rate` | union of the bench's session intervals inside official working hours ÷ available hours | ≥ 70 % |
 | **Booking Occupancy** | `booking_fill` | `booking_occupancy_rate` | Σ hold ÷ available hours | ≥ 50 % |
 | **Unused Booking Rate** | `reserved_unused_rate` (`reserved_unused_minutes`) | `reserved_unused_rate` | Σ (hold − timeline ∩ hold) ÷ Σ hold: no-shows and unreleased time | ≤ 10 % |
 | **Session Hours** | `session_hours` | `session_hours` | Σ session time on the bench, in hours; concurrent sessions by different members each count | lab target |
@@ -94,7 +95,8 @@ themselves) and `GET /benches/<id>/assessment` (holders of `assessment.read_any`
   expectations*; otherwise *Below expectations*; below the minimum evidence, *Insufficient data*.
 - **Strengths:** KPIs on target, with the figure behind them. **Development areas:** KPIs near or below
   target (below first), each with the finding and a recommended action.
-- **Trend:** the same computation over the equal-length previous window (`previous_value`, `previous_score`).
+- **Trend:** the same computation over the equal-length previous window (`previous_value`, `previous_score`). With
+  `all_time=true` there is nothing before the period, so both are null.
 
 ## 6. Configuration
 

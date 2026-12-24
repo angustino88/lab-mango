@@ -10,6 +10,7 @@ TOOLS = {
     "identities": "tools.stubs.identities",
     "lab": "tools.stubs.lab",
     "room": "tools.stubs.room",
+    "demo": "tools.stubs.demo.cli",
     "agent": "tools.stubs.agent",
     "router": "tools.stubs.router",
     "scenario": "tools.stubs.scenario",
@@ -23,6 +24,7 @@ tools:
   identities  inject persona users with Entra bindings and roles (Django)
   lab         seed benches, computers on benches and a project (Django)
   room        seed a furnished DCIM room for the 3D view: walls, door, racks, benches, equipment (Django)
+  demo        fill a demo lab with bookings, sessions, purchases, costs and tickets (Django)
   agent       signed device API, booking actions, operator API, provisioning
   router      routing sync consumer
   scenario    end-to-end scenarios with PASS/FAIL per step

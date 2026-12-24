@@ -69,12 +69,14 @@ The feature boundary is exposed through `public.py`:
 flowchart LR
   api[api/views.py] --> public[public.py facade]
   public --> queries[queries/ & helpers.py]
+  queries --> dep_analytics[analytics public.py (official_hours_in_window)]
   queries --> dep_models[core.labs.models (Bench, BenchBooking, LabSessionLog, ResourceDowntime, User)]
 ```
 
 - API views never import Django models directly (`test_public_boundary.py` enforced).
 - All calculations are pure, side-effect free database reads.
 - Bench Availability reads the downtime feature's `ResourceDowntime` directly, for all benches in one query (same-app read; it never writes).
+- Bench Utilization takes the official working hours from the analytics feature's `public.py`, so it counts the same hours as the Bench utilization report. Analytics does not import this feature.
 - Missing entities cleanly raise `ResourceNotFoundError` which maps to HTTP 404 Problem Details.
 
 ---
@@ -93,7 +95,7 @@ stay readable by every lab member.
 ## 6. Security and authorization
 
 - All endpoints enforce `HasAPIKey | IsAuthenticated` via `FeatureAPIView`.
-- The date window query inputs (`date_gte`, included; `date_lt`, excluded; `YYYY-MM-DD`, server time zone) are validated: strict dates, `date_lt` later than `date_gte`, and a window of at most 731 days (`date_gte=2024-01-01&date_lt=2026-01-01`). Selectors receive the half-open window `[window_start, window_end)`.
+- The date window query inputs (`date_gte`, included; `date_lt`, excluded; `YYYY-MM-DD`, server time zone) are validated: strict dates, `date_lt` later than `date_gte`, and a window of at most 1830 days, as in the Bench utilization report. `all_time=true` replaces both bounds: from the day of the first recorded session until now, within the same limit. Selectors receive the half-open window `[window_start, window_end)`.
 
 ---
 

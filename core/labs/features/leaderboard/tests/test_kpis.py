@@ -8,6 +8,7 @@ from django.contrib.contenttypes.models import ContentType
 from django.db import connection
 from django.test import override_settings
 from django.test.utils import CaptureQueriesContext
+from django.utils import timezone
 
 from core.labs.features.leaderboard.public import (
     compute_leaderboard_lab,
@@ -17,6 +18,7 @@ from core.labs.features.leaderboard.public import (
     get_user_profile,
     get_user_weekly_usage,
 )
+from core.labs.features.leaderboard.queries.scorecard import BENCH_KPIS, AssessmentKpi
 from core.labs.models import (
     Bench,
     BookingApprovalStatus,
@@ -39,6 +41,11 @@ END = datetime(2026, 4, 10, 23, 59, tzinfo=dt_timezone.utc)  # Friday: 5 weekday
 
 def at(day: int, hour: int, minute: int = 0) -> datetime:
     return datetime(2026, 4, day, hour, minute, tzinfo=dt_timezone.utc)
+
+
+def lab(day: int, hour: int) -> datetime:
+    """The lab's own clock, which official working hours (Mon-Fri 09:00-17:00) follow."""
+    return datetime(2026, 4, day, hour, tzinfo=timezone.get_default_timezone())
 
 
 def booking(owner, bench, day, start_hour, end_hour, **values):
@@ -257,11 +264,50 @@ def test_lab_kpis_use_the_bench_at_login_and_stay_at_five_queries():
     assert row["active_users"] == 2
     assert row["availability"] == 1.0
     assert row["session_hours"] == 6.0  # 4 h + 2 h, the overlap counted for each member
-    assert row["utilization_rate"] == round(5 * 60 / (5 * 480), 2)  # 08:00-13:00 occupied once
+    assert row["utilization_rate"] == round(2 * 60 / (5 * 480), 2)  # 15:00-20:00 lab time, 2 h official
     assert row["booking_fill"] == round(8 * 60 / (5 * 480), 2)  # both bookings held their 4 h
     assert (row["reserved_unused_minutes"], row["reserved_unused_rate"]) == (240.0, 0.5)
     assert (row["total_bookings"], row["no_show_bookings"], row["booking_attendance"]) == (2, 1, 0.5)
     assert row["booking_utilization"] == 0.5  # 4 h used of 8 h booked
+
+
+@pytest.mark.django_db
+def test_bench_utilization_counts_only_official_working_hours():
+    evening, weekend, overnight = BenchFactory(), BenchFactory(), BenchFactory()
+    LabSessionLogFactory(bench=evening, login_time=lab(7, 15), logout_time=lab(7, 21))  # Tuesday
+    LabSessionLogFactory(bench=weekend, login_time=lab(11, 9), logout_time=lab(11, 17))  # Saturday
+    LabSessionLogFactory(bench=overnight, login_time=lab(6, 16), logout_time=lab(8, 10))  # Monday to Wednesday
+
+    # Monday to Sunday: 40 working hours.
+    rows = {row["id"]: row for row in compute_leaderboard_lab(lab(6, 0), lab(13, 0))}
+
+    # Session Hours still counts all the work.
+    assert [(rows[b.pk]["utilization_rate"], rows[b.pk]["session_hours"]) for b in (evening, weekend, overnight)] == [
+        (round(2 / 40, 2), 6.0),
+        (0.0, 8.0),
+        (round((1 + 8 + 1) / 40, 2), 42.0),
+    ]
+
+
+@pytest.mark.django_db
+def test_bench_utilization_counts_overlaps_once_and_leaves_out_gaps():
+    bench = BenchFactory()
+    for start, end in ((9, 13), (10, 11), (12, 15), (16, 17)):
+        LabSessionLogFactory(bench=bench, login_time=lab(7, start), logout_time=lab(7, end))
+
+    row = compute_leaderboard_lab(lab(7, 0), lab(8, 0), bench_id=bench.pk)[0]
+
+    assert row["utilization_rate"] == round(7 / 8, 2)  # 09:00-15:00 and 16:00-17:00
+
+
+@pytest.mark.django_db
+def test_bench_utilization_leaves_out_time_after_the_window():
+    bench = BenchFactory()
+    LabSessionLogFactory(bench=bench, login_time=lab(7, 16), logout_time=lab(8, 17))
+
+    row = compute_leaderboard_lab(lab(7, 0), lab(8, 0), bench_id=bench.pk)[0]
+
+    assert row["utilization_rate"] == round(1 / 8, 2)
 
 
 @pytest.mark.django_db
@@ -270,6 +316,7 @@ def test_recorded_bench_downtime_reduces_availability():
     ResourceDowntime.for_new_resource(
         bench, condition=ResourceCondition.IN_MAINTENANCE, starts_at=at(7, 0), ends_at=at(8, 0)
     ).save()
+    LabSessionLogFactory(bench=bench, login_time=lab(8, 9), logout_time=lab(8, 17))
     window = END - START
 
     row = compute_leaderboard_lab(START, END, bench_id=bench.pk)[0]
@@ -277,6 +324,7 @@ def test_recorded_bench_downtime_reduces_availability():
     assert row["downtime_minutes"] == 24 * 60
     assert row["availability"] == round(1 - 86400 / window.total_seconds(), 2)
     assert row["available_minutes"] == round(5 * 480 * row["availability"], 2)
+    assert row["utilization_rate"] == 0.25  # one working day of the four left
 
 
 @pytest.mark.django_db
@@ -351,3 +399,15 @@ def test_profiles_report_the_leaderboard_figures_and_top_projects():
         1,
         ["Apollo"],
     )
+
+
+@pytest.mark.parametrize(
+    ("value", "status", "attainment"),
+    [(0.70, "met", 1.0), (0.69, "near", 0.69 / 0.70), (0.55, "near", 0.55 / 0.70), (0.54, "below", 0.54 / 0.70)],
+)
+def test_bench_utilization_target_is_70_percent(value, status, attainment):
+    kpi = next(d for d in BENCH_KPIS if d.kpi == AssessmentKpi.BENCH_UTILIZATION_RATE)
+
+    assert kpi.target == 0.70
+    assert kpi.status(value, kpi.target) == status
+    assert kpi.attainment(value, kpi.target) == pytest.approx(attainment)

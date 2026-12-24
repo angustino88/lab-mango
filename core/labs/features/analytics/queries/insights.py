@@ -16,7 +16,7 @@ from core.labs.models import (
     LabSessionLog,
 )
 
-from .calculations import calculate_official_working_hours
+from .calculations import official_hours_in_window
 
 # Bookings that consumed (or still hold) bench time. Cancelled and expired bookings do not.
 _HOLDING_STATUSES = (BookingStatus.RESERVED, BookingStatus.IN_PROGRESS, BookingStatus.COMPLETED)
@@ -101,7 +101,7 @@ def get_booked_vs_used(*, window_start: datetime, window_end: datetime) -> dict[
     )["used"]
     used_hours = used_seconds / 3600.0
     total_booked_hours = sum(booked_hours.values())
-    working_hours = calculate_official_working_hours(window_start, window_end)
+    working_hours = official_hours_in_window(window_start, window_end)
 
     return {
         "period_start": window_start,

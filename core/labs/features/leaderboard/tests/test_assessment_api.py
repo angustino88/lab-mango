@@ -145,7 +145,7 @@ def test_too_little_activity_is_not_rated():
 @pytest.mark.django_db
 def test_bench_assessment_flags_low_utilisation_with_a_recommendation():
     owner, bench = UserFactory(), BenchFactory()
-    booked_day(owner, bench, 6, active_hours=1)
+    booked_day(owner, bench, 6, active_hours=1)  # 15:00-19:00 lab time: 2 of the 40 official hours
     for day in (7, 8):
         booked_day(owner, bench, day, attend=False)
 
@@ -161,7 +161,7 @@ def test_bench_assessment_flags_low_utilisation_with_a_recommendation():
     ]
     areas = {area["kpi"]["value"]: area for area in data["development_areas"]}
     assert areas["bench_utilization_rate"]["severity"]["value"] == "below"
-    assert areas["bench_utilization_rate"]["text"] == "Low utilization: sessions ran 10% of available hours."
+    assert areas["bench_utilization_rate"]["text"] == "Low utilization: sessions ran 5% of available working hours."
     assert areas["reserved_unused_rate"]["text"] == (
         "8 h booked but unused (67% of held time), from no-shows and unreleased bookings."
     )

@@ -194,6 +194,18 @@ joins them inside the response (REL-16).
 | Booked-vs-used `bench_id` + `bench_name` | `bench: {id, name}` |
 | Equipment availability `equipment_id` + `equipment_name` | `equipment: {id, name}` |
 | Finance breakdown `source` | `{value, label}` |
+| `lab-efficiency` and `booked-vs-used` accept a window of any length | at most 1830 days between `ends_at_gte` and `starts_at_lt`, else `400` with `invalid_range` on `starts_at_lt` |
+| `lab-efficiency` has one row per bench and computer | one row per bench, which `top` and `order` now rank; `computer_name` lists its computers, separated by commas. A computer that stood on no bench keeps its own row, named "No bench" |
+| `lab-efficiency` `duration` sums the active time of the sessions | official working hours (Mon-Fri 09:00-17:00 lab time) with someone logged in on the bench, idle or not; sessions that overlap count once. A bench used only outside those hours has no row |
+| `lab-efficiency` `efficiency` and `booking` are per computer | per bench: `efficiency` (still 0 to 1) follows the new `duration`, `booking` counts the different bookings used on the bench in official working hours |
+
+The 1830-day limit is breaking only for a custom period longer than about five years; no preset is. The two cards that
+can meet it are "Bench utilization" (formerly "Computer utilization") and "Booked vs used hours": until they show the server's message, they answer such
+a period with their general "Unable to load" alert, and Retry cannot help. The backend can be deployed first.
+
+The `lab-efficiency` fields keep their names and types, but their values change meaning, so old and new percentages do not
+compare. Deploy the backend first: the former card shows the new rows correctly, while the "Bench utilization" card on
+the former backend lists a bench once per computer. No stored data changes.
 
 ### Agent API (`/agent/*`, `/api/agents`)
 
@@ -260,8 +272,16 @@ Same name, new meaning (bench rows):
 | Field | Before | After |
 | --- | --- | --- |
 | `utilization_rate` | active time against nominal hours | time with at least one session against available hours; null without available hours |
+| `utilization_rate`, later change | time with at least one session at any hour | only official working hours (Mon-Fri 09:00-17:00 lab time) with at least one session; target 70% instead of 60%. `score`, rank and the assessment of a bench move with it, for past periods too |
 | `booking_fill` | booked time against nominal hours | time the bookings held the bench against available hours; null without available hours |
 | `downtime_minutes` | always 0 | recorded downtime in the window |
+
+New query parameter on the leaderboard rankings, export, profiles, weekly usage and assessments: `all_time=true` covers
+the day of the lab's first recorded session until now, at most 1830 days. Sending no parameters still means the last 30
+days. It is a 400 together with `date_gte` or `date_lt`. In an assessment `previous_value` and `previous_score` are then
+null, and `previous_period` can be ignored. A date window may now cover 1830 days instead of 731.
+Deploy every backend before the web app that sends `all_time`, and roll the web app back first: an older backend answers
+400 to the unknown parameter.
 
 Assessment `kpis[].kpi.value`:
 
@@ -269,7 +289,8 @@ Assessment `kpis[].kpi.value`:
 | --- | --- |
 | `show_up_rate` | `booking_attendance` |
 | `early_release_rate` | `release_rate` |
-| `booking_utilization_rate`, `bench_utilization_rate`, `booking_occupancy_rate` | unchanged |
+| `booking_utilization_rate`, `booking_occupancy_rate` | unchanged |
+| `bench_utilization_rate` | same name; value and target changed with `utilization_rate` above |
 | `active_time_ratio`, `slot_adherence_rate`, `ad_hoc_session_rate`, `workday_utilization_rate`, `extended_hours_activity` | no longer assessed |
 | | new: `session_hours`, `availability`, `reserved_unused_rate` |
 
