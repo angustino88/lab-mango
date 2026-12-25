@@ -1,5 +1,5 @@
 # Local development image: dev dependencies included, source code bind-mounted at /app.
-FROM python:3.14-slim-bookworm
+FROM python:3.14-slim-trixie
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -14,6 +14,8 @@ RUN apt-get update && apt-get install --no-install-recommends -y \
         curl \
         gettext \
         ca-certificates \
+        # Debian 13 split the old zone names (Canada/Pacific, Asia/Saigon) out of tzdata.
+        tzdata-legacy \
     && rm -rf /var/lib/apt/lists/*
 
 # Optional extra CA certificates: every ssl_certificates/*.crt in the build context is trusted.
