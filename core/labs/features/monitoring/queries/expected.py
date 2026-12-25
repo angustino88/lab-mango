@@ -9,11 +9,10 @@
 
 from __future__ import annotations
 
-from typing import TypedDict
+from typing import TYPE_CHECKING, TypedDict
 
 from django.db.models import Case, CharField, Count, Exists, OuterRef, Q, QuerySet, Subquery, Value, When
 from django.utils import timezone
-from django_stubs_ext import WithAnnotations
 
 from core.common.domain.errors import NotFound
 from core.labs.features.equipment.public import (
@@ -30,6 +29,9 @@ from core.labs.models.monitoring import (
 
 from ..contracts import DISCOVERY_COLLECTOR_KEY
 from .connections import FRESHNESS_WINDOW
+
+if TYPE_CHECKING:
+    from django_stubs_ext import WithAnnotations  # dev-only package: absent from the production image
 
 
 class ExpectedAnnotations(TypedDict):
