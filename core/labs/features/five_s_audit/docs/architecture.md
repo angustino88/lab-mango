@@ -1,7 +1,7 @@
 # 5S audit: feature architecture
 
-Design and acceptance criteria: [`docs/proposals/five-s-audit.md`](../../../../../docs/proposals/five-s-audit.md)
-(lab-mango PR 165). Models: [Labs model architecture, "5S workplace audits"](../../../models/docs/labs-model-architecture.md).
+Design and acceptance criteria: `docs/proposals/five-s-audit.md`, in PR 165 of this repository, which is not merged yet.
+Models: [Labs model architecture, "5S workplace audits"](../../../models/docs/labs-model-architecture.md).
 
 ## Layers
 
