@@ -305,7 +305,8 @@ def test_freshness_considers_collection_time_as_well_as_server_receipt(command):
     [
         {"sequence": 0},
         {"sequence": 9007199254740992},
-        {"collected_at": timezone.now() + timedelta(minutes=10)},
+        # Fixed when the tests are collected, so it must stay in the future for as long as the whole suite takes.
+        {"collected_at": timezone.now() + timedelta(days=1)},
         {"devices": tuple(DeviceObservation(str(index), "USB", "connected") for index in range(201))},
         {
             "devices": (
