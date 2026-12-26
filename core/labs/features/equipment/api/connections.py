@@ -40,7 +40,7 @@ from .serializers import EquipmentPlacementSerializer
 
 
 class EquipmentConnectionSerializer(serializers.Serializer):
-    """One cable or lead between two units; active while ``disconnected_at`` is null."""
+    """One cable, lead or radio link between two units; active while ``disconnected_at`` is null."""
 
     id = serializers.IntegerField(read_only=True)
     source = RelationSerializer(

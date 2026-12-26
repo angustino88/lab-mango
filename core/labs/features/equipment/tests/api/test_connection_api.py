@@ -98,7 +98,7 @@ def test_create_read_edit_disconnect(client, lab):
     assert created["Location"].endswith(f"{ROOT}/{row['id']}")
     assert row["source"] == {"id": lab["psu"].pk, "name": "PSU"}
     assert row["target"] == {"id": lab["ecu"].pk, "name": "ECU"}
-    assert row["connection_type"] == {"value": "power", "label": "Power"}
+    assert row["connection_type"] == {"value": "power", "label": "DC power"}
     assert (row["source_port"], row["target_port"], row["cable_label"]) == ("CH1", "", "P-01")
     assert (row["disconnected_at"], row["end_reason"]) == (None, None)
     assert EquipmentConnection.objects.filter(creator__username="cn-coord").exists()

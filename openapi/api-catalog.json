@@ -89936,15 +89936,20 @@
             "connection_type": {
               "enum": [
                 "power",
+                "ac_power",
+                "wire",
+                "ground",
                 "usb",
                 "debug",
                 "serial",
                 "can",
                 "lin",
                 "flexray",
-                "ethernet",
                 "ethernet_t1",
+                "ethernet",
                 "fiber",
+                "wifi",
+                "bluetooth",
                 "video",
                 "camera_link",
                 "measurement",
@@ -89954,7 +89959,7 @@
                 "other"
               ],
               "type": "string",
-              "description": "* `power` - Power\n* `usb` - USB\n* `debug` - Debug (JTAG/SWD)\n* `serial` - Serial\n* `can` - CAN\n* `lin` - LIN\n* `flexray` - FlexRay\n* `ethernet` - Ethernet\n* `ethernet_t1` - T1 Ethernet (automotive)\n* `fiber` - Fiber (optical)\n* `video` - Video (HDMI, DisplayPort)\n* `camera_link` - Camera link (GMSL, FPD-Link)\n* `measurement` - Measurement\n* `digital_io` - Digital I/O\n* `trigger` - Trigger (sync)\n* `rf` - RF (coax, antenna)\n* `other` - Other"
+              "description": "* `power` - DC power\n* `ac_power` - AC power\n* `wire` - Wire (single)\n* `ground` - Ground (earth)\n* `usb` - USB\n* `debug` - Debug (JTAG/SWD)\n* `serial` - Serial\n* `can` - CAN\n* `lin` - LIN\n* `flexray` - FlexRay\n* `ethernet_t1` - T1 Ethernet (automotive)\n* `ethernet` - Ethernet\n* `fiber` - Fiber (optical)\n* `wifi` - Wi-Fi\n* `bluetooth` - Bluetooth\n* `video` - Video (HDMI, DisplayPort)\n* `camera_link` - Camera link (GMSL, FPD-Link)\n* `measurement` - Measurement\n* `digital_io` - Digital I/O\n* `trigger` - Trigger (sync)\n* `rf` - RF (coax, antenna)\n* `other` - Other"
             }
           },
           "required": [
@@ -89983,7 +89988,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "One cable or lead between two units; active while ``disconnected_at`` is null.",
+                "description": "One cable, lead or radio link between two units; active while ``disconnected_at`` is null.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -90495,7 +90500,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "One cable or lead between two units; active while ``disconnected_at`` is null.",
+                "description": "One cable, lead or radio link between two units; active while ``disconnected_at`` is null.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -90936,7 +90941,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "One cable or lead between two units; active while ``disconnected_at`` is null.",
+                "description": "One cable, lead or radio link between two units; active while ``disconnected_at`` is null.",
                 "properties": {
                   "id": {
                     "type": "integer",
@@ -91501,7 +91506,7 @@
             "properties": {
               "data": {
                 "type": "object",
-                "description": "One cable or lead between two units; active while ``disconnected_at`` is null.",
+                "description": "One cable, lead or radio link between two units; active while ``disconnected_at`` is null.",
                 "properties": {
                   "id": {
                     "type": "integer",

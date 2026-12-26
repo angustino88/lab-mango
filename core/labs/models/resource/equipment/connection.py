@@ -1,8 +1,8 @@
-"""What is connected to what: one cable or lead between two units of equipment (owned by the equipment feature).
+"""What is connected to what: one cable, lead or radio link between two units of equipment (owned by the equipment feature).
 
 A connection stores no bench. A bench shows every connection with at least one end on it, so one power supply or
-PC can serve several benches without a second record of where it stands. ``source`` is the supply (power) or the
-host (data): PC to debugger, debugger to ECU, power supply to ECU.
+PC can serve several benches without a second record of where it stands. ``source`` is the supply (power),
+the host (data) or the unit that sends (video, signals): PC to debugger, power supply to ECU, camera to ECU.
 
 A connection ends when a user disconnects it or when one of its units leaves its place; ended rows stay as history.
 It says nothing about lifecycle, condition, booking or activity.
@@ -22,16 +22,21 @@ CONNECTION_NOTE_MAX_LENGTH = 255
 
 
 class EquipmentConnectionType(models.TextChoices):
-    POWER = "power", _("Power")
+    POWER = "power", _("DC power")
+    AC_POWER = "ac_power", _("AC power")
+    WIRE = "wire", _("Wire (single)")
+    GROUND = "ground", _("Ground (earth)")
     USB = "usb", _("USB")
     DEBUG = "debug", _("Debug (JTAG/SWD)")
     SERIAL = "serial", _("Serial")
     CAN = "can", _("CAN")
     LIN = "lin", _("LIN")
     FLEXRAY = "flexray", _("FlexRay")
-    ETHERNET = "ethernet", _("Ethernet")
     ETHERNET_T1 = "ethernet_t1", _("T1 Ethernet (automotive)")
+    ETHERNET = "ethernet", _("Ethernet")
     FIBER = "fiber", _("Fiber (optical)")
+    WIFI = "wifi", _("Wi-Fi")
+    BLUETOOTH = "bluetooth", _("Bluetooth")
     VIDEO = "video", _("Video (HDMI, DisplayPort)")
     CAMERA_LINK = "camera_link", _("Camera link (GMSL, FPD-Link)")
     MEASUREMENT = "measurement", _("Measurement")
@@ -52,13 +57,13 @@ class EquipmentConnection(TimeStampedModel, UserStampedModel):
         "labs.Equipment",
         related_name="connections_out",
         on_delete=models.PROTECT,
-        help_text="The supply (power) or the host (data).",
+        help_text="The supply (power), the host (data) or the unit that sends (video, signals).",
     )
     target = models.ForeignKey(
         "labs.Equipment",
         related_name="connections_in",
         on_delete=models.PROTECT,
-        help_text="The consumer (power) or the device (data).",
+        help_text="The consumer (power), the device (data) or the unit that receives (video, signals).",
     )
     connection_type = models.CharField(max_length=16, choices=EquipmentConnectionType.choices)
     source_port = models.CharField(max_length=CONNECTION_PORT_MAX_LENGTH, blank=True, default="")

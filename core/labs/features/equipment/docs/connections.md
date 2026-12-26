@@ -56,8 +56,8 @@ erDiagram
 
 | Field | Notes |
 |---|---|
-| `source`, `target` | `Equipment`, `PROTECT`. Power: supply to consumer. Data: host to device (PC to debugger to ECU). Video and signals: the unit that sends to the unit that receives (camera to ECU) |
-| `connection_type` | `power`; `usb`, `debug` (JTAG/SWD), `serial`; `can`, `lin`, `flexray`, `ethernet`, `ethernet_t1` (automotive, 100/1000BASE-T1), `fiber`; `video` (HDMI, DisplayPort), `camera_link` (GMSL, FPD-Link); `measurement`, `digital_io`, `trigger` (sync), `rf` (coax, antenna); `other` |
+| `source`, `target` | `Equipment`, `PROTECT`. Power: supply to consumer. Data: host to device (PC to debugger to ECU). Video and signals: the unit that sends to the unit that receives (camera to ECU). Wi-Fi and Bluetooth: access point or host to device. Ground: the unit that offers the earth point to the unit it grounds. A single wire: the unit that drives it to the other |
+| `connection_type` | `power` (DC), `ac_power` (AC, such as a mains cable), `wire` (a single wire), `ground` (earth); `usb`, `debug` (JTAG/SWD), `serial`; `can`, `lin`, `flexray`, `ethernet_t1` (automotive, 100/1000BASE-T1); `ethernet`, `fiber`, `wifi`, `bluetooth`; `video` (HDMI, DisplayPort), `camera_link` (GMSL, FPD-Link); `measurement`, `digital_io`, `trigger` (sync), `rf` (coax, antenna); `other` |
 | `source_port`, `target_port`, `cable_label`, `note` | Optional text |
 | `connected_at`, `disconnected_at` | Ended connections stay as history |
 | `end_reason` | `removed`, `unit_moved`, `unit_gone` |
@@ -186,7 +186,8 @@ directions; each way a unit leaves its place; a shared supply seen from both ben
   last write wins.
 - **Free-text ports** are not checked against each other: two cables can name the same port.
 - **Shared sources can fill a line.** The check follows sources to other benches, so a PC that only controls a shared
-  supply can fill this bench's PC line. A template that also names the connection (PC to ECU) still reports it.
+  supply, or a supply that only grounds a unit here, can fill this bench's line. A template that also names the
+  connection (PC to ECU) still reports it.
 
 ## Decisions of the owner
 

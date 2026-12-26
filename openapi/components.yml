@@ -8288,15 +8288,20 @@ components:
     ConnectionTypeEnum:
       enum:
       - power
+      - ac_power
+      - wire
+      - ground
       - usb
       - debug
       - serial
       - can
       - lin
       - flexray
-      - ethernet
       - ethernet_t1
+      - ethernet
       - fiber
+      - wifi
+      - bluetooth
       - video
       - camera_link
       - measurement
@@ -8305,7 +8310,13 @@ components:
       - rf
       - other
       type: string
-      description: '* `power` - Power
+      description: '* `power` - DC power
+
+        * `ac_power` - AC power
+
+        * `wire` - Wire (single)
+
+        * `ground` - Ground (earth)
 
         * `usb` - USB
 
@@ -8319,11 +8330,15 @@ components:
 
         * `flexray` - FlexRay
 
-        * `ethernet` - Ethernet
-
         * `ethernet_t1` - T1 Ethernet (automotive)
 
+        * `ethernet` - Ethernet
+
         * `fiber` - Fiber (optical)
+
+        * `wifi` - Wi-Fi
+
+        * `bluetooth` - Bluetooth
 
         * `video` - Video (HDMI, DisplayPort)
 
@@ -13036,7 +13051,7 @@ components:
         * `out_of_service` - Out of service'
     EquipmentConnection:
       type: object
-      description: One cable or lead between two units; active while ``disconnected_at``
+      description: One cable, lead or radio link between two units; active while ``disconnected_at``
         is null.
       properties:
         id:
