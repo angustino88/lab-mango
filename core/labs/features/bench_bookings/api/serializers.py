@@ -18,13 +18,19 @@ from core.labs.features.base.serializers import (
 )
 from core.labs.features.bench_bookings.application import BookingPeriod
 from core.labs.features.bench_bookings.queries.availability import MAX_WINDOW as MAX_AVAILABILITY_WINDOW
+from core.labs.features.bench_bookings.queries.bench_downtimes import MAX_BENCHES as MAX_DOWNTIME_BENCHES
+from core.labs.features.bench_bookings.queries.bench_downtimes import MAX_WINDOW as MAX_DOWNTIME_WINDOW
+from core.labs.features.bench_bookings.queries.bench_downtimes import SCOPE_CHOICES as DOWNTIME_SCOPE_CHOICES
 from core.labs.features.bench_bookings.queries.slot_watches import slot_availability
 from core.labs.models import (
     BenchBooking,
     BenchSlotWatch,
     BookingApprovalStatus,
     BookingStatus,
+    DowntimeBookingAccess,
+    DowntimeReason,
     LabProject,
+    ResourceCondition,
     SlotWatchStatus,
 )
 from core.labs.models.booking import MAX_INTERVAL_WEEKS, MAX_SERIES_OCCURRENCES
@@ -397,6 +403,69 @@ class BenchAvailabilityResultSerializer(serializers.Serializer):
     window_ends_at = serializers.DateTimeField(read_only=True)
     is_truncated = serializers.BooleanField(read_only=True, help_text="More benches matched than were returned.")
     benches = BenchAvailabilitySerializer(many=True, read_only=True)
+
+
+class BenchDowntimeQuerySerializer(serializers.Serializer):
+    bench_id = CSVField(PositiveIDField(), max_items=MAX_DOWNTIME_BENCHES, help_text="The benches to look at.")
+    starts_at = QueryDateTimeField(help_text="Window start, RFC 3339 with offset.")
+    ends_at = QueryDateTimeField(
+        help_text=f"Window end (exclusive). The window is at most {MAX_DOWNTIME_WINDOW.days} days."
+    )
+
+    def validate(self, attrs):
+        if attrs["ends_at"] <= attrs["starts_at"]:
+            raise serializers.ValidationError({"ends_at": "The window must end after it starts."}, code="invalid")
+        if attrs["ends_at"] - attrs["starts_at"] > MAX_DOWNTIME_WINDOW:
+            raise serializers.ValidationError(
+                {"ends_at": f"The window is at most {MAX_DOWNTIME_WINDOW.days} days."}, code="invalid"
+            )
+        return attrs
+
+    @staticmethod
+    def to_query_kwargs(validated_data) -> dict:
+        return {
+            "bench_ids": validated_data["bench_id"],
+            "starts_at": validated_data["starts_at"],
+            "ends_at": validated_data["ends_at"],
+        }
+
+
+class BenchDowntimeSerializer(serializers.Serializer):
+    """One downtime window as a person booking a bench may see it: never its notes or who recorded it."""
+
+    id = serializers.IntegerField(read_only=True)
+    bench_ids = serializers.ListField(
+        child=serializers.IntegerField(), read_only=True, help_text="The asked benches this window covers."
+    )
+    scope = serializers.SerializerMethodField(help_text="What is down: the bench itself, its station or its room.")
+    condition = serializers.SerializerMethodField()
+    reason = serializers.SerializerMethodField()
+    booking_access = serializers.SerializerMethodField(help_text="Who may still book the benches in the window.")
+    starts_at = serializers.DateTimeField(read_only=True)
+    ends_at = serializers.DateTimeField(read_only=True, allow_null=True, help_text="Null while the end is not known.")
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_scope(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj.scope, DOWNTIME_SCOPE_CHOICES)
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_condition(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj.condition, ResourceCondition.choices)
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_reason(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj.reason, DowntimeReason.choices)
+
+    @extend_schema_field(ChoiceReferenceSerializer)
+    def get_booking_access(self, obj) -> dict[str, str] | None:
+        return to_choice_reference(obj.booking_access, DowntimeBookingAccess.choices)
+
+
+class BenchDowntimeResultSerializer(serializers.Serializer):
+    window_starts_at = serializers.DateTimeField(read_only=True)
+    window_ends_at = serializers.DateTimeField(read_only=True)
+    is_truncated = serializers.BooleanField(read_only=True, help_text="More windows matched than were returned.")
+    downtimes = BenchDowntimeSerializer(many=True, read_only=True)
 
 
 class BenchSlotWatchCreateSerializer(serializers.Serializer):

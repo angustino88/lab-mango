@@ -4434,6 +4434,90 @@ components:
           $ref: '#/components/schemas/BenchResourceDetail'
       required:
       - data
+    BenchDowntime:
+      type: object
+      description: 'One downtime window as a person booking a bench may see it: never
+        its notes or who recorded it.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        bench_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+          description: The asked benches this window covers.
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: 'What is down: the bench itself, its station or its room.'
+        condition:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        booking_access:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Who may still book the benches in the window.
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Null while the end is not known.
+      required:
+      - bench_ids
+      - booking_access
+      - condition
+      - ends_at
+      - id
+      - reason
+      - scope
+      - starts_at
+    BenchDowntimeResult:
+      type: object
+      properties:
+        window_starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        window_ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_truncated:
+          type: boolean
+          readOnly: true
+          description: More windows matched than were returned.
+        downtimes:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchDowntime'
+          readOnly: true
+      required:
+      - downtimes
+      - is_truncated
+      - window_ends_at
+      - window_starts_at
+    BenchDowntimesSerializersBenchDowntimeResultDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchDowntimeResult'
+      required:
+      - data
     BenchEquipmentCandidate:
       type: object
       description: A unit that ``assign_equipment`` accepts for this bench now, with
