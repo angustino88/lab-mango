@@ -67,6 +67,7 @@ def seed() -> Report:
 
 def _seed() -> Report:
     from tools.stubs.demo.bookings import Bookings
+    from tools.stubs.demo.connections import Connections
     from tools.stubs.demo.finance import Finance
     from tools.stubs.demo.inventory import Inventory
     from tools.stubs.demo.live import Live
@@ -82,6 +83,7 @@ def _seed() -> Report:
     parts = (
         inventory,
         Procurement(calendar, people, inventory),
+        Connections(calendar, people, inventory),
         Finance(calendar, people, inventory),
         ServiceDesk(calendar, people, inventory),
         bookings,
@@ -106,6 +108,7 @@ def status() -> list[tuple[str, int]]:
         ("bookings on them", labs.BenchBooking.objects.filter(bench__in=benches).count()),
         ("session logs on them", labs.LabSessionLog.objects.filter(bench__in=benches).count()),
         ("equipment (all)", labs.Equipment.objects.filter(deleted_at__isnull=True).count()),
+        ("connections (all)", labs.EquipmentConnection.objects.filter(disconnected_at__isnull=True).count()),
         ("requisitions (all)", labs.Requisition.objects.count()),
         ("expenses (all)", labs.Expense.objects.count()),
         ("tickets (all)", Ticket.objects.count()),

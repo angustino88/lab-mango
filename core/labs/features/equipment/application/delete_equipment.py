@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
 from core.labs.features.licenses.public import UnassignLicenseInput, unassign_license
@@ -13,6 +14,8 @@ from core.labs.models import (
     Equipment,
     EquipmentAssignment,
     EquipmentBooking,
+    EquipmentConnection,
+    EquipmentConnectionEndReason,
     EquipmentLoan,
     LicenseAssignment,
     LoanCloseReason,
@@ -23,6 +26,7 @@ from core.labs.models.resource.equipment.loan import CONDITION_NOTE_MAX_LENGTH
 
 from ..exceptions import EquipmentInUse
 from ._placement import close_placement, lock_active_loan, lock_active_placement
+from .connections import end_active_connections
 
 FORCE_DELETE_REASON_MIN_LENGTH = 3
 FORCE_DELETE_REASON_MAX_LENGTH = 500
@@ -46,6 +50,7 @@ class ForceDeleteReleasedSummary:
     loans: int = 0
     license_assignments: int = 0
     bookings: int = 0
+    connections: int = 0
 
 
 @dataclass(frozen=True, slots=True)
@@ -59,7 +64,7 @@ def delete_equipment(command: DeleteEquipmentInput, *, actor):
     """Lock and soft-delete one equipment model, refusing while live records point at it.
 
     Race guard: the ``Equipment`` row lock. ``assign_equipment`` and ``assign_license`` lock the
-    same row first and only accept non-deleted equipment, so neither can add a dependent between
+    same row first (``connect_equipment`` too) and only accept non-deleted equipment, so none can add a dependent between
     the checks below and the soft delete. Equipment bookings have no application write path yet
     (Django admin only); the booking feature must lock ``Equipment`` first as well.
     Idempotency: deleting an already deleted unit raises ``DoesNotExist`` (404), as before.
@@ -80,7 +85,7 @@ def delete_equipment(command: DeleteEquipmentInput, *, actor):
 def force_delete_equipment(command: ForceDeleteEquipmentInput, *, actor) -> ForceDeleteEquipmentResult:
     """Release all live dependents atomically and soft-delete an equipment item.
 
-    Race guard: locks ``Equipment`` first, then closes active placement, active loan, active
+    Race guard: locks ``Equipment`` first, then closes active placement, connections, active loan, active
     license assignments (via ``licenses.public.unassign_license`` in ascending ``license_id``
     order to match ``assign_license``'s lock order), and active bookings (in ascending ``pk``
     order), all inside one transaction before soft-deleting the equipment row.
@@ -105,11 +110,14 @@ def _force_delete_equipment_tx(equipment_id: int, *, reason: str, actor) -> Forc
     now = timezone.now()
     acting_user = actor if getattr(actor, "is_authenticated", False) else None
 
-    # 1. Close any active placement (bench, station, room, or untracked note).
+    # 1. Close any active placement (bench, station, room, or untracked note) and end its connections.
     placement = lock_active_placement(instance)
     bench_released = 1 if (placement is not None and placement.bench_id is not None) else 0
     if placement is not None:
-        close_placement(placement, actor=actor)
+        close_placement(placement, actor=actor, connections_end=None)
+    connections_released = end_active_connections(
+        (instance.pk,), reason=EquipmentConnectionEndReason.UNIT_GONE, actor=actor
+    )
 
     # 2. Close any active loan.
     loan = lock_active_loan(instance)
@@ -154,6 +162,7 @@ def _force_delete_equipment_tx(equipment_id: int, *, reason: str, actor) -> Forc
         loans=loans_released,
         license_assignments=len(active_license_ids),
         bookings=len(active_bookings),
+        connections=connections_released,
     )
 
     # 5. Record audit entry when an authenticated actor performs the force delete.
@@ -172,6 +181,7 @@ def _force_delete_equipment_tx(equipment_id: int, *, reason: str, actor) -> Forc
                     "loans": released.loans,
                     "license_assignments": released.license_assignments,
                     "bookings": released.bookings,
+                    "connections": released.connections,
                 },
             },
         ).save(actor=acting_user)
@@ -195,9 +205,15 @@ def _ensure_no_live_dependents(equipment_id: int) -> None:
         approval_status__in=Booking.RESERVING_APPROVAL_STATUSES,
     ).exists():
         blockers.append("booking")
+    # A shared supply in a rack is not on a bench, but units on benches depend on it.
+    if EquipmentConnection.objects.filter(
+        Q(source_id=equipment_id) | Q(target_id=equipment_id), disconnected_at__isnull=True
+    ).exists():
+        blockers.append("connection")
     if blockers:
         raise EquipmentInUse(
-            "Unassign the bench, take back a loan, release license seats, and cancel active bookings before deleting.",
+            "Unassign the bench, take back a loan, release license seats, cancel active bookings, and disconnect "
+            "the unit from other units before deleting.",
             details={"blockers": blockers},
         )
 

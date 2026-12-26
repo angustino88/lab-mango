@@ -1,12 +1,13 @@
 """Place equipment on a bench, at a station, in a room, or at an untracked place; or remove it."""
 
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.db.models import F
 
-from core.labs.models import Bench, Equipment, EquipmentAssignment
+from core.labs.models import Bench, Equipment, EquipmentAssignment, EquipmentConnectionEndReason
 from core.labs.models.resource.equipment.assignment import RackMountType, RackSide
 
 from ..queries.station_storage_layout import resolve_station_storage_spec
@@ -20,6 +21,7 @@ from ._placement import (
     rest_equipment,
 )
 from .assign_equipment import AssignEquipmentInput, assign_equipment
+from .connections import end_active_connections
 from .unassign_equipment import UnassignEquipmentInput, unassign_equipment
 
 
@@ -193,20 +195,25 @@ def remove_placement(command: RemovePlacementInput, *, actor):
     return current
 
 
+class ClosedPlacements(NamedTuple):
+    equipment: int
+    connections: int
+
+
 def close_placements_for_location(
     *,
     room_id: int | None = None,
     station_id: int | None = None,
     bench_id: int | None = None,
     actor,
-) -> int:
+) -> ClosedPlacements:
     """Close every active equipment placement pointing at a single room, station, or bench.
 
     Race guard: callers hold the parent ``Room``, ``Station``, or ``Bench`` row lock inside
     their transaction. This helper locks only ``EquipmentAssignment`` rows in ascending ``pk``
-    order (never locking ``Equipment``) to avoid lock-order inversion with ``place_equipment`` /
-    ``assign_equipment`` (which lock ``Equipment`` then the target location). Returns the count
-    of active placements closed for non-deleted equipment.
+    order, then the units' active connections (never locking ``Equipment``) to avoid lock-order inversion with ``place_equipment`` /
+    ``assign_equipment`` (which lock ``Equipment`` then the target location). Counts
+    the placements closed for non-deleted equipment, and the connections ended.
     """
     targets = [
         (field, value)
@@ -224,7 +231,7 @@ def close_placements_for_location(
         .order_by("pk")
     )
     if not placements:
-        return 0
+        return ClosedPlacements(equipment=0, connections=0)
     acting_user = actor if getattr(actor, "is_authenticated", False) else None
     live_equipment_ids = set(
         Equipment.objects.filter(
@@ -234,13 +241,20 @@ def close_placements_for_location(
     )
     closed_live = 0
     for placement in placements:
-        close_placement(placement, actor=acting_user)
+        close_placement(placement, actor=acting_user, connections_end=None)
         if placement.equipment_id in live_equipment_ids:
             closed_live += 1
-    return closed_live
+    # After every placement, so the order stays placements, then connections (application/connections.py).
+    ended = end_active_connections(
+        [item.equipment_id for item in placements],
+        reason=EquipmentConnectionEndReason.UNIT_MOVED,
+        actor=acting_user,
+    )
+    return ClosedPlacements(equipment=closed_live, connections=ended)
 
 
 __all__ = (
+    "ClosedPlacements",
     "PlaceEquipmentInput",
     "RemovePlacementInput",
     "close_placements_for_location",

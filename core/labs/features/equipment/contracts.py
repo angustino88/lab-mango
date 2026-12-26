@@ -82,21 +82,53 @@ class SetupRequirementCheck:
     with_problems: tuple[Any, ...]
     ready_count: int
     with_problems_count: int
+    # Units that stand elsewhere and are connected to a unit on the bench: a shared power supply or PC.
+    connected: tuple[Any, ...] = ()
+
+    @property
+    def in_use(self) -> tuple[Any, ...]:
+        """The units that fill the line now: on the bench, or connected to it from elsewhere."""
+        return (*self.on_bench, *self.connected)
 
     @property
     def missing(self) -> int:
-        return max(0, self.quantity - len(self.on_bench) - len(self.ready))
+        return max(0, self.quantity - len(self.in_use) - len(self.ready))
 
     @property
     def status(self) -> str:
-        if len(self.on_bench) >= self.quantity:
+        if len(self.in_use) >= self.quantity:
             return "on_bench"
         return "available" if self.missing == 0 else "short"
+
+
+@dataclass(frozen=True, slots=True)
+class RequiredConnection:
+    """Each unit filling line ``target_key`` needs a connection from a unit matching line ``source_key``."""
+
+    key: int
+    source_key: int
+    target_key: int
+    connection_type: str
+
+
+CONNECTION_CHECK_CHOICES = (("present", "Connected"), ("missing", "Not connected"), ("not_checked", "Not checked"))
+
+
+@dataclass(frozen=True, slots=True)
+class RequiredConnectionCheck:
+    """``units_without`` are the units that lack the connection. ``not_checked``: no unit fills the target line."""
+
+    key: int
+    status: str
+    units_without: tuple[Any, ...] = ()
 
 
 __all__ = (
     "SetupRequirement",
     "SetupRequirementCheck",
+    "CONNECTION_CHECK_CHOICES",
+    "RequiredConnection",
+    "RequiredConnectionCheck",
     "SaveBenchLayoutInput",
     "SaveStationStorageLayoutInput",
     "ActiveEquipmentBenchAssignment",

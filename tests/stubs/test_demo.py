@@ -13,13 +13,16 @@ from django.db import connection, transaction
 from django.test import override_settings
 from freezegun import freeze_time
 
+from core.labs.features.benches.queries.setup_templates import check_setup_template
 from core.labs.features.procurement.public import signed_record_count, verify_requisition_audit_chain
 from core.labs.models import (
     Bench,
     BenchBooking,
     BenchBookingLimit,
+    BenchSetupTemplate,
     ComputingActivity,
     Equipment,
+    EquipmentConnection,
     EquipmentLoan,
     Expense,
     ExpensePayment,
@@ -47,7 +50,9 @@ MODELS = (
     LabSessionLog,
     Requisition,
     RequisitionTransaction,
+    BenchSetupTemplate,
     Equipment,
+    EquipmentConnection,
     EquipmentLoan,
     Expense,
     ExpensePayment,
@@ -135,6 +140,30 @@ class TestDemoLab:
         assert not logs.filter(access_type="booked", booking__isnull=True).exists()
         assert not logs.filter(user__isnull=True).exists()
         assert all(log.login_time < log.logout_time <= self.now for log in logs)
+
+    def test_every_bench_shows_connections_and_only_the_unfinished_ones_fail_their_setup_check(self):
+        benches = Bench.objects.filter(sku__in=[item["sku"] for item in load("inventory")["benches"]])
+        unfinished = set()
+        for bench in benches:
+            assert EquipmentConnection.objects.filter(
+                source__bench_assignments__bench=bench,
+                source__bench_assignments__unassigned_at__isnull=True,
+                disconnected_at__isnull=True,
+            ).exists()
+            if not check_setup_template(template_id=bench.setup_template_id, bench_id=bench.pk)["is_connected"]:
+                unfinished.add(bench.sku)
+        assert unfinished == {"HIL-04", "HIL-05", "ECU-03", "ECU-04"}
+
+    def test_connections_include_a_shared_instrument_and_an_ended_one(self):
+        ecu = Equipment.objects.get(bench_assignments__bench__sku="ECU-02", kind__name="ECU sample")
+        shared = ecu.connections_out.get()
+        assert shared.target.sku == "OSC-001"
+        assert shared.disconnected_at is None
+        moved = ecu.connections_in.filter(connection_type="can")
+        assert list(moved.order_by("connected_at").values_list("source_port", "end_reason")) == [
+            ("CH2", "removed"),
+            ("CH1", ""),
+        ]
 
     def test_bookings_have_a_past_and_a_future(self):
         statuses = set(BenchBooking.objects.values_list("status", flat=True))

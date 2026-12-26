@@ -1,8 +1,8 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 759,
-  "generated_at": "2026-12-26",
+  "total_endpoints": 765,
+  "generated_at": "2026-12-27",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -41826,6 +41826,15 @@
                       },
                       "readOnly": true
                     },
+                    "connections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true,
+                      "description": "Connections the set-up needs between its lines."
+                    },
                     "created_at": {
                       "type": "string",
                       "format": "date-time",
@@ -41839,6 +41848,7 @@
                   },
                   "required": [
                     "bench_type",
+                    "connections",
                     "created_at",
                     "description",
                     "id",
@@ -41870,6 +41880,9 @@
                 "bench_type": {},
                 "is_active": true,
                 "items": [
+                  {}
+                ],
+                "connections": [
                   {}
                 ],
                 "created_at": "2026-10-20T12:00:00Z",
@@ -42282,6 +42295,40 @@
                   }
                 }
               }
+            },
+            "connections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source_position": {
+                    "type": "integer",
+                    "maximum": 19,
+                    "minimum": 0,
+                    "description": "Index in ``items`` (from 0) of the supply, host or sender."
+                  },
+                  "target_position": {
+                    "type": "integer",
+                    "maximum": 19,
+                    "minimum": 0,
+                    "description": "Index in ``items`` (from 0) of the consumer, device or receiver."
+                  },
+                  "connection_type": {
+                    "type": "object",
+                    "description": "(max nesting depth reached)"
+                  },
+                  "is_optional": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "connection_type",
+                  "source_position",
+                  "target_position"
+                ]
+              },
+              "description": "Left out of a replace, the stored connections are kept while their lines are recognisable; otherwise the request is refused."
             }
           },
           "required": [
@@ -42304,6 +42351,14 @@
               "type_id": 1,
               "manufacturer_id": 1,
               "product_model_id": 1
+            }
+          ],
+          "connections": [
+            {
+              "source_position": 1,
+              "target_position": 1,
+              "connection_type": {},
+              "is_optional": false
             }
           ]
         }
@@ -42353,6 +42408,15 @@
                     },
                     "readOnly": true
                   },
+                  "connections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Connections the set-up needs between its lines."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -42366,6 +42430,7 @@
                 },
                 "required": [
                   "bench_type",
+                  "connections",
                   "created_at",
                   "description",
                   "id",
@@ -42388,6 +42453,9 @@
               "bench_type": {},
               "is_active": true,
               "items": [
+                {}
+              ],
+              "connections": [
                 {}
               ],
               "created_at": "2026-10-20T12:00:00Z",
@@ -42887,6 +42955,15 @@
                     },
                     "readOnly": true
                   },
+                  "connections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Connections the set-up needs between its lines."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -42900,6 +42977,7 @@
                 },
                 "required": [
                   "bench_type",
+                  "connections",
                   "created_at",
                   "description",
                   "id",
@@ -42922,6 +43000,9 @@
               "bench_type": {},
               "is_active": true,
               "items": [
+                {}
+              ],
+              "connections": [
                 {}
               ],
               "created_at": "2026-10-20T12:00:00Z",
@@ -43290,6 +43371,40 @@
                   }
                 }
               }
+            },
+            "connections": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "source_position": {
+                    "type": "integer",
+                    "maximum": 19,
+                    "minimum": 0,
+                    "description": "Index in ``items`` (from 0) of the supply, host or sender."
+                  },
+                  "target_position": {
+                    "type": "integer",
+                    "maximum": 19,
+                    "minimum": 0,
+                    "description": "Index in ``items`` (from 0) of the consumer, device or receiver."
+                  },
+                  "connection_type": {
+                    "type": "object",
+                    "description": "(max nesting depth reached)"
+                  },
+                  "is_optional": {
+                    "type": "boolean",
+                    "default": false
+                  }
+                },
+                "required": [
+                  "connection_type",
+                  "source_position",
+                  "target_position"
+                ]
+              },
+              "description": "Left out of a replace, the stored connections are kept while their lines are recognisable; otherwise the request is refused."
             }
           },
           "required": [
@@ -43312,6 +43427,14 @@
               "type_id": 1,
               "manufacturer_id": 1,
               "product_model_id": 1
+            }
+          ],
+          "connections": [
+            {
+              "source_position": 1,
+              "target_position": 1,
+              "connection_type": {},
+              "is_optional": false
             }
           ]
         }
@@ -43361,6 +43484,15 @@
                     },
                     "readOnly": true
                   },
+                  "connections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Connections the set-up needs between its lines."
+                  },
                   "created_at": {
                     "type": "string",
                     "format": "date-time",
@@ -43374,6 +43506,7 @@
                 },
                 "required": [
                   "bench_type",
+                  "connections",
                   "created_at",
                   "description",
                   "id",
@@ -43396,6 +43529,9 @@
               "bench_type": {},
               "is_active": true,
               "items": [
+                {}
+              ],
+              "connections": [
                 {}
               ],
               "created_at": "2026-10-20T12:00:00Z",
@@ -44190,7 +44326,21 @@
                     "readOnly": true,
                     "description": "Every required line is on the bench or can be filled from the inventory."
                   },
+                  "is_connected": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "Every required connection is in place; null without a bench."
+                  },
                   "lines": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "connections": {
                     "type": "array",
                     "items": {
                       "type": "object",
@@ -44201,6 +44351,8 @@
                 },
                 "required": [
                   "bench",
+                  "connections",
+                  "is_connected",
                   "is_ready",
                   "lines",
                   "template"
@@ -44216,7 +44368,11 @@
               "template": {},
               "bench": {},
               "is_ready": true,
+              "is_connected": true,
               "lines": [
+                {}
+              ],
+              "connections": [
                 {}
               ]
             }
@@ -49139,6 +49295,17 @@
                       "readOnly": true,
                       "nullable": true
                     },
+                    "setup_template": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "The set-up the bench is meant to follow."
+                    },
                     "description": {
                       "type": "string",
                       "readOnly": true
@@ -49336,6 +49503,7 @@
                     "room",
                     "setup_location",
                     "setup_location_path",
+                    "setup_template",
                     "shelf_count",
                     "sku",
                     "station_slot",
@@ -49374,6 +49542,7 @@
                 "last_audit": {},
                 "type": {},
                 "bench_group": {},
+                "setup_template": {},
                 "description": "string",
                 "documentation_url": "https://example.com/resource",
                 "setup_location": {},
@@ -49784,6 +49953,12 @@
               "minimum": 1,
               "nullable": true
             },
+            "setup_template_id": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true,
+              "description": "The set-up the bench is meant to follow. Left out of a PUT, it does not change."
+            },
             "description": {
               "type": "string"
             },
@@ -49902,6 +50077,7 @@
           "remark": "string",
           "type_id": 1,
           "bench_group_id": 1,
+          "setup_template_id": 1,
           "description": "string",
           "documentation_url": "https://example.com/resource",
           "setup_location_id": 1,
@@ -50019,6 +50195,17 @@
                     ],
                     "readOnly": true,
                     "nullable": true
+                  },
+                  "setup_template": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The set-up the bench is meant to follow."
                   },
                   "description": {
                     "type": "string",
@@ -50217,6 +50404,7 @@
                   "room",
                   "setup_location",
                   "setup_location_path",
+                  "setup_template",
                   "shelf_count",
                   "sku",
                   "station_slot",
@@ -50246,6 +50434,7 @@
               "last_audit": {},
               "type": {},
               "bench_group": {},
+              "setup_template": {},
               "description": "string",
               "documentation_url": "https://example.com/resource",
               "setup_location": {},
@@ -55460,6 +55649,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "setup_template": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The set-up the bench is meant to follow."
+                  },
                   "description": {
                     "type": "string",
                     "readOnly": true
@@ -55657,6 +55857,7 @@
                   "room",
                   "setup_location",
                   "setup_location_path",
+                  "setup_template",
                   "shelf_count",
                   "sku",
                   "station_slot",
@@ -55686,6 +55887,7 @@
               "last_audit": {},
               "type": {},
               "bench_group": {},
+              "setup_template": {},
               "description": "string",
               "documentation_url": "https://example.com/resource",
               "setup_location": {},
@@ -56052,6 +56254,12 @@
               "minimum": 1,
               "nullable": true
             },
+            "setup_template_id": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true,
+              "description": "The set-up the bench is meant to follow. Left out of a PUT, it does not change."
+            },
             "description": {
               "type": "string"
             },
@@ -56170,6 +56378,7 @@
           "remark": "string",
           "type_id": 1,
           "bench_group_id": 1,
+          "setup_template_id": 1,
           "description": "string",
           "documentation_url": "https://example.com/resource",
           "setup_location_id": 1,
@@ -56287,6 +56496,17 @@
                     ],
                     "readOnly": true,
                     "nullable": true
+                  },
+                  "setup_template": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The set-up the bench is meant to follow."
                   },
                   "description": {
                     "type": "string",
@@ -56485,6 +56705,7 @@
                   "room",
                   "setup_location",
                   "setup_location_path",
+                  "setup_template",
                   "shelf_count",
                   "sku",
                   "station_slot",
@@ -56514,6 +56735,7 @@
               "last_audit": {},
               "type": {},
               "bench_group": {},
+              "setup_template": {},
               "description": "string",
               "documentation_url": "https://example.com/resource",
               "setup_location": {},
@@ -57039,6 +57261,12 @@
               "minimum": 1,
               "nullable": true
             },
+            "setup_template_id": {
+              "type": "integer",
+              "minimum": 1,
+              "nullable": true,
+              "description": "The set-up the bench is meant to follow. Left out of a PUT, it does not change."
+            },
             "description": {
               "type": "string"
             },
@@ -57154,6 +57382,7 @@
           "remark": "string",
           "type_id": 1,
           "bench_group_id": 1,
+          "setup_template_id": 1,
           "description": "string",
           "documentation_url": "https://example.com/resource",
           "setup_location_id": 1,
@@ -57271,6 +57500,17 @@
                     ],
                     "readOnly": true,
                     "nullable": true
+                  },
+                  "setup_template": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The set-up the bench is meant to follow."
                   },
                   "description": {
                     "type": "string",
@@ -57469,6 +57709,7 @@
                   "room",
                   "setup_location",
                   "setup_location_path",
+                  "setup_template",
                   "shelf_count",
                   "sku",
                   "station_slot",
@@ -57498,6 +57739,7 @@
               "last_audit": {},
               "type": {},
               "bench_group": {},
+              "setup_template": {},
               "description": "string",
               "documentation_url": "https://example.com/resource",
               "setup_location": {},
@@ -58399,6 +58641,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "setup_template": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The set-up the bench is meant to follow."
+                  },
                   "description": {
                     "type": "string",
                     "readOnly": true
@@ -58596,6 +58849,7 @@
                   "room",
                   "setup_location",
                   "setup_location_path",
+                  "setup_template",
                   "shelf_count",
                   "sku",
                   "station_slot",
@@ -58625,6 +58879,7 @@
               "last_audit": {},
               "type": {},
               "bench_group": {},
+              "setup_template": {},
               "description": "string",
               "documentation_url": "https://example.com/resource",
               "setup_location": {},
@@ -60384,6 +60639,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "setup_template": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The set-up the bench is meant to follow."
+                  },
                   "description": {
                     "type": "string",
                     "readOnly": true
@@ -60581,6 +60847,7 @@
                   "room",
                   "setup_location",
                   "setup_location_path",
+                  "setup_template",
                   "shelf_count",
                   "sku",
                   "station_slot",
@@ -60610,6 +60877,7 @@
               "last_audit": {},
               "type": {},
               "bench_group": {},
+              "setup_template": {},
               "description": "string",
               "documentation_url": "https://example.com/resource",
               "setup_location": {},
@@ -61215,6 +61483,17 @@
                     "readOnly": true,
                     "nullable": true
                   },
+                  "setup_template": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The set-up the bench is meant to follow."
+                  },
                   "description": {
                     "type": "string",
                     "readOnly": true
@@ -61412,6 +61691,7 @@
                   "room",
                   "setup_location",
                   "setup_location_path",
+                  "setup_template",
                   "shelf_count",
                   "sku",
                   "station_slot",
@@ -61441,6 +61721,7 @@
               "last_audit": {},
               "type": {},
               "bench_group": {},
+              "setup_template": {},
               "description": "string",
               "documentation_url": "https://example.com/resource",
               "setup_location": {},
@@ -61791,6 +62072,363 @@
           }
         },
         "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/benches/{bench_id}/connections",
+      "method": "GET",
+      "operation_id": "labs_benches_connections_retrieve_by_bench_id",
+      "summary": "Get Benches Connections by Bench ID",
+      "description": "The units of a bench and every active connection with an end on it, for a diagram.\n\nA unit that stands elsewhere is listed when it is connected to one on this bench.",
+      "tags": [
+        "Equipment"
+      ],
+      "parameters": [
+        {
+          "name": "bench_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "bench": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "equipment": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Units on the bench first, then connected units from elsewhere."
+                  },
+                  "connections": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Active connections only."
+                  },
+                  "is_truncated": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "description": "The bench has more than 200 units or connections; the rest is left out."
+                  }
+                },
+                "required": [
+                  "bench",
+                  "connections",
+                  "equipment",
+                  "is_truncated"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "bench": {},
+              "equipment": [
+                {}
+              ],
+              "connections": [
+                {}
+              ],
+              "is_truncated": true
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "The caller is authenticated but not allowed to perform this operation (SEC-16).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -89141,6 +89779,2001 @@
           }
         },
         "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/equipment-connections",
+      "method": "POST",
+      "operation_id": "labs_equipment_connections_create",
+      "summary": "Create Equipment Connections",
+      "description": "Connect two units: at least one on a bench, the other on a bench, at a station or in a room.\n\nSending the same connection again returns it. The same units and type in the other direction, or the same\nports with another label or note, are a conflict.",
+      "tags": [
+        "Equipment"
+      ],
+      "parameters": [],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json"
+        ],
+        "required": true,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "description": "What can change on a connection. Another end or type is a new connection.",
+          "properties": {
+            "source_port": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "target_port": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "cable_label": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 255
+            },
+            "source_id": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
+            },
+            "target_id": {
+              "type": "integer",
+              "minimum": 1,
+              "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
+            },
+            "connection_type": {
+              "enum": [
+                "power",
+                "ac_power",
+                "wire",
+                "ground",
+                "usb",
+                "debug",
+                "serial",
+                "can",
+                "lin",
+                "flexray",
+                "ethernet_t1",
+                "ethernet",
+                "fiber",
+                "wifi",
+                "bluetooth",
+                "video",
+                "camera_link",
+                "measurement",
+                "digital_io",
+                "trigger",
+                "rf",
+                "other"
+              ],
+              "type": "string",
+              "description": "* `power` - DC power\n* `ac_power` - AC power\n* `wire` - Wire (single)\n* `ground` - Ground (earth)\n* `usb` - USB\n* `debug` - Debug (JTAG/SWD)\n* `serial` - Serial\n* `can` - CAN\n* `lin` - LIN\n* `flexray` - FlexRay\n* `ethernet_t1` - T1 Ethernet (automotive)\n* `ethernet` - Ethernet\n* `fiber` - Fiber (optical)\n* `wifi` - Wi-Fi\n* `bluetooth` - Bluetooth\n* `video` - Video (HDMI, DisplayPort)\n* `camera_link` - Camera link (GMSL, FPD-Link)\n* `measurement` - Measurement\n* `digital_io` - Digital I/O\n* `trigger` - Trigger (sync)\n* `rf` - RF (coax, antenna)\n* `other` - Other"
+            }
+          },
+          "required": [
+            "connection_type",
+            "source_id",
+            "target_id"
+          ]
+        },
+        "example_payload": {
+          "source_port": "string",
+          "target_port": "string",
+          "cable_label": "string",
+          "note": "string",
+          "source_id": 1,
+          "target_id": 1,
+          "connection_type": "power"
+        }
+      },
+      "responses": {
+        "201": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "One cable, lead or radio link between two units; active while ``disconnected_at`` is null.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "source": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
+                  },
+                  "target": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
+                  },
+                  "connection_type": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "source_port": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "target_port": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "cable_label": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "note": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "connected_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "disconnected_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "end_reason": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "cable_label",
+                  "connected_at",
+                  "connection_type",
+                  "disconnected_at",
+                  "end_reason",
+                  "id",
+                  "note",
+                  "source",
+                  "source_port",
+                  "target",
+                  "target_port"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "source": {},
+              "target": {},
+              "connection_type": {},
+              "source_port": "string",
+              "target_port": "string",
+              "cable_label": "string",
+              "note": "string",
+              "connected_at": "2026-10-20T12:00:00Z",
+              "disconnected_at": "2026-10-20T12:00:00Z",
+              "end_reason": {}
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "The caller is authenticated but not allowed to perform this operation (SEC-16).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "415": {
+          "description": "The request body uses a media type this operation does not accept (SAF-3).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/equipment-connections/{connection_id}",
+      "method": "GET",
+      "operation_id": "labs_equipment_connections_retrieve_by_connection_id",
+      "summary": "Get Equipment Connections by Connection ID",
+      "description": "One connection, active or ended. PATCH changes its ports, cable label or note while it is active.",
+      "tags": [
+        "Equipment"
+      ],
+      "parameters": [
+        {
+          "name": "connection_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "One cable, lead or radio link between two units; active while ``disconnected_at`` is null.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "source": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
+                  },
+                  "target": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
+                  },
+                  "connection_type": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "source_port": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "target_port": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "cable_label": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "note": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "connected_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "disconnected_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "end_reason": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "cable_label",
+                  "connected_at",
+                  "connection_type",
+                  "disconnected_at",
+                  "end_reason",
+                  "id",
+                  "note",
+                  "source",
+                  "source_port",
+                  "target",
+                  "target_port"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "source": {},
+              "target": {},
+              "connection_type": {},
+              "source_port": "string",
+              "target_port": "string",
+              "cable_label": "string",
+              "note": "string",
+              "connected_at": "2026-10-20T12:00:00Z",
+              "disconnected_at": "2026-10-20T12:00:00Z",
+              "end_reason": {}
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "The caller is authenticated but not allowed to perform this operation (SEC-16).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/equipment-connections/{connection_id}",
+      "method": "PATCH",
+      "operation_id": "labs_equipment_connections_partial_update_by_connection_id",
+      "summary": "Update Equipment Connections by Connection ID",
+      "description": "One connection, active or ended. PATCH changes its ports, cable label or note while it is active.",
+      "tags": [
+        "Equipment"
+      ],
+      "parameters": [
+        {
+          "name": "connection_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": {
+        "content_type": "application/json",
+        "supported_content_types": [
+          "application/json"
+        ],
+        "required": false,
+        "description": "",
+        "schema": {
+          "type": "object",
+          "description": "What can change on a connection. Another end or type is a new connection.",
+          "properties": {
+            "source_port": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "target_port": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "cable_label": {
+              "type": "string",
+              "maxLength": 64
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 255
+            }
+          }
+        },
+        "example_payload": {
+          "source_port": "string",
+          "target_port": "string",
+          "cable_label": "string",
+          "note": "string"
+        }
+      },
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "One cable, lead or radio link between two units; active while ``disconnected_at`` is null.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "source": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
+                  },
+                  "target": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
+                  },
+                  "connection_type": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "source_port": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "target_port": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "cable_label": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "note": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "connected_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "disconnected_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "end_reason": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "cable_label",
+                  "connected_at",
+                  "connection_type",
+                  "disconnected_at",
+                  "end_reason",
+                  "id",
+                  "note",
+                  "source",
+                  "source_port",
+                  "target",
+                  "target_port"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "source": {},
+              "target": {},
+              "connection_type": {},
+              "source_port": "string",
+              "target_port": "string",
+              "cable_label": "string",
+              "note": "string",
+              "connected_at": "2026-10-20T12:00:00Z",
+              "disconnected_at": "2026-10-20T12:00:00Z",
+              "end_reason": {}
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "The caller is authenticated but not allowed to perform this operation (SEC-16).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "415": {
+          "description": "The request body uses a media type this operation does not accept (SAF-3).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/equipment-connections/{connection_id}/actions/disconnect",
+      "method": "POST",
+      "operation_id": "labs_equipment_connections_actions_disconnect_create_by_connection_id",
+      "summary": "Disconnect Equipment Connections by Connection ID",
+      "description": "End a connection; it stays in both units' history. Repeating it changes nothing.",
+      "tags": [
+        "Equipment"
+      ],
+      "parameters": [
+        {
+          "name": "connection_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "description": "One cable, lead or radio link between two units; active while ``disconnected_at`` is null.",
+                "properties": {
+                  "id": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "source": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
+                  },
+                  "target": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
+                  },
+                  "connection_type": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "source_port": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "target_port": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "cable_label": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "note": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "connected_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "disconnected_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true,
+                    "nullable": true
+                  },
+                  "end_reason": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "nullable": true,
+                    "readOnly": true
+                  }
+                },
+                "required": [
+                  "cable_label",
+                  "connected_at",
+                  "connection_type",
+                  "disconnected_at",
+                  "end_reason",
+                  "id",
+                  "note",
+                  "source",
+                  "source_port",
+                  "target",
+                  "target_port"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": 1,
+              "source": {},
+              "target": {},
+              "connection_type": {},
+              "source_port": "string",
+              "target_port": "string",
+              "cable_label": "string",
+              "note": "string",
+              "connected_at": "2026-10-20T12:00:00Z",
+              "disconnected_at": "2026-10-20T12:00:00Z",
+              "end_reason": {}
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "The caller is authenticated but not allowed to perform this operation (SEC-16).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
           "description": "",
           "content_type": "application/json",
           "schema": {
@@ -127543,6 +130176,486 @@
               "inactive_at": "2026-10-20T12:00:00Z",
               "inactive_reminder_count": 1,
               "updated_at": "2026-10-20T12:00:00Z"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "The caller is authenticated but not allowed to perform this operation (SEC-16).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/labs/equipment/{equipment_id}/connections",
+      "method": "GET",
+      "operation_id": "labs_equipment_connections_retrieve_by_equipment_id",
+      "summary": "Get Equipment Connections by Equipment ID",
+      "description": "One unit's connections in both directions: active ones first, ended ones on request.",
+      "tags": [
+        "Equipment"
+      ],
+      "parameters": [
+        {
+          "name": "equipment_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "integer"
+          }
+        },
+        {
+          "name": "include_ended",
+          "in": "query",
+          "required": false,
+          "description": "Also list connections that have ended, after the active ones.",
+          "schema": {
+            "type": "boolean",
+            "default": false
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "description": "A connection seen from one unit.",
+                  "properties": {
+                    "id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "source": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
+                    },
+                    "target": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
+                    },
+                    "connection_type": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "source_port": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "target_port": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "cable_label": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "note": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "connected_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "disconnected_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true
+                    },
+                    "end_reason": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
+                    },
+                    "connected_equipment": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "The unit at the other end."
+                    }
+                  },
+                  "required": [
+                    "cable_label",
+                    "connected_at",
+                    "connected_equipment",
+                    "connection_type",
+                    "disconnected_at",
+                    "end_reason",
+                    "id",
+                    "note",
+                    "source",
+                    "source_port",
+                    "target",
+                    "target_port"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": 1,
+                "source": {},
+                "target": {},
+                "connection_type": {},
+                "source_port": "string",
+                "target_port": "string",
+                "cable_label": "string",
+                "note": "string",
+                "connected_at": "2026-10-20T12:00:00Z",
+                "disconnected_at": "2026-10-20T12:00:00Z",
+                "end_reason": {},
+                "connected_equipment": {}
+              }
+            ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
             }
           }
         },
@@ -311950,7 +315063,7 @@
       "method": "GET",
       "operation_id": "labs_workbook_imports_export_retrieve",
       "summary": "Get Workbook Imports Export",
-      "description": "Download the current data as a data workbook (.xlsx): the template with spaces and equipment filled in.\n\nEdit the file and upload it with ``mode=upsert`` to update the records; the asset tag identifies each record.",
+      "description": "Download the current data as a data workbook (.xlsx): the template with the current records.\n\nEdit the file and upload it with ``mode=upsert`` to update the records; the asset tag identifies each record.",
       "tags": [
         "Workbook Import"
       ],

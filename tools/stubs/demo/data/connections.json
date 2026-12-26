@@ -1,0 +1,92 @@
+{
+  "_comment": "What is connected to what on the demo benches, and the setup templates to check them against. 'from' and 'to' name models of inventory.json and mean the unit of that model on the bench; 'ecu' means whichever ECU sample stands there, 'to_unit': 2 the second unit, 'to_bench' a unit on another bench. A connection runs from the supply, host or sender. It starts on 'connected_days' unless it has 'days', and ends on 'until_days'; days count as in inventory.json. 'label' starts the cable label. HIL-04 lacks its CAN cable, and HIL-05, ECU-03 and ECU-04 have no ECU, so their setup checks report something missing.",
+  "connected_days": -284,
+  "templates": [
+    {
+      "name": "HIL test", "bench_type": "HIL bench", "benches": ["hil1", "hil2", "hil3", "hil4", "hil5"],
+      "description": "Closed-loop test of one ECU against the real-time simulator.",
+      "lines": [
+        {"model": "workstation",  "label": "Test PC"},
+        {"model": "monitor",      "label": "Monitor", "quantity": 2, "optional": true},
+        {"model": "simulator",    "label": "HIL simulator"},
+        {"model": "businterface", "label": "CAN interface"},
+        {"model": "psu",          "label": "Power supply"},
+        {"model": "radar_ecu",    "label": "ECU under test"}
+      ],
+      "connections": [
+        {"from": "workstation",  "to": "simulator",    "type": "ethernet"},
+        {"from": "workstation",  "to": "businterface", "type": "usb"},
+        {"from": "businterface", "to": "radar_ecu",    "type": "can"},
+        {"from": "psu",          "to": "radar_ecu",    "type": "power"}
+      ]
+    },
+    {
+      "name": "ECU flashing and debugging", "bench_type": "ECU debug bench", "benches": ["ecu1", "ecu2", "ecu3", "ecu4"],
+      "description": "Flash, debug and trace one ECU, with its bus traffic.",
+      "lines": [
+        {"model": "workstation",  "label": "Test PC"},
+        {"model": "debugger",     "label": "Debugger"},
+        {"model": "businterface", "label": "CAN/LIN interface"},
+        {"model": "psu",          "label": "Power supply"},
+        {"model": "body_ecu",     "label": "ECU under test"},
+        {"model": "scope",        "label": "Oscilloscope", "optional": true}
+      ],
+      "connections": [
+        {"from": "workstation",  "to": "debugger",     "type": "usb"},
+        {"from": "debugger",     "to": "body_ecu",     "type": "debug"},
+        {"from": "workstation",  "to": "businterface", "type": "usb"},
+        {"from": "businterface", "to": "body_ecu",     "type": "can"},
+        {"from": "businterface", "to": "body_ecu",     "type": "lin", "optional": true},
+        {"from": "psu",          "to": "body_ecu",     "type": "power"}
+      ]
+    },
+    {
+      "name": "Head unit connectivity", "bench_type": "Infotainment bench", "benches": ["ivi1", "ivi2", "ivi3"],
+      "description": "Head unit with its display on the test Wi-Fi.",
+      "lines": [
+        {"model": "workstation", "label": "Test PC"},
+        {"model": "head_unit",   "label": "Head unit"},
+        {"model": "router",      "label": "Wi-Fi access point"},
+        {"model": "monitor",     "label": "Display"}
+      ],
+      "connections": [
+        {"from": "workstation", "to": "head_unit", "type": "usb"},
+        {"from": "workstation", "to": "router",    "type": "ethernet"},
+        {"from": "router",      "to": "head_unit", "type": "wifi"},
+        {"from": "head_unit",   "to": "monitor",   "type": "video"}
+      ]
+    }
+  ],
+  "connections": [
+    {"benches": ["hil1", "hil2", "hil3", "hil4", "hil5"], "from": "workstation", "to": "monitor", "type": "video", "from_port": "DP 1", "to_port": "DP"},
+    {"benches": ["hil1", "hil2", "hil3", "hil4", "hil5"], "from": "workstation", "to": "monitor", "to_unit": 2, "type": "video", "from_port": "DP 2", "to_port": "DP"},
+    {"benches": ["hil1", "hil2", "hil3", "hil4", "hil5"], "from": "workstation", "to": "simulator", "type": "ethernet", "from_port": "LAN 2"},
+    {"benches": ["hil1", "hil2", "hil3", "hil4", "hil5"], "from": "workstation", "to": "businterface", "type": "usb", "from_port": "USB 3"},
+    {"benches": ["hil1", "hil2", "hil3"], "from": "businterface", "to": "ecu", "type": "can", "from_port": "CH1", "label": "CAN"},
+    {"benches": ["hil1", "hil2", "hil3", "hil4"], "from": "psu", "to": "ecu", "type": "power", "from_port": "CH1", "to_port": "VBAT", "note": "12 V, limit 5 A"},
+    {"benches": ["hil1", "hil2", "hil3", "hil4"], "from": "psu", "to": "ecu", "type": "ground", "from_port": "GND"},
+    {"benches": ["hil1", "hil2"], "from": "simulator", "to": "ecu", "type": "ethernet_t1", "from_port": "ETH 1", "note": "Simulated radar targets"},
+    {"benches": ["hil3", "hil4"], "from": "simulator", "to": "ecu", "type": "digital_io", "from_port": "DIO 1"},
+    {"benches": ["hil1"], "from": "power_strip", "to": "psu", "type": "ac_power", "from_port": "Outlet 1"},
+    {"benches": ["hil1"], "from": "power_strip", "to": "simulator", "type": "ac_power", "from_port": "Outlet 2"},
+    {"benches": ["hil1"], "from": "power_strip", "to": "workstation", "type": "ac_power", "from_port": "Outlet 3"},
+
+    {"benches": ["ecu1", "ecu2", "ecu3", "ecu4"], "from": "workstation", "to": "monitor", "type": "video", "from_port": "DP 1", "to_port": "DP"},
+    {"benches": ["ecu1", "ecu2", "ecu3", "ecu4"], "from": "workstation", "to": "debugger", "type": "usb", "from_port": "USB 2", "label": "DBG"},
+    {"benches": ["ecu1", "ecu2", "ecu3", "ecu4"], "from": "workstation", "to": "businterface", "type": "usb", "from_port": "USB 3"},
+    {"benches": ["ecu1", "ecu2"], "from": "debugger", "to": "ecu", "type": "debug", "to_port": "JTAG"},
+    {"benches": ["ecu1"], "from": "businterface", "to": "ecu", "type": "can", "from_port": "CH1", "label": "CAN"},
+    {"benches": ["ecu2"], "from": "businterface", "to": "ecu", "type": "can", "from_port": "CH2", "label": "CAN", "until_days": -62},
+    {"benches": ["ecu2"], "from": "businterface", "to": "ecu", "type": "can", "from_port": "CH1", "label": "CAN", "days": -62, "note": "Moved from CH2, same as ECU-01"},
+    {"benches": ["ecu1", "ecu2"], "from": "businterface", "to": "ecu", "type": "lin", "from_port": "CH3"},
+    {"benches": ["ecu1", "ecu2"], "from": "psu", "to": "ecu", "type": "power", "from_port": "CH1", "to_port": "VBAT", "note": "12 V, limit 5 A"},
+    {"benches": ["ecu1"], "from": "power_strip", "to": "psu", "type": "ac_power", "from_port": "Outlet 1"},
+    {"benches": ["ecu1"], "from": "ecu", "to": "scope", "type": "measurement", "to_port": "CH1", "note": "Supply ripple"},
+    {"benches": ["ecu2"], "from": "ecu", "to": "scope", "to_bench": "ecu1", "type": "measurement", "to_port": "CH2", "note": "Shares the oscilloscope of ECU-01"},
+
+    {"benches": ["ivi1", "ivi2", "ivi3"], "from": "head_unit", "to": "monitor", "type": "video", "from_port": "HDMI", "to_port": "HDMI"},
+    {"benches": ["ivi1", "ivi2", "ivi3"], "from": "workstation", "to": "head_unit", "type": "usb", "from_port": "USB 1"},
+    {"benches": ["ivi1", "ivi2", "ivi3"], "from": "workstation", "to": "router", "type": "ethernet", "from_port": "LAN 1"},
+    {"benches": ["ivi1", "ivi2", "ivi3"], "from": "router", "to": "head_unit", "type": "wifi", "note": "Test network, 5 GHz"}
+  ]
+}

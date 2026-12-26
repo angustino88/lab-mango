@@ -2,7 +2,7 @@ from django.urls import path
 
 from core.labs.features.equipment.categories.computing.api import ComputingActivityAPIView
 
-from . import collection, hardware_ids, matching, views
+from . import collection, connections, hardware_ids, matching, views
 from .reference_data import urlpatterns as reference_urlpatterns
 
 urlpatterns = [
@@ -116,6 +116,31 @@ urlpatterns = [
         "equipment/<int:equipment_id>/actions/force-delete",
         views.EquipmentForceDeleteAPIView.as_view(),
         name="equipment-action-force-delete",
+    ),
+    path(
+        "equipment/<int:equipment_id>/connections",
+        connections.UnitConnectionListAPIView.as_view(),
+        name="equipment-unit-connection-list",
+    ),
+    path(
+        "benches/<int:bench_id>/connections",
+        connections.BenchConnectionsAPIView.as_view(),
+        name="bench-connections",
+    ),
+    path(
+        "equipment-connections",
+        connections.EquipmentConnectionCreateAPIView.as_view(),
+        name="equipment-connection-create",
+    ),
+    path(
+        "equipment-connections/<int:connection_id>",
+        connections.EquipmentConnectionDetailAPIView.as_view(),
+        name="equipment-connection-detail",
+    ),
+    path(
+        "equipment-connections/<int:connection_id>/actions/disconnect",
+        connections.EquipmentConnectionDisconnectAPIView.as_view(),
+        name="equipment-connection-action-disconnect",
     ),
 
     # Lookup catalogs and options (ADR 002)

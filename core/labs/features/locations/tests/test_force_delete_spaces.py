@@ -96,7 +96,7 @@ def test_force_delete_room_detaches_stations_preserves_lifecycle_and_clears_rest
     )
     assert log.action == ResourceChangeLog.Action.DELETE
     assert log.new_value["reason"] == "Lab room closed for building renovation"
-    assert log.new_value["released"] == {"stations": 1, "equipment": 1}
+    assert log.new_value["released"] == {"stations": 1, "equipment": 1, "connections": 0}
 
     second = _client(coordinator).post(
         ROOT + f"rooms/{room.pk}/actions/force-delete",

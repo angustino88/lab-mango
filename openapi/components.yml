@@ -3114,6 +3114,12 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        setup_template:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+          description: The set-up the bench is meant to follow.
         description:
           type: string
           readOnly: true
@@ -3255,6 +3261,7 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - setup_template
       - shelf_count
       - sku
       - station_slot
@@ -4311,6 +4318,152 @@ components:
       - name
       - sku
       x-embedded-resource: true
+    BenchConnection:
+      type: object
+      description: An active connection with an end on the bench.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The supply (power), the host (data) or the unit that sends
+            (video, signals).
+        target:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The consumer (power), the device (data) or the unit that receives
+            (video, signals).
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        source_port:
+          type: string
+          readOnly: true
+        target_port:
+          type: string
+          readOnly: true
+        cable_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        connected_at:
+          type: string
+          format: date-time
+          readOnly: true
+        disconnected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+      required:
+      - cable_label
+      - connected_at
+      - connection_type
+      - disconnected_at
+      - end_reason
+      - id
+      - note
+      - source
+      - source_port
+      - target
+      - target_port
+      x-embedded-resource: true
+    BenchConnectionUnit:
+      type: object
+      description: A unit on the bench, or one that stands elsewhere (see ``placement``)
+        and is connected to it.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        placement:
+          allOf:
+          - $ref: '#/components/schemas/EquipmentPlacement'
+          nullable: true
+          readOnly: true
+        other_benches:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          description: Other benches with a unit connected to this one.
+      required:
+      - category
+      - id
+      - kind
+      - name
+      - other_benches
+      - placement
+      - sku
+      - uid
+      x-embedded-resource: true
+    BenchConnections:
+      type: object
+      properties:
+        bench:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchConnectionUnit'
+          readOnly: true
+          description: Units on the bench first, then connected units from elsewhere.
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchConnection'
+          readOnly: true
+          description: Active connections only.
+        is_truncated:
+          type: boolean
+          readOnly: true
+          description: The bench has more than 200 units or connections; the rest
+            is left out.
+      required:
+      - bench
+      - connections
+      - equipment
+      - is_truncated
+    BenchConnectionsConnectionsBenchConnectionsDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchConnections'
+      required:
+      - data
     BenchCreate:
       type: object
       description: Preserve the benches module's established strict-write helper.
@@ -4344,6 +4497,12 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        setup_template_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: The set-up the bench is meant to follow. Left out of a PUT,
+            it does not change.
         description:
           type: string
         documentation_url:
@@ -5506,6 +5665,12 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        setup_template:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+          description: The set-up the bench is meant to follow.
         description:
           type: string
           readOnly: true
@@ -5647,6 +5812,7 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - setup_template
       - shelf_count
       - sku
       - station_slot
@@ -5758,16 +5924,50 @@ components:
           readOnly: true
           description: Every required line is on the bench or can be filled from the
             inventory.
+        is_connected:
+          type: boolean
+          readOnly: true
+          nullable: true
+          description: Every required connection is in place; null without a bench.
         lines:
           type: array
           items:
             $ref: '#/components/schemas/BenchSetupLineCheck'
           readOnly: true
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupConnectionCheck'
+          readOnly: true
       required:
       - bench
+      - connections
+      - is_connected
       - is_ready
       - lines
       - template
+    BenchSetupConnectionCheck:
+      type: object
+      properties:
+        connection:
+          allOf:
+          - $ref: '#/components/schemas/BenchSetupTemplateConnection'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        units_without:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupUnit'
+          readOnly: true
+          description: Units that lack this connection.
+      required:
+      - connection
+      - status
+      - units_without
+      x-embedded-resource: true
     BenchSetupEquipment:
       type: object
       description: An equipment assignment owned by the bench setup (REL-15); ``equipment``
@@ -5817,8 +6017,8 @@ components:
         status:
           type: string
           readOnly: true
-          description: on_bench (already set up), available (the inventory can fill
-            it) or short (it cannot).
+          description: on_bench (already set up, on the bench or connected to it),
+            available (the inventory can fill it) or short (it cannot).
         missing:
           type: integer
           readOnly: true
@@ -5827,6 +6027,13 @@ components:
           items:
             $ref: '#/components/schemas/BenchSetupUnit'
           readOnly: true
+        connected:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupUnit'
+          readOnly: true
+          description: Units that stand elsewhere and are connected to a unit on the
+            bench.
         ready:
           type: array
           items:
@@ -5847,6 +6054,7 @@ components:
           type: integer
           readOnly: true
       required:
+      - connected
       - item
       - missing
       - on_bench
@@ -5881,6 +6089,12 @@ components:
           items:
             $ref: '#/components/schemas/BenchSetupTemplateItem'
           readOnly: true
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupTemplateConnection'
+          readOnly: true
+          description: Connections the set-up needs between its lines.
         created_at:
           type: string
           format: date-time
@@ -5891,6 +6105,7 @@ components:
           readOnly: true
       required:
       - bench_type
+      - connections
       - created_at
       - description
       - id
@@ -5906,6 +6121,58 @@ components:
           $ref: '#/components/schemas/BenchSetupCheck'
       required:
       - data
+    BenchSetupTemplateConnection:
+      type: object
+      description: Each unit of the target line needs a connection of this type from
+        a unit of the source line.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source_position:
+          type: integer
+          readOnly: true
+          description: Position of the line that feeds or drives.
+        target_position:
+          type: integer
+          readOnly: true
+          description: Position of the line that is fed or driven.
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_optional:
+          type: boolean
+          readOnly: true
+      required:
+      - connection_type
+      - id
+      - is_optional
+      - source_position
+      - target_position
+      x-embedded-resource: true
+    BenchSetupTemplateConnectionWrite:
+      type: object
+      properties:
+        source_position:
+          type: integer
+          maximum: 19
+          minimum: 0
+          description: Index in ``items`` (from 0) of the supply, host or sender.
+        target_position:
+          type: integer
+          maximum: 19
+          minimum: 0
+          description: Index in ``items`` (from 0) of the consumer, device or receiver.
+        connection_type:
+          $ref: '#/components/schemas/ConnectionTypeEnum'
+        is_optional:
+          type: boolean
+          default: false
+      required:
+      - connection_type
+      - source_position
+      - target_position
     BenchSetupTemplateCreateSetupTemplatesBenchSetupTemplateDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -6091,12 +6358,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BenchSetupTemplateItemWrite'
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupTemplateConnectionWrite'
+          description: Left out of a replace, the stored connections are kept while
+            their lines are recognisable; otherwise the request is refused.
       required:
       - items
       - name
     BenchSetupUnit:
       type: object
-      description: A unit already on the bench that counts toward a line.
+      description: 'A unit that counts toward a line: on the bench, or connected to
+        it from elsewhere.'
       properties:
         id:
           type: integer
@@ -6513,6 +6787,12 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        setup_template_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: The set-up the bench is meant to follow. Left out of a PUT,
+            it does not change.
         description:
           type: string
         documentation_url:
@@ -7966,6 +8246,113 @@ components:
           $ref: '#/components/schemas/ComputingActivitySummary'
       required:
       - data
+    ConnectedEquipment:
+      type: object
+      description: A unit at one end of a connection, and where it is now.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        placement:
+          allOf:
+          - $ref: '#/components/schemas/EquipmentPlacement'
+          nullable: true
+          readOnly: true
+      required:
+      - category
+      - id
+      - kind
+      - name
+      - placement
+      - sku
+      - uid
+      x-embedded-resource: true
+    ConnectionTypeEnum:
+      enum:
+      - power
+      - ac_power
+      - wire
+      - ground
+      - usb
+      - debug
+      - serial
+      - can
+      - lin
+      - flexray
+      - ethernet_t1
+      - ethernet
+      - fiber
+      - wifi
+      - bluetooth
+      - video
+      - camera_link
+      - measurement
+      - digital_io
+      - trigger
+      - rf
+      - other
+      type: string
+      description: '* `power` - DC power
+
+        * `ac_power` - AC power
+
+        * `wire` - Wire (single)
+
+        * `ground` - Ground (earth)
+
+        * `usb` - USB
+
+        * `debug` - Debug (JTAG/SWD)
+
+        * `serial` - Serial
+
+        * `can` - CAN
+
+        * `lin` - LIN
+
+        * `flexray` - FlexRay
+
+        * `ethernet_t1` - T1 Ethernet (automotive)
+
+        * `ethernet` - Ethernet
+
+        * `fiber` - Fiber (optical)
+
+        * `wifi` - Wi-Fi
+
+        * `bluetooth` - Bluetooth
+
+        * `video` - Video (HDMI, DisplayPort)
+
+        * `camera_link` - Camera link (GMSL, FPD-Link)
+
+        * `measurement` - Measurement
+
+        * `digital_io` - Digital I/O
+
+        * `trigger` - Trigger (sync)
+
+        * `rf` - RF (coax, antenna)
+
+        * `other` - Other'
     CountryCatalogCreate:
       type: object
       properties:
@@ -12662,6 +13049,132 @@ components:
         * `in_maintenance` - In maintenance
 
         * `out_of_service` - Out of service'
+    EquipmentConnection:
+      type: object
+      description: One cable, lead or radio link between two units; active while ``disconnected_at``
+        is null.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The supply (power), the host (data) or the unit that sends
+            (video, signals).
+        target:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The consumer (power), the device (data) or the unit that receives
+            (video, signals).
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        source_port:
+          type: string
+          readOnly: true
+        target_port:
+          type: string
+          readOnly: true
+        cable_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        connected_at:
+          type: string
+          format: date-time
+          readOnly: true
+        disconnected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+      required:
+      - cable_label
+      - connected_at
+      - connection_type
+      - disconnected_at
+      - end_reason
+      - id
+      - note
+      - source
+      - source_port
+      - target
+      - target_port
+    EquipmentConnectionCreatedConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionDetailConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionEndedConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionUpdatedConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionWrite:
+      type: object
+      description: What can change on a connection. Another end or type is a new connection.
+      properties:
+        source_port:
+          type: string
+          maxLength: 64
+        target_port:
+          type: string
+          maxLength: 64
+        cable_label:
+          type: string
+          maxLength: 64
+        note:
+          type: string
+          maxLength: 255
+        source_id:
+          type: integer
+          minimum: 1
+          description: The supply (power), the host (data) or the unit that sends
+            (video, signals).
+        target_id:
+          type: integer
+          minimum: 1
+          description: The consumer (power), the device (data) or the unit that receives
+            (video, signals).
+        connection_type:
+          $ref: '#/components/schemas/ConnectionTypeEnum'
+      required:
+      - connection_type
+      - source_id
+      - target_id
     EquipmentCreate:
       type: object
       description: Validate related references before model save, including partial
@@ -13348,9 +13861,14 @@ components:
           type: integer
           minimum: 0
           readOnly: true
+        connections:
+          type: integer
+          minimum: 0
+          readOnly: true
       required:
       - bench_assignments
       - bookings
+      - connections
       - license_assignments
       - loans
     EquipmentForceDeleteResult:
@@ -27335,6 +27853,12 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        setup_template_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: The set-up the bench is meant to follow. Left out of a PUT,
+            it does not change.
         description:
           type: string
         documentation_url:
@@ -27686,6 +28210,22 @@ components:
           type: string
           nullable: true
           maxLength: 32
+    PatchedEquipmentConnectionLabels:
+      type: object
+      description: What can change on a connection. Another end or type is a new connection.
+      properties:
+        source_port:
+          type: string
+          maxLength: 64
+        target_port:
+          type: string
+          maxLength: 64
+        cable_label:
+          type: string
+          maxLength: 64
+        note:
+          type: string
+          maxLength: 255
     PatchedEquipmentReservationUpdate:
       type: object
       description: 'JSON Merge Patch of a reservation slip (NUL-5): a field left out
@@ -40658,6 +41198,117 @@ components:
       description: '* `payment` - Payment
 
         * `refund` - Refund'
+    UnitConnection:
+      type: object
+      description: A connection seen from one unit.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The supply (power), the host (data) or the unit that sends
+            (video, signals).
+        target:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The consumer (power), the device (data) or the unit that receives
+            (video, signals).
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        source_port:
+          type: string
+          readOnly: true
+        target_port:
+          type: string
+          readOnly: true
+        cable_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        connected_at:
+          type: string
+          format: date-time
+          readOnly: true
+        disconnected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        connected_equipment:
+          allOf:
+          - $ref: '#/components/schemas/ConnectedEquipment'
+          readOnly: true
+          description: The unit at the other end.
+      required:
+      - cable_label
+      - connected_at
+      - connected_equipment
+      - connection_type
+      - disconnected_at
+      - end_reason
+      - id
+      - note
+      - source
+      - source_port
+      - target
+      - target_port
+    UnitConnectionListConnectionsUnitConnectionPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/UnitConnectionListConnectionsUnitConnectionPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitConnection'
+      required:
+      - data
+      - meta
+    UnitConnectionListConnectionsUnitConnectionPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    UnitConnectionListConnectionsUnitConnectionPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/UnitConnectionListConnectionsUnitConnectionPagination'
+      required:
+      - pagination
     UnreadCount:
       type: object
       properties:

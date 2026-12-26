@@ -123,6 +123,7 @@ def test_force_delete_releases_all_active_dependents_and_soft_deletes(coordinato
             "loans": 1,
             "license_assignments": 2,
             "bookings": 1,
+            "connections": 0,
         },
     }
 
@@ -158,6 +159,7 @@ def test_force_delete_releases_all_active_dependents_and_soft_deletes(coordinato
         "loans": 1,
         "license_assignments": 2,
         "bookings": 1,
+        "connections": 0,
     }
 
 
@@ -171,6 +173,7 @@ def test_force_delete_succeeds_with_no_dependents_and_second_call_returns_404(co
         "loans": 0,
         "license_assignments": 0,
         "bookings": 0,
+        "connections": 0,
     }
 
     second = _client(coordinator).post(url, {"reason": "Duplicate record", "confirm": True}, format="json")

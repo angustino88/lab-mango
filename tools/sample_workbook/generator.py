@@ -24,6 +24,16 @@ FIRST_DATA_ROW = 4
 HEADER_ROW = 2
 MAX_DATA_ROWS = 5000
 
+# What a unit on a bench is connected to: (category key, connection type, port on that unit, port on the other).
+CONNECTIONS = (
+    ("power", "AC power", "PSU", "OUT 1"),
+    ("networking", "Ethernet", "LAN", "1"),
+    ("debugging", "USB", "USB-A", "USB"),
+    ("display", "Video (HDMI, DisplayPort)", "DP-1", "HDMI 1"),
+)
+# These supply or host the unit on the bench, so the connection starts at them.
+FEEDS_THE_HOST = frozenset({"power", "networking"})
+
 # (country code, country, city): real places, used in turn. Reference rows that already exist are matched by name.
 GEOGRAPHY = (
     ("VN", "Vietnam", "Ho Chi Minh City"),
@@ -554,6 +564,7 @@ def generate(template: bytes, options: Options) -> tuple[bytes, Summary]:
     placed_key = next((key for _, key, _ in equipment_categories if key == "computing"), None)
     if placed_key is None and equipment_categories:
         placed_key = equipment_categories[0][1]
+    skus: dict[str, list[str]] = {}
     placements = 0
     detail_writers = _detail_writers(lookups, screen_sizes, resolutions, rng)
     for cat_name, cat_key, detail in equipment_categories:
@@ -601,6 +612,28 @@ def generate(template: bytes, options: Options) -> tuple[bytes, Summary]:
                     {"Bench Asset Tag": benches[u], "Equipment Asset Tag": sku, "Role": "host", "Position No.": 1}
                 )
                 placements += 1
+            skus.setdefault(cat_key, []).append(sku)
+
+    # --- Connections: each unit on a bench with the same-numbered unit of these categories ----------------------
+    if placed_key is not None and "Connections" in sheets:
+        for u, host in enumerate(skus[placed_key][:placements]):
+            for cat_key, label, host_port, other_port in CONNECTIONS:
+                if cat_key == placed_key or u >= len(skus.get(cat_key, ())):
+                    continue
+                ends = [(host, host_port), (skus[cat_key][u], other_port)]
+                if cat_key in FEEDS_THE_HOST:
+                    ends.reverse()
+                (source, source_port), (target, target_port) = ends
+                sheet("Connections").add(
+                    {
+                        "From Asset Tag": source,
+                        "To Asset Tag": target,
+                        "Type": label,
+                        "From Port": source_port,
+                        "To Port": target_port,
+                        "Cable Label": _tag(prefix, "CBL", codes[cat_key], u + 1, width=width),
+                    }
+                )
 
     output = io.BytesIO()
     workbook.save(output)

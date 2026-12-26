@@ -32,6 +32,7 @@ from core.labs.models import (
     Equipment,
     EquipmentBooking,
     EquipmentCondition,
+    EquipmentConnectionEndReason,
     EquipmentEvent,
     EquipmentEventAxis,
     EquipmentLifecycleState,
@@ -228,7 +229,7 @@ def change_lifecycle(command: ChangeLifecycleInput, *, actor) -> Equipment:
         if placement is not None and placement.bench_id is not None:
             raise EquipmentAlreadyPlaced("Remove the equipment from its bench before changing its lifecycle state.")
         if placement is not None:
-            close_placement(placement, actor=actor)
+            close_placement(placement, actor=actor, connections_end=EquipmentConnectionEndReason.UNIT_GONE)
         cancelled = _cancel_reserved_bookings(equipment, reason=reason or f"Equipment is {target}.")
         if cancelled:
             details["cancelled_booking_ids"] = cancelled

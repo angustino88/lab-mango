@@ -97,6 +97,34 @@ class InvalidIdempotencyKey(BadRequest):
     default_message = "Idempotency-Key must be a UUID."
 
 
+class EquipmentNotConnectable(Conflict):
+    """Raised when a unit has no known place, or neither unit is on a bench."""
+
+    code = "equipment_not_connectable"
+    default_message = "These units cannot be connected where they are."
+
+
+class EquipmentAlreadyConnected(Conflict):
+    """Raised when an active connection already joins these units, type and ports with other labels."""
+
+    code = "equipment_already_connected"
+    default_message = "These units are already connected this way. Change that connection, or use other ports."
+
+
+class EquipmentConnectionReversed(Conflict):
+    """Raised when the units are already connected the other way round with the same type."""
+
+    code = "equipment_connection_reversed"
+    default_message = "These units are already connected in the other direction. Disconnect that connection first."
+
+
+class EquipmentConnectionEnded(Conflict):
+    """Raised when a change targets a connection that has ended."""
+
+    code = "equipment_connection_ended"
+    default_message = "This connection has ended and cannot be changed."
+
+
 class SkuAlreadyExists(Conflict):
     """Raised when an active equipment record already uses the requested SKU."""
 
@@ -106,10 +134,14 @@ class SkuAlreadyExists(Conflict):
 
 __all__ = [
     "EquipmentAlreadyAssigned",
+    "EquipmentAlreadyConnected",
     "EquipmentAlreadyPlaced",
+    "EquipmentConnectionEnded",
+    "EquipmentConnectionReversed",
     "EquipmentDowntimeBookingConflict",
     "EquipmentInUse",
     "EquipmentNotAvailable",
+    "EquipmentNotConnectable",
     "EquipmentNotOnLoan",
     "EquipmentOnLoan",
     "InvalidEquipmentStatus",

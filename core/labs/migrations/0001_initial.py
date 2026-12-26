@@ -25,6 +25,10 @@ previous file from git history and recreate the database.
 2026-12-22: the 5S audit tables (generated, before the hand-written operations) and the default 5S checklist (last)
 were added here instead of in new files, on the owner's request, since no database is deployed (ADR 005). A database
 that applied an earlier version of this file must be dropped and recreated.
+
+2026-12-26: `EquipmentConnection`, `BenchSetupTemplateConnection` and `Bench.setup_template` (generated, before the
+hand-written operations) were added the same way; core/labs/features/equipment/docs/connections.md. The same applies: drop
+and recreate a database that applied an earlier version of this file.
 """
 
 import datetime
@@ -18395,6 +18399,356 @@ class Migration(migrations.Migration):
                 ),
                 name="five_s_audit_started_at",
             ),
+        ),
+        migrations.AddField(
+            model_name="bench",
+            name="setup_template",
+            field=models.ForeignKey(
+                blank=True,
+                help_text="The set-up this bench is meant to follow; used to check its units and connections.",
+                null=True,
+                on_delete=django.db.models.deletion.SET_NULL,
+                related_name="benches",
+                to="labs.benchsetuptemplate",
+            ),
+        ),
+        migrations.CreateModel(
+            name="BenchSetupTemplateConnection",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "connection_type",
+                    models.CharField(
+                        choices=[
+                            ("power", "DC power"),
+                            ("ac_power", "AC power"),
+                            ("wire", "Wire (single)"),
+                            ("ground", "Ground (earth)"),
+                            ("usb", "USB"),
+                            ("debug", "Debug (JTAG/SWD)"),
+                            ("serial", "Serial"),
+                            ("can", "CAN"),
+                            ("lin", "LIN"),
+                            ("flexray", "FlexRay"),
+                            ("ethernet_t1", "T1 Ethernet (automotive)"),
+                            ("ethernet", "Ethernet"),
+                            ("fiber", "Fiber (optical)"),
+                            ("wifi", "Wi-Fi"),
+                            ("bluetooth", "Bluetooth"),
+                            ("video", "Video (HDMI, DisplayPort)"),
+                            ("camera_link", "Camera link (GMSL, FPD-Link)"),
+                            ("measurement", "Measurement"),
+                            ("digital_io", "Digital I/O"),
+                            ("trigger", "Trigger (sync)"),
+                            ("rf", "RF (coax, antenna)"),
+                            ("other", "Other"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                ("is_optional", models.BooleanField(default=False)),
+                (
+                    "source_item",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="connections_out",
+                        to="labs.benchsetuptemplateitem",
+                    ),
+                ),
+                (
+                    "target_item",
+                    models.ForeignKey(
+                        on_delete=django.db.models.deletion.CASCADE,
+                        related_name="connections_in",
+                        to="labs.benchsetuptemplateitem",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": (
+                    "source_item__position",
+                    "target_item__position",
+                    "connection_type",
+                    "pk",
+                ),
+                "constraints": [
+                    models.CheckConstraint(
+                        condition=models.Q(("source_item", models.F("target_item")), _negated=True),
+                        name="bench_setup_connection_two_lines",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            (
+                                "connection_type__in",
+                                [
+                                    "power",
+                                    "ac_power",
+                                    "wire",
+                                    "ground",
+                                    "usb",
+                                    "debug",
+                                    "serial",
+                                    "can",
+                                    "lin",
+                                    "flexray",
+                                    "ethernet_t1",
+                                    "ethernet",
+                                    "fiber",
+                                    "wifi",
+                                    "bluetooth",
+                                    "video",
+                                    "camera_link",
+                                    "measurement",
+                                    "digital_io",
+                                    "trigger",
+                                    "rf",
+                                    "other",
+                                ],
+                            )
+                        ),
+                        name="bench_setup_connection_type_valid",
+                    ),
+                    models.UniqueConstraint(
+                        fields=("source_item", "target_item", "connection_type"),
+                        name="bench_setup_connection_unique",
+                    ),
+                ],
+            },
+        ),
+        migrations.CreateModel(
+            name="EquipmentConnection",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "connection_type",
+                    models.CharField(
+                        choices=[
+                            ("power", "DC power"),
+                            ("ac_power", "AC power"),
+                            ("wire", "Wire (single)"),
+                            ("ground", "Ground (earth)"),
+                            ("usb", "USB"),
+                            ("debug", "Debug (JTAG/SWD)"),
+                            ("serial", "Serial"),
+                            ("can", "CAN"),
+                            ("lin", "LIN"),
+                            ("flexray", "FlexRay"),
+                            ("ethernet_t1", "T1 Ethernet (automotive)"),
+                            ("ethernet", "Ethernet"),
+                            ("fiber", "Fiber (optical)"),
+                            ("wifi", "Wi-Fi"),
+                            ("bluetooth", "Bluetooth"),
+                            ("video", "Video (HDMI, DisplayPort)"),
+                            ("camera_link", "Camera link (GMSL, FPD-Link)"),
+                            ("measurement", "Measurement"),
+                            ("digital_io", "Digital I/O"),
+                            ("trigger", "Trigger (sync)"),
+                            ("rf", "RF (coax, antenna)"),
+                            ("other", "Other"),
+                        ],
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "source_port",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
+                (
+                    "target_port",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
+                (
+                    "cable_label",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
+                ("note", models.CharField(blank=True, default="", max_length=255)),
+                ("connected_at", models.DateTimeField()),
+                ("disconnected_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "end_reason",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            ("removed", "Disconnected"),
+                            ("unit_moved", "A unit moved"),
+                            ("unit_gone", "A unit left the inventory"),
+                        ],
+                        default="",
+                        max_length=16,
+                    ),
+                ),
+                (
+                    "creator",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_creator",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Created by",
+                    ),
+                ),
+                (
+                    "last_modified_by",
+                    models.ForeignKey(
+                        blank=True,
+                        editable=False,
+                        null=True,
+                        on_delete=django.db.models.deletion.SET_NULL,
+                        related_name="%(app_label)s_%(class)s_last_modified_by",
+                        to=settings.AUTH_USER_MODEL,
+                        verbose_name="Last modified by",
+                    ),
+                ),
+                (
+                    "source",
+                    models.ForeignKey(
+                        help_text="The supply (power), the host (data) or the unit that sends (video, signals).",
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="connections_out",
+                        to="labs.equipment",
+                    ),
+                ),
+                (
+                    "target",
+                    models.ForeignKey(
+                        help_text="The consumer (power), the device (data) or the unit that receives (video, signals).",
+                        on_delete=django.db.models.deletion.PROTECT,
+                        related_name="connections_in",
+                        to="labs.equipment",
+                    ),
+                ),
+            ],
+            options={
+                "ordering": ("-connected_at", "-pk"),
+                "indexes": [
+                    models.Index(
+                        condition=models.Q(("disconnected_at__isnull", True)),
+                        fields=["target"],
+                        name="equipment_connection_target",
+                    )
+                ],
+                "constraints": [
+                    models.CheckConstraint(
+                        condition=models.Q(("source", models.F("target")), _negated=True),
+                        name="equipment_connection_two_units",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            (
+                                "connection_type__in",
+                                [
+                                    "power",
+                                    "ac_power",
+                                    "wire",
+                                    "ground",
+                                    "usb",
+                                    "debug",
+                                    "serial",
+                                    "can",
+                                    "lin",
+                                    "flexray",
+                                    "ethernet_t1",
+                                    "ethernet",
+                                    "fiber",
+                                    "wifi",
+                                    "bluetooth",
+                                    "video",
+                                    "camera_link",
+                                    "measurement",
+                                    "digital_io",
+                                    "trigger",
+                                    "rf",
+                                    "other",
+                                ],
+                            )
+                        ),
+                        name="equipment_connection_type_valid",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            models.Q(("disconnected_at__isnull", True), ("end_reason", "")),
+                            models.Q(
+                                ("disconnected_at__isnull", False),
+                                (
+                                    "end_reason__in",
+                                    ["removed", "unit_moved", "unit_gone"],
+                                ),
+                            ),
+                            _connector="OR",
+                        ),
+                        name="equipment_connection_end_reason",
+                    ),
+                    models.CheckConstraint(
+                        condition=models.Q(
+                            ("disconnected_at__isnull", True),
+                            ("disconnected_at__gte", models.F("connected_at")),
+                            _connector="OR",
+                        ),
+                        name="equipment_connection_end_after",
+                    ),
+                    models.UniqueConstraint(
+                        condition=models.Q(("disconnected_at__isnull", True)),
+                        fields=(
+                            "source",
+                            "target",
+                            "connection_type",
+                            "source_port",
+                            "target_port",
+                        ),
+                        name="one_active_equipment_connection",
+                    ),
+                ],
+            },
         ),
         # Hand-written, last: triggers, seeds and the partitioned telemetry table (see the module docstring).
         migrations.RunSQL(APPEND_ONLY_SQL, reverse_sql=APPEND_ONLY_REVERSE_SQL),

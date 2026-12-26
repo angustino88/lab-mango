@@ -158,6 +158,11 @@ class Catalog:
         entry_key = (str(value).casefold(), *(norm_scope[attr] for attr in scope_attrs))
         return bool(index.get(entry_key))
 
+    def peek(self, model: type[Model], label: str, value: str | None) -> int | None:
+        """The one record ``value`` names, or ``None``; records no problem (``one`` does)."""
+        matches = [] if value is None else self._index_for(model, label, ()).get((str(value).casefold(),), [])
+        return matches[0] if len(matches) == 1 else None
+
     def one(self, row: Row, key: str, model: type[Model], label: str, value: str, **scope: Any) -> int:
         norm_scope = self._normalize_scope(model, scope)
         scope_attrs = tuple(sorted(norm_scope))

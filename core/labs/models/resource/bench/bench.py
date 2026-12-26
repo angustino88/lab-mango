@@ -43,6 +43,14 @@ class Bench(ResourceModel):
         null=True,
         blank=True,
     )
+    setup_template = models.ForeignKey(
+        "labs.BenchSetupTemplate",
+        related_name="benches",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        help_text="The set-up this bench is meant to follow; used to check its units and connections.",
+    )
     setup_location = models.ForeignKey(
         "labs.Station",
         related_name="configured_benches",

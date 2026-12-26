@@ -9,6 +9,7 @@ from .xlsx import (
     build_workbook,
     read_workbook,
     safe_cell_value,
+    unguarded_cell_value,
 )
 
 __all__ = (
@@ -20,4 +21,5 @@ __all__ = (
     "build_workbook",
     "read_workbook",
     "safe_cell_value",
+    "unguarded_cell_value",
 )
