@@ -7,6 +7,7 @@ A unit's room is the room of its active room placement; ``Equipment.storage_room
 (labs 0018).
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 
 from django.core.exceptions import ValidationError
@@ -151,6 +152,25 @@ def close_resting_placement(equipment: Equipment, *, actor) -> None:
     current = lock_active_placement(equipment)
     if current is not None and current.bench_id is None:
         close_placement(current, actor=actor)
+
+
+def end_connections_of_resting_units(equipment_ids: Collection[int], *, actor) -> None:
+    """Before a batch closes the resting placements of several units one by one: lock them all, then end the connections.
+
+    Closing them one at a time would lock placements and connections by turns, and could deadlock with a move or with
+    deleting a place. The caller holds the ``Equipment`` rows.
+    """
+    resting = list(
+        EquipmentAssignment.all_placements.select_for_update()
+        .filter(equipment_id__in=equipment_ids, unassigned_at__isnull=True)
+        .order_by("pk")
+        .values_list("equipment_id", "bench_id")
+    )
+    end_active_connections(
+        [equipment_id for equipment_id, bench_id in resting if bench_id is None],
+        reason=EquipmentConnectionEndReason.UNIT_MOVED,
+        actor=actor,
+    )
 
 
 def rest_equipment(

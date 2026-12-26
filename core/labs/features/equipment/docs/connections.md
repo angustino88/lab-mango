@@ -12,7 +12,7 @@ The system knows which units stand on a bench, but not how they are connected: w
 PC drives that debugger, which power supply feeds the ECU. Nobody can see whether a set-up is complete, or what else
 stops working when a unit is taken away.
 
-## Verified facts
+## Verified facts before this change
 
 | Fact | Where |
 |---|---|
@@ -89,10 +89,13 @@ deployed database), so a database that applied an earlier version of that file m
    same pair and type in the opposite direction is a conflict (`409 equipment_connection_reversed`).
 2. **Moving.** When a unit leaves its place (another bench, a store, a loan, retired, lost), its active
    connections end in the same transaction, with the reason. A change within the same place (position on the bench,
-   rack unit in the same rack, another place in the same room) keeps them. The frontend names the connections before the user confirms the move.
+   rack unit in the same rack, the note of a unit that stands directly in a room) keeps them. Another station in the
+   same room is another place. Moving a whole bench or station moves no unit off its place, so it keeps them too. The frontend names the connections before the user confirms the move.
 3. **Deleting.** A normal delete is refused while a unit has an active connection. Today only a bench, a loan, a
    license seat or a booking stops it, so a shared supply in a rack could be deleted while an ECU depends on it. A
-   forced delete ends the connections and counts them in its result (`released.connections`).
+   forced delete ends the connections and counts them in its result (`released.connections`). A forced delete of a bench,
+   station or room writes the count to the change log only; its response is unchanged. History keeps naming a deleted
+   unit.
 4. **Not mixed with other states.** A connection says nothing about lifecycle, condition, booking or activity, and
    never blocks a booking.
 
@@ -103,6 +106,8 @@ deployed database), so a database that applied an earlier version of that file m
 | Create | Lock both `Equipment` rows in `pk` order, then both active placements in `pk` order, check, insert. The unique constraint is the last guard |
 | End, by a user | Lock the connection row; ending an ended connection changes nothing |
 | End, by a move | The caller holds `Equipment` and its placement, then locks the connections in `pk` order |
+| End, by a batch loan or hand-over | Holds all `Equipment` rows, then locks all their placements, then all their connections, each in `pk` order, before it handles the units one by one |
+| Follow a template | Lock the template row when the bench starts to follow it, so it cannot be deleted meanwhile |
 | End, by deleting a bench, station or room | It locks placements only, all of them first, then the connections in `pk` order. Creating also locks placements, so no connection can appear on a place that is being deleted |
 
 Lock order everywhere: `Equipment`, target place, placements, connections.
@@ -114,8 +119,13 @@ each of them has an active connection of that type from a unit that matches the 
 stands; otherwise it is `missing` and names the units without one. When no unit fills the "to" line, it is
 `not_checked`: the missing unit is already reported by its own line.
 
-A unit on another bench that is connected to a unit on this bench also counts for its own template line. Without this,
-a shared PC would be reported as missing.
+A unit that stands elsewhere but feeds or drives a unit on this bench also counts for its own template line, directly
+or through other units (PC to debugger to ECU, up to 4 steps). Without this, a shared PC would be reported as missing.
+The other direction does not count: a unit elsewhere that this bench only feeds belongs to its own bench, and must not
+complete two benches. So record a shared switch or hub as the source of its connection to the bench's unit.
+
+Of two units on the bench that fit a line, a connected one is taken first. A unit that already serves the bench is not
+offered again as available.
 
 Optional connections never make a bench incomplete. `is_ready` keeps its meaning (units). A new `is_connected` covers
 connections: every required connection is `present`; one that is `not_checked` counts as not connected unless its "to"
@@ -172,6 +182,8 @@ directions; each way a unit leaves its place; a shared supply seen from both ben
   audit could later ask to confirm connections.
 - **Moves now write more rows** and touch commands that much else uses. This is the riskiest part and gets the
   concurrency tests.
+- **Label edits** keep only who changed them last, not the old text (SEC-14). A known gap for the owner to accept, with
+  last write wins.
 - **Free-text ports** are not checked against each other: two cables can name the same port.
 
 ## Decisions of the owner

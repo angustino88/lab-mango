@@ -4,15 +4,16 @@ For each line the answer is: units already on the bench that count toward it, re
 first), how many more exist with a problem, and what is still missing. A unit counts toward one line only:
 narrower lines (a product model before "any oscilloscope") take units first.
 
-A unit that stands elsewhere but is connected to a unit on the bench (a shared power supply or PC) fills a line too,
-after the units on the bench.
+A unit that stands elsewhere but feeds or drives a unit on the bench (a shared power supply or PC), directly or through
+other units, fills a line too, after the units on the bench. A unit elsewhere that this bench feeds does not: it belongs
+to the set-up of its own bench.
 
 ``check_required_connections`` then looks at the units that fill each line: is each one connected from a unit of the
 line that should feed or drive it?
 
-Query budget: one query for the bench's units and one for units connected to it, then two per line (counts, then a
-short page of rows). Lines are capped by the template (20), so a check is at most 42 queries, whatever the inventory
-size. The connection check adds one.
+Query budget: one query for the bench's units and at most ``MAX_STEPS_UP`` for the units that feed them, then two per
+line (counts, then a short page of rows). Lines are capped by the template (20), so a check is at most 45 queries,
+whatever the inventory size. The connection check adds one.
 """
 
 from __future__ import annotations
@@ -20,7 +21,7 @@ from __future__ import annotations
 from collections import defaultdict
 from collections.abc import Sequence
 
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, Exists, OuterRef, Q
 
 from core.labs.models.resource.equipment.assignment import EquipmentAssignment
 from core.labs.models.resource.equipment.connection import EquipmentConnection
@@ -30,6 +31,8 @@ from ..contracts import RequiredConnection, RequiredConnectionCheck, SetupRequir
 from .bench_candidates import list_bench_equipment_candidates
 
 SUGGESTIONS = 3
+# PC, hub, debugger, unit under test: a longer chain of shared units is not followed.
+MAX_STEPS_UP = 4
 
 
 def _matches(unit: Equipment, line: SetupRequirement) -> bool:
@@ -53,25 +56,47 @@ def _is_ready(unit: Equipment) -> bool:
     return getattr(unit, "has_problem", 1) == 0
 
 
-def _on_bench(bench_id: int) -> QuerySet:
-    return EquipmentAssignment.objects.filter(
-        bench_id=bench_id, unassigned_at__isnull=True, equipment__deleted_at__isnull=True
-    ).values("equipment_id")
-
-
-def _connected_from_elsewhere(bench_id: int) -> list[Equipment]:
+def _units_on_bench(bench_id: int) -> list[Equipment]:
+    """Connected units first: of two units that fit a line, the one in use is meant."""
     active = EquipmentConnection.objects.filter(disconnected_at__isnull=True)
-    on_bench = _on_bench(bench_id)
     return list(
         Equipment.objects.filter(
-            Q(pk__in=active.filter(target__in=on_bench).values("source_id"))
-            | Q(pk__in=active.filter(source__in=on_bench).values("target_id")),
             deleted_at__isnull=True,
+            pk__in=EquipmentAssignment.objects.filter(bench_id=bench_id, unassigned_at__isnull=True).values(
+                "equipment_id"
+            ),
         )
-        .exclude(pk__in=on_bench)
+        .annotate(
+            is_connected=Exists(active.filter(Q(source_id=OuterRef("pk")) | Q(target_id=OuterRef("pk")))),
+        )
         .select_related("kind", "kind__category", "type", "manufacturer", "product_model")
-        .order_by("name", "pk")
+        .order_by("-is_connected", "name", "pk")
     )
+
+
+def _units_feeding(bench_units: Sequence[Equipment]) -> list[Equipment]:
+    """Units elsewhere that feed or drive these units, nearest first. One query per step, at most ``MAX_STEPS_UP``."""
+    seen = {unit.pk for unit in bench_units}
+    found: list[Equipment] = []
+    step = seen
+    for _ in range(MAX_STEPS_UP):
+        if not step:
+            break
+        units = list(
+            Equipment.objects.filter(
+                pk__in=EquipmentConnection.objects.filter(target__in=step, disconnected_at__isnull=True).values(
+                    "source_id"
+                ),
+                deleted_at__isnull=True,
+            )
+            .exclude(pk__in=seen)
+            .select_related("kind", "kind__category", "type", "manufacturer", "product_model")
+            .order_by("name", "pk")
+        )
+        found.extend(units)
+        step = {unit.pk for unit in units}
+        seen = seen | step
+    return found
 
 
 def check_setup_requirements(
@@ -86,17 +111,8 @@ def check_setup_requirements(
     bench_units: list[Equipment] = []
     connected_units: list[Equipment] = []
     if bench_id is not None:
-        connected_units = _connected_from_elsewhere(bench_id)
-        bench_units = list(
-            Equipment.objects.filter(
-                deleted_at__isnull=True,
-                pk__in=EquipmentAssignment.objects.filter(bench_id=bench_id, unassigned_at__isnull=True).values(
-                    "equipment_id"
-                ),
-            )
-            .select_related("kind", "kind__category", "type", "manufacturer", "product_model")
-            .order_by("name", "pk")
-        )
+        bench_units = _units_on_bench(bench_id)
+        connected_units = _units_feeding(bench_units)
 
     taken: set[int] = set()
     results: dict[int, SetupRequirementCheck] = {}
@@ -119,7 +135,7 @@ def check_setup_requirements(
             manufacturer=_one(line.manufacturer_id),
             product_model_id=_one(line.product_model_id),
             ready_first=True,
-        )
+        ).exclude(pk__in=[unit.pk for unit in connected_units])
         counts = candidates.aggregate(total=Count("pk"), ready=Count("pk", filter=Q(has_problem=0)))
         # Enough rows to fill the line even after units taken by other lines, plus a few with problems.
         limit = max(still_needed, 0) + len(taken) + suggestions
@@ -150,8 +166,7 @@ def check_required_connections(
 ) -> list[RequiredConnectionCheck]:
     """One result per connection, in the order given. ``checks`` come from ``check_setup_requirements``. 1 query.
 
-    Only connections with an end on the bench count: a shared switch connected to another bench's PC says nothing
-    about this one.
+    Every unit in ``checks`` stands on the bench or feeds it, so a connection between two shared units counts too.
     """
     if bench_id is None:
         return [RequiredConnectionCheck(key=needed.key, status="not_checked") for needed in connections]
@@ -160,10 +175,8 @@ def check_required_connections(
     targets = {unit.pk for needed in connections for unit in filled[needed.target_key]}
     sources: dict[tuple[int, str], list[Equipment]] = defaultdict(list)
     if targets:
-        on_bench = _on_bench(bench_id)
         rows = (
             EquipmentConnection.objects.filter(
-                Q(source__in=on_bench) | Q(target__in=on_bench),
                 target__in=targets,
                 source__deleted_at__isnull=True,
                 disconnected_at__isnull=True,

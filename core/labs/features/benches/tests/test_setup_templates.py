@@ -9,8 +9,11 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 from rest_framework.test import APIClient
 
+from core.common.cache import get_namespace_version
 from core.common.db.transactions import constraint_name
+from core.labs.cache_invalidation import BENCHES_CACHE_NS
 from core.labs.features.benches.api.serializers import BenchUpdateSerializer
+from core.labs.features.benches.application.setup_templates import delete_setup_template
 from core.labs.features.equipment.application import (
     ChangeConditionInput,
     PlaceEquipmentInput,
@@ -19,7 +22,12 @@ from core.labs.features.equipment.application import (
     place_equipment,
     reserve_equipment_batch,
 )
-from core.labs.features.equipment.application.connections import ConnectEquipmentInput, connect_equipment
+from core.labs.features.equipment.application.connections import (
+    ConnectEquipmentInput,
+    connect_equipment,
+    disconnect_equipment,
+)
+from core.labs.features.equipment.tests.application.test_connections import _in_thread, _wait_until_blocked
 from core.labs.features.equipment.tests.roles import grant_labs_role
 from core.labs.models import (
     Bench,
@@ -34,6 +42,7 @@ from core.labs.models import (
     Room,
     Station,
 )
+from core.labs.models.resource.equipment.connection import EquipmentConnectionType
 from tests.factories import create_computing_equipment
 
 User = get_user_model()
@@ -443,19 +452,60 @@ def test_check_needs_the_connection_for_every_unit_of_the_line(ref, site, wired_
 
 
 @pytest.mark.django_db
-def test_another_benchs_connection_says_nothing_about_this_bench(ref, site, wired_check):
-    """The shared scope is fed on the other bench; here it only sends data to a unit."""
+def test_a_chain_through_a_shared_unit_elsewhere_counts(ref, site, wired_check):
+    """The shared scope is fed on the other bench, and sends data to a unit here."""
     other = Bench.objects.create(sku="TPL-B2", name="Bench 2")
     scope, far_psu = unit(ref["scope"], "Shared scope"), unit(ref["psu"], "Far PSU")
-    near = unit(ref["psu"], "Near PSU")
+    near = unit(EquipmentKind.objects.create(category=ref["category"], name="Frame"), "Near frame")
     for equipment in (scope, far_psu):
         rest(equipment, bench_id=other.pk)
     rest(near, bench_id=site["bench"].pk)
-    connect(far_psu, scope)
     connect(scope, near, "measurement")
+    unfed = wired_check(name="Unfed")
+    assert (statuses(unfed), unfed["is_ready"]) == (["missing"], False)
+    connect(far_psu, scope)
+    data = wired_check(name="Fed")
+    assert [[row["name"] for row in line["connected"]] for line in data["lines"]] == [["Shared scope"], ["Far PSU"]]
+    assert (statuses(data), data["is_ready"], data["is_connected"]) == (["present"], True, True)
+
+
+@pytest.mark.django_db
+def test_a_unit_this_bench_feeds_elsewhere_does_not_complete_it(ref, site, wired_check):
+    """One scope, fed from here but standing on the other bench, must not complete two benches."""
+    other = Bench.objects.create(sku="TPL-B2", name="Bench 2")
+    scope, psu = unit(ref["scope"], "Far scope"), unit(ref["psu"], "PSU")
+    rest(scope, bench_id=other.pk)
+    rest(psu, bench_id=site["bench"].pk)
+    connect(psu, scope)
     data = wired_check()
-    assert [row["name"] for row in data["lines"][0]["connected"]] == ["Shared scope"]
-    assert statuses(data) == ["missing"]
+    assert (data["lines"][0]["connected"], data["is_ready"], data["is_connected"]) == ([], False, False)
+    assert statuses(data) == ["not_checked"]
+
+
+@pytest.mark.django_db
+def test_the_connected_one_of_two_units_that_fit_is_meant(ref, site, wired_check):
+    psu, spare, used = unit(ref["psu"], "PSU"), unit(ref["scope"], "A spare"), unit(ref["scope"], "B in use")
+    for equipment in (psu, spare, used):
+        rest(equipment, bench_id=site["bench"].pk)
+    connect(psu, used)
+    data = wired_check()
+    assert [row["name"] for row in data["lines"][0]["on_bench"]] == ["B in use"]
+    assert statuses(data) == ["present"]
+
+
+@pytest.mark.django_db
+def test_a_shared_unit_in_use_is_not_offered_again(ref, site, wired_check):
+    scope, psu = unit(ref["scope"], "Scope"), unit(ref["psu"], "Shared PSU")
+    rest(scope, bench_id=site["bench"].pk)
+    rest(psu, room_id=site["room"].pk)
+    assert wired_check(name="Before")["lines"][1]["ready_count"] == 1
+    connect(psu, scope)
+    line = wired_check(name="After")["lines"][1]
+    assert ([row["name"] for row in line["connected"]], line["ready_count"], line["with_problems"]) == (
+        ["Shared PSU"],
+        0,
+        [],
+    )
 
 
 @pytest.mark.django_db
@@ -535,9 +585,143 @@ def test_a_bench_only_starts_to_follow_an_active_template(coordinator, ref, site
     assert kept.status_code == 200, kept.data
 
 
+@pytest.mark.django_db(transaction=True)
+def test_a_bench_that_waited_for_a_deleted_template_is_refused(ref, site):
+    template = BenchSetupTemplate.objects.create(name="Going")
+    actor = grant_labs_role(User.objects.create_user(username="tpl-coord"), "coord")
+
+    def follow():
+        client = APIClient()
+        client.force_authenticate(actor)
+        url = f"/api/labs/benches/{site['bench'].pk}"
+        return client.patch(url, {"setup_template_id": template.pk}, format="json")
+
+    with transaction.atomic():
+        delete_setup_template(template_id=template.pk, actor=None)
+        thread, outcome = _in_thread(follow)
+        _wait_until_blocked()
+    thread.join()
+    assert outcome[0].status_code == 422, outcome
+
+
 def test_replacing_a_bench_without_the_template_field_does_not_clear_it():
     """A client that does not know the field sends a PUT without it."""
     serializer = BenchUpdateSerializer(data={"sku": "TPL-B1", "name": "Bench 1"})
     assert serializer.is_valid(), serializer.errors
     assert "setup_template_id" not in serializer.validated_data
     assert serializer.validated_data["bench_group_id"] is None
+
+
+# QA: rules that no test above would notice when broken ------------------------------------------------
+
+
+@pytest.mark.django_db
+def test_a_template_has_at_most_40_connections(coordinator, ref):
+    items = [{"kind_id": ref["scope"].pk}, {"kind_id": ref["psu"].pk}, {"category_id": ref["category"].pk}]
+    rows = [
+        {"source_position": source, "target_position": target, "connection_type": connection_type}
+        for connection_type in EquipmentConnectionType.values
+        for source in range(3)
+        for target in range(3)
+        if source != target
+    ]
+    refused = coordinator.post(ROOT, wired_body(ref, items=items, connections=rows[:41]), format="json")
+    assert refused.status_code == 422, refused.data
+    assert not BenchSetupTemplate.objects.exists()
+    accepted = coordinator.post(ROOT, wired_body(ref, items=items, connections=rows[:40]), format="json")
+    assert accepted.status_code == 201, accepted.data
+    assert len(accepted.data["data"]["connections"]) == 40
+
+
+@pytest.mark.django_db
+def test_kept_connections_keep_their_type_and_flag_and_follow_the_label(coordinator, ref):
+    scope = {"kind_id": ref["scope"].pk}
+    body = wired_body(
+        ref,
+        items=[{**scope, "label": "Left"}, {**scope, "label": "Right"}, {"kind_id": ref["psu"].pk}],
+        connections=[
+            {"source_position": 0, "target_position": 1, "connection_type": "measurement", "is_optional": True}
+        ],
+    )
+    url = f"{ROOT}/{coordinator.post(ROOT, body, format='json').data['data']['id']}"
+    del body["connections"]
+    body["items"].reverse()
+    kept = coordinator.put(url, body, format="json")
+    assert kept.status_code == 200, kept.data
+    assert lines_of(kept.data["data"]) == [(2, 1, "measurement", True)]
+
+
+@pytest.mark.django_db
+def test_check_ignores_ended_connections_and_the_wrong_kind_of_source(ref, site, wired_check):
+    other = Bench.objects.create(sku="TPL-B2", name="Bench 2")
+    scope, psu, far_scope = unit(ref["scope"], "Scope"), unit(ref["psu"], "PSU"), unit(ref["scope"], "Far scope")
+    rest(scope, bench_id=site["bench"].pk)
+    for equipment in (psu, far_scope):
+        rest(equipment, bench_id=other.pk)
+    connect(far_scope, scope)  # a scope feeds the scope: not the supply the template asks for
+    disconnect_equipment(connect(psu, scope).pk, actor=None)
+    data = wired_check()
+    assert (statuses(data), data["is_connected"]) == (["missing"], False)
+    assert data["lines"][1]["connected"] == []
+
+
+@pytest.mark.django_db
+def test_a_new_bench_can_follow_a_template_and_stop(coordinator, ref):
+    template_id = coordinator.post(ROOT, wired_body(ref), format="json").data["data"]["id"]
+    created = coordinator.post(
+        "/api/labs/benches", {"sku": "TPL-B9", "name": "Bench 9", "setup_template_id": template_id}, format="json"
+    )
+    assert created.status_code == 201, created.data
+    assert created.data["data"]["setup_template"]["id"] == template_id
+    url = f"/api/labs/benches/{created.data['data']['id']}"
+    unrelated = coordinator.patch(url, {"description": "x"}, format="json")
+    assert unrelated.data["data"]["setup_template"]["id"] == template_id
+    stopped = coordinator.patch(url, {"setup_template_id": None}, format="json")
+    assert stopped.status_code == 200, stopped.data
+    assert stopped.data["data"]["setup_template"] is None
+
+
+@pytest.mark.django_db
+def test_bench_list_query_count_does_not_grow_with_templates(coordinator):
+    def count(number):
+        Bench.objects.create(
+            sku=f"TPL-Q{number}",
+            name=f"Q{number}",
+            setup_template=BenchSetupTemplate.objects.create(name=f"T{number}"),
+        )
+        with CaptureQueriesContext(connection) as captured:
+            assert coordinator.get("/api/labs/benches").status_code == 200
+        return len(captured.captured_queries)
+
+    count(0)
+    one = count(1)
+    count(2)
+    assert count(3) == one
+
+
+@pytest.mark.django_db
+def test_renaming_a_template_refreshes_the_cached_bench_list(django_capture_on_commit_callbacks):
+    """The cached list of benches shows the template's name."""
+    with django_capture_on_commit_callbacks(execute=True):
+        template = BenchSetupTemplate.objects.create(name="Before")
+    before = get_namespace_version(BENCHES_CACHE_NS)
+    with django_capture_on_commit_callbacks(execute=True):
+        template.name = "After"
+        template.save()
+    assert get_namespace_version(BENCHES_CACHE_NS) != before
+
+
+@pytest.mark.django_db
+def test_a_shared_unit_counts_for_one_line_only(ref, site, wired_check):
+    other = Bench.objects.create(sku="TPL-B2", name="Bench 2")
+    scope, *supplies = unit(ref["scope"], "Scope"), unit(ref["psu"], "PSU 1"), unit(ref["psu"], "PSU 2")
+    rest(scope, bench_id=site["bench"].pk)
+    psu = {"kind_id": ref["psu"].pk}
+    items = [{"kind_id": ref["scope"].pk}, {**psu, "label": "First"}, {**psu, "label": "Second"}]
+    seen = []
+    for supply in supplies:
+        rest(supply, bench_id=other.pk)
+        connect(supply, scope)
+        data = wired_check(name=supply.name, items=items)
+        seen.append([[row["name"] for row in line["connected"]] for line in data["lines"][1:]])
+    assert seen == [[["PSU 1"], []], [["PSU 1"], ["PSU 2"]]]

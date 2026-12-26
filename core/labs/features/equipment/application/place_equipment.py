@@ -1,6 +1,7 @@
 """Place equipment on a bench, at a station, in a room, or at an untracked place; or remove it."""
 
 from dataclasses import dataclass
+from typing import NamedTuple
 
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -194,20 +195,25 @@ def remove_placement(command: RemovePlacementInput, *, actor):
     return current
 
 
+class ClosedPlacements(NamedTuple):
+    equipment: int
+    connections: int
+
+
 def close_placements_for_location(
     *,
     room_id: int | None = None,
     station_id: int | None = None,
     bench_id: int | None = None,
     actor,
-) -> int:
+) -> ClosedPlacements:
     """Close every active equipment placement pointing at a single room, station, or bench.
 
     Race guard: callers hold the parent ``Room``, ``Station``, or ``Bench`` row lock inside
     their transaction. This helper locks only ``EquipmentAssignment`` rows in ascending ``pk``
     order, then the units' active connections (never locking ``Equipment``) to avoid lock-order inversion with ``place_equipment`` /
-    ``assign_equipment`` (which lock ``Equipment`` then the target location). Returns the count
-    of active placements closed for non-deleted equipment.
+    ``assign_equipment`` (which lock ``Equipment`` then the target location). Counts
+    the placements closed for non-deleted equipment, and the connections ended.
     """
     targets = [
         (field, value)
@@ -225,7 +231,7 @@ def close_placements_for_location(
         .order_by("pk")
     )
     if not placements:
-        return 0
+        return ClosedPlacements(equipment=0, connections=0)
     acting_user = actor if getattr(actor, "is_authenticated", False) else None
     live_equipment_ids = set(
         Equipment.objects.filter(
@@ -239,15 +245,16 @@ def close_placements_for_location(
         if placement.equipment_id in live_equipment_ids:
             closed_live += 1
     # After every placement, so the order stays placements, then connections (application/connections.py).
-    end_active_connections(
+    ended = end_active_connections(
         [item.equipment_id for item in placements],
         reason=EquipmentConnectionEndReason.UNIT_MOVED,
         actor=acting_user,
     )
-    return closed_live
+    return ClosedPlacements(equipment=closed_live, connections=ended)
 
 
 __all__ = (
+    "ClosedPlacements",
     "PlaceEquipmentInput",
     "RemovePlacementInput",
     "close_placements_for_location",

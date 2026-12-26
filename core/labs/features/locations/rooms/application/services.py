@@ -199,9 +199,9 @@ def _force_delete_room_tx(*, room_id, reason: str, actor):
         station.slot = None
         station.room = None
         station.save(actor=actor)
-    released_equipment = close_placements_for_location(room_id=room.pk, actor=actor)
+    closed = close_placements_for_location(room_id=room.pk, actor=actor)
     ResourceDowntime.objects.close_all(room, actor=actor)
-    released = {"stations": len(stations), "equipment": released_equipment}
+    released = {"stations": len(stations), "equipment": closed.equipment}
     acting_user = actor if getattr(actor, "is_authenticated", False) else None
     if acting_user is not None:
         content_type = ContentType.objects.get_for_model(room, for_concrete_model=False)
@@ -211,7 +211,7 @@ def _force_delete_room_tx(*, room_id, reason: str, actor):
             action=ResourceChangeLog.Action.DELETE,
             field_name="force_delete",
             old_value=None,
-            new_value={"reason": reason, "released": released},
+            new_value={"reason": reason, "released": {**released, "connections": closed.connections}},
         ).save(actor=acting_user)
     room.soft_delete(actor=actor)
     return {"id": room.pk, "released": released}

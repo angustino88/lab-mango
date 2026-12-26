@@ -41,7 +41,7 @@ from core.labs.models import (
 )
 from core.labs.models.resource.equipment.loan import IDEMPOTENCY_KEY_MAX_LENGTH
 
-from ._placement import lock_active_loan, lock_active_placement
+from ._placement import end_connections_of_resting_units, lock_active_loan, lock_active_placement
 from .loans import (
     _constraint,
     _create_batch,
@@ -253,6 +253,7 @@ def hand_over_reservation(command: HandOverReservationInput, *, actor) -> Equipm
             to_hand_over.append(line)
     if problems:
         raise EquipmentNotAvailable(details=problems)
+    end_connections_of_resting_units([line.equipment_id for line in to_hand_over], actor=actor)
     for line in to_hand_over:
         ensure_booking_status_transition(current_status=line.status, target_status=BookingStatus.IN_PROGRESS)
         line.status = BookingStatus.IN_PROGRESS

@@ -16,16 +16,22 @@ from core.labs.features.equipment.application import (
     DeleteEquipmentInput,
     ForceDeleteEquipmentInput,
     HandOverEquipmentInput,
+    HandOverReservationInput,
+    LendEquipmentBatchInput,
     PlaceEquipmentInput,
     RemovePlacementInput,
+    ReserveEquipmentBatchInput,
     UnassignEquipmentInput,
     change_lifecycle,
     close_placements_for_location,
     delete_equipment,
     force_delete_equipment,
     hand_over_equipment,
+    hand_over_reservation,
+    lend_equipment_batch,
     place_equipment,
     remove_placement,
+    reserve_equipment_batch,
     unassign_equipment,
 )
 from core.labs.features.equipment.application.connections import (
@@ -41,7 +47,16 @@ from core.labs.features.equipment.exceptions import (
     EquipmentInUse,
     EquipmentNotConnectable,
 )
-from core.labs.models import Bench, EquipmentConnection, EquipmentPlacement, Room, Station, StationType
+from core.labs.models import (
+    Bench,
+    Equipment,
+    EquipmentConnection,
+    EquipmentPlacement,
+    ResourceChangeLog,
+    Room,
+    Station,
+    StationType,
+)
 from core.labs.models.resource.equipment.connection import EquipmentConnectionEndReason
 from tests.factories import create_computing_equipment
 
@@ -301,6 +316,14 @@ def test_a_connected_unit_in_a_rack_is_not_deleted_by_accident(lab, pair):
     delete_equipment(DeleteEquipmentInput(equipment_id=psu.pk), actor=None)
 
 
+def test_force_deleting_a_place_logs_the_connections_it_ended(lab, pair):
+    actor = User.objects.create_user(username="closer")
+    force_delete_bench(bench_id=lab["bench"].pk, reason="Bench is scrapped", actor=actor)
+    log = ResourceChangeLog.objects.get(field_name="force_delete")
+    assert log.new_value["released"] == {"equipment": 1, "bookings": 0, "connections": 1}
+
+
+@pytest.mark.django_db
 def test_force_delete_ends_and_counts_connections(lab, pair):
     psu, ecu, first = pair
     _connect(psu, ecu, source_port="CH2")
@@ -352,6 +375,37 @@ def committed_lab(transactional_db):
     psu = _unit("T-PSU", room_id=room.pk)
     ecu = _unit("T-ECU", bench_id=bench.pk)
     return {"bench": bench, "room": room, "psu": psu, "ecu": ecu}
+
+
+@pytest.mark.parametrize("batch", ["loan", "reservation"])
+def test_a_batch_that_leaves_locks_all_its_connections_in_id_order(committed_lab, batch):
+    """One unit after the other would deadlock with a move of the ECU, which locks both connections in id order."""
+    lab = committed_lab
+    second = _unit("T-PSU2", room_id=lab["room"].pk)
+    low, high = _connect(second, lab["ecu"]), _connect(lab["psu"], lab["ecu"])
+    now = timezone.now()
+    borrower = User.objects.create_user(username="batch-borrower")
+    values = {"equipment_ids": (lab["psu"].pk, second.pk), "borrower_id": borrower.pk}
+    if batch == "loan":
+        loan = LendEquipmentBatchInput(due_at=now + timedelta(days=1), **values)
+
+        def leave():
+            return lend_equipment_batch(loan, actor=None)
+    else:
+        window = {"starts_at": now + timedelta(minutes=5), "ends_at": now + timedelta(days=1)}
+        slip = reserve_equipment_batch(ReserveEquipmentBatchInput(**window, **values), actor=None)
+
+        def leave():
+            return hand_over_reservation(HandOverReservationInput(batch_id=slip.pk), actor=None)
+
+    with transaction.atomic():
+        EquipmentConnection.objects.select_for_update().get(pk=low.pk)
+        thread, outcome = _in_thread(leave)
+        _wait_until_blocked()
+        assert EquipmentConnection.objects.select_for_update(nowait=True).get(pk=high.pk)
+    thread.join()
+    assert not isinstance(outcome[0], Exception), outcome
+    assert set(EquipmentConnection.objects.values_list("end_reason", flat=True)) == {"unit_moved"}
 
 
 def _no_connection_without_two_places():
@@ -435,3 +489,186 @@ def test_a_bench_with_connected_units_is_still_deleted_the_normal_way(lab, pair)
     delete_bench(bench_id=lab["bench"].pk, actor=User.objects.create_user(username="con-bench-admin"))
     first.refresh_from_db()
     assert first.disconnected_at is not None
+
+
+# QA: rules that no test above would notice when broken ------------------------------------------------
+
+
+def test_connecting_again_with_another_cable_label_is_a_conflict(pair):
+    psu, ecu, _ = pair
+    with pytest.raises(EquipmentAlreadyConnected):
+        _connect(psu, ecu, cable_label="P-02")
+
+
+def test_a_connection_keeps_who_made_and_who_ended_it(lab, pair):
+    _, ecu, _ = pair
+    maker, remover = (User.objects.create_user(username=f"con-{name}") for name in ("maker", "remover"))
+    pc = _unit("PC", bench_id=lab["bench"].pk)
+    made = connect_equipment(
+        ConnectEquipmentInput(source_id=pc.pk, target_id=ecu.pk, connection_type="usb"), actor=maker
+    )
+    ended = disconnect_equipment(made.pk, actor=remover)
+    assert (ended.creator, ended.last_modified_by) == (maker, remover)
+
+
+def test_moving_from_one_rack_to_another_ends_the_connection(lab, pair):
+    psu, _, first = pair
+    other = Station.objects.create(sku="CON-S2", name="Other rack", room=lab["room"], rack_units=20)
+    place_equipment(PlaceEquipmentInput(equipment_id=psu.pk, station_id=other.pk), actor=None)
+    first.refresh_from_db()
+    assert first.end_reason == EquipmentConnectionEndReason.UNIT_MOVED
+
+
+def test_moving_from_one_room_to_another_ends_the_connection(lab):
+    first = _connect(psu := _unit("PSU", room_id=lab["room"].pk), _unit("ECU", bench_id=lab["bench"].pk))
+    other = Room.objects.create(sku="CON-R2", name="Other room")
+    place_equipment(PlaceEquipmentInput(equipment_id=psu.pk, room_id=other.pk), actor=None)
+    first.refresh_from_db()
+    assert first.end_reason == EquipmentConnectionEndReason.UNIT_MOVED
+
+
+def test_a_change_within_the_same_room_or_bench_keeps_the_connection(lab):
+    first = _connect(psu := _unit("PSU", room_id=lab["room"].pk), ecu := _unit("ECU", bench_id=lab["bench"].pk))
+    place_equipment(
+        PlaceEquipmentInput(equipment_id=psu.pk, room_id=lab["room"].pk, location_note="By the door"), actor=None
+    )
+    place_equipment(PlaceEquipmentInput(equipment_id=ecu.pk, bench_id=lab["bench"].pk, position=3), actor=None)
+    first.refresh_from_db()
+    assert first.disconnected_at is None
+
+
+def test_closing_a_room_ends_the_connections_of_every_unit_in_it(lab):
+    ecu = _unit("ECU", bench_id=lab["bench"].pk)
+    rows = [_connect(_unit(f"PSU{n}", room_id=lab["room"].pk), ecu) for n in (1, 2)]
+    with transaction.atomic():
+        close_placements_for_location(room_id=lab["room"].pk, actor=None)
+    for row in rows:
+        saved = row.modified
+        row.refresh_from_db()
+        assert row.end_reason == EquipmentConnectionEndReason.UNIT_MOVED
+        assert row.modified > saved
+
+
+def test_an_end_is_never_before_its_start(lab, pair):
+    """Two servers' clocks may differ; the constraint must not turn a move or a disconnect into an error."""
+    psu, ecu, moved = pair
+    ended = _connect(psu, ecu, source_port="CH2")
+    ahead = timezone.now() + timedelta(minutes=5)
+    EquipmentConnection.objects.update(connected_at=ahead)
+    assert disconnect_equipment(ended.pk, actor=None).disconnected_at == ahead
+    _to_a_room(lab, psu)
+    moved.refresh_from_db()
+    assert moved.disconnected_at == ahead
+
+
+def test_a_connected_unit_is_protected_as_the_target_too(lab):
+    """A device in a room that a unit on the bench drives."""
+    first = _connect(_unit("PC", bench_id=lab["bench"].pk), device := _unit("DEV", room_id=lab["room"].pk), "usb")
+    with pytest.raises(EquipmentInUse) as error:
+        delete_equipment(DeleteEquipmentInput(equipment_id=device.pk), actor=None)
+    assert error.value.details == {"blockers": ["connection"]}
+    first.refresh_from_db()
+    assert first.disconnected_at is None
+
+
+def test_connecting_loses_to_a_room_that_is_deleted(committed_lab):
+    lab = committed_lab
+    with transaction.atomic():
+        Room.objects.select_for_update().get(pk=lab["room"].pk)
+        close_placements_for_location(room_id=lab["room"].pk, actor=None)
+        thread, outcome = _in_thread(lambda: _connect(lab["psu"], lab["ecu"]))
+        _wait_until_blocked()
+    thread.join()
+    assert isinstance(outcome[0], EquipmentNotConnectable), outcome
+    assert not EquipmentConnection.objects.exists()
+
+
+def test_connecting_and_deleting_a_unit_at_once(committed_lab):
+    """Whoever comes second sees the first: no active connection to a deleted unit."""
+    lab = committed_lab
+    with transaction.atomic():
+        created = _connect(lab["psu"], lab["ecu"])
+        thread, outcome = _in_thread(
+            lambda: delete_equipment(DeleteEquipmentInput(equipment_id=lab["psu"].pk), actor=None)
+        )
+        _wait_until_blocked()
+    thread.join()
+    assert isinstance(outcome[0], EquipmentInUse), outcome
+
+    disconnect_equipment(created.pk, actor=None)
+    with transaction.atomic():
+        delete_equipment(DeleteEquipmentInput(equipment_id=lab["psu"].pk), actor=None)
+        thread, outcome = _in_thread(lambda: _connect(lab["psu"], lab["ecu"]))
+        _wait_until_blocked()
+    thread.join()
+    assert isinstance(outcome[0], ValidationFailed), outcome
+    assert set(outcome[0].details or {}) == {"source_id"}
+    assert not EquipmentConnection.objects.filter(disconnected_at__isnull=True).exists()
+
+
+@pytest.mark.parametrize("table", ["equipment", "placement"])
+def test_connecting_locks_the_lower_id_first(committed_lab, table):
+    """The order that rules out deadlocks: while it waits for the lower row, the higher one is still free."""
+    lab = committed_lab
+    model, field = (Equipment, "pk") if table == "equipment" else (EquipmentPlacement, "equipment_id")
+    low, high = model.objects.filter(**{f"{field}__in": (lab["psu"].pk, lab["ecu"].pk)}).order_by("pk")
+    with transaction.atomic():
+        model.objects.select_for_update().get(pk=low.pk)
+        # The higher unit is named first, so locking in the order of the request would show.
+        thread, outcome = _in_thread(lambda: _connect(lab["ecu"], lab["psu"]))
+        _wait_until_blocked()
+        assert model.objects.select_for_update(nowait=True).get(pk=high.pk)
+    thread.join()
+    assert isinstance(outcome[0], EquipmentConnection), outcome
+
+
+def test_a_move_locks_the_connections_in_id_order(committed_lab):
+    """Two units that leave at once may share connections; the same order keeps them from a deadlock."""
+    lab = committed_lab
+    low, high = (_connect(lab["psu"], lab["ecu"], source_port=port) for port in ("CH1", "CH2"))
+    with transaction.atomic():
+        EquipmentConnection.objects.select_for_update().get(pk=low.pk)
+        thread, outcome = _in_thread(
+            lambda: unassign_equipment(UnassignEquipmentInput(equipment_id=lab["ecu"].pk), actor=None)
+        )
+        _wait_until_blocked()
+        assert EquipmentConnection.objects.select_for_update(nowait=True).get(pk=high.pk)
+    thread.join()
+    assert not isinstance(outcome[0], Exception), outcome
+    assert not EquipmentConnection.objects.filter(disconnected_at__isnull=True).exists()
+
+
+@pytest.mark.parametrize("first", ["disconnect", "move"])
+def test_the_first_end_of_a_connection_is_kept(committed_lab, first):
+    """A user disconnects while the unit moves: the second one must not overwrite the reason."""
+    lab = committed_lab
+    created = _connect(lab["psu"], lab["ecu"])
+
+    def disconnect():
+        return disconnect_equipment(created.pk, actor=None)
+
+    def move():
+        return unassign_equipment(UnassignEquipmentInput(equipment_id=lab["ecu"].pk), actor=None)
+
+    winner, loser = (disconnect, move) if first == "disconnect" else (move, disconnect)
+    with transaction.atomic():
+        winner()
+        thread, outcome = _in_thread(loser)
+        _wait_until_blocked()
+    thread.join()
+    assert not isinstance(outcome[0], Exception), outcome
+    created.refresh_from_db()
+    assert created.end_reason == ("removed" if first == "disconnect" else "unit_moved")
+
+
+def test_an_edit_that_waited_for_a_disconnect_is_refused(committed_lab):
+    lab = committed_lab
+    created = _connect(lab["psu"], lab["ecu"])
+    with transaction.atomic():
+        disconnect_equipment(created.pk, actor=None)
+        thread, outcome = _in_thread(lambda: update_connection(created.pk, {"note": "Too late"}, actor=None))
+        _wait_until_blocked()
+    thread.join()
+    assert isinstance(outcome[0], EquipmentConnectionEnded), outcome
+    created.refresh_from_db()
+    assert created.note == ""

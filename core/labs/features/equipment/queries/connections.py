@@ -120,7 +120,8 @@ def equipment_connections(*, equipment_id: int, include_ended: bool = False) -> 
     ``unit_id`` on each row is the unit asked for, so a reader can tell the far end.
     """
     Equipment.objects.only("pk").get(pk=equipment_id, deleted_at__isnull=True)
-    units = with_active_placement(Equipment.objects.select_related("kind", "kind__category"))
+    # With deleted units: they are the far end of ended connections.
+    units = with_active_placement(Equipment.all_objects.select_related("kind", "kind__category"))
     queryset = EquipmentConnection.objects.filter(Q(source_id=equipment_id) | Q(target_id=equipment_id))
     if not include_ended:
         queryset = queryset.filter(disconnected_at__isnull=True)

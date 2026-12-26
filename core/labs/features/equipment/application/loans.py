@@ -49,7 +49,12 @@ from core.labs.models.resource.equipment.loan import (
     PURPOSE_MAX_LENGTH,
 )
 
-from ._placement import close_resting_placement, lock_active_loan, lock_active_placement
+from ._placement import (
+    close_resting_placement,
+    end_connections_of_resting_units,
+    lock_active_loan,
+    lock_active_placement,
+)
 from .change_state import ChangeConditionInput, change_condition
 from .place_equipment import PlaceEquipmentInput, place_equipment
 
@@ -175,6 +180,7 @@ def lend_equipment_batch(command: LendEquipmentBatchInput, *, actor) -> Equipmen
         if replay is None:
             raise
         return replay
+    end_connections_of_resting_units(ids, actor=actor)
     for equipment_id in ids:
         _open_loan(
             equipment[equipment_id], batch, command.due_at, conditions.get(equipment_id, ""), now=now, actor=actor

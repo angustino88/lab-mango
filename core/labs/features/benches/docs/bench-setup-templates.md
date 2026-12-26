@@ -47,10 +47,11 @@ their criteria (and label); otherwise the save is refused (422 on `connections`)
 The check answers `template`, `bench`, `is_ready`, `is_connected`, one entry per line and one per connection. Per line:
 
 - `item`: the line, with `criteria` as text;
-- `status`: `on_bench` (on the bench, or connected to it), `available` (the inventory can fill it) or `short`;
+- `status`: `on_bench` (on the bench, or elsewhere and feeding it), `available` (the inventory can fill it) or `short`;
 - `missing`: units still lacking after the bench and the ready suggestions;
 - `on_bench`: units already on the bench that count toward the line;
-- `connected`: units that stand elsewhere, are connected to a unit on the bench and count toward the line;
+- `connected`: units that stand elsewhere, feed or drive a unit on the bench (directly or through other units) and
+  count toward the line;
 - `ready` and `ready_count`: units to add, closest first, as many as still needed, with every matching
   ready unit counted;
 - `with_problems` and `with_problems_count`: up to three matching units with warnings (broken, maintenance,

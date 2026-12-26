@@ -342,9 +342,9 @@ def _force_delete_station_tx(*, station_id, reason: str, actor):
         bench.station_slot = None
         bench.setup_location = None
         bench.save(actor=actor)
-    released_equipment = close_placements_for_location(station_id=station.pk, actor=actor)
+    closed = close_placements_for_location(station_id=station.pk, actor=actor)
     ResourceDowntime.objects.close_all(station, actor=actor)
-    released = {"benches": len(benches), "equipment": released_equipment}
+    released = {"benches": len(benches), "equipment": closed.equipment}
     acting_user = actor if getattr(actor, "is_authenticated", False) else None
     if acting_user is not None:
         content_type = ContentType.objects.get_for_model(station, for_concrete_model=False)
@@ -354,7 +354,7 @@ def _force_delete_station_tx(*, station_id, reason: str, actor):
             action=ResourceChangeLog.Action.DELETE,
             field_name="force_delete",
             old_value=None,
-            new_value={"reason": reason, "released": released},
+            new_value={"reason": reason, "released": {**released, "connections": closed.connections}},
         ).save(actor=acting_user)
     station.slot = None
     station.room = None

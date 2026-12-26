@@ -6,7 +6,16 @@ from django.db import connection
 from django.test.utils import CaptureQueriesContext
 from rest_framework.test import APIClient
 
-from core.labs.features.equipment.application import PlaceEquipmentInput, place_equipment
+from core.labs.features.equipment.application import (
+    DeleteEquipmentInput,
+    ForceDeleteEquipmentInput,
+    PlaceEquipmentInput,
+    RemovePlacementInput,
+    delete_equipment,
+    force_delete_equipment,
+    place_equipment,
+    remove_placement,
+)
 from core.labs.features.equipment.queries import connections as queries
 from core.labs.features.equipment.tests.roles import grant_labs_role
 from core.labs.models import Bench, EquipmentConnection, EquipmentKind, Room
@@ -204,6 +213,26 @@ def test_unit_lists_both_directions_and_history_on_request(client, wired):
     assert [row["connected_equipment"]["name"] for row in history] == ["Debugger", "PSU"]
 
 
+@pytest.mark.parametrize("forced", [False, True])
+def test_history_still_names_a_unit_that_was_deleted(client, lab, forced):
+    supply = create_computing_equipment(sku="CN-OLD", name="Old PSU", kind=lab["psu"].kind)
+    place_equipment(PlaceEquipmentInput(equipment_id=supply.pk, room_id=lab["room"].pk), actor=None)
+    created = client.post(ROOT, body(supply, lab["ecu"], "power"), format="json").data["data"]
+    if forced:
+        force_delete_equipment(ForceDeleteEquipmentInput(equipment_id=supply.pk, reason="Scrapped"), actor=None)
+    else:
+        client.post(f"{ROOT}/{created['id']}/actions/disconnect")
+        remove_placement(RemovePlacementInput(equipment_id=supply.pk), actor=None)
+        delete_equipment(DeleteEquipmentInput(equipment_id=supply.pk), actor=None)
+    url = f"/api/labs/equipment/{lab['ecu'].pk}/connections"
+    assert client.get(url).data["data"] == []
+    response = client.get(url, {"include_ended": "true"})
+    assert response.status_code == 200, response.data
+    (row,) = response.data["data"]
+    assert (row["source"]["name"], row["connected_equipment"]["placement"]) == ("Old PSU", None)
+    assert row["end_reason"]["value"] == ("unit_gone" if forced else "removed")
+
+
 def test_query_counts_do_not_grow(client, wired):
     bench_url = f"/api/labs/benches/{wired['one'].pk}/connections"
     unit_url = f"/api/labs/equipment/{wired['ecu'].pk}/connections"
@@ -259,3 +288,37 @@ def test_only_lab_operators_see_or_change_connections(wired, role):
 
 def test_a_visitor_without_an_account_is_refused(wired):
     assert APIClient().get(f"/api/labs/benches/{wired['one'].pk}/connections").status_code == 401
+
+
+# QA: rules that no test above would notice when broken ------------------------------------------------
+
+
+def test_a_bench_with_more_units_than_the_cap_says_so(client, lab, monkeypatch):
+    monkeypatch.setattr(queries, "BENCH_CONNECTIONS_CAP", 2)
+    data = client.get(f"/api/labs/benches/{lab['one'].pk}/connections").data["data"]
+    assert (data["is_truncated"], len(data["equipment"])) == (True, 2)
+
+
+def test_ended_connections_and_former_places_do_not_show_on_a_bench(client, wired):
+    # The supply of BN-002 no longer feeds the ECU of BN-001.
+    ended = client.post(f"{ROOT}/{wired['rows']['power']['id']}/actions/disconnect")
+    assert ended.status_code == 200, ended.data
+    # A unit that has left BN-001 is used on BN-002 now.
+    place_equipment(PlaceEquipmentInput(equipment_id=wired["pc"].pk, bench_id=wired["two"].pk), actor=None)
+    assert client.post(ROOT, body(wired["pc"], wired["other"], "usb"), format="json").status_code == 201
+
+    one = client.get(f"/api/labs/benches/{wired['one'].pk}/connections").data["data"]
+    assert [unit["name"] for unit in one["equipment"]] == ["Debugger", "ECU"]
+    assert [(row["source"]["name"], row["target"]["name"]) for row in one["connections"]] == [("Debugger", "ECU")]
+    two = client.get(f"/api/labs/benches/{wired['two'].pk}/connections").data["data"]
+    assert {unit["name"]: unit["other_benches"] for unit in two["equipment"]} == {
+        "PSU": [],
+        "Other ECU": [],
+        "PC": [],
+    }
+
+
+def test_a_label_cannot_be_null(client, wired):
+    response = client.patch(f"{ROOT}/{wired['rows']['power']['id']}", {"note": None}, format="json")
+    assert response.status_code == 422, response.data
+    assert [detail["field"] for detail in response.data["error"]["details"]] == ["note"]
