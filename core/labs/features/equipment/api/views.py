@@ -669,6 +669,7 @@ class EquipmentForceDeleteAPIView(EquipmentAPIView):
                     "loans": result.released.loans,
                     "license_assignments": result.released.license_assignments,
                     "bookings": result.released.bookings,
+                    "connections": result.released.connections,
                 },
             }
         )

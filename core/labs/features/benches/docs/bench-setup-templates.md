@@ -21,7 +21,14 @@ backend owns the rules, so it answers in one read.
 `kind`, `equipment_type`, `manufacturer`, `product_model` (each nullable, PROTECT). At least one criterion
 is set (check constraint). Criteria narrow each other. A template has 1 to 20 lines (command validation).
 
-The two tables are created at the end of `labs.0001_initial` (folded in under ADR 005; see its docstring).
+`BenchSetupTemplateConnection`: a connection the set-up needs, from one line to another line of the same template,
+with a `connection_type` and `is_optional` ([connections.md](../../equipment/docs/connections.md)). Unique per pair and
+type; at most 40 per template (command validation).
+
+`Bench.setup_template` (optional, SET_NULL): the set-up a bench is meant to follow. Only an active template can be newly
+chosen. It is read as `setup_template` and written as `setup_template_id` on the bench; a `PUT` without it keeps it.
+
+The tables are created at the end of `labs.0001_initial` (folded in under ADR 005; see its docstring).
 No backfill.
 
 ## API (lab operators, `LAB_OPERATIONS_ACCESS`)
@@ -29,22 +36,31 @@ No backfill.
 | Method and path | Purpose |
 | --- | --- |
 | `GET /api/labs/bench-setup-templates` | List, filters `q` (name), `bench_type`, `is_active`; paginated |
-| `POST /api/labs/bench-setup-templates` | Create with its lines; 409 on a duplicate name |
+| `POST /api/labs/bench-setup-templates` | Create with its lines and `connections`; 409 on a duplicate name |
 | `GET`, `PUT`, `DELETE /api/labs/bench-setup-templates/{id}` | Read; replace with its lines (idempotent); delete |
 | `GET /api/labs/bench-setup-templates/{id}/check?bench_id=` | Check against the inventory, and the bench if given. Read only |
 
-The check answers `template`, `bench`, `is_ready` and one entry per line:
+`connections` name their lines by position in `items` (`source_position`, `target_position`, from 0), because lines are
+written again on every save. Left out of a `PUT`, the stored connections are kept while their lines can be recognised by
+their criteria (and label); otherwise the save is refused (422 on `connections`), so nothing is lost silently.
+
+The check answers `template`, `bench`, `is_ready`, `is_connected`, one entry per line and one per connection. Per line:
 
 - `item`: the line, with `criteria` as text;
-- `status`: `on_bench`, `available` (the inventory can fill it) or `short`;
+- `status`: `on_bench` (on the bench, or connected to it), `available` (the inventory can fill it) or `short`;
 - `missing`: units still lacking after the bench and the ready suggestions;
 - `on_bench`: units already on the bench that count toward the line;
+- `connected`: units that stand elsewhere, are connected to a unit on the bench and count toward the line;
 - `ready` and `ready_count`: units to add, closest first, as many as still needed, with every matching
   ready unit counted;
 - `with_problems` and `with_problems_count`: up to three matching units with warnings (broken, maintenance,
   calibration overdue, reserved), and how many there are.
 
 `is_ready` is true when no required line is `short`. Optional lines never make it false.
+
+Per connection: `connection`, `status` (`present`, `missing`, or `not_checked` when no unit fills the target line) and
+`units_without`, the units that lack it. `is_connected` is true when every required connection is `present`; a
+`not_checked` one counts as not connected unless its target line is optional. It is null without a bench.
 
 ## Rules
 
@@ -75,8 +91,7 @@ The check answers `template`, `bench`, `is_ready` and one entry per line:
 - Models: `core/labs/models/resource/bench/setup_template.py`.
 - Commands: `benches/application/setup_templates.py`.
 - Queries: `benches/queries/setup_templates.py`. It calls `equipment.public.check_setup_requirements`
-  (`equipment/queries/setup_check.py`), with DTOs `SetupRequirement` and `SetupRequirementCheck` in
-  `equipment/contracts.py`.
+  and `check_required_connections` (`equipment/queries/setup_check.py`), with their DTOs in `equipment/contracts.py`.
 - HTTP: `benches/api/setup_templates.py`; routes in `benches/api/urls.py`.
 - Tests: `benches/tests/test_setup_templates.py`.
 

@@ -23,6 +23,7 @@ from core.labs.models import (
     BenchBooking,
     BenchFavorite,
     BenchGroup,
+    BenchSetupTemplate,
     BenchType,
     Booking,
     Group,
@@ -54,6 +55,7 @@ WRITE_FIELDS = (
     "remark",
     "bench_group_id",
     "type_id",
+    "setup_template_id",
     "description",
     "documentation_url",
     "setup_location_id",
@@ -135,6 +137,16 @@ def _validate_references(bench, data):
                 ) from error
             if not reference.active:
                 raise ValidationError({field.removesuffix("_id"): "Select an active reference."})
+    template_id = data.get("setup_template_id")
+    if template_id is not None:
+        is_active = BenchSetupTemplate.objects.filter(pk=template_id).values_list("is_active", flat=True).first()
+        if is_active is None:
+            raise DRFValidationError(
+                {"setup_template_id": [ErrorDetail("Select an existing setup template.", code="does_not_exist")]}
+            )
+        # A bench keeps following a template that was deactivated later.
+        if not is_active and not Bench.objects.filter(pk=bench.pk, setup_template_id=template_id).exists():
+            raise ValidationError({"setup_template_id": "Select an active setup template."})
     if not isinstance(bench.required_utilities, dict):
         raise ValidationError({"required_utilities": "Utilities must be an object."})
 

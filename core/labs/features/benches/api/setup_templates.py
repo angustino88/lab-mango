@@ -4,12 +4,19 @@ from __future__ import annotations
 
 from typing import Any
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from core.common.api.summary_serializers import embedded_resource
+from core.common.api.summary_serializers import choice_field, embedded_resource
 from core.labs.features.base import operation
 from core.labs.features.base.serializers import NamedReferenceSerializer
-from core.labs.models.resource.bench.setup_template import MAX_ITEM_QUANTITY, MAX_TEMPLATE_ITEMS
+from core.labs.features.equipment.contracts import CONNECTION_CHECK_CHOICES
+from core.labs.models.resource.bench.setup_template import (
+    MAX_ITEM_QUANTITY,
+    MAX_TEMPLATE_CONNECTIONS,
+    MAX_TEMPLATE_ITEMS,
+)
+from core.labs.models.resource.equipment.connection import EquipmentConnectionType
 
 from ..application import setup_templates as commands
 from ..queries import setup_templates as queries
@@ -39,6 +46,21 @@ class BenchSetupTemplateItemSerializer(serializers.Serializer):
         return criteria_text(obj)
 
 
+@embedded_resource
+class BenchSetupTemplateConnectionSerializer(serializers.Serializer):
+    """Each unit of the target line needs a connection of this type from a unit of the source line."""
+
+    id = serializers.IntegerField(read_only=True)
+    source_position = serializers.IntegerField(
+        source="source_item.position", read_only=True, help_text="Position of the line that feeds or drives."
+    )
+    target_position = serializers.IntegerField(
+        source="target_item.position", read_only=True, help_text="Position of the line that is fed or driven."
+    )
+    connection_type = choice_field(EquipmentConnectionType.choices)
+    is_optional = serializers.BooleanField(read_only=True)
+
+
 class BenchSetupTemplateSerializer(serializers.Serializer):
     id = serializers.IntegerField(read_only=True)
     name = serializers.CharField(read_only=True)
@@ -46,8 +68,14 @@ class BenchSetupTemplateSerializer(serializers.Serializer):
     bench_type = NamedReferenceSerializer(read_only=True, allow_null=True)
     is_active = serializers.BooleanField(read_only=True)
     items = BenchSetupTemplateItemSerializer(many=True, read_only=True)
+    connections = serializers.SerializerMethodField(help_text="Connections the set-up needs between its lines.")
     created_at = serializers.DateTimeField(source="created", read_only=True)
     updated_at = serializers.DateTimeField(source="modified", read_only=True)
+
+    @extend_schema_field(BenchSetupTemplateConnectionSerializer(many=True))
+    def get_connections(self, template: Any) -> list[dict[str, Any]]:
+        rows = queries.template_connections(template)
+        return list(BenchSetupTemplateConnectionSerializer(rows, many=True).data)
 
 
 class BenchSetupTemplateItemWriteSerializer(serializers.Serializer):
@@ -61,12 +89,32 @@ class BenchSetupTemplateItemWriteSerializer(serializers.Serializer):
     product_model_id = serializers.IntegerField(min_value=1, required=False, allow_null=True, default=None)
 
 
+class BenchSetupTemplateConnectionWriteSerializer(serializers.Serializer):
+    source_position = serializers.IntegerField(
+        min_value=0, max_value=MAX_TEMPLATE_ITEMS - 1, help_text="Index in ``items`` (from 0) of the supply or host."
+    )
+    target_position = serializers.IntegerField(
+        min_value=0,
+        max_value=MAX_TEMPLATE_ITEMS - 1,
+        help_text="Index in ``items`` (from 0) of the consumer or device.",
+    )
+    connection_type = serializers.ChoiceField(choices=EquipmentConnectionType.choices)
+    is_optional = serializers.BooleanField(required=False, default=False)
+
+
 class BenchSetupTemplateWriteSerializer(serializers.Serializer):
     name = serializers.CharField(max_length=255)
     description = serializers.CharField(required=False, allow_blank=True, default="")
     bench_type_id = serializers.IntegerField(min_value=1, required=False, allow_null=True, default=None)
     is_active = serializers.BooleanField(required=False, default=True)
     items = BenchSetupTemplateItemWriteSerializer(many=True, max_length=MAX_TEMPLATE_ITEMS, min_length=1)
+    connections = BenchSetupTemplateConnectionWriteSerializer(
+        many=True,
+        required=False,
+        max_length=MAX_TEMPLATE_CONNECTIONS,
+        help_text="Left out of a replace, the stored connections are kept while their lines are recognisable; "
+        "otherwise the request is refused.",
+    )
 
 
 class BenchSetupTemplateListQuerySerializer(serializers.Serializer):
@@ -92,7 +140,7 @@ class BenchSetupCandidateSerializer(BenchEquipmentCandidateSerializer):
 
 @embedded_resource
 class BenchSetupUnitSerializer(serializers.Serializer):
-    """A unit already on the bench that counts toward a line."""
+    """A unit that counts toward a line: on the bench, or connected to it from elsewhere."""
 
     id = serializers.IntegerField(read_only=True)
     sku = serializers.CharField(read_only=True)
@@ -105,10 +153,17 @@ class BenchSetupUnitSerializer(serializers.Serializer):
 class BenchSetupLineCheckSerializer(serializers.Serializer):
     item = BenchSetupTemplateItemSerializer(read_only=True)
     status = serializers.SerializerMethodField(
-        help_text="on_bench (already set up), available (the inventory can fill it) or short (it cannot)."
+        help_text="on_bench (already set up, on the bench or connected to it), available (the inventory can fill it) "
+        "or short (it cannot)."
     )
     missing = serializers.IntegerField(source="check.missing", read_only=True)
     on_bench = BenchSetupUnitSerializer(source="check.on_bench", many=True, read_only=True)
+    connected = BenchSetupUnitSerializer(
+        source="check.connected",
+        many=True,
+        read_only=True,
+        help_text="Units that stand elsewhere and are connected to a unit on the bench.",
+    )
     ready = BenchSetupCandidateSerializer(
         source="check.ready", many=True, read_only=True, help_text="Units to add, closest first."
     )
@@ -124,13 +179,28 @@ class BenchSetupLineCheckSerializer(serializers.Serializer):
         return obj["check"].status
 
 
+@embedded_resource
+class BenchSetupConnectionCheckSerializer(serializers.Serializer):
+    connection = BenchSetupTemplateConnectionSerializer(read_only=True)
+    status = choice_field(CONNECTION_CHECK_CHOICES, source="check.status")
+    units_without = BenchSetupUnitSerializer(
+        source="check.units_without", many=True, read_only=True, help_text="Units that lack this connection."
+    )
+
+
 class BenchSetupCheckSerializer(serializers.Serializer):
     template = NamedReferenceSerializer(read_only=True)
     bench = NamedReferenceSerializer(read_only=True, allow_null=True)
     is_ready = serializers.BooleanField(
         read_only=True, help_text="Every required line is on the bench or can be filled from the inventory."
     )
+    is_connected = serializers.BooleanField(
+        read_only=True,
+        allow_null=True,
+        help_text="Every required connection is in place; null without a bench.",
+    )
     lines = BenchSetupLineCheckSerializer(many=True, read_only=True)
+    connections = BenchSetupConnectionCheckSerializer(many=True, read_only=True)
 
 
 def criteria_text(item: Any) -> str:

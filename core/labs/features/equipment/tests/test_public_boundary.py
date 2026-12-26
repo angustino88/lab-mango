@@ -43,6 +43,9 @@ def test_contracts_are_a_neutral_type_only_boundary():
         "DeviceEquipmentMatch",
         "SetupRequirement",
         "SetupRequirementCheck",
+        "CONNECTION_CHECK_CHOICES",
+        "RequiredConnection",
+        "RequiredConnectionCheck",
     }
     assert "ActiveEquipmentBenchAssignment" in _exports(contracts)
     assert not any("django" in name or "rest_framework" in name for name in _absolute_imports(contracts))
@@ -52,10 +55,14 @@ def test_business_errors_are_separate_from_neutral_contracts():
     exceptions = FEATURE_ROOT / "exceptions.py"
     assert _exports(exceptions) == [
         "EquipmentAlreadyAssigned",
+        "EquipmentAlreadyConnected",
         "EquipmentAlreadyPlaced",
+        "EquipmentConnectionEnded",
+        "EquipmentConnectionReversed",
         "EquipmentDowntimeBookingConflict",
         "EquipmentInUse",
         "EquipmentNotAvailable",
+        "EquipmentNotConnectable",
         "EquipmentNotOnLoan",
         "EquipmentOnLoan",
         "InvalidEquipmentStatus",
@@ -74,6 +81,7 @@ def test_public_module_exports_supported_queries_and_commands():
         "BENCH_CANDIDATE_PROXIMITY",
         "BENCH_CANDIDATE_SOFT_PROBLEMS",
         "list_bench_equipment_candidates",
+        "check_required_connections",
         "check_setup_requirements",
         "lock_monitoring_computing",
         "get_bench_layout",

@@ -4,6 +4,66 @@ info:
   version: 1.0.0
   description: Lab Mango Backend REST API
 paths:
+  /api/labs/benches/{bench_id}/connections:
+    get:
+      operationId: labs_benches_connections_retrieve_by_bench_id
+      description: 'The units of a bench and every active connection with an end on
+        it, for a diagram.
+
+
+        A unit that stands elsewhere is listed when it is connected to one on this
+        bench.'
+      parameters:
+      - in: path
+        name: bench_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Equipment
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BenchConnectionsConnectionsBenchConnectionsDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Benches Connections by Bench ID
   /api/labs/departments:
     get:
       operationId: labs_departments_retrieve
@@ -707,6 +767,278 @@ paths:
             (SEC-10).
       x-owner: equipment
       summary: Get Equipment Categories Options
+  /api/labs/equipment-connections:
+    post:
+      operationId: labs_equipment_connections_create
+      description: 'Connect two units: at least one on a bench, the other on a bench,
+        at a station or in a room.
+
+
+        Sending the same connection again returns it. The same units and type in the
+        other direction, or the same
+
+        ports with another label or note, are a conflict.'
+      tags:
+      - Equipment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EquipmentConnectionWrite'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipmentConnectionCreatedConnectionsEquipmentConnectionDetailResponse'
+          description: ''
+          headers:
+            Location:
+              description: URL of the created resource.
+              schema:
+                type: string
+                format: uri
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Create Equipment Connections
+  /api/labs/equipment-connections/{connection_id}:
+    get:
+      operationId: labs_equipment_connections_retrieve_by_connection_id
+      description: One connection, active or ended. PATCH changes its ports, cable
+        label or note while it is active.
+      parameters:
+      - in: path
+        name: connection_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Equipment
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipmentConnectionDetailConnectionsEquipmentConnectionDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Equipment Connections by Connection ID
+    patch:
+      operationId: labs_equipment_connections_partial_update_by_connection_id
+      description: One connection, active or ended. PATCH changes its ports, cable
+        label or note while it is active.
+      parameters:
+      - in: path
+        name: connection_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Equipment
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEquipmentConnectionLabels'
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipmentConnectionUpdatedConnectionsEquipmentConnectionDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Update Equipment Connections by Connection ID
+  /api/labs/equipment-connections/{connection_id}/actions/disconnect:
+    post:
+      operationId: labs_equipment_connections_actions_disconnect_create_by_connection_id
+      description: End a connection; it stays in both units' history. Repeating it
+        changes nothing.
+      parameters:
+      - in: path
+        name: connection_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Equipment
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EquipmentConnectionEndedConnectionsEquipmentConnectionDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Disconnect Equipment Connections by Connection ID
   /api/labs/equipment-kinds:
     get:
       operationId: labs_equipment_kinds_retrieve
@@ -3075,6 +3407,79 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Get Equipment Activity by Equipment ID
+  /api/labs/equipment/{equipment_id}/connections:
+    get:
+      operationId: labs_equipment_connections_retrieve_by_equipment_id
+      description: 'One unit''s connections in both directions: active ones first,
+        ended ones on request.'
+      parameters:
+      - in: path
+        name: equipment_id
+        schema:
+          type: integer
+        required: true
+      - in: query
+        name: include_ended
+        schema:
+          type: boolean
+          default: false
+        description: Also list connections that have ended, after the active ones.
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Equipment
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UnitConnectionListConnectionsUnitConnectionPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Equipment Connections by Equipment ID
   /api/labs/equipment/{equipment_id}/hardware-ids:
     get:
       operationId: labs_equipment_hardware_ids_retrieve_by_equipment_id
@@ -8259,6 +8664,150 @@ paths:
       summary: Get Groups Options
 components:
   schemas:
+    BenchConnection:
+      type: object
+      description: An active connection with an end on the bench.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The supply (power) or the host (data).
+        target:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The consumer (power) or the device (data).
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        source_port:
+          type: string
+          readOnly: true
+        target_port:
+          type: string
+          readOnly: true
+        cable_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        connected_at:
+          type: string
+          format: date-time
+          readOnly: true
+        disconnected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+      required:
+      - cable_label
+      - connected_at
+      - connection_type
+      - disconnected_at
+      - end_reason
+      - id
+      - note
+      - source
+      - source_port
+      - target
+      - target_port
+      x-embedded-resource: true
+    BenchConnectionUnit:
+      type: object
+      description: A unit on the bench, or one that stands elsewhere (see ``placement``)
+        and is connected to it.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        placement:
+          allOf:
+          - $ref: '#/components/schemas/EquipmentPlacement'
+          nullable: true
+          readOnly: true
+        other_benches:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          description: Other benches with a unit connected to this one.
+      required:
+      - category
+      - id
+      - kind
+      - name
+      - other_benches
+      - placement
+      - sku
+      - uid
+      x-embedded-resource: true
+    BenchConnections:
+      type: object
+      properties:
+        bench:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchConnectionUnit'
+          readOnly: true
+          description: Units on the bench first, then connected units from elsewhere.
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchConnection'
+          readOnly: true
+          description: Active connections only.
+        is_truncated:
+          type: boolean
+          readOnly: true
+          description: The bench has more than 200 units or connections; the rest
+            is left out.
+      required:
+      - bench
+      - connections
+      - equipment
+      - is_truncated
+    BenchConnectionsConnectionsBenchConnectionsDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchConnections'
+      required:
+      - data
     BlankEnum:
       enum:
       - ''
@@ -8395,6 +8944,74 @@ components:
           $ref: '#/components/schemas/ComputingActivitySummary'
       required:
       - data
+    ConnectedEquipment:
+      type: object
+      description: A unit at one end of a connection, and where it is now.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        placement:
+          allOf:
+          - $ref: '#/components/schemas/EquipmentPlacement'
+          nullable: true
+          readOnly: true
+      required:
+      - category
+      - id
+      - kind
+      - name
+      - placement
+      - sku
+      - uid
+      x-embedded-resource: true
+    ConnectionTypeEnum:
+      enum:
+      - power
+      - usb
+      - debug
+      - can
+      - lin
+      - ethernet
+      - serial
+      - measurement
+      - other
+      type: string
+      description: '* `power` - Power
+
+        * `usb` - USB
+
+        * `debug` - Debug (JTAG/SWD)
+
+        * `can` - CAN
+
+        * `lin` - LIN
+
+        * `ethernet` - Ethernet
+
+        * `serial` - Serial
+
+        * `measurement` - Measurement
+
+        * `other` - Other'
     DepartmentCatalogCreate:
       type: object
       properties:
@@ -9162,6 +9779,128 @@ components:
         * `in_maintenance` - In maintenance
 
         * `out_of_service` - Out of service'
+    EquipmentConnection:
+      type: object
+      description: One cable or lead between two units; active while ``disconnected_at``
+        is null.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The supply (power) or the host (data).
+        target:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The consumer (power) or the device (data).
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        source_port:
+          type: string
+          readOnly: true
+        target_port:
+          type: string
+          readOnly: true
+        cable_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        connected_at:
+          type: string
+          format: date-time
+          readOnly: true
+        disconnected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+      required:
+      - cable_label
+      - connected_at
+      - connection_type
+      - disconnected_at
+      - end_reason
+      - id
+      - note
+      - source
+      - source_port
+      - target
+      - target_port
+    EquipmentConnectionCreatedConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionDetailConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionEndedConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionUpdatedConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionWrite:
+      type: object
+      description: What can change on a connection. Another end or type is a new connection.
+      properties:
+        source_port:
+          type: string
+          maxLength: 64
+        target_port:
+          type: string
+          maxLength: 64
+        cable_label:
+          type: string
+          maxLength: 64
+        note:
+          type: string
+          maxLength: 255
+        source_id:
+          type: integer
+          minimum: 1
+          description: The supply (power) or the host (data).
+        target_id:
+          type: integer
+          minimum: 1
+          description: The consumer (power) or the device (data).
+        connection_type:
+          $ref: '#/components/schemas/ConnectionTypeEnum'
+      required:
+      - connection_type
+      - source_id
+      - target_id
     EquipmentCreate:
       type: object
       description: Validate related references before model save, including partial
@@ -9836,9 +10575,14 @@ components:
           type: integer
           minimum: 0
           readOnly: true
+        connections:
+          type: integer
+          minimum: 0
+          readOnly: true
       required:
       - bench_assignments
       - bookings
+      - connections
       - license_assignments
       - loans
     EquipmentForceDeleteResult:
@@ -12916,6 +13660,22 @@ components:
     NullEnum:
       enum:
       - null
+    PatchedEquipmentConnectionLabels:
+      type: object
+      description: What can change on a connection. Another end or type is a new connection.
+      properties:
+        source_port:
+          type: string
+          maxLength: 64
+        target_port:
+          type: string
+          maxLength: 64
+        cable_label:
+          type: string
+          maxLength: 64
+        note:
+          type: string
+          maxLength: 255
     PatchedEquipmentReservationUpdate:
       type: object
       description: 'JSON Merge Patch of a reservation slip (NUL-5): a field left out
@@ -13252,6 +14012,20 @@ components:
       required:
       - kind
       - value
+    Relation:
+      type: object
+      description: REL-3 relation ``{id, name}`` to any model row; ``name`` follows
+        ``relation_name``.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+      required:
+      - id
+      - name
     RequirementResult:
       type: object
       properties:
@@ -13767,6 +14541,115 @@ components:
       properties:
         pagination:
           $ref: '#/components/schemas/TechnicalUserReferenceListSerializersTechnicalUserCatalogRecordPagination'
+      required:
+      - pagination
+    UnitConnection:
+      type: object
+      description: A connection seen from one unit.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The supply (power) or the host (data).
+        target:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The consumer (power) or the device (data).
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        source_port:
+          type: string
+          readOnly: true
+        target_port:
+          type: string
+          readOnly: true
+        cable_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        connected_at:
+          type: string
+          format: date-time
+          readOnly: true
+        disconnected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        connected_equipment:
+          allOf:
+          - $ref: '#/components/schemas/ConnectedEquipment'
+          readOnly: true
+          description: The unit at the other end.
+      required:
+      - cable_label
+      - connected_at
+      - connected_equipment
+      - connection_type
+      - disconnected_at
+      - end_reason
+      - id
+      - note
+      - source
+      - source_port
+      - target
+      - target_port
+    UnitConnectionListConnectionsUnitConnectionPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/UnitConnectionListConnectionsUnitConnectionPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitConnection'
+      required:
+      - data
+      - meta
+    UnitConnectionListConnectionsUnitConnectionPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    UnitConnectionListConnectionsUnitConnectionPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/UnitConnectionListConnectionsUnitConnectionPagination'
       required:
       - pagination
     UserReference:

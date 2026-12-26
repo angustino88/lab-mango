@@ -121,7 +121,7 @@ from .queries.placements import (
     summarize_active_placements,
 )
 from .queries.reservations import list_reservations
-from .queries.setup_check import check_setup_requirements
+from .queries.setup_check import check_required_connections, check_setup_requirements
 from .queries.state_history import equipment_state_timelines
 from .queries.station_storage_layout import get_station_storage_layout
 from .queries.summaries import (
@@ -143,6 +143,7 @@ __all__ = (
     "BENCH_CANDIDATE_PROXIMITY",
     "BENCH_CANDIDATE_SOFT_PROBLEMS",
     "list_bench_equipment_candidates",
+    "check_required_connections",
     "check_setup_requirements",
     "get_bench_layout",
     "save_bench_layout",

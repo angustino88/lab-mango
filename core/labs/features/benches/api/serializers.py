@@ -53,6 +53,12 @@ class BenchCreateSerializer(StrictWriteMixin, serializers.ModelSerializer):
     owner_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     type_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     bench_group_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
+    setup_template_id = serializers.IntegerField(
+        min_value=1,
+        allow_null=True,
+        required=False,
+        help_text="The set-up the bench is meant to follow. Left out of a PUT, it does not change.",
+    )
     setup_location_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     station_slot_id = serializers.IntegerField(min_value=1, allow_null=True, required=False)
     required_utilities = serializers.DictField(required=False)
@@ -77,6 +83,7 @@ class BenchCreateSerializer(StrictWriteMixin, serializers.ModelSerializer):
             "remark",
             "type_id",
             "bench_group_id",
+            "setup_template_id",
             "description",
             "documentation_url",
             "setup_location_id",
@@ -120,6 +127,7 @@ class BenchUpdateSerializer(BenchCreateSerializer):
             for field_name in self.fields:
                 if self.fields[field_name].read_only or field_name in {
                     "sku",
+                    "setup_template_id",
                     "surface_width_mm",
                     "surface_depth_mm",
                     "shelf_count",
@@ -191,6 +199,9 @@ class BenchSerializer(AppModelSerializer):
     owner = UserReferenceSerializer(read_only=True, allow_null=True)
     type = NamedReferenceSerializer(read_only=True, allow_null=True)
     bench_group = NamedReferenceSerializer(read_only=True, allow_null=True)
+    setup_template = NamedReferenceSerializer(
+        read_only=True, allow_null=True, help_text="The set-up the bench is meant to follow."
+    )
     setup_location = UIDNamedReferenceSerializer(read_only=True, allow_null=True)
     station_slot = NamedReferenceSerializer(read_only=True, allow_null=True)
     room = serializers.SerializerMethodField(
@@ -221,6 +232,7 @@ class BenchSerializer(AppModelSerializer):
             "last_audit",
             "type",
             "bench_group",
+            "setup_template",
             "description",
             "documentation_url",
             "setup_location",

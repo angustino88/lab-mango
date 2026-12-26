@@ -1,7 +1,8 @@
 # Design: What is connected to what on a bench
 
 - Tier: T2 (new tables and migrations, public API contract, shared placement commands)
-- Status: Proposed. Nothing is built. The owner decides on the [open questions](#open-questions-for-the-owner).
+- Status: Approved by the repository owner (2026-12-26) with the three [decisions](#decisions-of-the-owner) below. The
+  backend is built; the frontend follows. The owner approves the change itself before merge.
 - Scope: `core/labs/features/{equipment,benches}`, `core/labs/models/resource/{equipment,bench}`, and a "Connections"
   tab in the frontend.
 
@@ -40,14 +41,13 @@ stops working when a unit is taken away.
 | Reuse DCIM links | They need a room, a route and rack or node ends; a debugger has none of these |
 | Record every port of every unit | Much more data to enter. An optional port text covers today's need |
 
-## Model (proposed)
+## Model
 
 ```mermaid
 erDiagram
     Equipment ||--o{ EquipmentConnection : "from"
     Equipment ||--o{ EquipmentConnection : "to"
     BenchSetupTemplate ||--o{ BenchSetupTemplateItem : lists
-    BenchSetupTemplate ||--o{ BenchSetupTemplateConnection : needs
     BenchSetupTemplateItem ||--o{ BenchSetupTemplateConnection : "from / to"
     BenchSetupTemplate |o--o{ Bench : "is followed by"
 ```
@@ -70,24 +70,29 @@ Enforced by PostgreSQL:
 - one active connection per (source, target, type, source port, target port). Two outputs of one supply to the same
   ECU are therefore two connections with different ports.
 
-Partial indexes on `source` and on `target` for active rows serve the bench view.
+The unique index serves lookups of active rows by `source`; a partial index on `target` serves the other direction.
 
-**`BenchSetupTemplateConnection`**: template, from line, to line, type, optional flag; unique per (from, to, type).
+**`BenchSetupTemplateConnection`**: from line, to line, type, optional flag; unique per (from, to, type), and the two
+lines differ. It has no template column: the lines name the template, and a second copy could disagree with them. That
+both lines belong to one template is kept by the save command, which writes lines and connections together under the
+template's row lock. A template has at most 40 connections.
 **`Bench.setup_template`**: nullable, `SET_NULL`.
 
-All three are additive. No existing row changes and there is no backfill.
+All three are additive and need no backfill. They are part of `labs.0001_initial` (ADR 005: one initial migration, no
+deployed database), so a database that applied an earlier version of that file must be dropped and recreated.
 
 ## Rules
 
 1. **Creating.** Both units are active, at least one stands on a bench, and the other on a bench, at a station or in a
-   room. The same request twice returns the existing connection. The same pair and type in the opposite direction is
-   a conflict (`409`).
+   room. The same request twice returns the existing connection (`201`, same body). The same units, type and ports with
+   another label or note is a conflict (`409 equipment_already_connected`), because the new text would be lost. The
+   same pair and type in the opposite direction is a conflict (`409 equipment_connection_reversed`).
 2. **Moving.** When a unit leaves its place (another bench, a store, a loan, retired, lost), its active
    connections end in the same transaction, with the reason. A change within the same place (position on the bench,
-   rack unit in the same rack) keeps them. The frontend names the connections before the user confirms the move.
+   rack unit in the same rack, another place in the same room) keeps them. The frontend names the connections before the user confirms the move.
 3. **Deleting.** A normal delete is refused while a unit has an active connection. Today only a bench, a loan, a
    license seat or a booking stops it, so a shared supply in a rack could be deleted while an ECU depends on it. A
-   forced delete ends the connections and counts them in its result.
+   forced delete ends the connections and counts them in its result (`released.connections`).
 4. **Not mixed with other states.** A connection says nothing about lifecycle, condition, booking or activity, and
    never blocks a booking.
 
@@ -113,9 +118,10 @@ A unit on another bench that is connected to a unit on this bench also counts fo
 a shared PC would be reported as missing.
 
 Optional connections never make a bench incomplete. `is_ready` keeps its meaning (units). A new `is_connected` covers
-connections, so existing clients see no change.
+connections: every required connection is `present`; one that is `not_checked` counts as not connected unless its "to"
+line is optional. Without a bench it is `null`.
 
-## API (proposed, all additive)
+## API (all additive)
 
 Permission for all of them: `lab_operations.manage`, as for benches and mapping today.
 
@@ -124,6 +130,7 @@ Permission for all of them: `lab_operations.manage`, as for benches and mapping 
 | `GET /api/labs/benches/{id}/connections` | Units and active connections for the diagram; at most 200, with `is_truncated` |
 | `GET /api/labs/equipment/{id}/connections` | One unit's connections; ended ones on request; paged |
 | `POST /api/labs/equipment-connections` | Create |
+| `GET /api/labs/equipment-connections/{id}` | One connection, active or ended (the `Location` of a create) |
 | `PATCH /api/labs/equipment-connections/{id}` | Ports, cable label, note. Changing an end or the type is a new connection |
 | `POST /api/labs/equipment-connections/{id}/actions/disconnect` | End it; repeating it is safe |
 | `bench-setup-templates` (existing) | Gains an optional `connections` list that refers to lines by position, because line ids change on save |
@@ -132,7 +139,7 @@ Permission for all of them: `lab_operations.manage`, as for benches and mapping 
 
 `docs/api/mechanisms.md` lists the shared `Idempotency-Key` and `If-Match` mechanisms as **missing**. Creating and
 ending are safe to repeat by natural key and need neither. `PATCH` is last write wins; that is a known gap for the owner
-to accept. The full rule-by-rule preflight goes into the task brief before any endpoint code.
+to accept. See [Standards preflight](#standards-preflight).
 
 An older client that saves a template without `connections` would lose them, because lines are rewritten. So leaving
 the field out keeps each connection whose two lines are unchanged, and refuses the save when it cannot tell.
@@ -152,10 +159,10 @@ the field out keeps each connection whose two lines are unchanged, and refuses t
 | 1 | Connections: model, API, moves, bench and unit tabs | yes |
 | 2 | Template connections, template per bench, check, template screen | needs step 1 |
 
-Backend first in each step. Rollback: revert the frontend, then the backend. The new tables can stay empty; dropping
+Both backend steps are built. Backend first in each step. Rollback: revert the frontend, then the backend. The new tables can stay empty; dropping
 them loses the recorded connections.
 
-Tests to write first: every constraint; create against a concurrent move and a concurrent bench deletion; both
+Tests: every constraint; create against a concurrent move and a concurrent bench deletion; both
 directions; each way a unit leaves its place; a shared supply seen from both benches; a query budget for a bench with
 30 units; `403` for a member.
 
@@ -167,11 +174,31 @@ directions; each way a unit leaves its place; a shared supply seen from both ben
   concurrency tests.
 - **Free-text ports** are not checked against each other: two cables can name the same port.
 
-## Open questions for the owner
+## Decisions of the owner
 
-1. **Booking a bench that relies on a shared unit.** Proposed: only show "Also used by BN-002". Alternative: warn when
+Approved 2026-12-26 as proposed:
+
+1. **Booking a bench that relies on a shared unit.** Only show "Also used by BN-002" (`other_benches`); no warning when
    both benches are booked for the same time.
-2. **Who can see connections.** Proposed: lab operators only, as for mapping. Alternative: everyone who can book a
-   bench can read them.
-3. **Moving a unit.** Proposed: always end its connections. Alternative: let the user keep them, for a unit that stays
-   plugged in while its record moves to a rack next to the bench.
+2. **Who can see connections.** Lab operators only (`lab_operations.manage`), as for mapping.
+3. **Moving a unit.** It always ends its connections. They stay in the history.
+
+## Standards preflight
+
+Operations: the six connection operations above, `POST`/`PUT /bench-setup-templates`, `GET .../check`, and the bench
+read and write operations. All changes are additive (VER-2: non-breaking).
+
+| Rule | Result | Mechanism |
+|---|---|---|
+| ERR-1, ERR-3 | pass: 422 for semantic errors, 409 for state conflicts with their own codes | domain errors, `core/common/api/exceptions.py` |
+| SAF-3, SAF-4, BDY-2 to BDY-5 | pass | `StrictObjectJSONParser` of `EquipmentAPIView`; project default parser for benches |
+| BDY-6, BDY-7, RW-3 | pass: unknown keys, `end_reason`, and an end or type in `PATCH` are refused | `AppAPIView` strict input |
+| QRY-1 to QRY-3, COL-2, COL-4 | pass | `StrictQueryMixin`, `validate_query`, `ResultsSetPagination` |
+| ENU-1, REL-3, REL-15 | pass: types and reasons `{value, label}`, ends `{id, name}`, units and rows of a bench embedded | `choice_field`, `RelationSerializer`, `embedded_resource` |
+| ACT-1 | pass: ending is `actions/disconnect` | |
+| HTTP-4 | pass | `documents_created_location` |
+| SEC-1, DOC-2 | pass | `LAB_OPERATIONS_ACCESS`, `reachable_problem_statuses` |
+| PRF-2 | pass: 7 queries for a bench or a unit, whatever its size | tests |
+| RW-6, WRT-8 (`Idempotency-Key`) | **known gap**: the shared mechanism is missing. Creating and ending are safe to repeat by natural key | none built here |
+| RW-5, WRT-9 (`If-Match`) | **known gap**: the shared mechanism is missing. `PATCH` is last write wins | none built here |
+| REL-10, REL-11, VAL-6 | **known gap**: the shared mechanism is missing. An unknown unit is a `422` on its field, as elsewhere in this feature | none built here |
