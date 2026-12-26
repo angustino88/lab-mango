@@ -20,6 +20,7 @@ stops working when a unit is taken away.
 | Deleting a bench, station or room closes placements **without** locking `Equipment` | `close_placements_for_location` in `place_equipment.py` |
 | Setup templates list the units a bench needs, and can be checked against a bench | `BenchSetupTemplate`, `queries/setup_templates.py` |
 | A bench does not record which template it is meant to follow | no such field on `Bench` |
+| A normal delete is refused for a unit on a bench, but not for one at a station or in a room | `delete_equipment`, `_ensure_no_live_dependents` in `application/delete_equipment.py` |
 | Saving a template deletes its lines and writes them again, so line ids change | `_write_items` in `application/setup_templates.py` |
 | DCIM links join racks and facility nodes, not equipment | `models/dcim_topology/models.py` |
 
@@ -81,11 +82,12 @@ All three are additive. No existing row changes and there is no backfill.
 1. **Creating.** Both units are active, at least one stands on a bench, and the other on a bench, at a station or in a
    room. The same request twice returns the existing connection. The same pair and type in the opposite direction is
    a conflict (`409`).
-2. **Moving.** When a unit leaves its place (another bench, a store, a loan, retired, lost, deleted), its active
+2. **Moving.** When a unit leaves its place (another bench, a store, a loan, retired, lost), its active
    connections end in the same transaction, with the reason. A change within the same place (position on the bench,
    rack unit in the same rack) keeps them. The frontend names the connections before the user confirms the move.
-3. **Deleting.** A normal delete is already refused while a unit has a place. A forced delete ends its connections and
-   counts them in the result.
+3. **Deleting.** A normal delete is refused while a unit has an active connection. Today only a bench, a loan, a
+   license seat or a booking stops it, so a shared supply in a rack could be deleted while an ECU depends on it. A
+   forced delete ends the connections and counts them in its result.
 4. **Not mixed with other states.** A connection says nothing about lifecycle, condition, booking or activity, and
    never blocks a booking.
 
