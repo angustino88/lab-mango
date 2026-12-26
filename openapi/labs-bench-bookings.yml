@@ -2086,7 +2086,7 @@ paths:
         schema:
           type: string
           minLength: 1
-        description: The benches to look at.
+        description: 'The benches to look at: comma-separated ids, at most 20.'
         required: true
       - in: query
         name: ends_at
@@ -3406,6 +3406,7 @@ components:
       - reason
       - scope
       - starts_at
+      x-embedded-resource: true
     BenchDowntimeResult:
       type: object
       properties:

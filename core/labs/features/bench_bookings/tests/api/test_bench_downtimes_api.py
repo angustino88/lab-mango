@@ -5,7 +5,9 @@ from datetime import timedelta
 import pytest
 from django.db import connection
 from django.test.utils import CaptureQueriesContext
+from django.utils.dateparse import parse_datetime
 from rest_framework.test import APIClient
+from rest_framework_api_key.models import APIKey
 
 from core.labs.features.bench_bookings.queries.bench_downtimes import list_bench_downtimes
 from core.labs.models import Bench, DowntimeBookingAccess, ResourceDowntime, Room, Station
@@ -159,6 +161,46 @@ class TestBenchDowntimes:
         assert result.is_truncated is True
         assert [row.starts_at for row in result.downtimes] == [window[0], window[0] + timedelta(hours=1)]
 
+    def test_window_reports_its_own_values_unclipped(self, member, bench, window):
+        starts_at, ends_at = window[0] - timedelta(days=1), window[1] + timedelta(days=1)
+        _down(bench, starts_at, ends_at, condition="out_of_service", reason="fault")
+
+        response = _get(member, window, bench)
+
+        (item,) = _items(response)
+        data = response.json()["data"]
+        assert [parse_datetime(data[key]) for key in ("window_starts_at", "window_ends_at")] == list(window)
+        assert [parse_datetime(item[key]) for key in ("starts_at", "ends_at")] == [starts_at, ends_at]
+        assert (item["condition"]["value"], item["reason"]["value"]) == ("out_of_service", "fault")
+
+    def test_at_most_200_windows_earliest_first(self, member, bench, window):
+        rows = [
+            _down(bench, window[0] + timedelta(minutes=n), window[0] + timedelta(minutes=n + 1))
+            for n in reversed(range(201))
+        ]
+
+        response = _get(member, window, bench)
+
+        assert [item["id"] for item in _items(response)] == [row.pk for row in reversed(rows)][:200]
+        assert response.json()["data"]["is_truncated"] is True
+
+    def test_twenty_benches_are_accepted(self, member, window):
+        benches = [Bench.objects.create(sku=f"DOWN-{n}", name=f"Down {n}") for n in range(20)]
+        for item in benches:
+            _down(item, *window)
+
+        assert len(_items(_get(member, window, *benches))) == 20
+
+    def test_reads_in_two_queries(self, bench, other_bench, placed, window, django_assert_num_queries):
+        room, stations = placed
+        for hour, resource in enumerate((bench, other_bench, *stations, room)):
+            _down(resource, window[0] + timedelta(hours=hour), window[0] + timedelta(hours=hour + 1))
+        query = {"bench_ids": [bench.pk, other_bench.pk], "starts_at": window[0], "ends_at": window[1]}
+        list_bench_downtimes(**query)  # warm the content-type cache
+
+        with django_assert_num_queries(2):
+            assert len(list_bench_downtimes(**query).downtimes) == 5
+
     def test_query_count_does_not_grow(self, member, bench, other_bench, placed, window):
         room, stations = placed
         _down(bench, window[0], window[0] + timedelta(hours=1))
@@ -212,8 +254,25 @@ class TestBenchDowntimes:
         outsider = APIClient()
         outsider.force_authenticate(user=UserFactory(username="down-outsider"))
 
-        assert _get(APIClient(), window, bench).status_code in (401, 403)
+        anonymous = _get(APIClient(), window, bench)
+        assert (anonymous.status_code, anonymous.json()["error"]["code"]) == (401, "unauthenticated")
         assert _get(outsider, window, bench).status_code == 403
+
+    @pytest.mark.parametrize("role", ["member", "coord", "admin"])
+    def test_every_role_that_books_benches_may_read(self, role, bench, window):
+        client = APIClient()
+        client.force_authenticate(user=grant_labs_role(UserFactory(username=f"down-{role}"), role))
+
+        assert _get(client, window, bench).status_code == 200
+
+    @pytest.mark.parametrize(("enabled", "expected"), [(True, 200), (False, 401)])
+    def test_api_keys_follow_the_setting(self, settings, bench, window, enabled, expected):
+        settings.API_KEY_ACCESS_ENABLED = enabled
+        _, key = APIKey.objects.create_key(name="down-key")
+        client = APIClient()
+        client.credentials(HTTP_AUTHORIZATION=f"Api-Key {key}")
+
+        assert _get(client, window, bench).status_code == expected
 
     def test_writes_are_refused(self, member):
         assert member.post(URL, {}, format="json").status_code == 405

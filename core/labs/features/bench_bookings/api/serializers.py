@@ -406,7 +406,11 @@ class BenchAvailabilityResultSerializer(serializers.Serializer):
 
 
 class BenchDowntimeQuerySerializer(serializers.Serializer):
-    bench_id = CSVField(PositiveIDField(), max_items=MAX_DOWNTIME_BENCHES, help_text="The benches to look at.")
+    bench_id = CSVField(
+        PositiveIDField(),
+        max_items=MAX_DOWNTIME_BENCHES,
+        help_text=f"The benches to look at: comma-separated ids, at most {MAX_DOWNTIME_BENCHES}.",
+    )
     starts_at = QueryDateTimeField(help_text="Window start, RFC 3339 with offset.")
     ends_at = QueryDateTimeField(
         help_text=f"Window end (exclusive). The window is at most {MAX_DOWNTIME_WINDOW.days} days."
@@ -430,6 +434,7 @@ class BenchDowntimeQuerySerializer(serializers.Serializer):
         }
 
 
+@embedded_resource
 class BenchDowntimeSerializer(serializers.Serializer):
     """One downtime window as a person booking a bench may see it: never its notes or who recorded it."""
 

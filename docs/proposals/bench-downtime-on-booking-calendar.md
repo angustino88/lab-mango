@@ -17,9 +17,18 @@ A new read, `GET /api/labs/benches/downtimes`, returns the downtime windows that
 of the bench, of its station or of its room) in a period. It uses `BENCH_BOOKING_ACCESS`
 (`bench_booking.manage_own`): whoever may book a bench may see when it is down.
 
-It returns only what `bench_downtime_blocker` already tells the same person when a booking is refused: what is down,
-the condition, the reason, until when, and whether only lab operators may book. It never returns `notes`, who recorded
-or ended the window, equipment windows, or names of rooms and stations.
+It never returns `notes`, who recorded or ended the window, equipment windows, or names of rooms and stations.
+
+### What members can see that they could not see before (for the owner to approve)
+
+Members already get the scope, condition, reason, end and operator-only flag of a window, one booking attempt at a
+time, from a refused booking or `POST /api/labs/bench-bookings/actions/check`, also for past periods. New here:
+
+1. All of that at once, for 20 benches and 62 days in one request, instead of by trying periods.
+2. Every window. The refusal names only the first one it meets (bench, then station, then room).
+3. The exact start and end, also for windows that have ended (for example an old safety hold), however far back.
+4. The window's `id`. Lab operators' clients use it to open the full record; the register itself stays `403` for
+   members. Ids are sequential, so gaps hint at how many windows exist.
 
 | Alternative | Why not |
 |---|---|
@@ -47,8 +56,9 @@ Additive (VER-2 non-breaking): no route, field or code was changed or removed.
 | QRY-4 (offset required) | `QueryDateTimeField` | pass |
 | QRY-5 (range names) | `starts_at` and `ends_at` name one window, as on `benches/availability`, not a range filter on one field | pass |
 | ENU-1, NAM-2, NAM-3 | `ChoiceReferenceSerializer`; `is_truncated`; `_at` | pass |
+| REL-3, REL-15 (nested object with an `id`) | `BenchDowntime` is an `@embedded_resource`, not a relation | pass |
 | REL-16 (ids to join by) | `bench_ids`: the client already holds the benches | pass |
-| PRF-1, PRF-2 | Hard cap and query-count test (two queries) | pass |
+| PRF-1, PRF-2 | Hard cap; two queries, only the needed columns, pinned by a test | pass |
 | DOC-2 | `ProjectAutoSchema` | pass |
 
 ## Rollout
@@ -60,7 +70,9 @@ Additive (VER-2 non-breaking): no route, field or code was changed or removed.
 
 ## Residual risks
 
-- **Reasons are now visible before a booking attempt.** "Safety hold" or "Fault" on a bench, station or room can be
-  read for any bench id by every Labs role and by API keys, as on `benches/availability`. The reason is a fixed list,
-  never free text.
+- **More is visible to members** than before; see the list above. The reason is a fixed list, never free text.
+- **Past windows use the current place.** A bench moved from room A to room B yesterday shows B's downtime for last
+  week and not A's. Bookings are for the future, so this affects only how the past looks.
+- **Shared cap.** The 200 windows are for all asked benches together. The calendar says that the schedule is
+  incomplete when `is_truncated` is true.
 - **Index use** is reasoned, not measured: the query filters on `downtime_resource_start_idx`.

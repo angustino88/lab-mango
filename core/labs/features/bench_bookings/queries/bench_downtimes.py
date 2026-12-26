@@ -1,7 +1,7 @@
 """When benches are down in a time window, for the booking calendar.
 
-Everyone who can book a bench may read this, so a window carries only what a refused booking already tells them
-(``bench_downtime_blocker``): what is down, its condition and reason, and until when. Notes and the people who
+Everyone who can book a bench may read this, so a window carries only the facts a refused booking also names
+(``bench_downtime_blocker``): what is down, its condition and reason, and when. Notes and the people who
 recorded or ended the window stay behind ``GET /api/labs/downtimes`` (lab operators).
 
 Two queries whatever the number of benches: the benches with their station and room, and the windows.
@@ -46,7 +46,8 @@ def list_bench_downtimes(
     """Windows of the benches, their stations and their rooms that overlap ``[starts_at, ends_at)``.
 
     A cancelled window never happened and is left out; an ended one is kept, with the time it really ended. A
-    bench id that matches nothing adds nothing. Order: start, then id.
+    bench id that matches nothing adds nothing. Station and room are the bench's current ones, also for the past.
+    Order: start, then id.
     """
     covered: dict[str, dict[int, list[int]]] = {scope: defaultdict(list) for scope, _label in SCOPE_CHOICES}
     benches = Bench.objects.filter(pk__in=bench_ids, deleted_at__isnull=True).order_by("pk")
@@ -64,20 +65,29 @@ def list_bench_downtimes(
         windows |= ResourceDowntime.objects.for_resources(model, covered[scope])
     rows = list(
         windows.overlapping(starts_at, ends_at)
-        .select_related("resource_content_type")
-        .order_by("starts_at", "pk")[: limit + 1]
+        .order_by("starts_at", "pk")
+        .values_list(
+            "pk",
+            "resource_content_type__model",
+            "resource_object_id",
+            "condition",
+            "reason",
+            "booking_access",
+            "starts_at",
+            "ends_at",
+        )[: limit + 1]
     )
     downtimes = [
         BenchDowntime(
-            id=row.pk,
-            bench_ids=covered[row.resource_content_type.model][int(row.resource_object_id)],
-            scope=row.resource_content_type.model,
-            condition=row.condition,
-            reason=row.reason,
-            booking_access=row.booking_access,
-            starts_at=row.starts_at,
-            ends_at=row.ends_at,
+            id=pk,
+            bench_ids=covered[scope][int(object_id)],
+            scope=scope,
+            condition=condition,
+            reason=reason,
+            booking_access=booking_access,
+            starts_at=down_from,
+            ends_at=down_until,
         )
-        for row in rows[:limit]
+        for pk, scope, object_id, condition, reason, booking_access, down_from, down_until in rows[:limit]
     ]
     return BenchDowntimeResult(starts_at, ends_at, len(rows) > limit, downtimes)

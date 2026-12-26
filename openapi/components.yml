@@ -4485,6 +4485,7 @@ components:
       - reason
       - scope
       - starts_at
+      x-embedded-resource: true
     BenchDowntimeResult:
       type: object
       properties:
