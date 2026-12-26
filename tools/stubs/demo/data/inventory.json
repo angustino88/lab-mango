@@ -50,7 +50,8 @@
     "power_ecu":   {"prefix": "SMP", "category": "sample",     "kind": "ECU sample",             "maker": null,              "model": null,                    "name": "Powertrain ECU B-sample"},
     "body_ecu":    {"prefix": "SMP", "category": "sample",     "kind": "ECU sample",             "maker": null,              "model": null,                    "name": "Body controller C-sample"},
     "head_unit":   {"prefix": "SMP", "category": "sample",     "kind": "Head unit sample",       "maker": null,              "model": null,                    "name": "Head unit B-sample"},
-    "router":      {"prefix": "NET", "category": "networking", "kind": "Wi-Fi access point",     "maker": "Ubiquiti",        "model": "U7 Pro",                "name": "Test access point"}
+    "router":      {"prefix": "NET", "category": "networking", "kind": "Wi-Fi access point",     "maker": "Ubiquiti",        "model": "U7 Pro",                "name": "Test access point"},
+    "power_strip": {"prefix": "PDU", "category": "power",      "kind": "Power strip",            "maker": "APC",             "model": "AP7920B",               "name": "Switched power strip"}
   },
   "kits": {
     "hil": ["workstation", "monitor", "monitor", "simulator", "businterface", "psu"],
@@ -61,6 +62,7 @@
     {"bench": "hil1", "model": "radar_ecu"}, {"bench": "hil2", "model": "radar_ecu"}, {"bench": "hil3", "model": "power_ecu"},
     {"bench": "hil4", "model": "power_ecu"}, {"bench": "ecu1", "model": "body_ecu"}, {"bench": "ecu2", "model": "body_ecu"},
     {"bench": "ecu1", "model": "scope"}, {"bench": "ecu3", "model": "scope"},
+    {"bench": "hil1", "model": "power_strip"}, {"bench": "ecu1", "model": "power_strip"},
     {"room": "store", "model": "scope", "count": 3}, {"room": "store", "model": "dmm", "count": 5}, {"room": "store", "model": "psu", "count": 2},
     {"room": "store", "model": "laptop", "count": 3, "via": "field-laptops"},
     {"room": "store", "model": "camera", "count": 1, "via": "thermal-camera"},

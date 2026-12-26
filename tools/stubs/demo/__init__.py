@@ -7,6 +7,7 @@ constraints are the ones the product writes, not rows made up around it.
     timeline       the story's calendar, and the replay in time order
     people         who appears: the personas plus colleagues who never sign in
     inventory      rooms, benches, equipment, licenses, maintenance and loans
+    connections    what is connected to what on the benches, and the setup templates to check them against
     bookings       bench bookings, check-ins, session logs and daily figures
     procurement    requisitions from draft to payment, with their documents
     documents      the sample PDFs attached to them

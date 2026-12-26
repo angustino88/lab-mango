@@ -61,6 +61,7 @@ uv run python -m tools.stubs demo status       # what is there
 | Area | What it adds |
 |---|---|
 | Rooms, benches, equipment | two buildings, 4 rooms, 12 bookable benches with their computers and instruments, a store, projects and groups |
+| Connections | what is connected to what on every bench (power, data, vehicle bus, video, Wi-Fi), one oscilloscope shared by two benches, one ended connection, and three setup templates; the check finds HIL-04, HIL-05, ECU-03 and ECU-04 incomplete |
 | Bookings and sessions | 90 days of history and two weeks ahead: recurring bookings, approvals (some still waiting for carol), cancellations, no-shows, check-ins, session logs, walk-ins without a booking |
 | Procurement | 21 requisitions in every channel and state, with approvals, sample PDFs, goods receipts, serial numbers, payments and the equipment they bought |
 | Finance | rent, utilities, insurance, licenses, calibration and repairs with their payments (EUR) |
