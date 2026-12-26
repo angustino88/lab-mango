@@ -393,7 +393,7 @@ def import_equipment(run: ImportRun) -> None:
             raise run.fail(
                 row,
                 f"The unit has a Storage Room (Equipment row {storage[sku.casefold()]}); "
-                "a unit is either stored or on a bench.",
+                "a unit is either stored or on a bench. Clear the Storage Room cell to put it on the bench.",
                 key="equipment",
             )
         if sku.casefold() in placed:

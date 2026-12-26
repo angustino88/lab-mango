@@ -64,7 +64,7 @@ ignored). Sheets and columns the importer does not know are listed in the report
 | Status columns | `Lifecycle`, `Access`, `Condition` | The system keeps these separately (resource-status design). Condition opens a downtime from now |
 | Room/station lifecycle | In service or Retired | Rooms and stations are created in service; *planned* has no create path |
 | Equipment lifecycle | Planned (on order) or In service | `create_equipment` accepts only these; Transferred, Lost and Borrowed are recorded in the app afterwards |
-| Equipment placement | `Storage Room` on Equipment, or a row in **Bench Placements** | One active placement per unit. Placements start now |
+| Equipment placement | `Storage Room` on Equipment, or a row in **Bench Placements** | One active placement per unit. Placements start now. Importing an older export moves units back to the places in it |
 | Connections | From, To and Type, with optional ports, cable label and note | Section 9 |
 | Detail sheets | Asset tag plus category fields only | |
 | Computing | Hostname, MAC address, Technical User | The operating system is reported by the agent |
