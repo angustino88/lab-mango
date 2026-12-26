@@ -54,6 +54,7 @@ from ._placement import (
     end_connections_of_resting_units,
     lock_active_loan,
     lock_active_placement,
+    lock_open_placements,
 )
 from .change_state import ChangeConditionInput, change_condition
 from .place_equipment import PlaceEquipmentInput, place_equipment
@@ -161,6 +162,7 @@ def lend_equipment_batch(command: LendEquipmentBatchInput, *, actor) -> Equipmen
     if unknown:
         raise ValidationError({"items": f"Not in equipment_ids: {unknown}."})
     equipment = _lock_equipment(ids, field="equipment_ids")
+    lock_open_placements(ids)
     problems = {}
     for index, equipment_id in enumerate(ids):
         item = equipment[equipment_id]

@@ -154,20 +154,28 @@ def close_resting_placement(equipment: Equipment, *, actor) -> None:
         close_placement(current, actor=actor)
 
 
+def lock_open_placements(equipment_ids: Collection[int]) -> list[tuple[int, int | None]]:
+    """Lock the open placements of several units in ``pk`` order; return ``(equipment_id, bench_id)`` of each.
+
+    A batch calls this before it looks at the units one by one, because that locks placements in the order of the
+    request and could deadlock with deleting a place. The caller holds the ``Equipment`` rows.
+    """
+    return list(
+        EquipmentAssignment.all_placements.select_for_update()
+        .filter(equipment_id__in=equipment_ids, unassigned_at__isnull=True)
+        .order_by("pk")
+        .values_list("equipment_id", "bench_id")
+    )
+
+
 def end_connections_of_resting_units(equipment_ids: Collection[int], *, actor) -> None:
     """Before a batch closes the resting placements of several units one by one: lock them all, then end the connections.
 
     Closing them one at a time would lock placements and connections by turns, and could deadlock with a move or with
     deleting a place. The caller holds the ``Equipment`` rows.
     """
-    resting = list(
-        EquipmentAssignment.all_placements.select_for_update()
-        .filter(equipment_id__in=equipment_ids, unassigned_at__isnull=True)
-        .order_by("pk")
-        .values_list("equipment_id", "bench_id")
-    )
     end_active_connections(
-        [equipment_id for equipment_id, bench_id in resting if bench_id is None],
+        [equipment_id for equipment_id, bench_id in lock_open_placements(equipment_ids) if bench_id is None],
         reason=EquipmentConnectionEndReason.UNIT_MOVED,
         actor=actor,
     )

@@ -106,7 +106,7 @@ deployed database), so a database that applied an earlier version of that file m
 | Create | Lock both `Equipment` rows in `pk` order, then both active placements in `pk` order, check, insert. The unique constraint is the last guard |
 | End, by a user | Lock the connection row; ending an ended connection changes nothing |
 | End, by a move | The caller holds `Equipment` and its placement, then locks the connections in `pk` order |
-| End, by a batch loan or hand-over | Holds all `Equipment` rows, then locks all their placements, then all their connections, each in `pk` order, before it handles the units one by one |
+| End, by a batch loan or hand-over | Holds all `Equipment` rows, locks all their placements before it checks the units, then all their connections before it closes the placements; each in `pk` order |
 | Follow a template | Lock the template row when the bench starts to follow it, so it cannot be deleted meanwhile |
 | End, by deleting a bench, station or room | It locks placements only, all of them first, then the connections in `pk` order. Creating also locks placements, so no connection can appear on a place that is being deleted |
 
@@ -185,6 +185,8 @@ directions; each way a unit leaves its place; a shared supply seen from both ben
 - **Label edits** keep only who changed them last, not the old text (SEC-14). A known gap for the owner to accept, with
   last write wins.
 - **Free-text ports** are not checked against each other: two cables can name the same port.
+- **Shared sources can fill a line.** The check follows sources to other benches, so a PC that only controls a shared
+  supply can fill this bench's PC line. A template that also names the connection (PC to ECU) still reports it.
 
 ## Decisions of the owner
 

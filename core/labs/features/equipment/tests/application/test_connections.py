@@ -408,6 +408,38 @@ def test_a_batch_that_leaves_locks_all_its_connections_in_id_order(committed_lab
     assert set(EquipmentConnection.objects.values_list("end_reason", flat=True)) == {"unit_moved"}
 
 
+@pytest.mark.parametrize("batch", ["loan", "reservation"])
+def test_a_batch_locks_its_placements_in_id_order(committed_lab, batch):
+    """In the order of the request it would deadlock with deleting the room, which locks placements in id order."""
+    lab = committed_lab
+    second = _unit("T-PSU2", room_id=lab["room"].pk)
+    low, high = (EquipmentPlacement.objects.get(equipment=unit) for unit in (lab["psu"], second))
+    assert low.pk < high.pk
+    now = timezone.now()
+    borrower = User.objects.create_user(username="batch-borrower")
+    values = {"equipment_ids": (second.pk, lab["psu"].pk), "borrower_id": borrower.pk}
+    if batch == "loan":
+        loan = LendEquipmentBatchInput(due_at=now + timedelta(days=1), **values)
+
+        def leave():
+            return lend_equipment_batch(loan, actor=None)
+    else:
+        window = {"starts_at": now + timedelta(minutes=5), "ends_at": now + timedelta(days=1)}
+        slip = reserve_equipment_batch(ReserveEquipmentBatchInput(**window, **values), actor=None)
+        hand_over = HandOverReservationInput(batch_id=slip.pk, equipment_ids=values["equipment_ids"])
+
+        def leave():
+            return hand_over_reservation(hand_over, actor=None)
+
+    with transaction.atomic():
+        EquipmentPlacement.objects.select_for_update().get(pk=low.pk)
+        thread, outcome = _in_thread(leave)
+        _wait_until_blocked()
+        assert EquipmentPlacement.objects.select_for_update(nowait=True).get(pk=high.pk)
+    thread.join()
+    assert not isinstance(outcome[0], Exception), outcome
+
+
 def _no_connection_without_two_places():
     for row in EquipmentConnection.objects.filter(disconnected_at__isnull=True):
         placed = EquipmentPlacement.objects.filter(
