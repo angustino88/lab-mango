@@ -97378,15 +97378,23 @@
           "power",
           "usb",
           "debug",
+          "serial",
           "can",
           "lin",
+          "flexray",
           "ethernet",
-          "serial",
+          "ethernet_t1",
+          "fiber",
+          "video",
+          "camera_link",
           "measurement",
+          "digital_io",
+          "trigger",
+          "rf",
           "other"
         ],
         "type": "string",
-        "description": "* `power` - Power\n* `usb` - USB\n* `debug` - Debug (JTAG/SWD)\n* `can` - CAN\n* `lin` - LIN\n* `ethernet` - Ethernet\n* `serial` - Serial\n* `measurement` - Measurement\n* `other` - Other"
+        "description": "* `power` - Power\n* `usb` - USB\n* `debug` - Debug (JTAG/SWD)\n* `serial` - Serial\n* `can` - CAN\n* `lin` - LIN\n* `flexray` - FlexRay\n* `ethernet` - Ethernet\n* `ethernet_t1` - T1 Ethernet (automotive)\n* `fiber` - Fiber (optical)\n* `video` - Video (HDMI, DisplayPort)\n* `camera_link` - Camera link (GMSL, FPD-Link)\n* `measurement` - Measurement\n* `digital_io` - Digital I/O\n* `trigger` - Trigger (sync)\n* `rf` - RF (coax, antenna)\n* `other` - Other"
       },
       "CountryCatalogCreate": {
         "type": "object",

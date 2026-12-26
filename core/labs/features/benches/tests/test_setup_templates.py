@@ -424,6 +424,25 @@ def test_check_reports_a_missing_and_a_present_connection(ref, site, wired_check
 
 
 @pytest.mark.django_db
+def test_a_template_and_its_check_know_every_connection_type(ref, site, wired_check):
+    scope, psu = unit(ref["scope"], "Scope"), unit(ref["psu"], "PSU")
+    for equipment in (scope, psu):
+        rest(equipment, bench_id=site["bench"].pk)
+    for value in EquipmentConnectionType.values:
+        connect(psu, scope, value)
+    rows = [
+        {"source_position": 1, "target_position": 0, "connection_type": value}
+        for value in EquipmentConnectionType.values
+    ]
+    data = wired_check(connections=rows)
+    types = [row["connection"]["connection_type"] for row in data["connections"]]
+    assert {row["value"]: row["label"] for row in types} == {
+        value: str(label) for value, label in EquipmentConnectionType.choices
+    }
+    assert set(statuses(data)) == {"present"}
+
+
+@pytest.mark.django_db
 def test_check_counts_a_shared_supply_that_stands_elsewhere(ref, site, wired_check):
     other = Bench.objects.create(sku="TPL-B2", name="Bench 2")
     scope, psu = unit(ref["scope"], "Scope"), unit(ref["psu"], "Shared PSU")

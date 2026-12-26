@@ -5803,11 +5803,19 @@ components:
       - power
       - usb
       - debug
+      - serial
       - can
       - lin
+      - flexray
       - ethernet
-      - serial
+      - ethernet_t1
+      - fiber
+      - video
+      - camera_link
       - measurement
+      - digital_io
+      - trigger
+      - rf
       - other
       type: string
       description: '* `power` - Power
@@ -5816,15 +5824,31 @@ components:
 
         * `debug` - Debug (JTAG/SWD)
 
+        * `serial` - Serial
+
         * `can` - CAN
 
         * `lin` - LIN
 
+        * `flexray` - FlexRay
+
         * `ethernet` - Ethernet
 
-        * `serial` - Serial
+        * `ethernet_t1` - T1 Ethernet (automotive)
+
+        * `fiber` - Fiber (optical)
+
+        * `video` - Video (HDMI, DisplayPort)
+
+        * `camera_link` - Camera link (GMSL, FPD-Link)
 
         * `measurement` - Measurement
+
+        * `digital_io` - Digital I/O
+
+        * `trigger` - Trigger (sync)
+
+        * `rf` - RF (coax, antenna)
 
         * `other` - Other'
     FilterMetadata:

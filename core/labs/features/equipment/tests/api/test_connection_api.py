@@ -18,7 +18,7 @@ from core.labs.features.equipment.application import (
 )
 from core.labs.features.equipment.queries import connections as queries
 from core.labs.features.equipment.tests.roles import grant_labs_role
-from core.labs.models import Bench, EquipmentConnection, EquipmentKind, Room
+from core.labs.models import Bench, EquipmentConnection, EquipmentConnectionType, EquipmentKind, Room
 from tests.factories import EquipmentKindFactory, create_computing_equipment
 
 ROOT = "/api/labs/equipment-connections"
@@ -80,6 +80,13 @@ def wired(client, lab):
         assert response.status_code == 201, response.data
         rows[name] = response.data["data"]
     return {**lab, "rows": rows}
+
+
+def test_every_connection_type_is_accepted_and_named(client, lab):
+    for value, label in EquipmentConnectionType.choices:
+        response = client.post(ROOT, body(lab["pc"], lab["ecu"], value), format="json")
+        assert response.status_code == 201, response.data
+        assert response.data["data"]["connection_type"] == {"value": value, "label": str(label)}
 
 
 def test_create_read_edit_disconnect(client, lab):
