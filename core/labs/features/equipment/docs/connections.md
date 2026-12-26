@@ -56,7 +56,7 @@ erDiagram
 
 | Field | Notes |
 |---|---|
-| `source`, `target` | `Equipment`, `PROTECT`. Power: supply to consumer. Data: host to device (PC to debugger to ECU) |
+| `source`, `target` | `Equipment`, `PROTECT`. Power: supply to consumer. Data: host to device (PC to debugger to ECU). Video and signals: the unit that sends to the unit that receives (camera to ECU) |
 | `connection_type` | `power`; `usb`, `debug` (JTAG/SWD), `serial`; `can`, `lin`, `flexray`, `ethernet`, `ethernet_t1` (automotive, 100/1000BASE-T1), `fiber`; `video` (HDMI, DisplayPort), `camera_link` (GMSL, FPD-Link); `measurement`, `digital_io`, `trigger` (sync), `rf` (coax, antenna); `other` |
 | `source_port`, `target_port`, `cable_label`, `note` | Optional text |
 | `connected_at`, `disconnected_at` | Ended connections stay as history |

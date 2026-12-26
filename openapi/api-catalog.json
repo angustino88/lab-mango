@@ -42305,13 +42305,13 @@
                     "type": "integer",
                     "maximum": 19,
                     "minimum": 0,
-                    "description": "Index in ``items`` (from 0) of the supply or host."
+                    "description": "Index in ``items`` (from 0) of the supply, host or sender."
                   },
                   "target_position": {
                     "type": "integer",
                     "maximum": 19,
                     "minimum": 0,
-                    "description": "Index in ``items`` (from 0) of the consumer or device."
+                    "description": "Index in ``items`` (from 0) of the consumer, device or receiver."
                   },
                   "connection_type": {
                     "type": "object",
@@ -43381,13 +43381,13 @@
                     "type": "integer",
                     "maximum": 19,
                     "minimum": 0,
-                    "description": "Index in ``items`` (from 0) of the supply or host."
+                    "description": "Index in ``items`` (from 0) of the supply, host or sender."
                   },
                   "target_position": {
                     "type": "integer",
                     "maximum": 19,
                     "minimum": 0,
-                    "description": "Index in ``items`` (from 0) of the consumer or device."
+                    "description": "Index in ``items`` (from 0) of the consumer, device or receiver."
                   },
                   "connection_type": {
                     "type": "object",
@@ -89926,12 +89926,12 @@
             "source_id": {
               "type": "integer",
               "minimum": 1,
-              "description": "The supply (power) or the host (data)."
+              "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
             },
             "target_id": {
               "type": "integer",
               "minimum": 1,
-              "description": "The consumer (power) or the device (data)."
+              "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
             },
             "connection_type": {
               "enum": [
@@ -89997,7 +89997,7 @@
                       }
                     ],
                     "readOnly": true,
-                    "description": "The supply (power) or the host (data)."
+                    "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
                   },
                   "target": {
                     "allOf": [
@@ -90007,7 +90007,7 @@
                       }
                     ],
                     "readOnly": true,
-                    "description": "The consumer (power) or the device (data)."
+                    "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
                   },
                   "connection_type": {
                     "allOf": [
@@ -90509,7 +90509,7 @@
                       }
                     ],
                     "readOnly": true,
-                    "description": "The supply (power) or the host (data)."
+                    "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
                   },
                   "target": {
                     "allOf": [
@@ -90519,7 +90519,7 @@
                       }
                     ],
                     "readOnly": true,
-                    "description": "The consumer (power) or the device (data)."
+                    "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
                   },
                   "connection_type": {
                     "allOf": [
@@ -90950,7 +90950,7 @@
                       }
                     ],
                     "readOnly": true,
-                    "description": "The supply (power) or the host (data)."
+                    "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
                   },
                   "target": {
                     "allOf": [
@@ -90960,7 +90960,7 @@
                       }
                     ],
                     "readOnly": true,
-                    "description": "The consumer (power) or the device (data)."
+                    "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
                   },
                   "connection_type": {
                     "allOf": [
@@ -91515,7 +91515,7 @@
                       }
                     ],
                     "readOnly": true,
-                    "description": "The supply (power) or the host (data)."
+                    "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
                   },
                   "target": {
                     "allOf": [
@@ -91525,7 +91525,7 @@
                       }
                     ],
                     "readOnly": true,
-                    "description": "The consumer (power) or the device (data)."
+                    "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
                   },
                   "connection_type": {
                     "allOf": [
@@ -130485,7 +130485,7 @@
                         }
                       ],
                       "readOnly": true,
-                      "description": "The supply (power) or the host (data)."
+                      "description": "The supply (power), the host (data) or the unit that sends (video, signals)."
                     },
                     "target": {
                       "allOf": [
@@ -130495,7 +130495,7 @@
                         }
                       ],
                       "readOnly": true,
-                      "description": "The consumer (power) or the device (data)."
+                      "description": "The consumer (power), the device (data) or the unit that receives (video, signals)."
                     },
                     "connection_type": {
                       "allOf": [

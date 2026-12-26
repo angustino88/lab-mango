@@ -43,8 +43,12 @@ class EquipmentConnectionSerializer(serializers.Serializer):
     """One cable or lead between two units; active while ``disconnected_at`` is null."""
 
     id = serializers.IntegerField(read_only=True)
-    source = RelationSerializer(read_only=True, help_text="The supply (power) or the host (data).")
-    target = RelationSerializer(read_only=True, help_text="The consumer (power) or the device (data).")
+    source = RelationSerializer(
+        read_only=True, help_text="The supply (power), the host (data) or the unit that sends (video, signals)."
+    )
+    target = RelationSerializer(
+        read_only=True, help_text="The consumer (power), the device (data) or the unit that receives (video, signals)."
+    )
     connection_type = choice_field(EquipmentConnectionType.choices)
     source_port = serializers.CharField(read_only=True)
     target_port = serializers.CharField(read_only=True)
@@ -120,8 +124,12 @@ class EquipmentConnectionLabelsSerializer(serializers.Serializer):
 
 
 class EquipmentConnectionWriteSerializer(EquipmentConnectionLabelsSerializer):
-    source_id = serializers.IntegerField(min_value=1, help_text="The supply (power) or the host (data).")
-    target_id = serializers.IntegerField(min_value=1, help_text="The consumer (power) or the device (data).")
+    source_id = serializers.IntegerField(
+        min_value=1, help_text="The supply (power), the host (data) or the unit that sends (video, signals)."
+    )
+    target_id = serializers.IntegerField(
+        min_value=1, help_text="The consumer (power), the device (data) or the unit that receives (video, signals)."
+    )
     connection_type = serializers.ChoiceField(choices=EquipmentConnectionType.choices)
 
 

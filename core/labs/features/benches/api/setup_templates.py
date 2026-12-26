@@ -91,12 +91,14 @@ class BenchSetupTemplateItemWriteSerializer(serializers.Serializer):
 
 class BenchSetupTemplateConnectionWriteSerializer(serializers.Serializer):
     source_position = serializers.IntegerField(
-        min_value=0, max_value=MAX_TEMPLATE_ITEMS - 1, help_text="Index in ``items`` (from 0) of the supply or host."
+        min_value=0,
+        max_value=MAX_TEMPLATE_ITEMS - 1,
+        help_text="Index in ``items`` (from 0) of the supply, host or sender.",
     )
     target_position = serializers.IntegerField(
         min_value=0,
         max_value=MAX_TEMPLATE_ITEMS - 1,
-        help_text="Index in ``items`` (from 0) of the consumer or device.",
+        help_text="Index in ``items`` (from 0) of the consumer, device or receiver.",
     )
     connection_type = serializers.ChoiceField(choices=EquipmentConnectionType.choices)
     is_optional = serializers.BooleanField(required=False, default=False)
