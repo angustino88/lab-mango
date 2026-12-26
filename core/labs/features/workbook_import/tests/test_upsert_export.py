@@ -10,6 +10,7 @@ import pytest
 from openpyxl import load_workbook
 
 from core.labs.models import Bench, Building, Room, Station
+from core.labs.models.resource.equipment.assignment import EquipmentAssignment
 from core.labs.models.resource.equipment.equipment import Equipment
 from tests.factories import UserFactory, grant_labs_role
 
@@ -290,3 +291,26 @@ def test_update_mode_changes_address_and_time_zone_and_ignores_extra_decimals(ad
     lab = Building.objects.get()
     assert (lab.address, lab.timezone) == ("2 Le Loi", "Asia/Ho_Chi_Minh")
     assert lab.coordinates == {"latitude": 16.463712, "longitude": 107.590912}
+
+
+def test_export_names_the_storage_room_and_it_imports_back_unchanged(imported):
+    content = imported.get(EXPORT_URL).content
+
+    rows = list(load_workbook(io.BytesIO(content))["Equipment"].iter_rows(min_row=2, values_only=True))
+    tag, room = rows[0].index("Asset Tag *"), rows[0].index("Storage Room")
+    assert {row[tag]: row[room] for row in rows[2:]} == {"PC-001": None, "MON-001": "RM-001"}
+    before = set(EquipmentAssignment.all_placements.values_list("pk", "unassigned_at"))
+    response = _post(imported, content, mode="upsert", apply=True)
+    assert _sheets(response)["equipment"]["existing"] == 2, response.json()
+    assert set(EquipmentAssignment.all_placements.values_list("pk", "unassigned_at")) == before
+
+
+def test_an_export_rebuilds_the_storage_room_in_another_database(imported):
+    content = imported.get(EXPORT_URL).content
+    EquipmentAssignment.all_placements.filter(room__isnull=False).delete()
+
+    response = _post(imported, content, mode="upsert", apply=True)
+
+    assert response.status_code == 200, response.json()
+    stored = EquipmentAssignment.all_placements.get(equipment__sku="MON-001", unassigned_at__isnull=True)
+    assert stored.room.sku == "RM-001"

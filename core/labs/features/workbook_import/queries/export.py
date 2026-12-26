@@ -237,8 +237,9 @@ def _benches() -> list[dict[str, Any]]:
 
 
 def _equipment() -> list[dict[str, Any]]:
+    # ``objects`` holds bench placements only.
     stored_in = dict(
-        EquipmentAssignment.objects.filter(
+        EquipmentAssignment.all_placements.filter(
             unassigned_at__isnull=True, room__isnull=False, equipment__deleted_at__isnull=True
         ).values_list("equipment_id", "room__sku")
     )

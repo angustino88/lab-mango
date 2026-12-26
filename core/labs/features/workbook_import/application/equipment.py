@@ -348,7 +348,7 @@ def import_equipment(run: ImportRun) -> None:
         if row.get("storage_room") is not None:
             room_id = catalog.one(row, "storage_room", Room, "sku", row.get("storage_room"))
             stored_in = (
-                EquipmentAssignment.objects.filter(equipment_id=unit.pk, unassigned_at__isnull=True)
+                EquipmentAssignment.all_placements.filter(equipment_id=unit.pk, unassigned_at__isnull=True)
                 .values_list("room_id", flat=True)
                 .first()
             )
