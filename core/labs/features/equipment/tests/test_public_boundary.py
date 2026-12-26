@@ -78,6 +78,12 @@ def test_business_errors_are_separate_from_neutral_contracts():
 def test_public_module_exports_supported_queries_and_commands():
     public = FEATURE_ROOT / "public.py"
     assert set(_exports(public)) == {
+        "ConnectEquipmentInput",
+        "connect_equipment",
+        "lock_units",
+        "lock_units_for_connections",
+        "update_connection",
+        "EquipmentConnectionReversed",
         "BENCH_CANDIDATE_PROXIMITY",
         "BENCH_CANDIDATE_SOFT_PROBLEMS",
         "list_bench_equipment_candidates",

@@ -154,6 +154,9 @@ to accept. See [Standards preflight](#standards-preflight).
 An older client that saves a template without `connections` would lose them, because lines are rewritten. So leaving
 the field out keeps each connection whose two lines are unchanged, and refuses the save when it cannot tell.
 
+Connections can also be imported and exported with the data workbook, by Labs administrators:
+[workbook import, section 9](../../workbook_import/docs/spec.md).
+
 ## Frontend
 
 - **Bench, "Connections" tab**: diagram and list, add, edit, disconnect, and the check. Units from elsewhere have a

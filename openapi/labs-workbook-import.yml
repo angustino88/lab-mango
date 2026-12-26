@@ -152,7 +152,7 @@ paths:
     get:
       operationId: labs_workbook_imports_export_retrieve
       description: 'Download the current data as a data workbook (.xlsx): the template
-        with spaces and equipment filled in.
+        with the current records.
 
 
         Edit the file and upload it with ``mode=upsert`` to update the records; the

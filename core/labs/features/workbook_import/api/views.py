@@ -240,7 +240,7 @@ def _template_layouts(
                         width=column.width,
                         choices=column.choices,
                         read_only=sheet.read_only,
-                        number_format="@" if column.kind == IDENTIFIER else None,
+                        number_format="@" if column.kind == IDENTIFIER or column.text_cells else None,
                     )
                     for column in columns
                 ),
@@ -291,7 +291,7 @@ class WorkbookImportTemplateAPIView(WorkbookImportAPIView):
 
 
 class WorkbookExportAPIView(WorkbookImportAPIView):
-    """Download the current data as a data workbook (.xlsx): the template with spaces and equipment filled in.
+    """Download the current data as a data workbook (.xlsx): the template with the current records.
 
     Edit the file and upload it with ``mode=upsert`` to update the records; the asset tag identifies each record.
     """

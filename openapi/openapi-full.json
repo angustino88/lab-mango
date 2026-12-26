@@ -71903,7 +71903,7 @@
     "/api/labs/workbook-imports/export": {
       "get": {
         "operationId": "labs_workbook_imports_export_retrieve",
-        "description": "Download the current data as a data workbook (.xlsx): the template with spaces and equipment filled in.\n\nEdit the file and upload it with ``mode=upsert`` to update the records; the asset tag identifies each record.",
+        "description": "Download the current data as a data workbook (.xlsx): the template with the current records.\n\nEdit the file and upload it with ``mode=upsert`` to update the records; the asset tag identifies each record.",
         "tags": [
           "Workbook Import"
         ],

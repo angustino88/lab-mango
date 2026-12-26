@@ -39,6 +39,7 @@ from core.labs.models.resource.equipment.networking import NetworkingProtocol
 from core.labs.models.resource.equipment.sample import SampleCharacteristic, SampleCustomer
 
 from ..queries.sheets import SHEETS
+from .connections import ConnectionCounter
 from .context import ImportRun, Row
 from .references import Catalog
 from .spaces import IMPORT_NOTE
@@ -138,6 +139,7 @@ def _remember_created_rdp_file(run: ImportRun, created: Equipment) -> None:
 
 def import_equipment(run: ImportRun) -> None:
     catalog = run.catalog
+    connections = ConnectionCounter(run)
     details: dict[str, Row] = {}
     for sheet in DETAIL_SHEETS:
         for row in run.rows(sheet.key):
@@ -351,7 +353,9 @@ def import_equipment(run: ImportRun) -> None:
                 .first()
             )
             if stored_in != room_id:
+                connected = connections.active(unit.pk)
                 place_equipment(PlaceEquipmentInput(equipment_id=unit.pk, room_id=room_id), actor=run.actor)
+                connections.warn_if_ended(row, unit.pk, connected, key="storage_room")
                 changed = True
             storage[row.get("sku").casefold()] = row.number
         return "updated" if changed else "existing"
@@ -411,6 +415,7 @@ def import_equipment(run: ImportRun) -> None:
                 code="placement_not_changed",
             )
             return "existing"
+        connected = connections.active(equipment_id)
         place_equipment(
             PlaceEquipmentInput(
                 equipment_id=equipment_id,
@@ -420,6 +425,7 @@ def import_equipment(run: ImportRun) -> None:
             ),
             actor=run.actor,
         )
+        connections.warn_if_ended(row, equipment_id, connected, key="bench")
         if active_assignments is not None:
             active_assignments[equipment_id] = {
                 "equipment_id": equipment_id,

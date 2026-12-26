@@ -2,7 +2,7 @@
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
   "total_endpoints": 765,
-  "generated_at": "2026-12-26",
+  "generated_at": "2026-12-27",
   "endpoints": [
     {
       "endpoint": "/agent/bookings/actions/check-in",
@@ -315063,7 +315063,7 @@
       "method": "GET",
       "operation_id": "labs_workbook_imports_export_retrieve",
       "summary": "Get Workbook Imports Export",
-      "description": "Download the current data as a data workbook (.xlsx): the template with spaces and equipment filled in.\n\nEdit the file and upload it with ``mode=upsert`` to update the records; the asset tag identifies each record.",
+      "description": "Download the current data as a data workbook (.xlsx): the template with the current records.\n\nEdit the file and upload it with ``mode=upsert`` to update the records; the asset tag identifies each record.",
       "tags": [
         "Workbook Import"
       ],

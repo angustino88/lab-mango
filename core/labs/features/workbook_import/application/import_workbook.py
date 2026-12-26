@@ -11,6 +11,7 @@ from django.db import OperationalError, connection, transaction
 from ..contracts import MODE_CREATE, MODES, ImportReport, SheetRows
 from ..exceptions import WorkbookImportNotAllowed, WorkbookRejected
 from ..queries.sheets import SHEETS
+from .connections import import_connections, lock_named_units
 from .context import ImportRun
 from .equipment import import_equipment
 from .licenses import import_licenses
@@ -24,7 +25,7 @@ _CONCURRENT_WRITE_STATES = frozenset({"40001", "40P01"})
 
 
 def _acquire_apply_lock() -> None:
-    """Serialize workbook applies and license checks across dependent sheets."""
+    """Serialize workbook applies, and checks of connections and licenses, across dependent sheets."""
     if connection.vendor != "postgresql":
         return
     number = int.from_bytes(hashlib.sha256(_IMPORT_LOCK_KEY.encode()).digest()[:8], "big", signed=True)
@@ -56,7 +57,8 @@ def import_workbook(command: ImportWorkbookInput, *, actor: Any) -> ImportReport
     (references created earlier in the file are visible to later sheets). Applying a workbook with any error
     raises ``WorkbookRejected`` with the full report and saves nothing.
 
-    Race guard: a transaction-scoped advisory lock serializes applies and license checks. Each owning
+    Race guard: a transaction-scoped advisory lock serializes applies, and checks that lock many
+    records (connections, licenses). Each owning
     feature also enforces its invariants using row locks and database constraints.
     """
     if not can_import_workbook(actor):
@@ -79,16 +81,20 @@ def import_workbook(command: ImportWorkbookInput, *, actor: Any) -> ImportReport
         try:
             with transaction.atomic():
                 run.bind(command.sheets, SHEETS)
-                if not command.dry_run or run.rows("licenses") or run.rows("license_assignments"):
+                if not command.dry_run or any(
+                    run.rows(key) for key in ("connections", "licenses", "license_assignments")
+                ):
                     if tracker is not None:
                         tracker.waiting_lock()
                     _acquire_apply_lock()
                 run.start_progress()
                 if not run.bound:
                     run.problem("Workbook", "No sheet of the data template was found in the file.", code="no_sheets")
+                lock_named_units(run)
                 import_references(run)
                 import_spaces(run)
                 import_equipment(run)
+                import_connections(run)
                 import_licenses(run)
                 if tracker is not None:
                     tracker.finalizing()

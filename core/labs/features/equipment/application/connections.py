@@ -59,6 +59,33 @@ class ConnectEquipmentInput:
     note: str = ""
 
 
+def lock_units(unit_ids: Collection[int]) -> set[int]:
+    """Inside the caller's transaction, lock these units in pk order; returns those that still exist.
+
+    For a caller that writes places and units together: units come before places in the lock order.
+    """
+    return set(
+        Equipment.objects.select_for_update()
+        .filter(pk__in=unit_ids, deleted_at__isnull=True)
+        .order_by("pk")
+        .values_list("pk", flat=True)
+    )
+
+
+def lock_units_for_connections(unit_ids: Collection[int]) -> tuple[set[int], list[EquipmentAssignment]]:
+    """``lock_units``, then their active placements in pk order; returns both.
+
+    A caller that connects many units locks them all here first.
+    """
+    found = lock_units(unit_ids)
+    placements = list(
+        EquipmentAssignment.all_placements.select_for_update()
+        .filter(equipment_id__in=unit_ids, unassigned_at__isnull=True)
+        .order_by("pk")
+    )
+    return found, placements
+
+
 @_connection_command
 def connect_equipment(command: ConnectEquipmentInput, *, actor) -> EquipmentConnection:
     """Record a connection. The same request again returns the active one; other labels for it are a conflict."""
@@ -69,13 +96,7 @@ def connect_equipment(command: ConnectEquipmentInput, *, actor) -> EquipmentConn
             details={"connection_type": DetailMessage("Select a valid connection type.", "invalid_choice")}
         )
     labels = {field: getattr(command, field).strip() for field in LABEL_FIELDS}
-    unit_ids = (command.source_id, command.target_id)
-    found = set(
-        Equipment.objects.select_for_update()
-        .filter(pk__in=unit_ids, deleted_at__isnull=True)
-        .order_by("pk")
-        .values_list("pk", flat=True)
-    )
+    found, placements = lock_units_for_connections((command.source_id, command.target_id))
     missing = {
         field: DetailMessage("Select a valid unit.", "does_not_exist")
         for field, pk in (("source_id", command.source_id), ("target_id", command.target_id))
@@ -83,11 +104,6 @@ def connect_equipment(command: ConnectEquipmentInput, *, actor) -> EquipmentConn
     }
     if missing:
         raise ValidationFailed(details=missing)
-    placements = list(
-        EquipmentAssignment.all_placements.select_for_update()
-        .filter(equipment_id__in=unit_ids, unassigned_at__isnull=True)
-        .order_by("pk")
-    )
 
     active = EquipmentConnection.objects.filter(connection_type=command.connection_type, disconnected_at__isnull=True)
     existing = active.filter(
@@ -173,5 +189,7 @@ __all__ = (
     "connect_equipment",
     "disconnect_equipment",
     "end_active_connections",
+    "lock_units",
+    "lock_units_for_connections",
     "update_connection",
 )

@@ -13,7 +13,7 @@ database).
 2. Generate:
 
    ```bash
-   uv run python -m tools.sample_workbook labmango-data-template-v2.2.xlsx -o sample.xlsx --rows 100 --owner jdoe
+   uv run python -m tools.sample_workbook labmango-data-template-v2.3.xlsx -o sample.xlsx --rows 100 --owner jdoe
    ```
 
 3. Upload `sample.xlsx` with **Check**, then **Apply**.
@@ -38,6 +38,8 @@ database).
   size and datasheet link. Manufacturers supply the category of their models.
 - Equipment: `--units` per category, in service and operational, kept in a storage room, except the first units of
   Computing (or the first category), which stand on the benches (**Bench Placements**, role `host`).
+- **Connections**: each unit on a bench is connected to the unit with the same number in Power (AC power), Networking
+  (Ethernet), Debugging (USB) and Display (video). Those units stay in their storage room.
 - License sheets stay empty: licenses need the server's license catalog.
 
 All values are sample data (`labmango.example.com` links, `SN-...` serials).

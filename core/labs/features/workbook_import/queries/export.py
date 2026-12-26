@@ -1,4 +1,4 @@
-"""Rows for the data export: the current rooms, stations, slots, benches, equipment and placements.
+"""Rows for the data export: the current rooms, stations, slots, benches, equipment, placements and connections.
 
 The export is the template with these sheets filled in, in the same columns, so an exported file can be edited
 and imported again in update mode (``upsert``). Every value is written in the form the importer reads back:
@@ -19,10 +19,11 @@ from django.utils import timezone
 from core.labs.models import Bench, Equipment, Room, Station, StationSlot
 from core.labs.models.resource.base.downtime import condition_expression
 from core.labs.models.resource.equipment.assignment import EquipmentAssignment
+from core.labs.models.resource.equipment.connection import EquipmentConnection, EquipmentConnectionType
 
 from .sheets import CHOICE_LISTS, CHOICE_VALUES, MAX_DATA_ROWS, SHEETS_BY_KEY
 
-EXPORTED_SHEETS = ("rooms", "stations", "station_slots", "benches", "equipment", "bench_placements")
+EXPORTED_SHEETS = ("rooms", "stations", "station_slots", "benches", "equipment", "bench_placements", "connections")
 
 
 def choice_label(list_key: str, value: str | None) -> str | None:
@@ -300,6 +301,23 @@ def _bench_placements() -> list[dict[str, Any]]:
     ]
 
 
+def _connections() -> list[dict[str, Any]]:
+    queryset = (
+        EquipmentConnection.objects.filter(disconnected_at__isnull=True)
+        .values("source__sku", "target__sku", "connection_type", "source_port", "target_port", "cable_label", "note")
+        .order_by("source__sku", "target__sku", "connection_type", "source_port", "target_port", "pk")
+    )
+    return [
+        {
+            "source": item["source__sku"],
+            "target": item["target__sku"],
+            "connection_type": str(EquipmentConnectionType(item["connection_type"]).label),
+            **{key: item[key] or None for key in ("source_port", "target_port", "cable_label", "note")},
+        }
+        for item in queryset[: MAX_DATA_ROWS + 1]
+    ]
+
+
 _BUILDERS = {
     "rooms": _rooms,
     "stations": _stations,
@@ -307,6 +325,7 @@ _BUILDERS = {
     "benches": _benches,
     "equipment": _equipment,
     "bench_placements": _bench_placements,
+    "connections": _connections,
 }
 
 

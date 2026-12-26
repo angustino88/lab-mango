@@ -258,9 +258,19 @@ def read_workbook(
 
 
 def safe_cell_value(value: Any) -> Any:
-    """Return ``value`` so that a spreadsheet program shows it as text instead of running it."""
-    if isinstance(value, str) and value.startswith(_FORMULA_PREFIXES):
+    """Return ``value`` so that a spreadsheet program shows it as text instead of running it.
+
+    Text that already has quotes before a formula sign gets one more, so ``unguarded_cell_value`` can undo every case.
+    """
+    if isinstance(value, str) and value.lstrip("'").startswith(_FORMULA_PREFIXES):
         return "'" + value
+    return value
+
+
+def unguarded_cell_value(value: Any) -> Any:
+    """Undo ``safe_cell_value``, so text such as ``+12V`` survives an export and import."""
+    if isinstance(value, str) and value.startswith("'") and value.lstrip("'").startswith(_FORMULA_PREFIXES):
+        return value[1:]
     return value
 
 
@@ -324,4 +334,5 @@ __all__ = [
     "build_workbook",
     "read_workbook",
     "safe_cell_value",
+    "unguarded_cell_value",
 ]

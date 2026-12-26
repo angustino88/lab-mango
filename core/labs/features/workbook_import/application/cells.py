@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+from datetime import date, datetime, time, timedelta
 from decimal import Decimal, InvalidOperation
 from typing import Any
 
@@ -11,9 +11,12 @@ from django.core.exceptions import ValidationError
 from django.core.validators import URLValidator
 from django.utils import timezone
 
+from core.infrastructure.spreadsheets import unguarded_cell_value
+
 from ..queries.sheets import (
     BOOL,
     CHOICE,
+    CHOICE_LISTS,
     CHOICE_VALUES,
     DATE,
     DATETIME,
@@ -24,6 +27,7 @@ from ..queries.sheets import (
     URL,
     UTILITIES,
     Column,
+    normalize_choice,
 )
 
 _TRUE = {"yes", "y", "true", "1", "x", "✓"}
@@ -154,10 +158,10 @@ def _utilities(value: Any) -> dict[str, Any]:
 
 def _choice(value: Any, column: Column) -> str:
     values = CHOICE_VALUES[column.choice_list or ""]
-    raw = " ".join(text(value).lower().replace("_", " ").replace("-", " ").split())
+    raw = normalize_choice(text(value))
     if raw in values:
         return values[raw]
-    labels = ", ".join(label.capitalize() for label in values)
+    labels = ", ".join(CHOICE_LISTS[column.choice_list or ""])
     raise CellError(f"Pick one of: {labels}.")
 
 
@@ -169,7 +173,11 @@ def parse(value: Any, column: Column) -> Any:
     if kind in (TEXT, IDENTIFIER):
         if kind == IDENTIFIER and not isinstance(value, str):
             raise CellError("Enter this identifier as text to preserve its exact spelling and leading zeros.")
-        parsed: Any = text(value)
+        if column.text_cells and isinstance(value, date | time | timedelta):
+            raise CellError("Excel turned this value into a date or time. Format the cell as text and enter it again.")
+        if isinstance(value, str) and "\0" in value:
+            raise CellError("Remove the unprintable character from this cell.")
+        parsed: Any = text(unguarded_cell_value(value))
         if column.max_length is not None and len(parsed) > column.max_length:
             raise CellError(f"Use at most {column.max_length} characters.")
         return parsed

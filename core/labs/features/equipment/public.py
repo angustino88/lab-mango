@@ -10,6 +10,13 @@ from .application.change_state import (
     change_lifecycle,
 )
 from .application.computing_profile import SyncComputingProfileInput, sync_computing_profile
+from .application.connections import (
+    ConnectEquipmentInput,
+    connect_equipment,
+    lock_units,
+    lock_units_for_connections,
+    update_connection,
+)
 from .application.create_equipment import CreateEquipmentInput, create_equipment
 from .application.delete_equipment import (
     DeleteEquipmentInput,
@@ -74,6 +81,7 @@ from .contracts import ActiveEquipmentBenchAssignment, SaveStationStorageLayoutI
 from .exceptions import (
     EquipmentAlreadyAssigned,
     EquipmentAlreadyPlaced,
+    EquipmentConnectionReversed,
     EquipmentDowntimeBookingConflict,
     EquipmentInUse,
     EquipmentNotAvailable,
@@ -164,6 +172,12 @@ __all__ = (
     "match_equipment",
     "lookup_equipment",
     "active_bench_ids",
+    "ConnectEquipmentInput",
+    "connect_equipment",
+    "lock_units",
+    "lock_units_for_connections",
+    "update_connection",
+    "EquipmentConnectionReversed",
     "lock_monitoring_computing",
     "RegisterHardwareIdInput",
     "register_hardware_id",
