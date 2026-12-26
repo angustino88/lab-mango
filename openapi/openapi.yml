@@ -168,6 +168,8 @@ paths:
     $ref: ./labs-bench-bookings.yml#/paths/~1api~1labs~1bench-slot-watches~1{watch_id}~1actions~1cancel
   /api/labs/benches/availability:
     $ref: ./labs-bench-bookings.yml#/paths/~1api~1labs~1benches~1availability
+  /api/labs/benches/downtimes:
+    $ref: ./labs-bench-bookings.yml#/paths/~1api~1labs~1benches~1downtimes
   /api/labs/lab-projects:
     $ref: ./labs-bench-bookings.yml#/paths/~1api~1labs~1lab-projects
   /api/labs/lab-projects/{project_id}:

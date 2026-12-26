@@ -35,7 +35,8 @@ class LabsPermission(models.TextChoices):
     )
     BENCH_BOOKING_MANAGE_OWN = (
         "bench_booking.manage_own",
-        "Create, change and cancel one's own bench bookings; read the bench picker and lab projects for booking",
+        "Create, change and cancel one's own bench bookings; "
+        "read the bench picker, bench downtime and lab projects for booking",
     )
     ORGANIZATION_READ = "organization.read", "Read the organization lookups (departments, groups) other screens use"
 

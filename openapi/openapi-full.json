@@ -15039,6 +15039,108 @@
         "summary": "Get Benches Booking Choices"
       }
     },
+    "/api/labs/benches/downtimes": {
+      "get": {
+        "operationId": "labs_benches_downtimes_retrieve",
+        "description": "When the asked benches are down in a window. Never the notes, nor who recorded the downtime.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "bench_id",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "The benches to look at: comma-separated ids, at most 20.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "ends_at",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Window end (exclusive). The window is at most 62 days.",
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "starts_at",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "description": "Window start, RFC 3339 with offset.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Bench Bookings"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BenchDowntimesSerializersBenchDowntimeResultDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Benches Downtimes"
+      }
+    },
     "/api/labs/benches/filters": {
       "get": {
         "operationId": "labs_benches_filters_retrieve",
@@ -91386,6 +91488,126 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/BenchResourceDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "BenchDowntime": {
+        "type": "object",
+        "description": "One downtime window as a person booking a bench may see it: never its notes or who recorded it.",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "bench_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "readOnly": true,
+            "description": "The asked benches this window covers."
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "What is down: the bench itself, its station or its room."
+          },
+          "condition": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "booking_access": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/LabsChoiceReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Who may still book the benches in the window."
+          },
+          "starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Null while the end is not known."
+          }
+        },
+        "required": [
+          "bench_ids",
+          "booking_access",
+          "condition",
+          "ends_at",
+          "id",
+          "reason",
+          "scope",
+          "starts_at"
+        ],
+        "x-embedded-resource": true
+      },
+      "BenchDowntimeResult": {
+        "type": "object",
+        "properties": {
+          "window_starts_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "window_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "is_truncated": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "More windows matched than were returned."
+          },
+          "downtimes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BenchDowntime"
+            },
+            "readOnly": true
+          }
+        },
+        "required": [
+          "downtimes",
+          "is_truncated",
+          "window_ends_at",
+          "window_starts_at"
+        ]
+      },
+      "BenchDowntimesSerializersBenchDowntimeResultDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BenchDowntimeResult"
           }
         },
         "required": [
