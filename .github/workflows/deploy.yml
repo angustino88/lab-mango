@@ -46,10 +46,11 @@ jobs:
           else
             selected=$(printf '%s\n' "$REQUESTED" | tr ',' '\n' | tr -d ' ' | sed '/^$/d')
             for d in $selected; do
-              printf '%s\n' "$available" | grep -qx -- "$d" || { echo "::error::Unknown workspace: $d"; exit 1; }
+              printf '%s\n' "$available" | grep -qxF -- "$d" || { echo "::error::Unknown workspace: $d"; exit 1; }
             done
           fi
           workspaces=$(printf '%s\n' "$selected" | sed '/^$/d' | jq -R . | jq -cs .)
+          if [ "$workspaces" = "[]" ]; then echo "::notice::No workspace is configured, nothing to deploy."; fi
           echo "Deploying $workspaces at $SHA"
           echo "workspaces=$workspaces" >> "$GITHUB_OUTPUT"
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
