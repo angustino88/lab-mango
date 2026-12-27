@@ -40,7 +40,7 @@ jobs:
           REQUESTED: ${{ inputs.workspaces || vars.DEPLOY_WORKSPACES || 'all' }}
           SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
-          available=$(for f in .envs/.production/*/.backend.enc; do [ -f "$f" ] && basename "$(dirname "$f")"; done)
+          available=$(for f in .envs/.production/*/.backend.enc; do if [ -f "$f" ]; then basename "$(dirname "$f")"; fi; done)
           if [ "$REQUESTED" = "all" ]; then
             selected=$available
           else
