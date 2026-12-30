@@ -37,7 +37,7 @@ warning_count}`, `sheets[] {key, name, rows, created, existing, failed, ignored_
 | Check = run the real writes, then roll back | The preview shows exactly what Apply will do, including rows that depend on rows earlier in the same file |
 | One transaction; each row in a savepoint | All or nothing (WRT-7), but one bad row does not hide the problems of the other rows (ERR-7) |
 | New units are created with their starting condition and storage room in one create command; validation skips queries that cannot fail | About 3 times faster Check and Apply with the same results ([import performance](import-performance.md)) |
-| Every write goes through the owner's public command | `create_room`, `create_station`, `create_station_slot`, `generate_room_slots`, `create_bench`, `create_equipment`, `update_equipment`, `change_condition`, `place_equipment`, `schedule_downtime`, `change_*_lifecycle`. Reference rows use `core.reference_data.public.create_reference` |
+| Every write goes through the owner's public command | `create_room`, `create_station`, `create_station_slot`, `generate_room_slots`, `create_bench`, `create_equipment`, `update_equipment`, `change_condition`, `place_equipment`, `connect_equipment`, `update_connection`, `schedule_downtime`, `change_*_lifecycle`. Reference rows use `core.reference_data.public.create_reference` |
 | Reference rows that exist are *matched*, never changed | A re-import of the template is safe. Create-only applies to spaces and equipment, where an existing asset tag is an error |
 | Names are resolved case-insensitively and scoped by their parent | Kind within its category, type within its kind, model within its manufacturer, city within its country. A name that is still ambiguous is an error that names the column to fill in |
 | A dependent row points at its cause | e.g. `'ST-001' is in Stations row 7, which has errors` instead of a cascade of "not found" errors |
@@ -64,7 +64,8 @@ ignored). Sheets and columns the importer does not know are listed in the report
 | Status columns | `Lifecycle`, `Access`, `Condition` | The system keeps these separately (resource-status design). Condition opens a downtime from now |
 | Room/station lifecycle | In service or Retired | Rooms and stations are created in service; *planned* has no create path |
 | Equipment lifecycle | Planned (on order) or In service | `create_equipment` accepts only these; Transferred, Lost and Borrowed are recorded in the app afterwards |
-| Equipment placement | `Storage Room` on Equipment, or a row in **Bench Placements** | One active placement per unit. Placements start now |
+| Equipment placement | `Storage Room` on Equipment, or a row in **Bench Placements** | One active placement per unit. Placements start now. Importing an older export moves units back to the places in it |
+| Connections | From, To and Type, with optional ports, cable label and note | Section 9 |
 | Detail sheets | Asset tag plus category fields only | |
 | Computing | Hostname, MAC address, Technical User | The operating system is reported by the agent |
 | Station Types | Its own sheet | |
@@ -79,7 +80,7 @@ References: Departments, Groups, Countries, Cities, Buildings, Station Types, Be
 Screen Sizes, Resolutions, Lookups (interfaces, materials, network protocols, sample customers, sample
 characteristics, technical users), Equipment Kinds, Equipment Types, Manufacturers, Product Models.
 Spaces: Rooms (with Grid Rows × Grid Columns the room slots `R1C1 …` are created), Stations, Station Slots, Benches.
-Equipment: Equipment, the eight detail sheets, Bench Placements.
+Equipment: Equipment, the eight detail sheets, Bench Placements, Connections (section 9).
 
 Not imported yet (each is a later slice through its owner's command): room slots by hand, specifications,
 requisitions and costs.
@@ -115,7 +116,7 @@ Design note (T2: public API addition, changed write behaviour behind an opt-in f
 |---|---|
 | `POST …/actions/check`, `…/actions/apply` | Optional multipart field `mode`: `create` (default, slice 1 behaviour) or `upsert` |
 | Report | Adds `mode {value,label}`, `summary.updated`, `sheets[].updated`. `existing` now also counts unchanged rows in upsert |
-| `GET /api/labs/workbook-imports/export` | New. The template with Rooms, Stations, Station Slots, Benches, Equipment and Bench Placements filled with the current data. Labs administrators only, like the other endpoints |
+| `GET /api/labs/workbook-imports/export` | New. The template with Rooms, Stations, Station Slots, Benches, Equipment, Bench Placements and Connections filled with the current data. Labs administrators only, like the other endpoints |
 
 Compatibility: additive only. Without `mode`, Check and Apply behave as in slice 1; the only visible difference is
 that an existing asset tag in create mode is now reported as `already_exists` with a message naming the tag and the
@@ -128,12 +129,13 @@ Rules of update mode:
 | A row is matched by its exact asset tag among active records; no match creates the record | The asset tag is the business key and the active-SKU constraint already enforces it |
 | The asset tag never changes (also enforced by the update APIs: `409 resource_field_immutable`) | Owner decision; bookings, labels and integrations refer to it |
 | A blank cell keeps the stored value; an import cannot clear a field | Exported files and partial files are both safe to upload |
+| Buildings are matched by name and city; `Address`, `Latitude`, `Longitude` and `Time Zone` are updated. Other reference sheets are matched, never changed | Many buildings can be placed on the site map from one exported file |
 | A row equal to the stored record is `existing` and writes nothing (values compared ignoring 2 vs 2.0, spacing) | The report shows what really changes; re-importing an export is a no-op |
-| Updates go through the owners' update commands: `update_room`, `update_station`, `update_station_slot`, `update_bench`, `update_equipment`, `change_*_lifecycle`, `change_condition`, `change_lifecycle`, `place_equipment`; grid changes re-run `generate_room_slots` | Same validation and row locks as the app |
+| Updates go through the owners' update commands: `update_building`, `update_room`, `update_station`, `update_station_slot`, `update_bench`, `update_equipment`, `change_*_lifecycle`, `change_condition`, `change_lifecycle`, `place_equipment`; grid changes re-run `generate_room_slots` | Same validation and row locks as the app |
 | Space condition: operational → maintenance / out of service opens a downtime; any other change is a warning (`condition_not_changed`) | Ending or changing an open downtime is a decision about that window (bookings, reason), made in the app |
 | Equipment condition and lifecycle use the equipment commands, which handle both directions | |
 | Detail-sheet rows are written as given (counted as updated) | Relations and many-to-many values are not diffed in this slice |
-| Bench placement on the same bench is `existing`; a different role/position is a warning; another bench moves the unit (`updated`) | `place_equipment` closes the old placement in the same transaction |
+| Bench placement on the same bench is `existing`; a different role/position is a warning; another bench moves the unit (`updated`) | `place_equipment` closes the old placement in the same transaction. A move ends the unit's connections: the row gets a warning (`connections_ended`, section 9) |
 
 Race guard: as slice 1 (one transaction; the owners' row locks; the active-SKU, slot and placement constraints).
 A concurrent create of the same asset tag fails the whole import. Idempotency: applying the same upsert file twice
@@ -171,3 +173,56 @@ protect active asset tags, vendor serials and active assignment pairs. The paren
 against concurrent assignments, releases and license updates. Apply and license-bearing Check use the workbook
 advisory lock. Check rolls back the whole transaction, and Apply rolls back on any row error.
 If PostgreSQL aborts a transaction due to a concurrent write, the workbook report asks the user to rerun Check.
+
+
+## 9. Connections in template v2.3
+
+Design note (T2: public file format, cross-feature writes). Status: built on branch `claude/tender-pasteur-g20bks`, asked
+for by the owner on 2026-12-26; needs the owner's approval before merge. What a connection is and its rules are owned by
+[the equipment feature](../../equipment/docs/connections.md); this section covers only the sheet.
+
+**Connections** has one row per cable, lead or radio link: `From Asset Tag`, `To Asset Tag` and `Type` are required;
+`From Port`, `To Port`, `Cable Label` and `Note` are optional. The sheet is optional, so v2.0 to v2.2 workbooks still import.
+Type takes the app's label, with or without its brackets and in any case, or the API value. "Power" alone is refused,
+because it does not say DC or AC.
+
+| Rule | Why |
+|---|---|
+| A connection is recognised by its two units, type and ports. An equal row is `existing`, in both modes | A file can be uploaded again safely |
+| Equal ports match first. Then a blank port, in the row or in the system, may stand for any port, but only when exactly one row and one connection fit each other and the result is not a connection that another row or the system already has. Several fits are an error (`ambiguous_reference`). Row order plays no part | Without this, a row without ports would add a second connection next to the one whose ports were filled in later |
+| Ports are compared with their case, asset tags and types without | As in the app, where `CH1` and `ch1` are two ports |
+| Another port, cable label or note on a recognised connection: `updated` in update mode, `already_exists` in create mode. Blank cells keep the stored text | As for every other sheet |
+| A row that adds a connection next to one of the same units and type that the file does not name gets a warning (`adds_connection`) | Changing `CH1` to `CH2` in an exported file adds a connection; a port is changed in the app |
+| **A missing row disconnects nothing** | A partial file must be safe. Disconnecting is a decision made in the app |
+| Units are placed first, then connected | A row can use units and placements of the same file. Moving a unit ends its connections, as in the app; the placement row says how many, and a Connections row connects the unit again at its new place. An exported file has these rows: leave out the cables that were unplugged |
+| Ports and cable labels are Excel text cells; a value that Excel turned into a date or time is an error | Port `1-2` would become 2 January |
+
+Export: active connections in the same columns. Text that a spreadsheet would run as a formula is written with a leading
+quote, and the importer removes that quote again (all text columns; text with its own quote survives too). Before, port `+12V`
+would have come back as `'+12V`.
+
+Race guard: with this sheet, `lock_units` locks every existing unit that the workbook names in Equipment, Bench Placements
+or Connections before the first space is written, in primary-key order; that keeps the equipment feature's lock order (units,
+places, placements), so an import does not deadlock with a move over a bench they both change. `lock_units_for_connections` then
+locks the placements before the first connection, so none of these units can gain a connection or move until the import
+commits. `connect_equipment` and `update_connection` keep their own locks, and `one_active_equipment_connection` is the last
+guard. Apply, and a Check with this sheet, take the workbook advisory lock. Idempotency: applying the same file twice changes
+nothing the second time.
+
+Known limits of the lock order: an import that moves units off a bench can still deadlock with deleting that bench at the same
+moment, and units named only in License Assignments are locked late. PostgreSQL then stops one side; the import reports
+`concurrent_write` and saves nothing.
+
+Known cost of that guard: moves, loans and new connections of the named units wait until the Check or Apply ends, also for
+a Check. Unchanged rows are fast; import thousands of new connections outside working hours or in parts.
+
+Cost: 9 queries for a new connection (about 6 ms in the test setup: 1,500 rows took 9 seconds), 2 for an unchanged one, plus
+a fixed number per sheet. A test keeps both numbers constant.
+
+Access is unchanged: Labs administrators (`workbook.import`). Lab operators, who may connect units in the app, cannot import.
+
+API contract: no operation, field or enum changes. Reports can hold the sheet key `connections` and the new problem codes
+above; both are open strings (VER-2: non-breaking).
+
+Not in this slice: setup templates and which template a bench follows. Known limit: a unit at a station (a rack) keeps its
+place, but the workbook cannot put it there, so place it in the app before connecting it.

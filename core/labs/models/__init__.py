@@ -150,13 +150,24 @@ from .resource.base.status import (
     ResourceCondition,
     ResourceLifecycleStatus,
 )
-from .resource.bench import Bench, BenchFavorite, BenchGroup, BenchSetupTemplate, BenchSetupTemplateItem, BenchType
+from .resource.bench import (
+    Bench,
+    BenchFavorite,
+    BenchGroup,
+    BenchSetupTemplate,
+    BenchSetupTemplateConnection,
+    BenchSetupTemplateItem,
+    BenchType,
+)
 from .resource.equipment import (
     CALIBRATION_DUE_SOON_DAYS,
     Equipment,
     EquipmentCalibrationStatus,
     EquipmentCategory,
     EquipmentCondition,
+    EquipmentConnection,
+    EquipmentConnectionEndReason,
+    EquipmentConnectionType,
     EquipmentDisplayStatus,
     EquipmentEvent,
     EquipmentEventAxis,
@@ -269,6 +280,7 @@ __all__ = [
     "BenchFavorite",
     "BenchGroup",
     "BenchSetupTemplate",
+    "BenchSetupTemplateConnection",
     "BenchSetupTemplateItem",
     "BenchType",
     "Booking",
@@ -302,6 +314,9 @@ __all__ = [
     "EquipmentManufacturer",
     "EquipmentProductModel",
     "EquipmentCondition",
+    "EquipmentConnection",
+    "EquipmentConnectionEndReason",
+    "EquipmentConnectionType",
     "CALIBRATION_DUE_SOON_DAYS",
     "EquipmentCalibrationStatus",
     "EquipmentDisplayStatus",

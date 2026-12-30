@@ -54,6 +54,8 @@ Three separate facts describe a unit. They are stored and changed independently;
 
 **Placement rules:** only an `in_service` unit can be placed on a bench; `transferred_out`, `retired`, and `lost` units cannot be placed anywhere. `PUT .../placement` moves an item in one call from wherever it is (a bench included) to the new place or bench. Removing an item from a bench without a destination is allowed; its location is then unknown (owner decision, 2026-11-10). Changing `condition` never moves a unit.
 
+**Connections** ([connections.md](connections.md)): what is plugged into what, for example PSU to ECU, PC to debugger to ECU. A connection needs two placed units, at least one of them on a bench. It ends, and stays in the history, when either unit moves to another place, goes on loan or leaves the inventory; a change within the same bench, rack or room keeps it. A unit with an active connection is not deleted by the normal delete (409 `equipment_in_use`, blocker `connection`). Connections never block a booking and change no status.
+
 **`display_status`** is computed in SQL; the first matching row wins:
 
 | Priority | When | `display_status` |
@@ -165,6 +167,11 @@ One table records every placement. `EquipmentAssignment.objects` returns bench p
 - **Fields:** `equipment` (FK, PROTECT), `batch` (FK `EquipmentLoanBatch`, PROTECT), `booking` (one-to-one `EquipmentBooking`, nullable), `handed_over_at`, `handed_over_by`, `due_at`, `returned_at` (null while open), `received_by`, `condition_out`, `condition_in` (CharField(255)), `close_reason` (`returned`, `lost`; null while open). No code (OD4).
 - **PostgreSQL Invariants:** `one_active_loan_per_equipment` (unique `equipment` where `returned_at IS NULL`), `equipment_loan_closed_has_reason`, `equipment_loan_close_reason_valid`, `equipment_loan_due_after_handover`, `equipment_loan_returned_after_handover`.
 
+### 2.4a `core.labs.models.EquipmentConnection`
+- **Fields:** `source`, `target` (FK, PROTECT; supply to consumer, host to device, sender to receiver), `connection_type` (`power`, `ac_power`, `wire`, `ground`, `usb`, `debug`, `serial`, `can`, `lin`, `flexray`, `ethernet_t1`, `ethernet`, `fiber`, `wifi`, `bluetooth`, `video`, `camera_link`, `measurement`, `digital_io`, `trigger`, `rf`, `other`), `source_port`, `target_port`, `cable_label` (CharField(64)), `note` (CharField(255)), `connected_at`, `disconnected_at` (null while active), `end_reason` (`removed`, `unit_moved`, `unit_gone`), creator and last modifier.
+- **PostgreSQL Invariants:** `equipment_connection_two_units`, `equipment_connection_type_valid`, `equipment_connection_end_reason` (set exactly when ended), `equipment_connection_end_after`, `one_active_equipment_connection` (unique units, type and ports while active).
+- **Lock order:** `Equipment`, target place, placements, connections; each in `pk` order.
+
 ### 2.5 `core.labs.models.EquipmentEvent`
 Append-only history of lifecycle changes, written only by `change_lifecycle` and creation. Condition history is the downtime windows.
 - **Fields:** `equipment` (FK, PROTECT), `axis` (`lifecycle`), `from_value` (empty for the initial state), `to_value`, `reason` (CharField(500)), `details` (JSON, for example `receiving_organisation`, `transfer_date`, `cancelled_booking_ids`), `actor` (FK user, nullable), `occurred_at`.
@@ -223,6 +230,11 @@ Append-only history of lifecycle changes, written only by `change_lifecycle` and
 | `GET /api/labs/equipment/{equipment_id}/placement` | `EquipmentPlacementAPIView` | Path `{equipment_id}` | Active placement of any kind (bench, station, room, untracked place); 404 when the location is unknown. |
 | `GET` / `PUT` / `DELETE /api/labs/equipment/{equipment_id}/image` | `EquipmentImageAPIView` | Multipart, one `file` part | Read, replace (JPEG/PNG/GIF/WebP, at most 5 MB) or remove the image; equipment reads return `image_url` (see `core/labs/features/base/docs/resource-images.md`). |
 | `PUT /api/labs/equipment/{equipment_id}/placement` | `EquipmentPlacementAPIView` | `EquipmentPlacementWriteSerializer` | Set where the item is; moves it in one call from its current place or bench. |
+| `GET /api/labs/equipment/{equipment_id}/connections` | `UnitConnectionListAPIView` (`api/connections.py`) | Query `include_ended`, `page`, `page_size` | The unit's connections in both directions, each with the unit at the other end and its place; active first. |
+| `GET /api/labs/benches/{bench_id}/connections` | `BenchConnectionsAPIView` | Path `{bench_id}` | The bench's units, connected units from elsewhere with their place and `other_benches`, and the active connections; at most 200 of each (`is_truncated`). |
+| `POST /api/labs/equipment-connections` | `EquipmentConnectionCreateAPIView` | `EquipmentConnectionWriteSerializer` | Connect two units. 409 `equipment_not_connectable`, `equipment_already_connected`, `equipment_connection_reversed`. |
+| `GET` / `PATCH /api/labs/equipment-connections/{connection_id}` | `EquipmentConnectionDetailAPIView` | `EquipmentConnectionLabelsSerializer` | Read; change ports, cable label or note while active (409 `equipment_connection_ended`). |
+| `POST /api/labs/equipment-connections/{connection_id}/actions/disconnect` | `EquipmentConnectionDisconnectAPIView` | None | End it; repeating changes nothing. |
 | `GET /api/labs/equipment/{equipment_id}/loan` | `EquipmentLoanAPIView` | Path `{equipment_id}` | Open loan; 404 when nobody holds the item. |
 | `POST /api/labs/equipment/{equipment_id}/actions/hand-over` | `EquipmentHandOverAPIView` | `EquipmentHandOverSerializer` | Open a one-line slip (`borrower_id` or `borrower_name`, `borrower_contact`, `purpose`, `due_at`, `condition_out`). |
 | `GET /api/labs/equipment-loans` | `EquipmentLoanListCreateAPIView` | Query `open`, `overdue`, `borrower_id`, `borrower_name`, `equipment_id`, `batch_id` | Loan lines, newest first. |

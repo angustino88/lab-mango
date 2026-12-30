@@ -61,6 +61,7 @@ def test_generated_workbook_applies_without_errors(admin_client):
     sheets = {sheet["name"]: sheet for sheet in report["sheets"]}
     assert sheets["Equipment"]["created"] == summary.rows_per_sheet["Equipment"]
     assert sheets["Bench Placements"]["created"] == 2
+    assert sheets["Connections"]["created"] == 2 * 4
 
 
 def test_a_second_run_needs_a_new_prefix(admin_client):

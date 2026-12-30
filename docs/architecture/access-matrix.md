@@ -12,9 +12,9 @@ every permission.
 
 | Permission | Allows | Lab Member (`member`) | Lab Coordinator (`coord`) | Lab Administrator (`admin`) | Lab Storekeeper (`storekeeper`) | Lab Finance (`finance`) |
 |---|---|---|---|---|---|---|
-| `dashboard.read` | Read the dashboard: overview, summary and bench detail with equipment mapping | yes | yes | yes |  |  |
+| `dashboard.read` | Read the dashboard: overview, summary and bench detail with equipment mapping; star benches for oneself | yes | yes | yes |  |  |
 | `leaderboard.read` | Read the leaderboard, bench and user profiles and usage, and one's own assessment | yes | yes | yes |  |  |
-| `bench_booking.manage_own` | Create, change and cancel one's own bench bookings; read the bench picker and lab projects for booking | yes | yes | yes |  |  |
+| `bench_booking.manage_own` | Create, change and cancel one's own bench bookings; read the bench picker, bench downtime and lab projects for booking | yes | yes | yes |  |  |
 | `organization.read` | Read the organization lookups (departments, groups) other screens use | yes | yes | yes |  |  |
 | `key_booking.manage_own` | Read key lockers and availability; reserve keys and cancel one's own key reservations |  | yes | yes |  |  |
 | `lab_operations.manage` | Read and manage lab resources and operations: rooms, stations, benches, equipment, licenses, downtime, monitoring, telemetry, resource mappings, resource audit, lab sessions and analytics |  | yes | yes |  |  |
@@ -23,7 +23,7 @@ every permission.
 | `bench_booking.approve` | Approve or reject bench bookings that need approval |  | yes | yes |  |  |
 | `bench_booking.book_during_downtime` | Book benches during downtime windows that stay open to lab operators |  | yes | yes |  |  |
 | `assessment.read_any` | Read the KPI assessment of any user or bench |  | yes | yes |  |  |
-| `reference_data.import` | Add lab reference data: lab projects and bench, location and license catalogs |  | yes | yes |  |  |
+| `reference_data.import` | Add lab reference data: lab projects and bench, location and license catalogs; set where a building stands |  | yes | yes |  |  |
 | `agent.manage` | Read, register, grant, revoke and decommission agents |  | yes | yes |  |  |
 | `service_desk.handle` | Handle service desk tickets as an agent |  | yes | yes |  |  |
 | `five_s_audit.conduct` | Start and run 5S audits of any room, station or bench; read every 5S audit and the 5S overview |  | yes | yes |  |  |

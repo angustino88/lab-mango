@@ -1,7 +1,7 @@
 # ============================================================
 # Stage 1: OS base with Python 3.14 + uv
 # ============================================================
-FROM python:3.14-slim-bookworm AS python-base
+FROM python:3.14-slim-trixie AS python-base
 
 ARG PIP_INDEX_URL=""
 ARG PIP_EXTRA_INDEX_URL=""
@@ -50,7 +50,9 @@ RUN addgroup --system django \
 RUN apt-get update && \
     apt-get install --no-install-recommends -y \
         gettext \
-        ca-certificates && \
+        ca-certificates \
+        # Debian 13 split the old zone names (Canada/Pacific, Asia/Saigon) out of tzdata.
+        tzdata-legacy && \
     rm -rf /var/lib/apt/lists/*
 
 # Optional extra CA certificates: every ssl_certificates/*.crt in the build context is trusted

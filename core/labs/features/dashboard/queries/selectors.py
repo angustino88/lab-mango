@@ -17,13 +17,12 @@ from django.db.models import (
 from django.utils import timezone
 
 from core.common.queries.text_search import text_search_q
-from core.labs.features.equipment.public import annotate_effective_activity_status
+from core.labs.features.equipment.public import annotate_effective_activity_status, computing_equipment
 from core.labs.models import (
     Bench,
     BenchBooking,
     BenchFavorite,
     BookingStatus,
-    ComputingActivity,
     ComputingActivityStatus,
     Equipment,
     LicenseAssignment,
@@ -179,14 +178,14 @@ def list_dashboard_benches(
         queryset = queryset.filter(mapping_condition if is_mapped else ~mapping_condition)
 
     if activity_status is not None:
-        # The effective status: ``maintaining`` follows Downtime, every other value is what the agent reported.
+        # The effective status, as the list shows it: ``maintaining`` follows Downtime, a computer that has never
+        # reported is ``offline``, every other value is what the agent reported.
         queryset = queryset.filter(
             Exists(
                 annotate_effective_activity_status(
-                    ComputingActivity.objects.filter(
-                        computing__deleted_at__isnull=True,
-                        computing__bench_assignments__bench_id=OuterRef("pk"),
-                        computing__bench_assignments__unassigned_at__isnull=True,
+                    computing_equipment().filter(
+                        bench_assignments__bench_id=OuterRef("pk"),
+                        bench_assignments__unassigned_at__isnull=True,
                     )
                 ).filter(effective_status=activity_status)
             )
@@ -275,19 +274,22 @@ def get_dashboard_summary(actor: Any = None) -> dict[str, Any]:
     }
     activity_rows = (
         annotate_effective_activity_status(
-            ComputingActivity.objects.filter(
-                computing__bench_assignments__unassigned_at__isnull=True,
-                computing__bench_assignments__bench__isnull=False,
-                computing__bench_assignments__bench__deleted_at__isnull=True,
+            computing_equipment().filter(
+                bench_assignments__unassigned_at__isnull=True,
+                bench_assignments__bench__isnull=False,
+                bench_assignments__bench__deleted_at__isnull=True,
             )
         )
         .values("effective_status")
-        .annotate(total=Count("id"))
+        .annotate(total=Count("id"), benches=Count("bench_assignments__bench_id", distinct=True))
     )
+    # Benches, not computers: a bench with computers in two statuses counts under both, as the filter lists it.
+    bench_activity_distribution = dict.fromkeys(activity_distribution, 0)
     for row in activity_rows:
         activity_key = row["effective_status"]
         if activity_key in activity_distribution:
             activity_distribution[activity_key] = row["total"]
+            bench_activity_distribution[activity_key] = row["benches"]
 
     utilization_rate = (
         round((active_bookings_count / total_benches) * 100.0, 2)
@@ -302,6 +304,7 @@ def get_dashboard_summary(actor: Any = None) -> dict[str, Any]:
         "lifecycle_distribution": lifecycle_distribution,
         "condition_distribution": condition_distribution,
         "activity_distribution": activity_distribution,
+        "bench_activity_distribution": bench_activity_distribution,
         "utilization_rate": utilization_rate,
     }
 

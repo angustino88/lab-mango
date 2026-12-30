@@ -182,6 +182,8 @@ paths:
     $ref: ./labs-bench-bookings.yml#/paths/~1api~1labs~1bench-slot-watches~1{watch_id}~1actions~1cancel
   /api/labs/benches/availability:
     $ref: ./labs-bench-bookings.yml#/paths/~1api~1labs~1benches~1availability
+  /api/labs/benches/downtimes:
+    $ref: ./labs-bench-bookings.yml#/paths/~1api~1labs~1benches~1downtimes
   /api/labs/lab-projects:
     $ref: ./labs-bench-bookings.yml#/paths/~1api~1labs~1lab-projects
   /api/labs/lab-projects/{project_id}:
@@ -244,6 +246,186 @@ paths:
     $ref: ./labs-benches.yml#/paths/~1api~1labs~1benches~1reference-data~1types~1{reference_id}
   /api/labs/benches/status-summary:
     $ref: ./labs-benches.yml#/paths/~1api~1labs~1benches~1status-summary
+  /api/labs/benches/{bench_id}/connections:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1benches~1{bench_id}~1connections
+  /api/labs/departments:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1departments
+  /api/labs/departments/{department_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1departments~1{department_id}
+  /api/labs/departments/options:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1departments~1options
+  /api/labs/equipment:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment
+  /api/labs/equipment-categories:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-categories
+  /api/labs/equipment-categories/{category_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-categories~1{category_id}
+  /api/labs/equipment-categories/options:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-categories~1options
+  /api/labs/equipment-connections:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-connections
+  /api/labs/equipment-connections/{connection_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-connections~1{connection_id}
+  /api/labs/equipment-connections/{connection_id}/actions/disconnect:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-connections~1{connection_id}~1actions~1disconnect
+  /api/labs/equipment-kinds:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-kinds
+  /api/labs/equipment-kinds/{kind_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-kinds~1{kind_id}
+  /api/labs/equipment-kinds/options:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-kinds~1options
+  /api/labs/equipment-loan-batches/{batch_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-loan-batches~1{batch_id}
+  /api/labs/equipment-loans:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-loans
+  /api/labs/equipment-loans/actions/extend:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-loans~1actions~1extend
+  /api/labs/equipment-loans/actions/return:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-loans~1actions~1return
+  /api/labs/equipment-manufacturers:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-manufacturers
+  /api/labs/equipment-manufacturers/{manufacturer_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-manufacturers~1{manufacturer_id}
+  /api/labs/equipment-manufacturers/options:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-manufacturers~1options
+  /api/labs/equipment-product-models:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-product-models
+  /api/labs/equipment-product-models/{model_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-product-models~1{model_id}
+  /api/labs/equipment-product-models/options:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-product-models~1options
+  /api/labs/equipment-reservations:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-reservations
+  /api/labs/equipment-reservations/{batch_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-reservations~1{batch_id}
+  /api/labs/equipment-reservations/{batch_id}/actions/cancel:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-reservations~1{batch_id}~1actions~1cancel
+  /api/labs/equipment-reservations/{batch_id}/actions/hand-over:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-reservations~1{batch_id}~1actions~1hand-over
+  /api/labs/equipment-types:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-types
+  /api/labs/equipment-types/{type_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-types~1{type_id}
+  /api/labs/equipment-types/options:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-types~1options
+  /api/labs/equipment/{equipment_id}/actions/change-condition:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1change-condition
+  /api/labs/equipment/{equipment_id}/actions/change-lifecycle:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1change-lifecycle
+  /api/labs/equipment/{equipment_id}/actions/extend-loan:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1extend-loan
+  /api/labs/equipment/{equipment_id}/actions/force-delete:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1force-delete
+  /api/labs/equipment/{equipment_id}/actions/hand-over:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1hand-over
+  /api/labs/equipment/{equipment_id}/actions/return:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1return
+  /api/labs/equipment/{equipment_id}/activity:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1activity
+  /api/labs/equipment/{equipment_id}/connections:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1connections
+  /api/labs/equipment/{equipment_id}/hardware-ids:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1hardware-ids
+  /api/labs/equipment/{equipment_id}/hardware-ids/{hardware_id_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1hardware-ids~1{hardware_id_id}
+  /api/labs/equipment/{equipment_id}/image:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1image
+  /api/labs/equipment/{equipment_id}/loan:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1loan
+  /api/labs/equipment/{equipment_id}/placement:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1placement
+  /api/labs/equipment/{equipment_id}/status-changes:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1status-changes
+  /api/labs/equipment/{id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{id}
+  /api/labs/equipment/actions/match:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1actions~1match
+  /api/labs/equipment/computing/activity-summary:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1computing~1activity-summary
+  /api/labs/equipment/facets:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1facets
+  /api/labs/equipment/filters:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1filters
+  /api/labs/equipment/options:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1options
+  /api/labs/equipment/reference-data:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data
+  /api/labs/equipment/reference-data/categories:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1categories
+  /api/labs/equipment/reference-data/categories/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1categories~1{reference_id}
+  /api/labs/equipment/reference-data/departments:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1departments
+  /api/labs/equipment/reference-data/departments/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1departments~1{reference_id}
+  /api/labs/equipment/reference-data/display-resolutions:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1display-resolutions
+  /api/labs/equipment/reference-data/display-resolutions/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1display-resolutions~1{reference_id}
+  /api/labs/equipment/reference-data/display-sizes:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1display-sizes
+  /api/labs/equipment/reference-data/display-sizes/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1display-sizes~1{reference_id}
+  /api/labs/equipment/reference-data/groups:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1groups
+  /api/labs/equipment/reference-data/groups/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1groups~1{reference_id}
+  /api/labs/equipment/reference-data/interfaces:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1interfaces
+  /api/labs/equipment/reference-data/interfaces/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1interfaces~1{reference_id}
+  /api/labs/equipment/reference-data/kinds:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1kinds
+  /api/labs/equipment/reference-data/kinds/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1kinds~1{reference_id}
+  /api/labs/equipment/reference-data/manufacturers:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1manufacturers
+  /api/labs/equipment/reference-data/manufacturers/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1manufacturers~1{reference_id}
+  /api/labs/equipment/reference-data/materials:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1materials
+  /api/labs/equipment/reference-data/materials/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1materials~1{reference_id}
+  /api/labs/equipment/reference-data/networking-protocols:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1networking-protocols
+  /api/labs/equipment/reference-data/networking-protocols/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1networking-protocols~1{reference_id}
+  /api/labs/equipment/reference-data/product-model-specifications:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1product-model-specifications
+  /api/labs/equipment/reference-data/product-model-specifications/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1product-model-specifications~1{reference_id}
+  /api/labs/equipment/reference-data/product-models:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1product-models
+  /api/labs/equipment/reference-data/product-models/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1product-models~1{reference_id}
+  /api/labs/equipment/reference-data/sample-characteristics:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1sample-characteristics
+  /api/labs/equipment/reference-data/sample-characteristics/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1sample-characteristics~1{reference_id}
+  /api/labs/equipment/reference-data/sample-customers:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1sample-customers
+  /api/labs/equipment/reference-data/sample-customers/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1sample-customers~1{reference_id}
+  /api/labs/equipment/reference-data/specification-definitions:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1specification-definitions
+  /api/labs/equipment/reference-data/specification-definitions/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1specification-definitions~1{reference_id}
+  /api/labs/equipment/reference-data/technical-users:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1technical-users
+  /api/labs/equipment/reference-data/technical-users/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1technical-users~1{reference_id}
+  /api/labs/equipment/reference-data/types:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1types
+  /api/labs/equipment/reference-data/types/{reference_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1types~1{reference_id}
+  /api/labs/equipment/status-summary:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1status-summary
+  /api/labs/groups:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1groups
+  /api/labs/groups/{group_id}:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1groups~1{group_id}
+  /api/labs/groups/options:
+    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1groups~1options
   /api/labs/benches/{id}/assessment:
     $ref: ./labs-leaderboard.yml#/paths/~1api~1labs~1benches~1{id}~1assessment
   /api/labs/benches/{id}/profile:
@@ -410,6 +592,10 @@ paths:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard
   /api/labs/dashboard/benches/{bench_id}:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1benches~1{bench_id}
+  /api/labs/dashboard/buildings:
+    $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1buildings
+  /api/labs/dashboard/buildings/{building_id}:
+    $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1buildings~1{building_id}
   /api/labs/dashboard/rooms:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1rooms
   /api/labs/dashboard/summary:
@@ -430,176 +616,6 @@ paths:
     $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-topology
   /api/labs/rooms/{room_id}/dcim-topology/actions/bootstrap:
     $ref: ./labs-dcim-topology.yml#/paths/~1api~1labs~1rooms~1{room_id}~1dcim-topology~1actions~1bootstrap
-  /api/labs/departments:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1departments
-  /api/labs/departments/{department_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1departments~1{department_id}
-  /api/labs/departments/options:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1departments~1options
-  /api/labs/equipment:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment
-  /api/labs/equipment-categories:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-categories
-  /api/labs/equipment-categories/{category_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-categories~1{category_id}
-  /api/labs/equipment-categories/options:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-categories~1options
-  /api/labs/equipment-kinds:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-kinds
-  /api/labs/equipment-kinds/{kind_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-kinds~1{kind_id}
-  /api/labs/equipment-kinds/options:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-kinds~1options
-  /api/labs/equipment-loan-batches/{batch_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-loan-batches~1{batch_id}
-  /api/labs/equipment-loans:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-loans
-  /api/labs/equipment-loans/actions/extend:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-loans~1actions~1extend
-  /api/labs/equipment-loans/actions/return:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-loans~1actions~1return
-  /api/labs/equipment-manufacturers:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-manufacturers
-  /api/labs/equipment-manufacturers/{manufacturer_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-manufacturers~1{manufacturer_id}
-  /api/labs/equipment-manufacturers/options:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-manufacturers~1options
-  /api/labs/equipment-product-models:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-product-models
-  /api/labs/equipment-product-models/{model_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-product-models~1{model_id}
-  /api/labs/equipment-product-models/options:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-product-models~1options
-  /api/labs/equipment-reservations:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-reservations
-  /api/labs/equipment-reservations/{batch_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-reservations~1{batch_id}
-  /api/labs/equipment-reservations/{batch_id}/actions/cancel:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-reservations~1{batch_id}~1actions~1cancel
-  /api/labs/equipment-reservations/{batch_id}/actions/hand-over:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-reservations~1{batch_id}~1actions~1hand-over
-  /api/labs/equipment-types:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-types
-  /api/labs/equipment-types/{type_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-types~1{type_id}
-  /api/labs/equipment-types/options:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment-types~1options
-  /api/labs/equipment/{equipment_id}/actions/change-condition:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1change-condition
-  /api/labs/equipment/{equipment_id}/actions/change-lifecycle:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1change-lifecycle
-  /api/labs/equipment/{equipment_id}/actions/extend-loan:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1extend-loan
-  /api/labs/equipment/{equipment_id}/actions/force-delete:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1force-delete
-  /api/labs/equipment/{equipment_id}/actions/hand-over:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1hand-over
-  /api/labs/equipment/{equipment_id}/actions/return:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1actions~1return
-  /api/labs/equipment/{equipment_id}/activity:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1activity
-  /api/labs/equipment/{equipment_id}/hardware-ids:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1hardware-ids
-  /api/labs/equipment/{equipment_id}/hardware-ids/{hardware_id_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1hardware-ids~1{hardware_id_id}
-  /api/labs/equipment/{equipment_id}/image:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1image
-  /api/labs/equipment/{equipment_id}/loan:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1loan
-  /api/labs/equipment/{equipment_id}/placement:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1placement
-  /api/labs/equipment/{equipment_id}/status-changes:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{equipment_id}~1status-changes
-  /api/labs/equipment/{id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1{id}
-  /api/labs/equipment/actions/match:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1actions~1match
-  /api/labs/equipment/computing/activity-summary:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1computing~1activity-summary
-  /api/labs/equipment/facets:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1facets
-  /api/labs/equipment/filters:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1filters
-  /api/labs/equipment/options:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1options
-  /api/labs/equipment/reference-data:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data
-  /api/labs/equipment/reference-data/categories:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1categories
-  /api/labs/equipment/reference-data/categories/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1categories~1{reference_id}
-  /api/labs/equipment/reference-data/departments:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1departments
-  /api/labs/equipment/reference-data/departments/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1departments~1{reference_id}
-  /api/labs/equipment/reference-data/display-resolutions:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1display-resolutions
-  /api/labs/equipment/reference-data/display-resolutions/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1display-resolutions~1{reference_id}
-  /api/labs/equipment/reference-data/display-sizes:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1display-sizes
-  /api/labs/equipment/reference-data/display-sizes/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1display-sizes~1{reference_id}
-  /api/labs/equipment/reference-data/groups:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1groups
-  /api/labs/equipment/reference-data/groups/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1groups~1{reference_id}
-  /api/labs/equipment/reference-data/interfaces:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1interfaces
-  /api/labs/equipment/reference-data/interfaces/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1interfaces~1{reference_id}
-  /api/labs/equipment/reference-data/kinds:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1kinds
-  /api/labs/equipment/reference-data/kinds/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1kinds~1{reference_id}
-  /api/labs/equipment/reference-data/manufacturers:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1manufacturers
-  /api/labs/equipment/reference-data/manufacturers/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1manufacturers~1{reference_id}
-  /api/labs/equipment/reference-data/materials:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1materials
-  /api/labs/equipment/reference-data/materials/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1materials~1{reference_id}
-  /api/labs/equipment/reference-data/networking-protocols:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1networking-protocols
-  /api/labs/equipment/reference-data/networking-protocols/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1networking-protocols~1{reference_id}
-  /api/labs/equipment/reference-data/product-model-specifications:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1product-model-specifications
-  /api/labs/equipment/reference-data/product-model-specifications/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1product-model-specifications~1{reference_id}
-  /api/labs/equipment/reference-data/product-models:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1product-models
-  /api/labs/equipment/reference-data/product-models/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1product-models~1{reference_id}
-  /api/labs/equipment/reference-data/sample-characteristics:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1sample-characteristics
-  /api/labs/equipment/reference-data/sample-characteristics/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1sample-characteristics~1{reference_id}
-  /api/labs/equipment/reference-data/sample-customers:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1sample-customers
-  /api/labs/equipment/reference-data/sample-customers/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1sample-customers~1{reference_id}
-  /api/labs/equipment/reference-data/specification-definitions:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1specification-definitions
-  /api/labs/equipment/reference-data/specification-definitions/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1specification-definitions~1{reference_id}
-  /api/labs/equipment/reference-data/technical-users:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1technical-users
-  /api/labs/equipment/reference-data/technical-users/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1technical-users~1{reference_id}
-  /api/labs/equipment/reference-data/types:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1types
-  /api/labs/equipment/reference-data/types/{reference_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1reference-data~1types~1{reference_id}
-  /api/labs/equipment/status-summary:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1equipment~1status-summary
-  /api/labs/groups:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1groups
-  /api/labs/groups/{group_id}:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1groups~1{group_id}
-  /api/labs/groups/options:
-    $ref: ./labs-equipment.yml#/paths/~1api~1labs~1groups~1options
   /api/labs/device-connections:
     $ref: ./labs-monitoring.yml#/paths/~1api~1labs~1device-connections
   /api/labs/device-connections/{connection_id}:

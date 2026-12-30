@@ -1,0 +1,22 @@
+{
+  "_comment": "Running costs of the demo lab. Suppliers are invented. 'months' is how many months before the first seed a contract started, 'days' when one-time work was done; recurring costs are paid once per period, 'pay_after_days' after the period starts, up to today.",
+  "expenses": [
+    {"key": "rent-hil",   "room": "hil",   "name": "Lab space rent, HIL Test Lab",        "type": "rent",             "supplier": "Saigon Innovation Campus Management", "amount": "3150.00", "period": "monthly",   "months": 12, "pay_after_days": 4},
+    {"key": "rent-ecu",   "room": "ecu",   "name": "Lab space rent, ECU Integration Lab", "type": "rent",             "supplier": "Saigon Innovation Campus Management", "amount": "3150.00", "period": "monthly",   "months": 12, "pay_after_days": 4},
+    {"key": "rent-store", "room": "store", "name": "Store room rent",                     "type": "rent",             "supplier": "Saigon Innovation Campus Management", "amount": "780.00",  "period": "monthly",   "months": 12, "pay_after_days": 4},
+    {"key": "rent-dad",   "room": "dad",   "name": "Lab space rent, Da Nang",             "type": "rent",             "supplier": "Han River Properties",                "amount": "1420.00", "period": "monthly",   "months": 9,  "pay_after_days": 6},
+    {"key": "power-hil",  "room": "hil",   "name": "Electricity and cooling, floor 3",    "type": "utilities",        "supplier": "Southern Grid Utilities",             "amount": "1240.00", "period": "monthly",   "months": 12, "pay_after_days": 18, "varies": 0.16},
+    {"key": "power-dad",  "room": "dad",   "name": "Electricity and internet, Da Nang",   "type": "utilities",        "supplier": "Central Coast Utilities",             "amount": "410.00",  "period": "monthly",   "months": 9,  "pay_after_days": 18, "varies": 0.12},
+    {"key": "insurance",  "room": "hil",   "name": "Equipment insurance",                 "type": "insurance",        "supplier": "Lotus General Insurance",             "amount": "4860.00", "period": "annual",    "months": 11, "pay_after_days": 10},
+    {"key": "hvac",       "room": "hil",   "name": "Air conditioning service contract",   "type": "service_contract", "supplier": "CoolAir Facility Services",           "amount": "690.00",  "period": "quarterly", "months": 12, "pay_after_days": 12},
+    {"key": "sim-support","bench": "hil1", "name": "HIL simulator support contract",      "type": "service_contract", "supplier": "Pacific Test Systems",                "amount": "7200.00", "period": "annual",    "months": 10, "pay_after_days": 21},
+    {"key": "canoe",      "license": "LIC-CANOE-01",  "name": "CANoe maintenance, 6 seats",       "type": "license_fee", "supplier": "Pacific Test Systems",    "amount": "9840.00", "period": "annual",    "months": 5,  "pay_after_days": 20},
+    {"key": "matlab",     "license": "LIC-MATLAB-01", "name": "MATLAB and Simulink subscription", "type": "license_fee", "supplier": "Delta Software Trading",  "amount": "11250.00","period": "annual",    "months": 9,  "pay_after_days": 15},
+    {"key": "iar",        "license": "LIC-IAR-01",    "name": "Compiler subscription, 3 seats",   "type": "license_fee", "supplier": "Delta Software Trading",  "amount": "890.00",  "period": "quarterly", "months": 7,  "pay_after_days": 9},
+    {"key": "cal-psu",    "unit": "PSU-001", "name": "Calibration of the bench power supplies", "type": "calibration", "supplier": "Mekong Calibration Services", "amount": "1680.00", "period": "one_time", "days": -290, "pay_after_days": 25},
+    {"key": "cal-scope",  "unit": "OSC-001", "name": "Calibration of the oscilloscopes",     "type": "calibration",  "supplier": "Mekong Calibration Services", "amount": "1150.00", "period": "one_time", "days": -18, "pay_after_days": 25},
+    {"key": "fix-hil3",   "bench": "hil3",   "name": "Load box fan replacement, HIL 03",     "type": "repair",       "supplier": "Pacific Test Systems",        "amount": "940.00",  "period": "one_time", "days": -45, "pay_after_days": 14, "refund": "120.00"},
+    {"key": "fix-psu",    "bench": "ecu2",   "name": "Power supply repair, ECU 02",          "type": "repair",       "supplier": "Mekong Calibration Services", "amount": "310.00",  "period": "one_time", "days": -19, "pay_after_days": 20},
+    {"key": "brake",      "bench": "hil5",   "name": "Brake actuator annual service, HIL 05","type": "maintenance",  "supplier": "Pacific Test Systems",        "amount": "2350.00", "period": "one_time", "days": -2, "pay_after_days": 30}
+  ]
+}

@@ -1772,7 +1772,8 @@ paths:
   /api/labs/benches/{bench_id}/actions/favorite:
     post:
       operationId: labs_benches_actions_favorite_create_by_bench_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: 'The dashboard star: a personal bookmark of the caller, not a change
+        to the bench.'
       parameters:
       - in: path
         name: bench_id
@@ -1826,7 +1827,8 @@ paths:
       summary: Favorite Benches by Bench ID
     delete:
       operationId: labs_benches_actions_favorite_destroy_by_bench_id
-      description: HTTP mapping for domain commands and selector projections.
+      description: 'The dashboard star: a personal bookmark of the caller, not a change
+        to the bench.'
       parameters:
       - in: path
         name: bench_id
@@ -3442,6 +3444,12 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        setup_template:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+          description: The set-up the bench is meant to follow.
         description:
           type: string
           readOnly: true
@@ -3583,6 +3591,7 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - setup_template
       - shelf_count
       - sku
       - station_slot
@@ -3682,6 +3691,12 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        setup_template_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: The set-up the bench is meant to follow. Left out of a PUT,
+            it does not change.
         description:
           type: string
         documentation_url:
@@ -4655,6 +4670,12 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        setup_template:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+          description: The set-up the bench is meant to follow.
         description:
           type: string
           readOnly: true
@@ -4796,6 +4817,7 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - setup_template
       - shelf_count
       - sku
       - station_slot
@@ -4907,16 +4929,50 @@ components:
           readOnly: true
           description: Every required line is on the bench or can be filled from the
             inventory.
+        is_connected:
+          type: boolean
+          readOnly: true
+          nullable: true
+          description: Every required connection is in place; null without a bench.
         lines:
           type: array
           items:
             $ref: '#/components/schemas/BenchSetupLineCheck'
           readOnly: true
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupConnectionCheck'
+          readOnly: true
       required:
       - bench
+      - connections
+      - is_connected
       - is_ready
       - lines
       - template
+    BenchSetupConnectionCheck:
+      type: object
+      properties:
+        connection:
+          allOf:
+          - $ref: '#/components/schemas/BenchSetupTemplateConnection'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        units_without:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupUnit'
+          readOnly: true
+          description: Units that lack this connection.
+      required:
+      - connection
+      - status
+      - units_without
+      x-embedded-resource: true
     BenchSetupEquipment:
       type: object
       description: An equipment assignment owned by the bench setup (REL-15); ``equipment``
@@ -4966,8 +5022,8 @@ components:
         status:
           type: string
           readOnly: true
-          description: on_bench (already set up), available (the inventory can fill
-            it) or short (it cannot).
+          description: on_bench (already set up, on the bench or connected to it),
+            available (the inventory can fill it) or short (it cannot).
         missing:
           type: integer
           readOnly: true
@@ -4976,6 +5032,13 @@ components:
           items:
             $ref: '#/components/schemas/BenchSetupUnit'
           readOnly: true
+        connected:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupUnit'
+          readOnly: true
+          description: Units that stand elsewhere and are connected to a unit on the
+            bench.
         ready:
           type: array
           items:
@@ -4996,6 +5059,7 @@ components:
           type: integer
           readOnly: true
       required:
+      - connected
       - item
       - missing
       - on_bench
@@ -5030,6 +5094,12 @@ components:
           items:
             $ref: '#/components/schemas/BenchSetupTemplateItem'
           readOnly: true
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupTemplateConnection'
+          readOnly: true
+          description: Connections the set-up needs between its lines.
         created_at:
           type: string
           format: date-time
@@ -5040,6 +5110,7 @@ components:
           readOnly: true
       required:
       - bench_type
+      - connections
       - created_at
       - description
       - id
@@ -5055,6 +5126,58 @@ components:
           $ref: '#/components/schemas/BenchSetupCheck'
       required:
       - data
+    BenchSetupTemplateConnection:
+      type: object
+      description: Each unit of the target line needs a connection of this type from
+        a unit of the source line.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source_position:
+          type: integer
+          readOnly: true
+          description: Position of the line that feeds or drives.
+        target_position:
+          type: integer
+          readOnly: true
+          description: Position of the line that is fed or driven.
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_optional:
+          type: boolean
+          readOnly: true
+      required:
+      - connection_type
+      - id
+      - is_optional
+      - source_position
+      - target_position
+      x-embedded-resource: true
+    BenchSetupTemplateConnectionWrite:
+      type: object
+      properties:
+        source_position:
+          type: integer
+          maximum: 19
+          minimum: 0
+          description: Index in ``items`` (from 0) of the supply, host or sender.
+        target_position:
+          type: integer
+          maximum: 19
+          minimum: 0
+          description: Index in ``items`` (from 0) of the consumer, device or receiver.
+        connection_type:
+          $ref: '#/components/schemas/ConnectionTypeEnum'
+        is_optional:
+          type: boolean
+          default: false
+      required:
+      - connection_type
+      - source_position
+      - target_position
     BenchSetupTemplateCreateSetupTemplatesBenchSetupTemplateDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -5240,12 +5363,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BenchSetupTemplateItemWrite'
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupTemplateConnectionWrite'
+          description: Left out of a replace, the stored connections are kept while
+            their lines are recognisable; otherwise the request is refused.
       required:
       - items
       - name
     BenchSetupUnit:
       type: object
-      description: A unit already on the bench that counts toward a line.
+      description: 'A unit that counts toward a line: on the bench, or connected to
+        it from elsewhere.'
       properties:
         id:
           type: integer
@@ -5501,6 +5631,12 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        setup_template_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: The set-up the bench is meant to follow. Left out of a PUT,
+            it does not change.
         description:
           type: string
         documentation_url:
@@ -5662,6 +5798,74 @@ components:
       required:
       - label
       - value
+    ConnectionTypeEnum:
+      enum:
+      - power
+      - ac_power
+      - wire
+      - ground
+      - usb
+      - debug
+      - serial
+      - can
+      - lin
+      - flexray
+      - ethernet_t1
+      - ethernet
+      - fiber
+      - wifi
+      - bluetooth
+      - video
+      - camera_link
+      - measurement
+      - digital_io
+      - trigger
+      - rf
+      - other
+      type: string
+      description: '* `power` - DC power
+
+        * `ac_power` - AC power
+
+        * `wire` - Wire (single)
+
+        * `ground` - Ground (earth)
+
+        * `usb` - USB
+
+        * `debug` - Debug (JTAG/SWD)
+
+        * `serial` - Serial
+
+        * `can` - CAN
+
+        * `lin` - LIN
+
+        * `flexray` - FlexRay
+
+        * `ethernet_t1` - T1 Ethernet (automotive)
+
+        * `ethernet` - Ethernet
+
+        * `fiber` - Fiber (optical)
+
+        * `wifi` - Wi-Fi
+
+        * `bluetooth` - Bluetooth
+
+        * `video` - Video (HDMI, DisplayPort)
+
+        * `camera_link` - Camera link (GMSL, FPD-Link)
+
+        * `measurement` - Measurement
+
+        * `digital_io` - Digital I/O
+
+        * `trigger` - Trigger (sync)
+
+        * `rf` - RF (coax, antenna)
+
+        * `other` - Other'
     FilterMetadata:
       type: object
       properties:
@@ -5901,6 +6105,12 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        setup_template_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: The set-up the bench is meant to follow. Left out of a PUT,
+            it does not change.
         description:
           type: string
         documentation_url:

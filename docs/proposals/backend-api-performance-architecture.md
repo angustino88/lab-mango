@@ -37,7 +37,7 @@ Load testing the `computing_table` weighted scenario (`GET /api/labs/equipment`,
   - Waiters are `await`-based (no thread or semaphore slot held while waiting).
   - `read_cache_scope = "global"` must not be used when the GET path reads the caller: `tests/architecture/test_read_cache_scope.py` scans every globally cached view, and `OptionsAPIView` refuses a global cache unless `select_uses_actor = False`.
   - Emits `ETag` (weak `W/` for the gzip representation, as `GZipMiddleware` does), `Cache-Control: private, no-cache`, `Vary: Accept-Language, Accept-Encoding`, `X-Cache: HIT|MISS|STALE|BYPASS`, and optional `Server-Timing: app;dur=<ms>` (`API_SERVER_TIMING_ENABLED`, defaults to `DEBUG`).
-- **Cache Contract Table** (per `.github/instructions/query-performance.instructions.md` §6). Read-cache keys carry no generation; the entry stores it (`v`) with its freshness deadline, and Redis keeps the entry for TTL + `API_READ_CACHE_STALE_SECONDS`. TTLs are the safety net for a missed bump; reference/filter TTLs are `60s` (previously `300s`/`600s`).
+- **Cache Contract Table** (per `.claude/rules/query-performance.md` §6). Read-cache keys carry no generation; the entry stores it (`v`) with its freshness deadline, and Redis keeps the entry for TTL + `API_READ_CACHE_STALE_SECONDS`. TTLs are the safety net for a missed bump; reference/filter TTLs are `60s` (previously `300s`/`600s`).
 
 | Surface | Key Format | TTL | Invalidation Trigger (Post-Commit) | Outage Fallback |
 |---|---|---:|---|---|

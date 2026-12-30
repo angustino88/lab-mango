@@ -22,7 +22,7 @@ root with the project virtualenv (`uv run ...`, or `.venv/Scripts/python.exe` on
 | API runtime probes | `uv run pytest tests/architecture/test_runtime_conformance.py -q` (baseline `core/common/openapi/runtime_baseline.json`, prune with `RUNTIME_PROBES_PRUNE=1`) | API, serializer, view, parser, middleware or schema touched | `.github/workflows/ci.yml` (Tests step, full suite) |
 | API mechanism gate | `uv run pytest tests/architecture/test_api_mechanisms.py -q` (baseline `tests/architecture/api_mechanism_baseline.json`, prune with `API_MECHANISMS_PRUNE=1`) | any `core/` Python change | `.github/workflows/ci.yml` (Tests step) |
 | Standards baselines only shrink | `python scripts/openapi/check_baselines_shrink.py origin/main` | any baseline file changed | `.github/workflows/api-lint.yml` (pull requests; skipped with the owner label `standards-baseline-approved`) |
-| Spectral | see `.github/instructions/api-design.instructions.md` step 5 | `openapi/` or API/schema sources changed | `.github/workflows/api-lint.yml` |
+| Spectral | see `.claude/rules/api-design.md` step 5 | `openapi/` or API/schema sources changed | `.github/workflows/api-lint.yml` |
 
 The API workflow runs from `.github/workflows/` and retains bundling and Spectral's error threshold.
 Its Python job uses test settings, disables dotenv loading, and supplies synthetic `DJANGO_SECRET_KEY`,

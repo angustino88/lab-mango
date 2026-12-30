@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import UTC, timedelta
 from typing import Any
 
 from django.utils import timezone
@@ -11,17 +11,133 @@ from rest_framework import serializers
 
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.search import SearchQueryMixin
-from core.common.api.summary_serializers import embedded_resource, user_reference
+from core.common.api.summary_serializers import choice_field, embedded_resource, user_reference
 from core.common.api.wire_names import relation_object
 from core.infrastructure.storage.urls import get_media_url
 from core.labs.features.base.serializers import (
     ChoiceReferenceSerializer,
+    CoordinatesSerializer,
     NamedReferenceSerializer,
     to_choice_reference,
 )
 from core.labs.features.equipment.public import effective_activity_status
+from core.labs.features.locations.public import floor_name
 from core.labs.models import ComputingActivityStatus, ResourceCondition, ResourceLifecycleStatus
+from core.labs.models.telemetry import TelemetryLevel
 from core.users.public import LabsPermission, has_permission
+
+
+class DashboardRoomSerializer(serializers.Serializer):
+    """A room to open on the 3D dashboard, with the building and floor that lead to it."""
+
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    building = serializers.SerializerMethodField(help_text="Null when the room has no building.")
+    floor_name = serializers.SerializerMethodField(help_text="Display name of the floor; null when not recorded.")
+
+    class Meta:
+        ref_name = "DashboardRoom"
+
+    @extend_schema_field(NamedReferenceSerializer(allow_null=True))
+    def get_building(self, row: dict[str, Any]) -> dict[str, Any] | None:
+        return {"id": row["building_id"], "name": row["building__name"]} if row["building_id"] else None
+
+    def get_floor_name(self, row: dict[str, Any]) -> str | None:
+        return floor_name(row["floor"]) if row["floor"].strip() else None
+
+
+class _FootprintSerializer(serializers.Serializer):
+    """Condition and capacity, the same keys for a building and a room."""
+
+    id = serializers.IntegerField(read_only=True)  # here, not in the subclasses: REL-1 wants it first
+    level = choice_field(TelemetryLevel.choices, source="footprint.level")
+    station_count = serializers.IntegerField(source="footprint.station_count", read_only=True)
+    rack_count = serializers.IntegerField(source="footprint.rack_count", read_only=True)
+    rack_units_total = serializers.IntegerField(source="footprint.rack_units_total", read_only=True)
+    rack_units_used = serializers.IntegerField(source="footprint.rack_units_used", read_only=True)
+    power_w = serializers.FloatField(
+        source="footprint.power_w", read_only=True, allow_null=True, help_text="Null when no power meter reports."
+    )
+    power_capacity_w = serializers.FloatField(
+        source="footprint.power_capacity_w", read_only=True, allow_null=True, help_text="Null when not recorded."
+    )
+    power_usage_percent = serializers.FloatField(
+        source="footprint.power_usage_percent",
+        read_only=True,
+        allow_null=True,
+        help_text="Power used of capacity, over the rooms that have both; can exceed 100. Null when none has.",
+    )
+    observed_at = serializers.DateTimeField(
+        source="footprint.observed_at",
+        default_timezone=UTC,
+        format="%Y-%m-%dT%H:%M:%SZ",
+        read_only=True,
+        allow_null=True,
+        help_text="Newest temperature, humidity or power reading of the last 15 minutes.",
+    )
+
+
+class DashboardBuildingSerializer(_FootprintSerializer):
+    """A building on the site map with the condition and capacity of its rooms together.
+
+    `level` is the worst telemetry level of everything located inside; `unknown` when nothing reported for 15 minutes.
+    Racks count while they are in service.
+    """
+
+    name = serializers.CharField(read_only=True)
+    address = serializers.CharField(read_only=True)
+    timezone = serializers.SerializerMethodField(help_text="IANA name; null when not recorded.")
+    coordinates = CoordinatesSerializer(read_only=True, allow_null=True)
+    city = NamedReferenceSerializer(read_only=True, allow_null=True)
+    country = NamedReferenceSerializer(read_only=True, allow_null=True)
+    room_count = serializers.IntegerField(read_only=True)
+    critical_room_count = serializers.IntegerField(read_only=True)
+    warning_room_count = serializers.IntegerField(read_only=True)
+    unknown_room_count = serializers.IntegerField(read_only=True, help_text="Rooms in which nothing reports.")
+
+    class Meta:
+        ref_name = "DashboardBuilding"
+
+    def get_timezone(self, building: Any) -> str | None:
+        return building.timezone or None
+
+
+@embedded_resource
+class DashboardBuildingRoomSerializer(_FootprintSerializer):
+    sku = serializers.CharField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    length_m = serializers.FloatField(read_only=True, allow_null=True)
+    width_m = serializers.FloatField(read_only=True, allow_null=True)
+    temperature_c = serializers.FloatField(read_only=True, allow_null=True)
+    humidity_percent = serializers.FloatField(read_only=True, allow_null=True)
+
+    class Meta:
+        ref_name = "DashboardBuildingRoom"
+
+
+class DashboardBuildingFloorSerializer(serializers.Serializer):
+    """The rooms on one storey, read from the rooms' floor text."""
+
+    number = serializers.IntegerField(
+        read_only=True,
+        allow_null=True,
+        help_text="0 = ground floor, negative = basement. Null when the rooms' floor text names no storey.",
+    )
+    name = serializers.CharField(read_only=True)
+    level = choice_field(TelemetryLevel.choices)
+    rooms = DashboardBuildingRoomSerializer(many=True, read_only=True)
+
+    class Meta:
+        ref_name = "DashboardBuildingFloor"
+
+
+class DashboardBuildingDetailSerializer(DashboardBuildingSerializer):
+    floors = DashboardBuildingFloorSerializer(
+        many=True, read_only=True, help_text="Top storey first; floors without a number last."
+    )
+
+    class Meta:
+        ref_name = "DashboardBuildingDetail"
 
 
 class DashboardQueryFilterSerializer(SearchQueryMixin, PageNumberQuerySerializer):
@@ -296,12 +412,56 @@ class DashboardBenchSerializer(serializers.Serializer):
     location = DashboardLocationSerializer(allow_null=True)
     is_favorite = serializers.BooleanField(default=False)
     current_booking = DashboardBookingSerializer(allow_null=True)
-    computing = DashboardComputingSerializer(allow_null=True)
+    computing = DashboardComputingSerializer(
+        allow_null=True, help_text="The first computer of `computers`; null when the bench has none."
+    )
+    computers = DashboardComputingSerializer(
+        many=True, help_text="Every computer on the bench, in the order of its position there."
+    )
     samples = DashboardEquipmentReferenceSerializer(many=True)
     licenses = DashboardEquipmentReferenceSerializer(many=True)
     assigned_equipment_count = serializers.IntegerField()
     image_url = serializers.CharField(allow_null=True)
     updated_at = serializers.DateTimeField()
+
+    def _computer_data(self, bench: Any, assignment: Any) -> dict[str, Any]:
+        """One computer of the bench; its remote-access data only where ``include_remote_details`` allows it."""
+        equipment = assignment.equipment
+        computing = equipment.computing_profile
+        activity = getattr(equipment, "activity", None)
+        shown_status = effective_activity_status(
+            activity.status if activity else None,
+            getattr(bench, "condition", None),
+            getattr(assignment, "equipment_condition", None),
+        )
+        data = {
+            "id": equipment.id,
+            "sku": equipment.sku or "",
+            "name": equipment.name or "",
+            "activity_status": shown_status,
+            "status_started_at": _status_started_at(activity, shown_status),
+        }
+        if self.include_remote_details:
+            rdp_url = None
+            if computing.rdp_file:
+                request = self.context.get("request")
+                rdp_url = request.build_absolute_uri(computing.rdp_file.url) if request else computing.rdp_file.url
+            data.update(
+                {
+                    "ip_address": computing.ip_address,
+                    "os_name": computing.os_name or "",
+                    "rdp_file_url": rdp_url,
+                    "remote_user": activity.remote_user if activity else "",
+                    "remote_user_display_name": activity.remote_user_display_name if activity else "",
+                    "remote_computer": activity.remote_computer if activity else "",
+                    "remote_ip": str(activity.remote_ip) if (activity and activity.remote_ip) else None,
+                }
+            )
+        else:
+            heartbeat = activity.last_agent_report_at if activity else None
+            data["last_agent_report_at"] = heartbeat
+            data["is_stale"] = None if heartbeat is None else heartbeat < timezone.now() - timedelta(minutes=10)
+        return data
 
     def to_representation(self, instance: Any) -> dict[str, Any]:
         if isinstance(instance, dict):
@@ -352,7 +512,7 @@ class DashboardBenchSerializer(serializers.Serializer):
                 )
 
         active_assignments = getattr(instance, "_active_equipment_assignments", None)
-        computing_data = None
+        computers_data: list[dict[str, Any]] = []
         samples_data: list[dict[str, Any]] = []
         licenses_map: dict[int, dict[str, Any]] = {}
 
@@ -363,47 +523,8 @@ class DashboardBenchSerializer(serializers.Serializer):
                     continue
 
                 # Computing
-                computing = getattr(equipment, "computing_profile", None)
-                if computing_data is None and computing is not None:
-                    activity = getattr(equipment, "activity", None)
-                    shown_status = effective_activity_status(
-                        activity.status if activity else None,
-                        getattr(instance, "condition", None),
-                        getattr(assignment, "equipment_condition", None),
-                    )
-                    computing_data = {
-                        "id": equipment.id,
-                        "sku": equipment.sku or "",
-                        "name": equipment.name or "",
-                        "activity_status": shown_status,
-                        "status_started_at": _status_started_at(activity, shown_status),
-                    }
-                    if self.include_remote_details:
-                        rdp_url = None
-                        if computing.rdp_file:
-                            request = self.context.get("request")
-                            rdp_url = (
-                                request.build_absolute_uri(computing.rdp_file.url)
-                                if request
-                                else computing.rdp_file.url
-                            )
-                        computing_data.update(
-                            {
-                                "ip_address": computing.ip_address,
-                                "os_name": computing.os_name or "",
-                                "rdp_file_url": rdp_url,
-                                "remote_user": activity.remote_user if activity else "",
-                                "remote_user_display_name": activity.remote_user_display_name if activity else "",
-                                "remote_computer": activity.remote_computer if activity else "",
-                                "remote_ip": str(activity.remote_ip) if (activity and activity.remote_ip) else None,
-                            }
-                        )
-                    else:
-                        heartbeat = activity.last_agent_report_at if activity else None
-                        computing_data["last_agent_report_at"] = heartbeat
-                        computing_data["is_stale"] = (
-                            None if heartbeat is None else heartbeat < timezone.now() - timedelta(minutes=10)
-                        )
+                if getattr(equipment, "computing_profile", None) is not None:
+                    computers_data.append(self._computer_data(instance, assignment))
 
                 # Samples
                 kind = getattr(equipment, "kind", None)
@@ -413,11 +534,13 @@ class DashboardBenchSerializer(serializers.Serializer):
                 )
 
                 if is_sample:
-                    samples_data.append({
-                        "id": equipment.id,
-                        "sku": equipment.sku or "",
-                        "name": equipment.name or "",
-                    })
+                    samples_data.append(
+                        {
+                            "id": equipment.id,
+                            "sku": equipment.sku or "",
+                            "name": equipment.name or "",
+                        }
+                    )
 
                 # Licenses
                 active_lic_assignments = getattr(equipment, "_active_license_assignments", None)
@@ -458,7 +581,8 @@ class DashboardBenchSerializer(serializers.Serializer):
             "location": location_data,
             "is_favorite": bool(getattr(instance, "is_favorite", False)),
             "current_booking": current_booking_data,
-            "computing": computing_data,
+            "computing": computers_data[0] if computers_data else None,
+            "computers": computers_data,
             "samples": samples_data,
             "licenses": list(licenses_map.values()),
             "assigned_equipment_count": equipment_count,
@@ -470,15 +594,9 @@ class DashboardBenchSerializer(serializers.Serializer):
 class DashboardOperationalSummarySerializer(serializers.Serializer):
     """Aggregate metrics and status distributions for dashboard summary."""
 
-    total_benches = serializers.IntegerField(
-        help_text="Total number of active, non-deleted laboratory benches."
-    )
-    active_bookings_count = serializers.IntegerField(
-        help_text="Total number of currently active bench bookings."
-    )
-    favorited_benches_count = serializers.IntegerField(
-        help_text="Number of benches favorited by the current user."
-    )
+    total_benches = serializers.IntegerField(help_text="Total number of active, non-deleted laboratory benches.")
+    active_bookings_count = serializers.IntegerField(help_text="Total number of currently active bench bookings.")
+    favorited_benches_count = serializers.IntegerField(help_text="Number of benches favorited by the current user.")
     lifecycle_distribution = serializers.DictField(
         child=serializers.IntegerField(),
         help_text="Breakdown of bench counts by lifecycle status.",
@@ -491,6 +609,14 @@ class DashboardOperationalSummarySerializer(serializers.Serializer):
         child=serializers.IntegerField(),
         help_text="Breakdown of computing equipment counts by operational activity status.",
     )
+    bench_activity_distribution = serializers.DictField(
+        child=serializers.IntegerField(),
+        help_text=(
+            "For each activity status, the number of benches with at least one computer in it: what the "
+            "activity_status filter lists. A bench whose computers differ counts under each of their statuses, "
+            "so the values can add up to more than total_benches."
+        ),
+    )
     utilization_rate = serializers.FloatField(
         help_text="Percentage of benches currently reserved or in-progress.",
     )
@@ -502,7 +628,12 @@ class DashboardBenchDetailSerializer(DashboardBenchSerializer):
     include_remote_details = False
 
     current_booking = DashboardBookingDetailSerializer(allow_null=True)
-    computing = DashboardComputingDetailSerializer(allow_null=True)
+    computing = DashboardComputingDetailSerializer(
+        allow_null=True, help_text="The first computer of `computers`; null when the bench has none."
+    )
+    computers = DashboardComputingDetailSerializer(
+        many=True, help_text="Every computer on the bench, in the order of its position there."
+    )
     description = serializers.CharField(allow_blank=True, default="")
     documentation_url = serializers.CharField(allow_blank=True, default="")
     criticality = serializers.CharField(allow_blank=True, default="")

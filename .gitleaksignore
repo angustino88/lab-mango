@@ -12,3 +12,5 @@ cbfd46eef8e5bed4384c0e48a404f9005f16662e:core/labs/features/equipment/tests/test
 cbfd46eef8e5bed4384c0e48a404f9005f16662e:docs/ai-team/templates/importlinter.example.ini:generic-api-key:34
 # Type annotations of a dataclass in the agent stub (field names, no values).
 4a57b25d2c8352082dafe05a112103c4018d8c9c:tools/stubs/agent.py:generic-api-key:104
+# Name of a tool in a drawer of the made-up stub room ("key" is the item's name). Checked by hand on 2026-12-23.
+8d296b1b99d0ef9eae1b5935ad9052c34d82133e:tools/stubs/room.json:generic-api-key:178

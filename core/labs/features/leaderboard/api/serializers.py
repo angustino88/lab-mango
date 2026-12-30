@@ -5,10 +5,12 @@ from __future__ import annotations
 from drf_api_contracts import PaginatedResponseEnvelopeSerializer, ResponseEnvelopeSerializer
 from rest_framework import serializers
 
+from core.common.api.filtering import StrictBooleanField
 from core.common.api.summary_serializers import choice_field
 from core.common.api.temporal_query import TemporalBoundField, TemporalRangeQueryMixin
 
 from ..queries.assessment import AssessmentKpi, AssessmentRating, KpiStatus
+from ..queries.scorecard import AccessLocation, KpiUnit
 
 
 class DashboardLabItemSerializer(serializers.Serializer):
@@ -39,13 +41,39 @@ class LeaderboardPersonaSerializer(serializers.Serializer):
     username = serializers.CharField()
     display_name = serializers.CharField(allow_blank=True, default="")
     avatar = serializers.CharField(allow_null=True, required=False)
-    points = serializers.IntegerField()
-    wfo_rate = serializers.FloatField(required=False, default=0.0)
-    wfh_rate = serializers.FloatField(required=False, default=0.0)
-    extended_hours_rate = serializers.FloatField(required=False, default=0.0)
-    usage_efficiency = serializers.FloatField(
-        required=False, default=0.0, help_text="Active lab time against 8 hours per weekday, 0-1."
+    score = serializers.IntegerField(
+        allow_null=True,
+        help_text="Scorecard score 0-100 (unweighted average attainment of the headline KPIs); the ranking "
+        "order. Null with too little evidence in the period.",
     )
+    session_hours = serializers.FloatField(
+        help_text="Elapsed time of the member's valid remote sessions, concurrent sessions counted once."
+    )
+    session_hours_target = serializers.FloatField(
+        allow_null=True, help_text="Session Hours target of the period (configured, else the lab median)."
+    )
+    booking_attendance = serializers.FloatField(
+        allow_null=True,
+        help_text="Finished bookings with session time inside the slot against finished bookings, 0-1; "
+        "null without finished bookings.",
+    )
+    resolved_bookings = serializers.IntegerField(help_text="Finished bookings (slot over or completed).")
+    attended_bookings = serializers.IntegerField(help_text="Finished bookings used inside the slot.")
+    released_hours = serializers.FloatField(help_text="Booked hours released early by completing the booking.")
+    # Main known origin of the sessions (office or home), else unknown.
+    access_location = choice_field(AccessLocation.choices)
+    office_session_rate = serializers.FloatField(
+        allow_null=True,
+        help_text="Remote from Office: sessions from a named office computer against all sessions, 0-1.",
+    )
+    home_session_rate = serializers.FloatField(
+        allow_null=True,
+        help_text="Remote from Home: sessions whose client name is an unresolved VPN address (10.x) against all sessions, 0-1.",
+    )
+    unknown_location_rate = serializers.FloatField(
+        allow_null=True, help_text="Sessions of unknown origin against all sessions, 0-1."
+    )
+    extended_hours_rate = serializers.FloatField(required=False, default=0.0)
     active_rate = serializers.FloatField(
         allow_null=True,
         required=False,
@@ -55,11 +83,6 @@ class LeaderboardPersonaSerializer(serializers.Serializer):
         allow_null=True,
         required=False,
         help_text="Sessions without a verified booking against all sessions, 0-1; null without sessions.",
-    )
-    booking_compliance = serializers.FloatField(
-        allow_null=True,
-        required=False,
-        help_text="Attended bookings (at least one session) against approved bookings that have started, 0-1; null without bookings.",
     )
     booking_utilization = serializers.FloatField(
         allow_null=True,
@@ -99,16 +122,42 @@ class LeaderboardLabSerializer(serializers.Serializer):
 
     id = serializers.IntegerField()
     name = serializers.CharField()
-    points = serializers.IntegerField()
+    score = serializers.IntegerField(
+        allow_null=True,
+        help_text="Scorecard score 0-100 (unweighted average attainment of the headline KPIs); the ranking "
+        "order. Null with too little evidence in the period.",
+    )
+    session_hours = serializers.FloatField(
+        help_text="Session time on the bench; concurrent sessions by different members each count."
+    )
+    session_hours_target = serializers.FloatField(
+        allow_null=True, help_text="Session Hours target of the period (configured, else the lab median)."
+    )
+    availability = serializers.FloatField(
+        allow_null=True, help_text="Share of the period without recorded bench downtime, 0-1."
+    )
+    reserved_unused_rate = serializers.FloatField(
+        allow_null=True,
+        help_text="Booked hours held but not used (no-shows and unreleased time) against held hours, 0-1; "
+        "null without bookings.",
+    )
+    reserved_unused_minutes = serializers.FloatField(help_text="Held booking minutes without a session.")
+    held_minutes = serializers.FloatField(help_text="Minutes the bookings held the bench, up to completion.")
+    nominal_minutes = serializers.FloatField(help_text="8 hours per weekday of the period.")
+    available_minutes = serializers.FloatField(help_text="Nominal minutes less the downtime share.")
+    resolved_bookings = serializers.IntegerField(required=False, default=0)
+    booking_attendance = serializers.FloatField(allow_null=True, required=False)
     total_sessions = serializers.IntegerField()
     active_users = serializers.IntegerField(required=False, default=0)
     last_remote_at = serializers.DateTimeField(source="last_remote", allow_null=True, required=False)
     total_usage_minutes = serializers.FloatField(required=False, default=0.0, help_text="Active minutes on the bench.")
     utilization_rate = serializers.FloatField(
-        required=False, default=0.0, help_text="Active time against 8 hours per weekday, 0-1."
+        allow_null=True,
+        help_text="Official working time (Mon-Fri 09:00-17:00 lab time) with at least one session, concurrent sessions "
+        "once, against available minutes, 0-1.",
     )
     booking_fill = serializers.FloatField(
-        required=False, default=0.0, help_text="Booked time against 8 hours per weekday, 0-1."
+        allow_null=True, help_text="Booking Occupancy: held booking minutes against available minutes, 0-1."
     )
     total_bookings = serializers.IntegerField(required=False, default=0)
     no_show_bookings = serializers.IntegerField(required=False, default=0, help_text="Bookings with no session.")
@@ -123,17 +172,12 @@ class LeaderboardLabSerializer(serializers.Serializer):
         default=0.0,
         help_text="Booked minutes left after the last session that stayed reserved (not released).",
     )
-    booking_compliance = serializers.FloatField(
-        allow_null=True,
-        required=False,
-        help_text="Attended bookings against approved bookings that have started, 0-1; null without bookings.",
-    )
     booking_utilization = serializers.FloatField(
         allow_null=True,
         required=False,
         help_text="Booked time actually used against booked time, 0-1; null without bookings.",
     )
-    downtime_minutes = serializers.FloatField(required=False, default=0.0)
+    downtime_minutes = serializers.FloatField(help_text="Recorded bench downtime in the period.")
     top_projects = serializers.ListField(child=serializers.CharField(), required=False, default=list)
 
 
@@ -155,7 +199,9 @@ class UserProfileSerializer(serializers.Serializer):
     username = serializers.CharField()
     display_name = serializers.CharField(allow_blank=True, default="")
     total_sessions = serializers.IntegerField()
-    points = serializers.IntegerField()
+    score = serializers.IntegerField(
+        allow_null=True, help_text="Scorecard score 0-100; null with too little evidence."
+    )
     top_projects = serializers.ListField(child=serializers.CharField(), required=False, default=list)
 
 
@@ -171,11 +217,16 @@ class AssessmentKpiResultSerializer(serializers.Serializer):
     """One scorecard line: the KPI against its target, with the previous period for the trend."""
 
     kpi = choice_field(AssessmentKpi.choices)
-    value = serializers.FloatField(allow_null=True, help_text="0-1; null when the KPI does not apply.")
-    previous_value = serializers.FloatField(allow_null=True, help_text="Same KPI in the previous period.")
-    target = serializers.FloatField(help_text="0-1 target; a ceiling when is_higher_better is false.")
+    # ratio: value and target are 0-1; hours: they are hours.
+    unit = choice_field(KpiUnit.choices)
+    value = serializers.FloatField(allow_null=True, help_text="In the unit; null when the KPI does not apply.")
+    previous_value = serializers.FloatField(allow_null=True, help_text="Same KPI in the previous period; null with all_time=true.")
+    target = serializers.FloatField(
+        allow_null=True, help_text="Target in the unit; a ceiling when is_higher_better is false."
+    )
+    attainment = serializers.FloatField(allow_null=True, help_text="Progress to the target, 0-1, as scored.")
     is_higher_better = serializers.BooleanField()
-    weight = serializers.IntegerField(help_text="Weight in the overall score.")
+    weight = serializers.IntegerField(help_text="Weight in the overall score (all headline KPIs weigh 1).")
     status = choice_field(KpiStatus.choices)
 
     class Meta:
@@ -206,8 +257,11 @@ class AssessmentSerializer(serializers.Serializer):
     period = AssessmentPeriodSerializer()
     previous_period = AssessmentPeriodSerializer()
     rating = choice_field(AssessmentRating.choices)
-    score = serializers.IntegerField(allow_null=True, help_text="Weighted KPI score 0-100; null with too little data.")
-    previous_score = serializers.IntegerField(allow_null=True, help_text="Score of the previous period.")
+    score = serializers.IntegerField(allow_null=True, help_text="KPI score 0-100; null with too little data.")
+    previous_score = serializers.IntegerField(
+        allow_null=True,
+        help_text="Score of `previous_period`; null with all_time=true, which does not evaluate that period.",
+    )
     summary = serializers.CharField()
     total_sessions = serializers.IntegerField()
     total_bookings = serializers.IntegerField()
@@ -238,23 +292,42 @@ class DashboardSummaryDataSerializer(serializers.Serializer):
 
 
 class LeaderboardDateRangeQuerySerializer(TemporalRangeQueryMixin, serializers.Serializer):
-    """KPI window ``[date_gte, date_lt)`` in server-time-zone days; default: the last 30 days, at most 731 days."""
+    """KPI window ``[date_gte, date_lt)`` in server-time-zone days; default: the last 30 days, at most 1830 days.
+
+    ``all_time=true`` asks for everything recorded instead, so it takes no bounds.
+    """
 
     temporal_range_fields = ("date_gte", "date_lt")
 
     date_gte = TemporalBoundField(
         mode="date",
         required=False,
-        help_text="Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone).",
+        help_text=(
+            "Window start: midnight at the start of this day (included; YYYY-MM-DD, server time zone). "
+            "Default: 30 days ago. The window covers at most 1830 days."
+        ),
     )
     date_lt = TemporalBoundField(
         mode="date",
         required=False,
         help_text=(
             "Window end: midnight at the start of this day (excluded; YYYY-MM-DD, server time zone). "
-            "For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
+            "Default: now. For April 6-10, send date_gte=2026-04-06&date_lt=2026-04-11."
         ),
     )
+    all_time = StrictBooleanField(
+        required=False,
+        help_text=(
+            "true: from the day of the lab's first recorded session until now, at most 1830 days. "
+            "The last 30 days when no session is recorded. Not together with date_gte or date_lt."
+        ),
+    )
+
+    def validate(self, attrs):
+        attrs = super().validate(attrs)
+        if attrs.get("all_time") and ("date_gte" in attrs or "date_lt" in attrs):
+            raise serializers.ValidationError({"all_time": "Use without date_gte and date_lt."}, code="invalid")
+        return attrs
 
 
 class LeaderboardExportQuerySerializer(LeaderboardDateRangeQuerySerializer):

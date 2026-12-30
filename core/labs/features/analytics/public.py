@@ -50,6 +50,7 @@ from .queries import (
     get_user_booking_compliance,
     get_user_utilization,
     list_storage_quota_measurements,
+    official_hours_in_window,
     resolve_daily_window,
 )
 from .queries.finance import get_finance_breakdown, get_finance_monthly_trends, get_finance_summary
@@ -93,6 +94,7 @@ __all__ = [
     "get_user_booking_compliance",
     "get_user_utilization",
     "list_storage_quota_measurements",
+    "official_hours_in_window",
     "record_facility_visit",
     "record_storage_quota_batch",
     "record_storage_quota_measurement",

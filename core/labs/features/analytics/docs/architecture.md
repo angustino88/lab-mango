@@ -76,8 +76,16 @@ The feature exposes its boundary strictly through `public.py`:
     `GET /lab-usage-by-timeframe` (required window `ends_at_gte` included, `starts_at_lt` excluded: sessions,
     bookings and usage records with `ends_at >= ends_at_gte` and `starts_at < starts_at_lt` count, time clipped
     to the window; a row with no time inside, such as one that ends exactly at `ends_at_gte`, is left out; unknown
-    keys and invalid values return 400)
-  - `GET, POST /storage-quota`
+    keys and invalid values return 400). `lab-usage-by-timeframe` takes the slot and the weekday from the lab's clock
+    (`TIME_ZONE`), whatever offset the window is sent in; weekend time is not counted. The official working hours
+    (Mon-Fri 09:00-17:00) behind `lab-efficiency` and `booked-vs-used` are read from the same clock; these two reports
+    accept a window of at most 1830 days (about five years). `lab-efficiency` is bench utilization: one row per
+    bench, the share of those hours it was occupied (from login to logout on any of its computers, overlaps once). Time
+    outside official hours does not count, and a bench with none inside them has no row; a computer that stood on no
+    bench has its own row, named "No bench". The leaderboard's `utilization_rate` counts the same official
+    hours, but only of sessions that started in the window, and divides them by the bench's available hours (less
+    downtime), so the two percentages can still differ.
+  - `GET, POST /storage-quota` (GET takes `log_date`: the measurements of that day on the lab's clock)
   - `GET, POST /lab-visits` (GET takes `unit`, `date_gte`, `date_lt`; the summary counts distinct visitors)
   - `GET /booked-vs-used` (reserved bench hours vs recorded session hours; per-bench booked hours, laboratory-wide used hours; same required `ends_at_gte` / `starts_at_lt` window, time clipped to it)
   - `GET /equipment-availability` (uptime percent, unavailable hours, outage count per equipment from status history; same required `ends_at_gte` / `starts_at_lt` window)

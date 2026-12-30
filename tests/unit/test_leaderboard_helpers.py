@@ -5,16 +5,15 @@ from datetime import date, datetime
 from zoneinfo import ZoneInfo
 
 import pytest
+from django.utils import timezone
+from rest_framework.exceptions import ValidationError
+
 from core.labs.features.leaderboard.helpers import (
-    calculate_downtime_minutes,
     calculate_extended_hours_rate_from_tuples,
     clamp,
     count_weekdays,
-    get_cache_timeout,
     parse_date_range,
 )
-from django.utils import timezone
-from rest_framework.exceptions import ValidationError
 
 _TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
@@ -78,81 +77,6 @@ class TestClamp:
         assert clamp(999.0) == 1.0
 
 
-class TestCalculateDowntimeMinutes:
-    def test_empty_logs_returns_zero(self):
-        start = datetime(2026, 4, 1, 8, 0, tzinfo=_TZ)
-        end = datetime(2026, 4, 1, 18, 0, tzinfo=_TZ)
-        assert calculate_downtime_minutes([], start, end) == 0.0
-
-    def test_log_fully_within_window(self):
-        start = datetime(2026, 4, 1, 8, 0, tzinfo=_TZ)
-        end = datetime(2026, 4, 1, 18, 0, tzinfo=_TZ)
-        log = {
-            "offline_start": datetime(2026, 4, 1, 9, 0, tzinfo=_TZ),
-            "offline_end": datetime(2026, 4, 1, 10, 0, tzinfo=_TZ),
-        }
-        assert calculate_downtime_minutes([log], start, end) == 60.0
-
-    def test_log_clamped_to_window_start(self):
-        start = datetime(2026, 4, 1, 8, 0, tzinfo=_TZ)
-        end = datetime(2026, 4, 1, 12, 0, tzinfo=_TZ)
-        log = {
-            "offline_start": datetime(2026, 4, 1, 6, 0, tzinfo=_TZ),
-            "offline_end": datetime(2026, 4, 1, 10, 0, tzinfo=_TZ),
-        }
-        assert calculate_downtime_minutes([log], start, end) == 120.0
-
-    def test_none_offline_end_uses_window_end(self):
-        start = datetime(2026, 4, 1, 8, 0, tzinfo=_TZ)
-        end = datetime(2026, 4, 1, 10, 0, tzinfo=_TZ)
-        log = {
-            "offline_start": datetime(2026, 4, 1, 9, 0, tzinfo=_TZ),
-            "offline_end": None,
-        }
-        assert calculate_downtime_minutes([log], start, end) == 60.0
-
-    def test_multiple_logs_summed(self):
-        start = datetime(2026, 4, 1, 8, 0, tzinfo=_TZ)
-        end = datetime(2026, 4, 1, 18, 0, tzinfo=_TZ)
-        logs = [
-            {
-                "offline_start": datetime(2026, 4, 1, 9, 0, tzinfo=_TZ),
-                "offline_end": datetime(2026, 4, 1, 10, 0, tzinfo=_TZ),
-            },
-            {
-                "offline_start": datetime(2026, 4, 1, 14, 0, tzinfo=_TZ),
-                "offline_end": datetime(2026, 4, 1, 15, 0, tzinfo=_TZ),
-            },
-        ]
-        assert calculate_downtime_minutes(logs, start, end) == 120.0
-
-    def test_log_entirely_outside_window(self):
-        start = datetime(2026, 4, 1, 8, 0, tzinfo=_TZ)
-        end = datetime(2026, 4, 1, 10, 0, tzinfo=_TZ)
-        log = {
-            "offline_start": datetime(2026, 4, 1, 11, 0, tzinfo=_TZ),
-            "offline_end": datetime(2026, 4, 1, 12, 0, tzinfo=_TZ),
-        }
-        assert calculate_downtime_minutes([log], start, end) == 0.0
-
-
-class TestGetCacheTimeout:
-    def test_less_than_7_days_returns_3600(self):
-        start = datetime(2026, 4, 1, tzinfo=_TZ)
-        end = datetime(2026, 4, 6, tzinfo=_TZ)
-        assert get_cache_timeout(start, end) == 3600
-
-    def test_7_or_more_days_returns_86400(self):
-        start = datetime(2026, 4, 1, tzinfo=_TZ)
-        end = datetime(2026, 4, 8, tzinfo=_TZ)
-        assert get_cache_timeout(start, end) == 86400
-
-    def test_exact_7_days(self):
-        start = datetime(2026, 4, 1, tzinfo=_TZ)
-        end = datetime(2026, 4, 8, tzinfo=_TZ)
-        assert get_cache_timeout(start, end) == 86400
-
-
 class TestParseDateRange:
     def test_days_become_half_open_midnights(self):
         baseline = datetime(2026, 1, 1, tzinfo=_TZ)
@@ -166,11 +90,11 @@ class TestParseDateRange:
         assert start == baseline
         assert (timezone.now() - end).total_seconds() < 5
 
-    def test_731_days_is_the_longest_window(self):
+    def test_1830_days_is_the_longest_window(self):
         baseline = datetime(2026, 1, 1, tzinfo=_TZ)
-        parse_date_range(date(2024, 1, 1), date(2026, 1, 1), baseline)
+        parse_date_range(date(2021, 1, 1), date(2026, 1, 5), baseline)
         with pytest.raises(ValidationError) as error:
-            parse_date_range(date(2024, 1, 1), date(2026, 1, 2), baseline)
+            parse_date_range(date(2021, 1, 1), date(2026, 1, 6), baseline)
         assert set(error.value.detail) == {"date_lt"}
 
 

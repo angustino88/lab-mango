@@ -50,6 +50,7 @@ from core.labs.features.bench_bookings.queries import (
     list_lab_projects,
 )
 from core.labs.features.bench_bookings.queries.availability import list_bench_availability
+from core.labs.features.bench_bookings.queries.bench_downtimes import list_bench_downtimes
 from core.labs.features.bench_bookings.queries.lab_projects import list_lab_project_options
 from core.labs.features.bench_bookings.queries.slot_watches import get_slot_watch, list_slot_watches
 from core.labs.models import BenchBookingWriteOperation, BookingStatus
@@ -66,6 +67,8 @@ from .serializers import (
     BenchBookingRejectActionSerializer,
     BenchBookingSerializer,
     BenchBookingUpdateSerializer,
+    BenchDowntimeQuerySerializer,
+    BenchDowntimeResultSerializer,
     BenchSlotWatchCreateSerializer,
     BenchSlotWatchListQuerySerializer,
     BenchSlotWatchSerializer,
@@ -488,6 +491,24 @@ class BenchAvailabilityAPIView(FeatureAPIView):
             return error
         query = BenchAvailabilityQuerySerializer.to_query_kwargs(filters)
         return self.respond(list_bench_availability(actor=request.user, **query))
+
+
+class BenchDowntimeListAPIView(FeatureAPIView):
+    """When the asked benches are down in a window. Never the notes, nor who recorded the downtime."""
+
+    permission_classes = BENCH_BOOKING_ACCESS
+    schema_tags = ("Bench Bookings",)
+    get_contract = OperationContract(
+        query=BenchDowntimeQuerySerializer,
+        success=ResponseContract.success("BenchDowntimes", BenchDowntimeResultSerializer),
+        bad_request=ResponseContract.bad_request(),
+    )
+
+    def handle_get(self, request: Request, *args, **kwargs) -> Response:
+        filters, error = self.validate_query()
+        if error is not None:
+            return error
+        return self.respond(list_bench_downtimes(**BenchDowntimeQuerySerializer.to_query_kwargs(filters)))
 
 
 class LabProjectListAPIView(AppListAPIView, FeatureAPIView):

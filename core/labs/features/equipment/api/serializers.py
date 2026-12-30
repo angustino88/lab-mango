@@ -388,6 +388,7 @@ class EquipmentForceDeleteReleasedSerializer(serializers.Serializer):
     loans = serializers.IntegerField(min_value=0, read_only=True)
     license_assignments = serializers.IntegerField(min_value=0, read_only=True)
     bookings = serializers.IntegerField(min_value=0, read_only=True)
+    connections = serializers.IntegerField(min_value=0, read_only=True)
 
 
 class EquipmentForceDeleteResultSerializer(serializers.Serializer):

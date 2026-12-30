@@ -7,6 +7,9 @@ base views or sets one of the policies below. ``core/labs/tests/test_access_poli
 
 * ``LAB_OPERATIONS_ACCESS`` (default): lab operators read and write.
 * ``DASHBOARD_ACCESS``, ``LEADERBOARD_ACCESS``: every Labs role reads; nobody writes.
+* ``BENCH_FAVORITE_ACCESS``: everyone who reads the dashboard stars benches there, for themselves only.
+* ``BUILDING_ACCESS``: lab operators read a building; writing one follows the write rule of the location catalogs
+  (``can_import_lab_reference_data``).
 * ``BENCH_BOOKING_ACCESS``: every Labs role reads and writes; ownership is enforced per object.
 * ``BENCH_BOOKING_DECISION_ACCESS``: approving or rejecting a booking.
 * ``KEY_BOOKING_ACCESS``: lab operators read lockers and book keys; ownership is enforced per object.
@@ -55,8 +58,15 @@ STATION_STORAGE_LAYOUT_ACCESS: PermissionClasses = [
 DCIM_TOPOLOGY_ACCESS: PermissionClasses = [
     HasAPIKeyAccess | LabsAccessPolicy.of("DcimTopologyAccess", read=_P.DASHBOARD_READ, write=_P.LAB_OPERATIONS_MANAGE)
 ]
+BUILDING_ACCESS: PermissionClasses = [
+    HasAPIKeyAccess
+    | LabsAccessPolicy.of("BuildingAccess", read=_P.LAB_OPERATIONS_MANAGE, write=_P.REFERENCE_DATA_IMPORT)
+]
 DASHBOARD_ACCESS: PermissionClasses = [
     HasAPIKeyAccess | LabsAccessPolicy.of("DashboardAccess", read=_P.DASHBOARD_READ, write=None)
+]
+BENCH_FAVORITE_ACCESS: PermissionClasses = [
+    HasAPIKeyAccess | LabsAccessPolicy.of("BenchFavoriteAccess", read=_P.DASHBOARD_READ, write=_P.DASHBOARD_READ)
 ]
 LEADERBOARD_ACCESS: PermissionClasses = [
     HasAPIKeyAccess | LabsAccessPolicy.of("LeaderboardAccess", read=_P.LEADERBOARD_READ, write=None)
@@ -118,7 +128,9 @@ def can_import_lab_reference_data(actor: Any) -> bool:
 __all__ = [
     "BENCH_BOOKING_ACCESS",
     "BENCH_BOOKING_DECISION_ACCESS",
+    "BENCH_FAVORITE_ACCESS",
     "BENCH_LAYOUT_ACCESS",
+    "BUILDING_ACCESS",
     "DASHBOARD_ACCESS",
     "DCIM_TOPOLOGY_ACCESS",
     "FINANCE_ACCESS",

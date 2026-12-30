@@ -3775,6 +3775,12 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        setup_template:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+          description: The set-up the bench is meant to follow.
         description:
           type: string
           readOnly: true
@@ -3916,6 +3922,7 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - setup_template
       - shelf_count
       - sku
       - station_slot
@@ -4972,6 +4979,152 @@ components:
       - name
       - sku
       x-embedded-resource: true
+    BenchConnection:
+      type: object
+      description: An active connection with an end on the bench.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The supply (power), the host (data) or the unit that sends
+            (video, signals).
+        target:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The consumer (power), the device (data) or the unit that receives
+            (video, signals).
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        source_port:
+          type: string
+          readOnly: true
+        target_port:
+          type: string
+          readOnly: true
+        cable_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        connected_at:
+          type: string
+          format: date-time
+          readOnly: true
+        disconnected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+      required:
+      - cable_label
+      - connected_at
+      - connection_type
+      - disconnected_at
+      - end_reason
+      - id
+      - note
+      - source
+      - source_port
+      - target
+      - target_port
+      x-embedded-resource: true
+    BenchConnectionUnit:
+      type: object
+      description: A unit on the bench, or one that stands elsewhere (see ``placement``)
+        and is connected to it.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        placement:
+          allOf:
+          - $ref: '#/components/schemas/EquipmentPlacement'
+          nullable: true
+          readOnly: true
+        other_benches:
+          type: array
+          items:
+            $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          description: Other benches with a unit connected to this one.
+      required:
+      - category
+      - id
+      - kind
+      - name
+      - other_benches
+      - placement
+      - sku
+      - uid
+      x-embedded-resource: true
+    BenchConnections:
+      type: object
+      properties:
+        bench:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchConnectionUnit'
+          readOnly: true
+          description: Units on the bench first, then connected units from elsewhere.
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchConnection'
+          readOnly: true
+          description: Active connections only.
+        is_truncated:
+          type: boolean
+          readOnly: true
+          description: The bench has more than 200 units or connections; the rest
+            is left out.
+      required:
+      - bench
+      - connections
+      - equipment
+      - is_truncated
+    BenchConnectionsConnectionsBenchConnectionsDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchConnections'
+      required:
+      - data
     BenchCreate:
       type: object
       description: Preserve the benches module's established strict-write helper.
@@ -5005,6 +5158,12 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        setup_template_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: The set-up the bench is meant to follow. Left out of a PUT,
+            it does not change.
         description:
           type: string
         documentation_url:
@@ -5093,6 +5252,91 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/BenchResourceDetail'
+      required:
+      - data
+    BenchDowntime:
+      type: object
+      description: 'One downtime window as a person booking a bench may see it: never
+        its notes or who recorded it.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        bench_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+          description: The asked benches this window covers.
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: 'What is down: the bench itself, its station or its room.'
+        condition:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+        booking_access:
+          allOf:
+          - $ref: '#/components/schemas/LabsChoiceReference'
+          readOnly: true
+          description: Who may still book the benches in the window.
+        starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Null while the end is not known.
+      required:
+      - bench_ids
+      - booking_access
+      - condition
+      - ends_at
+      - id
+      - reason
+      - scope
+      - starts_at
+      x-embedded-resource: true
+    BenchDowntimeResult:
+      type: object
+      properties:
+        window_starts_at:
+          type: string
+          format: date-time
+          readOnly: true
+        window_ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+        is_truncated:
+          type: boolean
+          readOnly: true
+          description: More windows matched than were returned.
+        downtimes:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchDowntime'
+          readOnly: true
+      required:
+      - downtimes
+      - is_truncated
+      - window_ends_at
+      - window_starts_at
+    BenchDowntimesSerializersBenchDowntimeResultDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BenchDowntimeResult'
       required:
       - data
     BenchEquipmentCandidate:
@@ -6082,6 +6326,12 @@ components:
           - $ref: '#/components/schemas/LabsNamedReference'
           readOnly: true
           nullable: true
+        setup_template:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+          description: The set-up the bench is meant to follow.
         description:
           type: string
           readOnly: true
@@ -6223,6 +6473,7 @@ components:
       - room
       - setup_location
       - setup_location_path
+      - setup_template
       - shelf_count
       - sku
       - station_slot
@@ -6334,16 +6585,50 @@ components:
           readOnly: true
           description: Every required line is on the bench or can be filled from the
             inventory.
+        is_connected:
+          type: boolean
+          readOnly: true
+          nullable: true
+          description: Every required connection is in place; null without a bench.
         lines:
           type: array
           items:
             $ref: '#/components/schemas/BenchSetupLineCheck'
           readOnly: true
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupConnectionCheck'
+          readOnly: true
       required:
       - bench
+      - connections
+      - is_connected
       - is_ready
       - lines
       - template
+    BenchSetupConnectionCheck:
+      type: object
+      properties:
+        connection:
+          allOf:
+          - $ref: '#/components/schemas/BenchSetupTemplateConnection'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        units_without:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupUnit'
+          readOnly: true
+          description: Units that lack this connection.
+      required:
+      - connection
+      - status
+      - units_without
+      x-embedded-resource: true
     BenchSetupEquipment:
       type: object
       description: An equipment assignment owned by the bench setup (REL-15); ``equipment``
@@ -6393,8 +6678,8 @@ components:
         status:
           type: string
           readOnly: true
-          description: on_bench (already set up), available (the inventory can fill
-            it) or short (it cannot).
+          description: on_bench (already set up, on the bench or connected to it),
+            available (the inventory can fill it) or short (it cannot).
         missing:
           type: integer
           readOnly: true
@@ -6403,6 +6688,13 @@ components:
           items:
             $ref: '#/components/schemas/BenchSetupUnit'
           readOnly: true
+        connected:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupUnit'
+          readOnly: true
+          description: Units that stand elsewhere and are connected to a unit on the
+            bench.
         ready:
           type: array
           items:
@@ -6423,6 +6715,7 @@ components:
           type: integer
           readOnly: true
       required:
+      - connected
       - item
       - missing
       - on_bench
@@ -6457,6 +6750,12 @@ components:
           items:
             $ref: '#/components/schemas/BenchSetupTemplateItem'
           readOnly: true
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupTemplateConnection'
+          readOnly: true
+          description: Connections the set-up needs between its lines.
         created_at:
           type: string
           format: date-time
@@ -6467,6 +6766,7 @@ components:
           readOnly: true
       required:
       - bench_type
+      - connections
       - created_at
       - description
       - id
@@ -6482,6 +6782,58 @@ components:
           $ref: '#/components/schemas/BenchSetupCheck'
       required:
       - data
+    BenchSetupTemplateConnection:
+      type: object
+      description: Each unit of the target line needs a connection of this type from
+        a unit of the source line.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source_position:
+          type: integer
+          readOnly: true
+          description: Position of the line that feeds or drives.
+        target_position:
+          type: integer
+          readOnly: true
+          description: Position of the line that is fed or driven.
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_optional:
+          type: boolean
+          readOnly: true
+      required:
+      - connection_type
+      - id
+      - is_optional
+      - source_position
+      - target_position
+      x-embedded-resource: true
+    BenchSetupTemplateConnectionWrite:
+      type: object
+      properties:
+        source_position:
+          type: integer
+          maximum: 19
+          minimum: 0
+          description: Index in ``items`` (from 0) of the supply, host or sender.
+        target_position:
+          type: integer
+          maximum: 19
+          minimum: 0
+          description: Index in ``items`` (from 0) of the consumer, device or receiver.
+        connection_type:
+          $ref: '#/components/schemas/ConnectionTypeEnum'
+        is_optional:
+          type: boolean
+          default: false
+      required:
+      - connection_type
+      - source_position
+      - target_position
     BenchSetupTemplateCreateSetupTemplatesBenchSetupTemplateDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -6667,12 +7019,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/BenchSetupTemplateItemWrite'
+        connections:
+          type: array
+          items:
+            $ref: '#/components/schemas/BenchSetupTemplateConnectionWrite'
+          description: Left out of a replace, the stored connections are kept while
+            their lines are recognisable; otherwise the request is refused.
       required:
       - items
       - name
     BenchSetupUnit:
       type: object
-      description: A unit already on the bench that counts toward a line.
+      description: 'A unit that counts toward a line: on the bench, or connected to
+        it from elsewhere.'
       properties:
         id:
           type: integer
@@ -7089,6 +7448,12 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        setup_template_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: The set-up the bench is meant to follow. Left out of a PUT,
+            it does not change.
         description:
           type: string
         documentation_url:
@@ -7369,10 +7734,32 @@ components:
         city_id:
           type: integer
           writeOnly: true
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          readOnly: true
+          nullable: true
+        timezone:
+          type: string
+          nullable: true
+          readOnly: true
+          description: IANA name; null when not recorded.
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
       required:
       - city
+      - coordinates
+      - created_at
       - id
       - name
+      - timezone
+      - updated_at
     BuildingCatalogListGeoSerializersBuildingPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -7440,6 +7827,14 @@ components:
       - city_id
       - id
       - name
+    BuildingCreateGeoSerializersBuildingDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BuildingCatalogItem'
+      required:
+      - data
     BuildingReferenceCreateSerializersBuildingCatalogRecordDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -7500,6 +7895,41 @@ components:
           $ref: '#/components/schemas/BuildingReferenceListSerializersBuildingCatalogRecordPagination'
       required:
       - pagination
+    BuildingUpdateGeoSerializersBuildingDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/BuildingCatalogItem'
+      required:
+      - data
+    BuildingWrite:
+      type: object
+      description: A building and where it stands. On PATCH an omitted key is unchanged.
+      properties:
+        name:
+          type: string
+          description: Unique in its city.
+          maxLength: 100
+        city_id:
+          type: integer
+          minimum: 1
+        address:
+          type: string
+          maxLength: 255
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          nullable: true
+          description: Both numbers together; null takes the building off the map.
+        timezone:
+          type: string
+          nullable: true
+          description: IANA name, e.g. Asia/Ho_Chi_Minh.
+          maxLength: 64
+      required:
+      - city_id
+      - name
     BulkError:
       type: object
       properties:
@@ -8477,6 +8907,113 @@ components:
           $ref: '#/components/schemas/ComputingActivitySummary'
       required:
       - data
+    ConnectedEquipment:
+      type: object
+      description: A unit at one end of a connection, and where it is now.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        uid:
+          type: string
+          format: uuid
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        category:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+        placement:
+          allOf:
+          - $ref: '#/components/schemas/EquipmentPlacement'
+          nullable: true
+          readOnly: true
+      required:
+      - category
+      - id
+      - kind
+      - name
+      - placement
+      - sku
+      - uid
+      x-embedded-resource: true
+    ConnectionTypeEnum:
+      enum:
+      - power
+      - ac_power
+      - wire
+      - ground
+      - usb
+      - debug
+      - serial
+      - can
+      - lin
+      - flexray
+      - ethernet_t1
+      - ethernet
+      - fiber
+      - wifi
+      - bluetooth
+      - video
+      - camera_link
+      - measurement
+      - digital_io
+      - trigger
+      - rf
+      - other
+      type: string
+      description: '* `power` - DC power
+
+        * `ac_power` - AC power
+
+        * `wire` - Wire (single)
+
+        * `ground` - Ground (earth)
+
+        * `usb` - USB
+
+        * `debug` - Debug (JTAG/SWD)
+
+        * `serial` - Serial
+
+        * `can` - CAN
+
+        * `lin` - LIN
+
+        * `flexray` - FlexRay
+
+        * `ethernet_t1` - T1 Ethernet (automotive)
+
+        * `ethernet` - Ethernet
+
+        * `fiber` - Fiber (optical)
+
+        * `wifi` - Wi-Fi
+
+        * `bluetooth` - Bluetooth
+
+        * `video` - Video (HDMI, DisplayPort)
+
+        * `camera_link` - Camera link (GMSL, FPD-Link)
+
+        * `measurement` - Measurement
+
+        * `digital_io` - Digital I/O
+
+        * `trigger` - Trigger (sync)
+
+        * `rf` - RF (coax, antenna)
+
+        * `other` - Other'
     CountryCatalogCreate:
       type: object
       properties:
@@ -8954,6 +9491,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardComputing'
           nullable: true
+          description: The first computer of `computers`; null when the bench has
+            none.
+        computers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardComputing'
+          description: Every computer on the bench, in the order of its position there.
         samples:
           type: array
           items:
@@ -8974,6 +9518,7 @@ components:
       - assigned_equipment_count
       - bench_group
       - bench_type
+      - computers
       - computing
       - condition
       - current_booking
@@ -9028,6 +9573,13 @@ components:
           allOf:
           - $ref: '#/components/schemas/DashboardComputingDetail'
           nullable: true
+          description: The first computer of `computers`; null when the bench has
+            none.
+        computers:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardComputingDetail'
+          description: Every computer on the bench, in the order of its position there.
         samples:
           type: array
           items:
@@ -9065,6 +9617,7 @@ components:
       - assigned_equipment_count
       - bench_group
       - bench_type
+      - computers
       - computing
       - condition
       - current_booking
@@ -9203,6 +9756,417 @@ components:
       - id
       - starts_at
       - status
+      x-embedded-resource: true
+    DashboardBuilding:
+      type: object
+      description: 'A building on the site map with the condition and capacity of
+        its rooms together.
+
+
+        `level` is the worst telemetry level of everything located inside; `unknown`
+        when nothing reported for 15 minutes.
+
+        Racks count while they are in service.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        station_count:
+          type: integer
+          readOnly: true
+        rack_count:
+          type: integer
+          readOnly: true
+        rack_units_total:
+          type: integer
+          readOnly: true
+        rack_units_used:
+          type: integer
+          readOnly: true
+        power_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when no power meter reports.
+        power_capacity_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when not recorded.
+        power_usage_percent:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Power used of capacity, over the rooms that have both; can
+            exceed 100. Null when none has.
+        observed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Newest temperature, humidity or power reading of the last 15
+            minutes.
+        name:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        timezone:
+          type: string
+          nullable: true
+          readOnly: true
+          description: IANA name; null when not recorded.
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          readOnly: true
+          nullable: true
+        city:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+        country:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+        room_count:
+          type: integer
+          readOnly: true
+        critical_room_count:
+          type: integer
+          readOnly: true
+        warning_room_count:
+          type: integer
+          readOnly: true
+        unknown_room_count:
+          type: integer
+          readOnly: true
+          description: Rooms in which nothing reports.
+      required:
+      - address
+      - city
+      - coordinates
+      - country
+      - critical_room_count
+      - id
+      - level
+      - name
+      - observed_at
+      - power_capacity_w
+      - power_usage_percent
+      - power_w
+      - rack_count
+      - rack_units_total
+      - rack_units_used
+      - room_count
+      - station_count
+      - timezone
+      - unknown_room_count
+      - warning_room_count
+    DashboardBuildingDetail:
+      type: object
+      description: 'A building on the site map with the condition and capacity of
+        its rooms together.
+
+
+        `level` is the worst telemetry level of everything located inside; `unknown`
+        when nothing reported for 15 minutes.
+
+        Racks count while they are in service.'
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        station_count:
+          type: integer
+          readOnly: true
+        rack_count:
+          type: integer
+          readOnly: true
+        rack_units_total:
+          type: integer
+          readOnly: true
+        rack_units_used:
+          type: integer
+          readOnly: true
+        power_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when no power meter reports.
+        power_capacity_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when not recorded.
+        power_usage_percent:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Power used of capacity, over the rooms that have both; can
+            exceed 100. Null when none has.
+        observed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Newest temperature, humidity or power reading of the last 15
+            minutes.
+        name:
+          type: string
+          readOnly: true
+        address:
+          type: string
+          readOnly: true
+        timezone:
+          type: string
+          nullable: true
+          readOnly: true
+          description: IANA name; null when not recorded.
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          readOnly: true
+          nullable: true
+        city:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+        country:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          readOnly: true
+          nullable: true
+        room_count:
+          type: integer
+          readOnly: true
+        critical_room_count:
+          type: integer
+          readOnly: true
+        warning_room_count:
+          type: integer
+          readOnly: true
+        unknown_room_count:
+          type: integer
+          readOnly: true
+          description: Rooms in which nothing reports.
+        floors:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardBuildingFloor'
+          readOnly: true
+          description: Top storey first; floors without a number last.
+      required:
+      - address
+      - city
+      - coordinates
+      - country
+      - critical_room_count
+      - floors
+      - id
+      - level
+      - name
+      - observed_at
+      - power_capacity_w
+      - power_usage_percent
+      - power_w
+      - rack_count
+      - rack_units_total
+      - rack_units_used
+      - room_count
+      - station_count
+      - timezone
+      - unknown_room_count
+      - warning_room_count
+    DashboardBuildingDetailDataSerializersDashboardBuildingDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/DashboardBuildingDetail'
+      required:
+      - data
+    DashboardBuildingFloor:
+      type: object
+      description: The rooms on one storey, read from the rooms' floor text.
+      properties:
+        number:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: 0 = ground floor, negative = basement. Null when the rooms'
+            floor text names no storey.
+        name:
+          type: string
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        rooms:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardBuildingRoom'
+          readOnly: true
+      required:
+      - level
+      - name
+      - number
+      - rooms
+    DashboardBuildingListSerializersDashboardBuildingPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/DashboardBuildingListSerializersDashboardBuildingPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DashboardBuilding'
+      required:
+      - data
+      - meta
+    DashboardBuildingListSerializersDashboardBuildingPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    DashboardBuildingListSerializersDashboardBuildingPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/DashboardBuildingListSerializersDashboardBuildingPagination'
+      required:
+      - pagination
+    DashboardBuildingRoom:
+      type: object
+      description: Condition and capacity, the same keys for a building and a room.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        level:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        station_count:
+          type: integer
+          readOnly: true
+        rack_count:
+          type: integer
+          readOnly: true
+        rack_units_total:
+          type: integer
+          readOnly: true
+        rack_units_used:
+          type: integer
+          readOnly: true
+        power_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when no power meter reports.
+        power_capacity_w:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Null when not recorded.
+        power_usage_percent:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+          description: Power used of capacity, over the rooms that have both; can
+            exceed 100. Null when none has.
+        observed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Newest temperature, humidity or power reading of the last 15
+            minutes.
+        sku:
+          type: string
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        length_m:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        width_m:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        temperature_c:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+        humidity_percent:
+          type: number
+          format: double
+          readOnly: true
+          nullable: true
+      required:
+      - humidity_percent
+      - id
+      - length_m
+      - level
+      - name
+      - observed_at
+      - power_capacity_w
+      - power_usage_percent
+      - power_w
+      - rack_count
+      - rack_units_total
+      - rack_units_used
+      - sku
+      - station_count
+      - temperature_c
+      - width_m
       x-embedded-resource: true
     DashboardComputing:
       type: object
@@ -9463,6 +10427,14 @@ components:
             type: integer
           description: Breakdown of computing equipment counts by operational activity
             status.
+        bench_activity_distribution:
+          type: object
+          additionalProperties:
+            type: integer
+          description: 'For each activity status, the number of benches with at least
+            one computer in it: what the activity_status filter lists. A bench whose
+            computers differ counts under each of their statuses, so the values can
+            add up to more than total_benches.'
         utilization_rate:
           type: number
           format: double
@@ -9470,6 +10442,7 @@ components:
       required:
       - active_bookings_count
       - activity_distribution
+      - bench_activity_distribution
       - condition_distribution
       - favorited_benches_count
       - lifecycle_distribution
@@ -9497,20 +10470,47 @@ components:
       required:
       - data
       - meta
-    DashboardRoomListSerializersNamedReferencePaginatedResponse:
+    DashboardRoom:
+      type: object
+      description: A room to open on the 3D dashboard, with the building and floor
+        that lead to it.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        building:
+          allOf:
+          - $ref: '#/components/schemas/LabsNamedReference'
+          nullable: true
+          readOnly: true
+          description: Null when the room has no building.
+        floor_name:
+          type: string
+          nullable: true
+          readOnly: true
+          description: Display name of the floor; null when not recorded.
+      required:
+      - building
+      - floor_name
+      - id
+      - name
+    DashboardRoomListSerializersDashboardRoomPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         meta:
-          $ref: '#/components/schemas/DashboardRoomListSerializersNamedReferencePaginationMeta'
+          $ref: '#/components/schemas/DashboardRoomListSerializersDashboardRoomPaginationMeta'
         data:
           type: array
           items:
-            $ref: '#/components/schemas/LabsNamedReference'
+            $ref: '#/components/schemas/DashboardRoom'
       required:
       - data
       - meta
-    DashboardRoomListSerializersNamedReferencePagination:
+    DashboardRoomListSerializersDashboardRoomPagination:
       type: object
       properties:
         count:
@@ -9534,11 +10534,11 @@ components:
       - page
       - page_size
       - previous
-    DashboardRoomListSerializersNamedReferencePaginationMeta:
+    DashboardRoomListSerializersDashboardRoomPaginationMeta:
       type: object
       properties:
         pagination:
-          $ref: '#/components/schemas/DashboardRoomListSerializersNamedReferencePagination'
+          $ref: '#/components/schemas/DashboardRoomListSerializersDashboardRoomPagination'
       required:
       - pagination
     DashboardUnpaginatedResponse:
@@ -12710,6 +13710,132 @@ components:
         * `in_maintenance` - In maintenance
 
         * `out_of_service` - Out of service'
+    EquipmentConnection:
+      type: object
+      description: One cable, lead or radio link between two units; active while ``disconnected_at``
+        is null.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The supply (power), the host (data) or the unit that sends
+            (video, signals).
+        target:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The consumer (power), the device (data) or the unit that receives
+            (video, signals).
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        source_port:
+          type: string
+          readOnly: true
+        target_port:
+          type: string
+          readOnly: true
+        cable_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        connected_at:
+          type: string
+          format: date-time
+          readOnly: true
+        disconnected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+      required:
+      - cable_label
+      - connected_at
+      - connection_type
+      - disconnected_at
+      - end_reason
+      - id
+      - note
+      - source
+      - source_port
+      - target
+      - target_port
+    EquipmentConnectionCreatedConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionDetailConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionEndedConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionUpdatedConnectionsEquipmentConnectionDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/EquipmentConnection'
+      required:
+      - data
+    EquipmentConnectionWrite:
+      type: object
+      description: What can change on a connection. Another end or type is a new connection.
+      properties:
+        source_port:
+          type: string
+          maxLength: 64
+        target_port:
+          type: string
+          maxLength: 64
+        cable_label:
+          type: string
+          maxLength: 64
+        note:
+          type: string
+          maxLength: 255
+        source_id:
+          type: integer
+          minimum: 1
+          description: The supply (power), the host (data) or the unit that sends
+            (video, signals).
+        target_id:
+          type: integer
+          minimum: 1
+          description: The consumer (power), the device (data) or the unit that receives
+            (video, signals).
+        connection_type:
+          $ref: '#/components/schemas/ConnectionTypeEnum'
+      required:
+      - connection_type
+      - source_id
+      - target_id
     EquipmentCreate:
       type: object
       description: Validate related references before model save, including partial
@@ -13396,9 +14522,14 @@ components:
           type: integer
           minimum: 0
           readOnly: true
+        connections:
+          type: integer
+          minimum: 0
+          readOnly: true
       required:
       - bench_assignments
       - bookings
+      - connections
       - license_assignments
       - loans
     EquipmentForceDeleteResult:
@@ -21740,18 +22871,30 @@ components:
       properties:
         name:
           type: string
+          description: The bench, or "No bench" for a computer that stood on none.
         lab_name:
           type: string
+          description: Same value as `name`.
         computer_name:
           type: string
+          description: 'The bench''s computers used in official working hours, in
+            name order, separated by commas. For display: a name can itself hold a
+            comma.'
         efficiency:
           type: number
           format: double
+          description: 'Bench utilization: `duration` divided by the official working
+            hours in the window, 0-1.'
         duration:
           type: number
           format: double
+          description: Official working hours in the window (Mon-Fri 09:00-17:00 lab
+            time) with someone logged in on the bench; sessions that overlap count
+            once. A bench with none has no row.
         booking:
           type: integer
+          description: Different booking codes used on the bench in official working
+            hours.
       required:
       - booking
       - computer_name
@@ -22289,6 +23432,24 @@ components:
       - x
       - y
       - z
+    LabsCoordinates:
+      type: object
+      description: A WGS 84 position as `{latitude, longitude}` numbers (request TYP-13,
+        response FMT-10).
+      properties:
+        latitude:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        longitude:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      required:
+      - latitude
+      - longitude
     LabsDowntimeResource:
       type: object
       description: REL-13 polymorphic relation to the room, station, bench or equipment
@@ -22544,11 +23705,12 @@ components:
         score:
           type: integer
           nullable: true
-          description: Weighted KPI score 0-100; null with too little data.
+          description: KPI score 0-100; null with too little data.
         previous_score:
           type: integer
           nullable: true
-          description: Score of the previous period.
+          description: Score of `previous_period`; null with all_time=true, which
+            does not evaluate that period.
         summary:
           type: string
         total_sessions:
@@ -22610,35 +23772,47 @@ components:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
+        unit:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
         value:
           type: number
           format: double
           nullable: true
-          description: 0-1; null when the KPI does not apply.
+          description: In the unit; null when the KPI does not apply.
         previous_value:
           type: number
           format: double
           nullable: true
-          description: Same KPI in the previous period.
+          description: Same KPI in the previous period; null with all_time=true.
         target:
           type: number
           format: double
-          description: 0-1 target; a ceiling when is_higher_better is false.
+          nullable: true
+          description: Target in the unit; a ceiling when is_higher_better is false.
+        attainment:
+          type: number
+          format: double
+          nullable: true
+          description: Progress to the target, 0-1, as scored.
         is_higher_better:
           type: boolean
         weight:
           type: integer
-          description: Weight in the overall score.
+          description: Weight in the overall score (all headline KPIs weigh 1).
         status:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
       required:
+      - attainment
       - is_higher_better
       - kpi
       - previous_value
       - status
       - target
+      - unit
       - value
       - weight
     LeaderboardAssessmentPeriod:
@@ -22685,8 +23859,57 @@ components:
           type: integer
         name:
           type: string
-        points:
+        score:
           type: integer
+          nullable: true
+          description: Scorecard score 0-100 (unweighted average attainment of the
+            headline KPIs); the ranking order. Null with too little evidence in the
+            period.
+        session_hours:
+          type: number
+          format: double
+          description: Session time on the bench; concurrent sessions by different
+            members each count.
+        session_hours_target:
+          type: number
+          format: double
+          nullable: true
+          description: Session Hours target of the period (configured, else the lab
+            median).
+        availability:
+          type: number
+          format: double
+          nullable: true
+          description: Share of the period without recorded bench downtime, 0-1.
+        reserved_unused_rate:
+          type: number
+          format: double
+          nullable: true
+          description: Booked hours held but not used (no-shows and unreleased time)
+            against held hours, 0-1; null without bookings.
+        reserved_unused_minutes:
+          type: number
+          format: double
+          description: Held booking minutes without a session.
+        held_minutes:
+          type: number
+          format: double
+          description: Minutes the bookings held the bench, up to completion.
+        nominal_minutes:
+          type: number
+          format: double
+          description: 8 hours per weekday of the period.
+        available_minutes:
+          type: number
+          format: double
+          description: Nominal minutes less the downtime share.
+        resolved_bookings:
+          type: integer
+          default: 0
+        booking_attendance:
+          type: number
+          format: double
+          nullable: true
         total_sessions:
           type: integer
         active_users:
@@ -22704,13 +23927,16 @@ components:
         utilization_rate:
           type: number
           format: double
-          default: 0.0
-          description: Active time against 8 hours per weekday, 0-1.
+          nullable: true
+          description: Official working time (Mon-Fri 09:00-17:00 lab time) with at
+            least one session, concurrent sessions once, against available minutes,
+            0-1.
         booking_fill:
           type: number
           format: double
-          default: 0.0
-          description: Booked time against 8 hours per weekday, 0-1.
+          nullable: true
+          description: 'Booking Occupancy: held booking minutes against available
+            minutes, 0-1.'
         total_bookings:
           type: integer
           default: 0
@@ -22731,12 +23957,6 @@ components:
           default: 0.0
           description: Booked minutes left after the last session that stayed reserved
             (not released).
-        booking_compliance:
-          type: number
-          format: double
-          nullable: true
-          description: Attended bookings against approved bookings that have started,
-            0-1; null without bookings.
         booking_utilization:
           type: number
           format: double
@@ -22746,16 +23966,27 @@ components:
         downtime_minutes:
           type: number
           format: double
-          default: 0.0
+          description: Recorded bench downtime in the period.
         top_projects:
           type: array
           items:
             type: string
       required:
+      - availability
+      - available_minutes
+      - booking_fill
+      - downtime_minutes
+      - held_minutes
       - id
       - name
-      - points
+      - nominal_minutes
+      - reserved_unused_minutes
+      - reserved_unused_rate
+      - score
+      - session_hours
+      - session_hours_target
       - total_sessions
+      - utilization_rate
     LeaderboardLabSerializersLeaderboardLabListResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -22780,25 +24011,64 @@ components:
         avatar:
           type: string
           nullable: true
-        points:
+        score:
           type: integer
-        wfo_rate:
+          nullable: true
+          description: Scorecard score 0-100 (unweighted average attainment of the
+            headline KPIs); the ranking order. Null with too little evidence in the
+            period.
+        session_hours:
           type: number
           format: double
-          default: 0.0
-        wfh_rate:
+          description: Elapsed time of the member's valid remote sessions, concurrent
+            sessions counted once.
+        session_hours_target:
           type: number
           format: double
-          default: 0.0
+          nullable: true
+          description: Session Hours target of the period (configured, else the lab
+            median).
+        booking_attendance:
+          type: number
+          format: double
+          nullable: true
+          description: Finished bookings with session time inside the slot against
+            finished bookings, 0-1; null without finished bookings.
+        resolved_bookings:
+          type: integer
+          description: Finished bookings (slot over or completed).
+        attended_bookings:
+          type: integer
+          description: Finished bookings used inside the slot.
+        released_hours:
+          type: number
+          format: double
+          description: Booked hours released early by completing the booking.
+        access_location:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        office_session_rate:
+          type: number
+          format: double
+          nullable: true
+          description: 'Remote from Office: sessions from a named office computer
+            against all sessions, 0-1.'
+        home_session_rate:
+          type: number
+          format: double
+          nullable: true
+          description: 'Remote from Home: sessions whose client name is an unresolved
+            VPN address (10.x) against all sessions, 0-1.'
+        unknown_location_rate:
+          type: number
+          format: double
+          nullable: true
+          description: Sessions of unknown origin against all sessions, 0-1.
         extended_hours_rate:
           type: number
           format: double
           default: 0.0
-        usage_efficiency:
-          type: number
-          format: double
-          default: 0.0
-          description: Active lab time against 8 hours per weekday, 0-1.
         active_rate:
           type: number
           format: double
@@ -22810,12 +24080,6 @@ components:
           nullable: true
           description: Sessions without a verified booking against all sessions, 0-1;
             null without sessions.
-        booking_compliance:
-          type: number
-          format: double
-          nullable: true
-          description: Attended bookings (at least one session) against approved bookings
-            that have started, 0-1; null without bookings.
         booking_utilization:
           type: number
           format: double
@@ -22879,9 +24143,19 @@ components:
           items:
             type: string
       required:
+      - access_location
+      - attended_bookings
+      - booking_attendance
+      - home_session_rate
       - id
-      - points
+      - office_session_rate
+      - released_hours
+      - resolved_bookings
+      - score
+      - session_hours
+      - session_hours_target
       - total_sessions
+      - unknown_location_rate
       - username
     LeaderboardPersonaSerializersLeaderboardPersonaListResponse:
       type: object
@@ -27240,6 +28514,12 @@ components:
           type: integer
           minimum: 1
           nullable: true
+        setup_template_id:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: The set-up the bench is meant to follow. Left out of a PUT,
+            it does not change.
         description:
           type: string
         documentation_url:
@@ -27312,6 +28592,30 @@ components:
           oneOf:
           - $ref: '#/components/schemas/RackFaceEnum'
           - $ref: '#/components/schemas/BlankEnum'
+    PatchedBuildingWrite:
+      type: object
+      description: A building and where it stands. On PATCH an omitted key is unchanged.
+      properties:
+        name:
+          type: string
+          description: Unique in its city.
+          maxLength: 100
+        city_id:
+          type: integer
+          minimum: 1
+        address:
+          type: string
+          maxLength: 255
+        coordinates:
+          allOf:
+          - $ref: '#/components/schemas/LabsCoordinates'
+          nullable: true
+          description: Both numbers together; null takes the building off the map.
+        timezone:
+          type: string
+          nullable: true
+          description: IANA name, e.g. Asia/Ho_Chi_Minh.
+          maxLength: 64
     PatchedChannelUpdate:
       type: object
       properties:
@@ -27567,6 +28871,22 @@ components:
           type: string
           nullable: true
           maxLength: 32
+    PatchedEquipmentConnectionLabels:
+      type: object
+      description: What can change on a connection. Another end or type is a new connection.
+      properties:
+        source_port:
+          type: string
+          maxLength: 64
+        target_port:
+          type: string
+          maxLength: 64
+        cable_label:
+          type: string
+          maxLength: 64
+        note:
+          type: string
+          maxLength: 255
     PatchedEquipmentReservationUpdate:
       type: object
       description: 'JSON Merge Patch of a reservation slip (NUL-5): a field left out
@@ -40539,6 +41859,117 @@ components:
       description: '* `payment` - Payment
 
         * `refund` - Refund'
+    UnitConnection:
+      type: object
+      description: A connection seen from one unit.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The supply (power), the host (data) or the unit that sends
+            (video, signals).
+        target:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          description: The consumer (power), the device (data) or the unit that receives
+            (video, signals).
+        connection_type:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        source_port:
+          type: string
+          readOnly: true
+        target_port:
+          type: string
+          readOnly: true
+        cable_label:
+          type: string
+          readOnly: true
+        note:
+          type: string
+          readOnly: true
+        connected_at:
+          type: string
+          format: date-time
+          readOnly: true
+        disconnected_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        end_reason:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        connected_equipment:
+          allOf:
+          - $ref: '#/components/schemas/ConnectedEquipment'
+          readOnly: true
+          description: The unit at the other end.
+      required:
+      - cable_label
+      - connected_at
+      - connected_equipment
+      - connection_type
+      - disconnected_at
+      - end_reason
+      - id
+      - note
+      - source
+      - source_port
+      - target
+      - target_port
+    UnitConnectionListConnectionsUnitConnectionPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/UnitConnectionListConnectionsUnitConnectionPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/UnitConnection'
+      required:
+      - data
+      - meta
+    UnitConnectionListConnectionsUnitConnectionPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    UnitConnectionListConnectionsUnitConnectionPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/UnitConnectionListConnectionsUnitConnectionPagination'
+      required:
+      - pagination
     UnreadCount:
       type: object
       properties:
@@ -40848,15 +42279,17 @@ components:
           default: ''
         total_sessions:
           type: integer
-        points:
+        score:
           type: integer
+          nullable: true
+          description: Scorecard score 0-100; null with too little evidence.
         top_projects:
           type: array
           items:
             type: string
       required:
       - id
-      - points
+      - score
       - total_sessions
       - username
     UserProfileSerializersUserProfileDetailResponse:

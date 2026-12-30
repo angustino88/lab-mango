@@ -10,6 +10,13 @@ from .application.change_state import (
     change_lifecycle,
 )
 from .application.computing_profile import SyncComputingProfileInput, sync_computing_profile
+from .application.connections import (
+    ConnectEquipmentInput,
+    connect_equipment,
+    lock_units,
+    lock_units_for_connections,
+    update_connection,
+)
 from .application.create_equipment import CreateEquipmentInput, create_equipment
 from .application.delete_equipment import (
     DeleteEquipmentInput,
@@ -67,12 +74,14 @@ from .categories.computing.application import SyncComputingActivityInput, sync_c
 from .categories.computing.queries import (
     annotate_effective_activity_status,
     computing_activity_projection,
+    computing_equipment,
     effective_activity_status,
 )
 from .contracts import ActiveEquipmentBenchAssignment, SaveStationStorageLayoutInput
 from .exceptions import (
     EquipmentAlreadyAssigned,
     EquipmentAlreadyPlaced,
+    EquipmentConnectionReversed,
     EquipmentDowntimeBookingConflict,
     EquipmentInUse,
     EquipmentNotAvailable,
@@ -115,11 +124,12 @@ from .queries.placements import (
     has_active_placements,
     highest_rack_unit,
     rack_mounted_rows,
+    rack_unit_spans,
     station_installed_totals,
     summarize_active_placements,
 )
 from .queries.reservations import list_reservations
-from .queries.setup_check import check_setup_requirements
+from .queries.setup_check import check_required_connections, check_setup_requirements
 from .queries.state_history import equipment_state_timelines
 from .queries.station_storage_layout import get_station_storage_layout
 from .queries.summaries import (
@@ -141,6 +151,7 @@ __all__ = (
     "BENCH_CANDIDATE_PROXIMITY",
     "BENCH_CANDIDATE_SOFT_PROBLEMS",
     "list_bench_equipment_candidates",
+    "check_required_connections",
     "check_setup_requirements",
     "get_bench_layout",
     "save_bench_layout",
@@ -161,6 +172,12 @@ __all__ = (
     "match_equipment",
     "lookup_equipment",
     "active_bench_ids",
+    "ConnectEquipmentInput",
+    "connect_equipment",
+    "lock_units",
+    "lock_units_for_connections",
+    "update_connection",
+    "EquipmentConnectionReversed",
     "lock_monitoring_computing",
     "RegisterHardwareIdInput",
     "register_hardware_id",
@@ -227,6 +244,7 @@ __all__ = (
     "has_active_placements",
     "highest_rack_unit",
     "rack_mounted_rows",
+    "rack_unit_spans",
     "station_installed_totals",
     "summarize_active_placements",
     "count_calibration_overdue_at",
@@ -244,6 +262,7 @@ __all__ = (
     "change_lifecycle",
     "annotate_effective_activity_status",
     "computing_activity_projection",
+    "computing_equipment",
     "effective_activity_status",
     "SyncComputingActivityInput",
     "SyncComputingProfileInput",

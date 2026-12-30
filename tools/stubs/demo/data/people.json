@@ -1,0 +1,16 @@
+{
+  "_comment": "Colleagues who appear in the demo history (no secrets, invented names). Same format and same stub.* guard as ../../personas.json, but they are not bound to an identity, so they never appear on the sign-in page.",
+  "namespace": "6b1f4c2e-93d5-4a7e-8c0b-5d2a9e7f4b31",
+  "personas": [
+    {"key": "minh",   "name": "Minh Khoa Tran",      "backend": "workspace_a", "labs_role": "member", "bound": false, "active": true},
+    {"key": "linh",   "name": "Linh Chi Pham",       "backend": "workspace_a", "labs_role": "member", "bound": false, "active": true},
+    {"key": "tuan",   "name": "Tuan Anh Vu",         "backend": "workspace_a", "labs_role": "member", "bound": false, "active": true},
+    {"key": "thao",   "name": "Thao Vy Dinh",        "backend": "workspace_a", "labs_role": "member", "bound": false, "active": true},
+    {"key": "quang",  "name": "Quang Huy Mai",       "backend": "workspace_a", "labs_role": "member", "bound": false, "active": true},
+    {"key": "mai",    "name": "Mai Phuong Luong",    "backend": "workspace_a", "labs_role": "member", "bound": false, "active": true},
+    {"key": "jonas",  "name": "Jonas Keller",        "backend": "workspace_a", "labs_role": "member", "bound": false, "active": true},
+    {"key": "hanna",  "name": "Hanna Lindqvist",     "backend": "workspace_a", "labs_role": "member", "bound": false, "active": true},
+    {"key": "arjun",  "name": "Arjun Menon",         "backend": "workspace_a", "labs_role": "member", "bound": false, "active": true},
+    {"key": "bao",    "name": "Bao Long Trinh",      "backend": "workspace_a", "labs_role": "member", "bound": false, "active": true}
+  ]
+}

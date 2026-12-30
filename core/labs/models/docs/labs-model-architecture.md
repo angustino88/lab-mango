@@ -86,6 +86,7 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
 
 **Models:** `Country`, `City`, `Building`, `Room`, `RoomSlot`, `RoomObservation`, `RoomStatusRecord`, `StationType`, `Station`, `StationSlot`, `StationStatusRecord`. `PhysicalLocationNode` is abstract. `ResourceLifecycleStatus`, `ResourceAccessPolicy`, `ResourceCondition`, `ResourceActivityStatus`, and `ResourceAvailability` are choices, not models.
 
+- `Building` optionally has WGS 84 `latitude` and `longitude` and an IANA `timezone`. `building_coordinates_valid` allows both coordinates in range or neither.
 - Geography records are protected references from `Room`. A room owns its room slots; slots cascade when the room is deleted. `RoomObservation` and `RoomStatusRecord` are protected child histories.
 - A station can reference a room and optionally a room slot; its type is protected. The station's room-slot FK is set null if the slot is deleted. `StationSlot` belongs to a station; compatible bench types are many-to-many. Station status history protects its station. `Station.storage_layout_version` tracks optimistic concurrency for interactive 3D cabinet/shelf equipment layouts.
 - Database constraints cover paired positive room layout dimensions, positive room dimensions, uniqueness of a station's non-null room slot, and the room/station slot coordinate/code constraints defined in the relevant models. The station's room/slot parent match is checked in `clean()`, not represented as a simple database constraint.
@@ -93,17 +94,18 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
 
 ### Benches
 
-**Models:** `Bench`, `BenchGroup`, `BenchType`, `BenchFavorite`.
+**Models:** `Bench`, `BenchGroup`, `BenchType`, `BenchFavorite`, `BenchSetupTemplate`, `BenchSetupTemplateItem`, `BenchSetupTemplateConnection`.
 
 - `Bench` is a resource with optional protected group/type and setup-location station/slot references; it does not inherit the physical-location hierarchy. Its station-slot FK is one-to-one and protected. Placement/capacity compatibility rules are checked in model/feature validation and application commands.
 - `surface_width_mm` and `surface_depth_mm` are a nullable pair (100–10000 mm). A missing pair uses the docked slot dimensions when available, otherwise the default work surface. A bench has zero to four shelves and a `layout_version` for changes to saved device positions.
 - The initial Labs migration creates the bench and assignment layout fields and installs their validated checks on a fresh database, following ADR 010.
 - `BenchGroup` and `BenchType` have unique names. `BenchFavorite` joins a user and bench, uniquely per pair, cascading when either parent is removed.
+- `Bench.setup_template` (optional, `SET_NULL`) names the set-up the bench is meant to follow. `BenchSetupTemplateConnection` joins two different lines of one template with a type, uniquely per pair and type; it goes with its lines (`CASCADE`). Design: `core/labs/features/equipment/docs/connections.md`.
 - Feature commands use row locking for contested placement operations; this is application behavior, not a general property of the model.
 
 ### Equipment, categories, and assignments
 
-**Models:** `Equipment`, `EquipmentEvent`, `EquipmentAssignment`, `ComputingProfile`; references `EquipmentCategory`, `EquipmentKind`, `EquipmentType`, `EquipmentManufacturer`, `EquipmentProductModel`; no category subtypes (step 6: typed columns on `Equipment`, capability flags on `EquipmentCategory`); related reference models `TechnicalUser`, `EquipmentInterface`, `DisplayResolution`, `DisplaySize`, `Material`, `NetworkingProtocol`, `SampleCharacteristic`, `SampleCustomer`.
+**Models:** `Equipment`, `EquipmentEvent`, `EquipmentAssignment`, `EquipmentConnection`, `ComputingProfile`; references `EquipmentCategory`, `EquipmentKind`, `EquipmentType`, `EquipmentManufacturer`, `EquipmentProductModel`; no category subtypes (step 6: typed columns on `Equipment`, capability flags on `EquipmentCategory`); related reference models `TechnicalUser`, `EquipmentInterface`, `DisplayResolution`, `DisplaySize`, `Material`, `NetworkingProtocol`, `SampleCharacteristic`, `SampleCustomer`.
 
 - `Equipment` extends resource identity and references a required kind plus optional type, manufacturer, and product model. Validation aligns type and kind. Concrete category models add category-specific fields and relationships.
 - `ProductModelSpecification` holds one `value` per product model and `SpecificationDefinition` (unique pair). Its
@@ -112,6 +114,7 @@ Equipment is one table for every category (redesign step 6). `COMPUTING_PROFILE`
   `value`. Indexed with `definition` for `POST /api/labs/equipment/actions/match` (migration `labs.0007`).
 - An active bench assignment can store the device centre (`layout_x_mm`, `layout_y_mm`), surface level and clockwise rotation. An active non-rack station placement can store a `storage_compartment` ID (drawer, shelf, locker, or tray) and optional compartment-local `layout_x_mm`, `layout_y_mm`, and `layout_rotation_deg` (`layout_level` remains null). Database checks enforce `equipment_placement_storage_not_rack` (storage compartments are mutually exclusive with rack-U mounts), complete geometry, ranges, and active target membership. Closing the placement clears coordinates and rotation in one write while preserving historical `storage_compartment`.
 - `EquipmentAssignment` connects equipment to a bench over an interval. Both FKs are protected. A conditional unique constraint permits at most one active bench assignment per equipment; a check enforces `unassigned_at >= assigned_at` when ended. There is no reciprocal active-capacity constraint per bench in this model.
+- `EquipmentConnection` records a cable, lead or radio link from a `source` to a `target` unit (both protected) over an interval, with a type and optional ports, label and note. Checks: the units differ, the type is known, an end reason is set exactly when it has ended, the end is not before the start. A conditional unique constraint permits one active connection per units, type and ports. It stores no bench; commands end it when either unit leaves its place. Design: `core/labs/features/equipment/docs/connections.md`.
 - `calibration_required` turns calibration on; `calibration_interval_months` (null, or 1 to 120; in `labs.0001_initial`) says how often. Null means calibration when needed. Checks `equipment_calibration_interval_range` and `equipment_calibration_interval_requires_calibration` (an interval only while calibration is required). History and due dates stay in `ResourceServiceRecord` (kind `calibration`); the interval only proposes the next due date (design `docs/proposals/equipment-calibration-setup.md`).
 - Equipment lifecycle/status history, bench assignment, and equipment booking are distinct. Consult category model source for exact fields and deletion semantics.
 
@@ -176,7 +179,7 @@ add behavior without schema churn.
   at most one version per template is `published` (`five_s_one_published_version`), bands are checked
   (`five_s_template_version_bands_valid`: `poor_below < good_from <= 100`). `FiveSCheck` rows belong to a version
   (`CASCADE`, which matters only for drafts; answers `PROTECT` published checks), one per `(version, pillar, position)`,
-  weight 1 to 3. `labs.0001_initial` seeds "E/E test lab 5S" v1 (25 checks) once.
+  weight 1 to 3. `labs.0001_initial` seeds "Embedded lab 5S" v1 (20 checks) once, as a starting point.
 - `FiveSAudit` targets exactly one room, station or bench (`FiveSTargetMixin`, `five_s_audit_exactly_one_target`).
   Lifecycle `scheduled -> in_progress -> submitted -> reviewed`, `submitted -> in_progress` once (`five_s_audit_returned_once`),
   `scheduled | in_progress -> cancelled` (`FIVE_S_AUDIT_STATUS_TRANSITIONS`). At most one `scheduled` or `in_progress`

@@ -1,12 +1,13 @@
 """Private placement primitives shared by equipment commands (redesign step 1).
 
 Callers hold the ``Equipment`` row lock. Lock order: ``Equipment``, then the target
-(``Bench``, ``Station`` or ``Room``), then placement rows.
+(``Bench``, ``Station`` or ``Room``), then placement rows, then the connections of those units.
 
 A unit's room is the room of its active room placement; ``Equipment.storage_room`` was removed
 (labs 0018).
 """
 
+from collections.abc import Collection
 from dataclasses import dataclass
 
 from django.core.exceptions import ValidationError
@@ -16,7 +17,10 @@ from django.utils import timezone
 from core.labs.features.equipment.exceptions import EquipmentOnLoan, InvalidEquipmentStatus
 from core.labs.models import Equipment, EquipmentLoan, LoanCloseReason, Room, Station
 from core.labs.models.resource.equipment.assignment import LOCATION_NOTE_MAX_LENGTH, EquipmentAssignment, RackMountType
+from core.labs.models.resource.equipment.connection import EquipmentConnectionEndReason
 from core.labs.models.resource.equipment.equipment import GONE_LIFECYCLE_STATES
+
+from .connections import end_active_connections
 
 
 @dataclass(frozen=True, slots=True)
@@ -112,7 +116,16 @@ def lock_room(room_id: int) -> Room:
     return room
 
 
-def close_placement(placement: EquipmentAssignment, *, actor) -> None:
+def close_placement(
+    placement: EquipmentAssignment,
+    *,
+    actor,
+    connections_end: EquipmentConnectionEndReason | None = EquipmentConnectionEndReason.UNIT_MOVED,
+) -> None:
+    """Close a placement the caller has locked, and end the unit's connections with this reason.
+
+    ``connections_end=None`` keeps them: the unit stays at the same place, or the caller ends them itself.
+    """
     placement.unassigned_at = timezone.now()
     placement.last_modified_by = actor
     placement.layout_x_mm = None
@@ -130,6 +143,8 @@ def close_placement(placement: EquipmentAssignment, *, actor) -> None:
             "layout_rotation_deg",
         )
     )
+    if connections_end is not None:
+        end_active_connections((placement.equipment_id,), reason=connections_end, actor=actor)
 
 
 def close_resting_placement(equipment: Equipment, *, actor) -> None:
@@ -137,6 +152,33 @@ def close_resting_placement(equipment: Equipment, *, actor) -> None:
     current = lock_active_placement(equipment)
     if current is not None and current.bench_id is None:
         close_placement(current, actor=actor)
+
+
+def lock_open_placements(equipment_ids: Collection[int]) -> list[tuple[int, int | None]]:
+    """Lock the open placements of several units in ``pk`` order; return ``(equipment_id, bench_id)`` of each.
+
+    A batch calls this before it looks at the units one by one, because that locks placements in the order of the
+    request and could deadlock with deleting a place. The caller holds the ``Equipment`` rows.
+    """
+    return list(
+        EquipmentAssignment.all_placements.select_for_update()
+        .filter(equipment_id__in=equipment_ids, unassigned_at__isnull=True)
+        .order_by("pk")
+        .values_list("equipment_id", "bench_id")
+    )
+
+
+def end_connections_of_resting_units(equipment_ids: Collection[int], *, actor) -> None:
+    """Before a batch closes the resting placements of several units one by one: lock them all, then end the connections.
+
+    Closing them one at a time would lock placements and connections by turns, and could deadlock with a move or with
+    deleting a place. The caller holds the ``Equipment`` rows.
+    """
+    end_active_connections(
+        [equipment_id for equipment_id, bench_id in lock_open_placements(equipment_ids) if bench_id is None],
+        reason=EquipmentConnectionEndReason.UNIT_MOVED,
+        actor=actor,
+    )
 
 
 def rest_equipment(
@@ -195,7 +237,15 @@ def rest_equipment(
                 update_fields.extend(("last_modified_by", "modified"))
                 current.save(update_fields=tuple(update_fields))
             return current
-        close_placement(current, actor=actor)
+        # Another rack unit, compartment or note in the same station or room is not a move: the leads stay plugged in.
+        same_place = (station is not None and current.station_id == station.pk) or (
+            room is not None and current.room_id == room.pk
+        )
+        close_placement(
+            current,
+            actor=actor,
+            connections_end=None if same_place else EquipmentConnectionEndReason.UNIT_MOVED,
+        )
     values = {
         "equipment": equipment,
         "station": station,

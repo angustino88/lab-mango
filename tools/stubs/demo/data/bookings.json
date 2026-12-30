@@ -1,0 +1,35 @@
+{
+  "_comment": "How the benches are used. Who books what, why, and which bookings are told by name; the rest is drawn from these lists with a fixed seed per bench and day, so every run plans the same week.",
+  "history_days": 90,
+  "ahead_days": 14,
+  "teams": {
+    "ADAS Validation": ["minh", "linh", "hanna", "alice"],
+    "Powertrain Software": ["tuan", "quang", "mai", "jonas", "alice"],
+    "Infotainment & Connectivity": ["thao", "arjun", "bao"]
+  },
+  "projects": {
+    "Radar": "ARX-24",
+    "Powertrain": "EPT-11",
+    "Body control": "BCM-07",
+    "Head unit": "HUB-32"
+  },
+  "reasons": {
+    "Radar": ["Target list regression for release 3.4", "Track fusion replay, highway scenes", "Radar calibration check", "Interference test with two sensors", "Cut-in scenario debugging", "CAN FD load test"],
+    "Powertrain": ["Torque ramp verification", "Over-temperature shutdown test", "Inverter fault injection", "Charging sequence with the new battery model", "Brake blending regression", "Diagnostic trouble code review"],
+    "Body control": ["Flash and smoke test of the nightly build", "Wake-up current measurement", "LIN door module debugging", "Gateway routing table check", "Window lift anti-pinch test", "Bootloader update test"],
+    "Head unit": ["Phone pairing regression", "Boot time measurement", "Map update over the air", "Audio routing after a call", "Wi-Fi hotspot throughput", "Rollback test for the update service"]
+  },
+  "cancel_reasons": ["Build is not ready yet", "Moved to next week", "Issue fixed without a bench test", "Sample is still at the supplier", "Conflict with the customer meeting"],
+  "reject_reasons": ["Please split this into two shorter bookings", "The bench is needed for the release test in the afternoon"],
+  "series": [
+    {"bench": "hil1", "by": "minh",  "weekdays": [1, 3, 5], "from": 8,  "to": 10, "reason": "Release regression, Monday, Wednesday and Friday"},
+    {"bench": "ivi1", "by": "thao",  "weekdays": [2, 4],    "from": 13, "to": 15, "reason": "Head unit nightly build check"},
+    {"bench": "ecu2", "by": "alice", "weekdays": [2],       "from": 9,  "to": 11, "reason": "Weekly gateway integration"}
+  ],
+  "named": [
+    {"bench": "hil4", "by": "mai",   "days": 3,  "from": 8.5, "to": 16.5, "booked": -1, "reason": "Full charging cycle, needs the whole day"},
+    {"bench": "ecu3", "by": "linh",  "days": 5,  "from": 9,   "to": 17,   "booked": -1, "reason": "Radar SoC bring-up with the supplier"},
+    {"bench": "hil2", "by": "alice", "days": 4,  "from": 9,   "to": 15,   "booked": -1, "reason": "Corner radar endurance run"},
+    {"bench": "hil3", "by": "jonas", "days": 7,  "from": 8,   "to": 18,   "booked": -2, "reason": "Inverter durability run, ten hours", "decision": "rejected"}
+  ]
+}

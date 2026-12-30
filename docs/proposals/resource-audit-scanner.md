@@ -50,7 +50,7 @@ Acceptance criteria:
   only per table among non-deleted rows (`resource.py:180-186`).
 - `License.identifier` holds the license key and is secret (`core/labs/models/resource/license/license.py:106-110`).
 - No audit write has idempotency today; the write-safety rule marks `Idempotency-Key` as "no compliant
-  implementation yet" (`.github/instructions/write-safety.instructions.md:48`).
+  implementation yet" (`.claude/rules/write-safety.md:48`).
 - No QR or label code exists in the repository.
 
 Drift found (report only, not fixed by this design):

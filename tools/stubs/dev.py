@@ -2,6 +2,7 @@
 
     python -m tools.stubs dev init     # write the stub settings into .env and the frontend's .env.local
     python -m tools.stubs dev up       # init, then start JWKS + backend + frontend and seed the personas
+    python -m tools.stubs dev up --demo  # the same, with a demo lab that looks used
 
 ``up`` starts three processes (stub issuer with browser login, ``manage.py runserver``, ``npm run dev``),
 migrates and seeds once the backend answers, and stops all three on Ctrl+C. Local development only: the
@@ -292,6 +293,12 @@ def _no_frontend(frontend: Path) -> str:
     )
 
 
+def seed_demo() -> None:
+    """Build the demo lab, or bring it up to today. A failure is reported and leaves the app running."""
+    if subprocess.call(_python("-m", "tools.stubs", "demo", "seed"), cwd=REPO_DIR) != 0:
+        print("WARNING: the demo data is incomplete; see above. Run 'demo seed' again to continue.", flush=True)
+
+
 def up(args: argparse.Namespace) -> int:
     frontend: Path | None = None if args.no_frontend else Path(args.frontend).resolve()
     if frontend is not None and not (frontend / "package.json").exists():
@@ -324,6 +331,8 @@ def up(args: argparse.Namespace) -> int:
             print("Seeding personas, lab and agents (scenario setup) ...", flush=True)
             if subprocess.call(_python("-m", "tools.stubs", "scenario", "setup"), cwd=REPO_DIR) != 0:
                 print("WARNING: scenario setup reported failures; see above. Continuing.", flush=True)
+        if args.demo:
+            seed_demo()
         if frontend is not None:
             assert npm is not None
             supervisor.start("web", [npm, "run", "dev"], frontend)
@@ -364,6 +373,11 @@ def main(argv: list[str] | None = None) -> int:
         if name == "up":
             sub.add_argument("--no-migrate", dest="migrate", action="store_false", help="skip manage.py migrate")
             sub.add_argument("--no-seed", dest="seed", action="store_false", help="skip scenario setup")
+            sub.add_argument(
+                "--demo",
+                action="store_true",
+                help="also fill a demo lab with bookings, sessions, purchases, costs and tickets",
+            )
     sub = commands.add_parser("urls", help="print the URL per persona")
     args = parser.parse_args(argv)
 

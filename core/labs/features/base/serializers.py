@@ -111,6 +111,23 @@ class MoneySerializer(serializers.Serializer):
         ref_name = "LabsMoney"
 
 
+class CoordinatesSerializer(serializers.Serializer):
+    """A WGS 84 position as `{latitude, longitude}` numbers (request TYP-13, response FMT-10)."""
+
+    latitude = serializers.FloatField(min_value=-90, max_value=90)
+    longitude = serializers.FloatField(min_value=-180, max_value=180)
+
+    class Meta:
+        ref_name = "LabsCoordinates"
+
+    def validate(self, attrs):
+        # A PATCH makes nested keys optional too, but a position is one value: never half of one.
+        missing = {axis: ["This field is required."] for axis in ("latitude", "longitude") if axis not in attrs}
+        if missing:
+            raise serializers.ValidationError(missing, code="required")
+        return attrs
+
+
 class Coordinate3DSerializer(serializers.Serializer):
     """Standard `{x, y, z}` representation for 3D coordinates."""
 

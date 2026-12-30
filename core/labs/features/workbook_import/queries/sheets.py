@@ -1,14 +1,21 @@
-"""Declared sheets and columns of the data workbook (template v2.1).
+"""Declared sheets and columns of the data workbook (template v2.3).
 
 One declaration drives both the downloadable template and the importer, so the two cannot drift.
-Sheets are listed in import order: references, spaces, equipment, and licenses.
+Sheets are listed in import order: references, spaces, equipment, connections and licenses.
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-TEMPLATE_VERSION = "2.1"
+from core.labs.models.resource.equipment.connection import (
+    CONNECTION_CABLE_LABEL_MAX_LENGTH,
+    CONNECTION_NOTE_MAX_LENGTH,
+    CONNECTION_PORT_MAX_LENGTH,
+    EquipmentConnectionType,
+)
+
+TEMPLATE_VERSION = "2.3"
 FIRST_DATA_ROW = 4
 HEADER_ROW = 2
 MAX_DATA_ROWS = 5000
@@ -26,6 +33,7 @@ CHOICE = "choice"
 
 # Hidden "Lists" sheet: one column per choice list, values from row 2.
 LISTS_SHEET = "Lists"
+CONNECTION_TYPE_LABELS = {str(label): value for value, label in EquipmentConnectionType.choices}
 CHOICE_LISTS: dict[str, tuple[str, ...]] = {
     "lifecycle": ("Planned", "In service", "Retired"),
     "space_lifecycle": ("In service", "Retired"),
@@ -34,7 +42,24 @@ CHOICE_LISTS: dict[str, tuple[str, ...]] = {
     "condition": ("Operational", "In maintenance", "Out of service"),
     "slot_status": ("In service", "Out of service", "Retired"),
     "yes_no": ("Yes", "No"),
+    "connection_type": tuple(CONNECTION_TYPE_LABELS),
 }
+
+
+def normalize_choice(value: str) -> str:
+    return " ".join(value.lower().replace("_", " ").replace("-", " ").split())
+
+
+def _connection_type_values() -> dict[str, str]:
+    """What the Type column accepts: the label, the label without its brackets, and the API value."""
+    values = {normalize_choice(value): value for value in CONNECTION_TYPE_LABELS.values()}
+    # "Power" alone does not say DC or AC, although it is the API value for DC.
+    del values[EquipmentConnectionType.POWER.value]
+    for label, value in CONNECTION_TYPE_LABELS.items():
+        values[normalize_choice(label)] = values[normalize_choice(label.split("(")[0])] = value
+    return values
+
+
 CHOICE_VALUES: dict[str, dict[str, str]] = {
     "lifecycle": {"planned": "planned", "in service": "in_service", "retired": "retired"},
     "space_lifecycle": {"in service": "in_service", "retired": "retired"},
@@ -46,6 +71,7 @@ CHOICE_VALUES: dict[str, dict[str, str]] = {
         "out of service": "out_of_service",
     },
     "slot_status": {"in service": "in_service", "out of service": "out_of_service", "retired": "retired"},
+    "connection_type": _connection_type_values(),
 }
 
 
@@ -70,6 +96,8 @@ class Column:
     choice_list: str | None = None  # CHOICE: key in CHOICE_VALUES
     width: int = 18
     max_length: int | None = None
+    # Format the cells as text, so Excel does not turn a port such as "1-2" into a date.
+    text_cells: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -219,11 +247,14 @@ SHEETS: tuple[Sheet, ...] = (
         "buildings",
         "Buildings",
         "A Reference",
-        "Buildings and their city",
+        "Buildings, their city and their place on the site map",
         (
             Column("name", "Building", required=True, max_length=100),
             Column("city", "City", hint="Pick from Cities", choices=sheet_range("Cities")),
             Column("address", "Address", max_length=255),
+            Column("latitude", "Latitude", DECIMAL, hint="Decimal degrees, e.g. 10.776900"),
+            Column("longitude", "Longitude", DECIMAL, hint="Decimal degrees, e.g. 106.700900"),
+            Column("timezone", "Time Zone", hint="e.g. Asia/Ho_Chi_Minh", max_length=64, width=24),
         ),
     ),
     Sheet(
@@ -734,6 +765,62 @@ SHEETS: tuple[Sheet, ...] = (
         ),
     ),
     Sheet(
+        "connections",
+        "Connections",
+        "C Equipment",
+        "What is connected to what (now): one row per cable, lead or radio link",
+        (
+            Column(
+                "source",
+                "From Asset Tag",
+                required=True,
+                hint="The supply (power), the host (data) or the unit that sends",
+                choices=sheet_range("Equipment"),
+                width=22,
+            ),
+            Column(
+                "target",
+                "To Asset Tag",
+                required=True,
+                hint="The unit that is supplied, controlled or receives",
+                choices=sheet_range("Equipment"),
+                width=22,
+            ),
+            Column(
+                "connection_type",
+                "Type",
+                CHOICE,
+                required=True,
+                hint="Pick from the list",
+                choices=list_range("connection_type"),
+                choice_list="connection_type",
+                width=28,
+            ),
+            Column(
+                "source_port",
+                "From Port",
+                hint="Optional, e.g. CH1",
+                max_length=CONNECTION_PORT_MAX_LENGTH,
+                text_cells=True,
+            ),
+            Column(
+                "target_port",
+                "To Port",
+                hint="Optional, e.g. VBAT",
+                max_length=CONNECTION_PORT_MAX_LENGTH,
+                text_cells=True,
+            ),
+            Column(
+                "cable_label",
+                "Cable Label",
+                hint="Optional",
+                max_length=CONNECTION_CABLE_LABEL_MAX_LENGTH,
+                text_cells=True,
+            ),
+            Column("note", "Note", hint="Optional, max 255", max_length=CONNECTION_NOTE_MAX_LENGTH, width=30),
+        ),
+    ),
+    Sheet(
         "license_catalog",
         _LICENSE_CATALOG,
         "D Licenses",
@@ -843,5 +930,6 @@ __all__ = [
     "Column",
     "Sheet",
     "find_sheet",
+    "normalize_choice",
     "normalize_header",
 ]

@@ -161,6 +161,7 @@ class TestPrintingAScheduledSheet:
         later = timezone.localdate() + timedelta(days=30)
         assert application.tick_schedules(today=later).expired == 0
 
+    @pytest.mark.usefixtures("every_hint_on_the_room_checklist")
     def test_hints_are_refreshed_when_a_scheduled_audit_starts(self, admin, operator, room):
         audit = self.scheduled(admin, operator, room)
         overdue_unit_in(room, "5S-LATE-1")
@@ -169,6 +170,7 @@ class TestPrintingAScheduledSheet:
 
         assert hint(printed, "calibration") == ("1 unit here is past the calibration date.", 4)
 
+    @pytest.mark.usefixtures("every_hint_on_the_room_checklist")
     def test_hints_are_refreshed_at_a_reprint_but_the_first_print_time_stays(self, operator, room):
         audit = start(operator, room, entry_mode="paper")
         first = application.mark_sheet_printed(audit.pk, actor=operator).sheet_printed_at
@@ -427,6 +429,7 @@ class TestChecklists:
             )
 
 
+@pytest.mark.usefixtures("every_hint_on_the_room_checklist")
 def test_calibration_hint_counts_units_on_benches_and_stations_under_the_target(operator, room):
     station = make_station(room)
     bench = make_bench(station)
@@ -449,7 +452,7 @@ def test_overview_shows_a_former_auditor_only_their_own_audits(operator):
     room.save()
     later = submittable(operator, room)
     raise_fix(later, operator, owner)
-    later.answers.update(score=3)
+    later.answers.update(score=3, photo_rule="never")
     submit(later, operator)
     running = start(operator, room)
 

@@ -6,7 +6,9 @@ from typing import Any
 from django.db.models import Count, DecimalField, F, Q, Sum
 from django.db.models.functions import Coalesce
 
+from core.labs.models.resource.base.status import ResourceLifecycleStatus
 from core.labs.models.resource.equipment.assignment import EquipmentAssignment
+from core.labs.models.resource.location.station import StationKind
 
 
 def get_active_placement(*, equipment_id: int) -> EquipmentAssignment:
@@ -119,6 +121,28 @@ def rack_mounted_rows(*, station_ids):
             "rack_depth_mm",
             "rack_shelf_offset_mm",
         )
+    )
+
+
+def rack_unit_spans(*, room_ids) -> list[tuple[int, int, int, int]]:
+    """(room id, station id, bottom unit, height) of active equipment mounted in the rooms' racks in service. 1 query.
+
+    Items in the 0U side channel take no units. For totals over many racks; a single rack view uses
+    ``rack_mounted_rows``.
+    """
+    return list(
+        EquipmentAssignment.all_placements.filter(
+            station__room_id__in=list(room_ids),
+            station__deleted_at__isnull=True,
+            station__type__kind=StationKind.RACK,
+            station__lifecycle_status=ResourceLifecycleStatus.IN_SERVICE,
+            station__rack_units__isnull=False,
+            unassigned_at__isnull=True,
+            rack_unit__isnull=False,
+            equipment__deleted_at__isnull=True,
+        )
+        .exclude(rack_mount_type="zero_u")
+        .values_list("station__room_id", "station_id", "rack_unit", "rack_unit_height")
     )
 
 

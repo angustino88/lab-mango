@@ -24,6 +24,7 @@ from .queries.selectors import (
     get_reference,
     list_benches,
     list_references,
+    rack_shelf_spans,
     reference_data,
 )
 from .queries.summaries import get_bench_status_summary
@@ -49,6 +50,7 @@ __all__ = (
     "list_benches",
     "list_references",
     "place_bench",
+    "rack_shelf_spans",
     "reference_data",
     "remove_favorite",
     "retire_reference",

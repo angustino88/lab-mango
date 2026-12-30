@@ -5,6 +5,7 @@ from .application.ingest import IngestOperation, IngestReading, IngestResult, in
 from .contracts import Placement, TargetRef
 from .queries import resolve_placement
 from .queries.latest import CurrentConditions, current_conditions, room_feed_power
+from .queries.levels import room_levels, worst
 
 __all__ = (
     "CurrentConditions",
@@ -21,4 +22,6 @@ __all__ = (
     "record_discoveries",
     "resolve_placement",
     "room_feed_power",
+    "room_levels",
+    "worst",
 )

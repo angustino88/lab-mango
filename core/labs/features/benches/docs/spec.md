@@ -11,6 +11,7 @@ The Benches feature governs test bench entities, logical workbench groupings, us
 - **Inheritance:** `ResourceModel`.
 - **Fields:**
   - `bench_group` (FK `BenchGroup`, PROTECT, optional).
+  - `setup_template` (FK `BenchSetupTemplate`, SET_NULL, optional): the set-up it is meant to follow ([bench-setup-templates.md](bench-setup-templates.md)).
   - `type` (FK `BenchType`, PROTECT, optional).
   - `setup_location` (FK `Station`, PROTECT, optional).
   - `station_slot` (OneToOneField `StationSlot`, PROTECT, optional).

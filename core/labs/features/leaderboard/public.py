@@ -9,6 +9,7 @@ from .exceptions import (
 from .queries import (
     compute_leaderboard_lab,
     compute_leaderboard_persona,
+    get_all_time_window,
     get_bench_assessment,
     get_dashboard_labs,
     get_dashboard_summary,
@@ -26,6 +27,7 @@ __all__ = [
     "ResourceNotFoundError",
     "compute_leaderboard_lab",
     "compute_leaderboard_persona",
+    "get_all_time_window",
     "get_bench_assessment",
     "get_dashboard_labs",
     "get_dashboard_summary",

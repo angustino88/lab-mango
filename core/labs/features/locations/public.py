@@ -1,6 +1,8 @@
 """Supported location commands and read queries for other features."""
 
+from .application.buildings import create_building, update_building
 from .exceptions import LocationConflict, RoomConflict
+from .queries import building_room_rows, get_building, list_buildings, room_station_totals
 from .rooms.application import (
     change_room_lifecycle,
     create_room,
@@ -10,6 +12,7 @@ from .rooms.application import (
     record_room_observation,
     update_room,
 )
+from .rooms.floors import floor_name, floor_number
 from .rooms.queries import (
     get_room,
     get_room_for_mapping,
@@ -57,6 +60,14 @@ from .stations.queries.lookup import lookup_stations
 from .stations.queries.summaries import get_station_status_summary
 
 __all__ = (
+    "building_room_rows",
+    "create_building",
+    "update_building",
+    "floor_name",
+    "floor_number",
+    "get_building",
+    "list_buildings",
+    "room_station_totals",
     "RackAuditRow",
     "audit_rack_stations",
     "STATION_TYPE_KINDS_KEY",

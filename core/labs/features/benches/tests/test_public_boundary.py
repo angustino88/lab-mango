@@ -66,6 +66,7 @@ def test_public_exports_supported_commands_and_queries():
         "list_references",
         "lookup_benches",
         "place_bench",
+        "rack_shelf_spans",
         "reference_data",
         "remove_favorite",
         "retire_reference",
@@ -85,7 +86,7 @@ def test_public_exports_supported_commands_and_queries():
     }
     assert exported_from[".queries.selectors"] == {
         "bench_mapping_rows", "get_bench", "get_bench_for_mapping", "get_reference", "list_benches", "list_references", "reference_data",
-        "MAPPING_STATES", "bench_mapping_list", "bench_mapping_summary", "bench_station_ids",
+        "MAPPING_STATES", "bench_mapping_list", "bench_mapping_summary", "bench_station_ids", "rack_shelf_spans",
     }
 
 
@@ -112,7 +113,7 @@ def test_application_and_query_package_exports_are_explicit():
     }
     assert set(_public_names(FEATURE_ROOT / "queries" / "selectors.py")) == {
         "bench_mapping_rows", "get_bench", "get_bench_for_mapping", "get_reference", "list_bench_equipment", "list_bench_options", "list_benches", "list_references", "reference_data",
-        "MAPPING_STATES", "bench_mapping_list", "bench_mapping_summary", "bench_station_ids", "list_booking_bench_choices",
+        "MAPPING_STATES", "bench_mapping_list", "bench_mapping_summary", "bench_station_ids", "rack_shelf_spans", "list_booking_bench_choices",
     }
     assert set(_public_names(FEATURE_ROOT / "application" / "policies.py")) == {
         "BenchConflict", "validate_capacity", "validate_slot",

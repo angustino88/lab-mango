@@ -2,10 +2,12 @@
 
 from typing import Any
 
-from django.db.models import CharField, F, Q, QuerySet, Value
+from django.db.models import CharField, Count, F, Q, QuerySet, Sum, Value
+from django.db.models.functions import Coalesce
 
 from core.common.queries.text_search import text_search_q
-from core.labs.models import Building, City, Country, Room, Station, StationType
+from core.labs.models import Building, City, Country, ResourceLifecycleStatus, Room, Station, StationType
+from core.labs.models.resource.location.station import StationKind
 from core.reference_data.contracts import ReferenceResource
 from core.reference_data.public import get_reference, list_references
 
@@ -85,6 +87,40 @@ def list_buildings(*, search: str | None = None, city_id: int | None = None) -> 
 
 def get_building(*, building_id: int) -> Building:
     return Building.objects.select_related("city", "city__country").get(pk=building_id)
+
+
+def building_room_rows(*, building_ids) -> QuerySet:
+    """The rooms the lab runs in these buildings (retired ones left out), by building, floor text and name. 1 query."""
+    return (
+        Room.objects.filter(building_id__in=list(building_ids), deleted_at__isnull=True)
+        .exclude(lifecycle_status=ResourceLifecycleStatus.RETIRED)
+        .order_by("building_id", "name", "pk")
+        .values("id", "sku", "name", "building_id", "floor", "length_m", "width_m", "power_capacity_w")
+    )
+
+
+def room_station_totals(*, room_ids) -> dict[int, dict[str, int]]:
+    """Stations in service, racks among them and the racks' units per room; a room without any is absent. 1 query.
+
+    Planned and retired stations offer no space. ``rack_unit_spans`` and ``rack_shelf_spans`` count the used units of
+    the same racks.
+    """
+    is_rack = Q(type__kind=StationKind.RACK)
+    rows = (
+        Station.objects.filter(
+            room_id__in=list(room_ids),
+            deleted_at__isnull=True,
+            lifecycle_status=ResourceLifecycleStatus.IN_SERVICE,
+        )
+        .order_by()
+        .values("room_id")
+        .annotate(
+            station_count=Count("pk"),
+            rack_count=Count("pk", filter=is_rack),
+            rack_units=Coalesce(Sum("rack_units", filter=is_rack), 0),
+        )
+    )
+    return {row.pop("room_id"): row for row in rows}
 
 
 def list_building_options(

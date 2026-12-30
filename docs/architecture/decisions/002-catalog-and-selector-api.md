@@ -5,6 +5,7 @@
 - Decision owner: repository owner
 - Scope: every lookup, catalog and selector endpoint under `/api/` (Labs and Support Desk today, every future domain)
 - Binding rules: [response standard](../../api/response-standard.md) section 26 (OPT-1 to OPT-13) and REL-5. This ADR records the decisions, the route ledger and the rollout; the standard holds the rules.
+- Code references: a path without a link names a file from the 2026-11-01 review that no longer exists; its line numbers are from then. `core/support_desk` is now `core/service_desk`; the equipment category routes were replaced by the single equipment collection.
 - Related: [ADR 001](001-common-foundation.md), [request standard](../../api/request-standard.md), [reference import inventory](../reference-data.md)
 
 ## 1. Context (verified)
@@ -22,12 +23,12 @@ The common transport factory binds owner-declared `GET` collection/detail and `P
 
 | Owner | Verified routes | Source |
 | --- | --- | --- |
-| Equipment | 17 import segments under `equipment/reference-data/{segment}`; aggregate `equipment/reference-data`. `equipment/options` and category `options` select **assets**, not makers or models. | [registrations](../../../core/labs/features/equipment/api/reference_data.py), [routes](../../../core/labs/features/equipment/api/urls.py), [category routes](../../../core/labs/features/equipment/api/categories.py) |
+| Equipment | 17 import segments under `equipment/reference-data/{segment}`; aggregate `equipment/reference-data`. `equipment/options` and category `options` select **assets**, not makers or models. | [registrations](../../../core/labs/features/equipment/api/reference_data.py), [routes](../../../core/labs/features/equipment/api/urls.py), `core/labs/features/equipment/api/categories.py` |
 | Bench bookings | Import `bench-bookings/reference-data/projects`; reads `lab-projects`, `lab-projects/{id}`. No project selector. | [import](../../../core/labs/features/bench_bookings/api/reference_data.py), [routes](../../../core/labs/features/bench_bookings/api/urls.py) |
 | Benches | Import `benches/reference-data/{groups,types}`; catalogs `bench-groups`, `bench-types`; selector `benches/options`; aggregate `benches/reference-data`. | [import](../../../core/labs/features/benches/api/reference_data.py), [routes](../../../core/labs/features/benches/api/urls.py) |
 | Licenses | Import `licenses/reference-data/{vendors,products,types,categories,restrictions}`; filter metadata `licenses/filters`. | [import](../../../core/labs/features/licenses/api/reference_data.py), [routes](../../../core/labs/features/licenses/api/urls.py) |
 | Locations | Import `locations/reference-data/{countries,cities,buildings,station-types}`; catalog `station-types`; aggregate `stations/reference-data`. | [import](../../../core/labs/features/locations/api/reference_data.py), [station routes](../../../core/labs/features/locations/stations/api/urls.py) |
-| Support Desk | Selectors `{categories,priorities,statuses,teams,labels}/options`; management `admin/<resource>`; inverse aliases `options/{categories,priorities,statuses}`. | [routes](../../../core/support_desk/features/tickets/api/urls.py) |
+| Support Desk | Selectors `{categories,priorities,statuses,teams,labels}/options`; management `admin/<resource>`; inverse aliases `options/{categories,priorities,statuses}`. | `core/support_desk/features/tickets/api/urls.py` |
 | Resource audit | `audits/options` returns the `ResourceAudit.Result` enum with synthetic ids. | [routes](../../../core/labs/features/resource_audit/api/urls.py), [selectors](../../../core/labs/features/resource_audit/queries/selectors.py) |
 
 Labs routes are under `/api/labs/`, Support Desk under `/api/support/` ([router](../../../config/api_router.py)). This inventory covers the declared routes of the groups above, **not** every frontend or importer consumer; that audit is part of Phase 0.
@@ -244,7 +245,7 @@ One envelope (ERR-1, ERR-11). Error responses carry `Cache-Control: no-store` (C
 - Read policy (D13): `HasAPIKey | IsAuthenticated` for every catalog list, detail and selector. Primary-resource selectors (`equipment`, `benches`, `rooms`, `stations`) additionally apply the object scope of their list selector.
 - `is_active=false` on lists, and every write, require the owning feature's role permission. An API key alone never authorizes a write or inactive rows.
 - Write permission is never inferred from current import reads.
-- **Access change to note:** Support Desk selectors are today restricted to `IsSupportRequester` ([base.py](../../../core/support_desk/features/tickets/api/base.py#L25)). D13 opens them to any authenticated user and to API keys. Approved by the repository owner on 2026-11-02; the Security Engineer reviews the implementation PR.
+- **Access change to note:** Support Desk selectors are today restricted to `IsSupportRequester` (`core/support_desk/features/tickets/api/base.py`, line 25). D13 opens them to any authenticated user and to API keys. Approved by the repository owner on 2026-11-02; the Security Engineer reviews the implementation PR.
 
 ## 11. Caching, performance, observability
 
@@ -386,17 +387,17 @@ Becomes the shrinking allowlist of the architecture test. Aggregate `reference-d
 
 | ID | Priority | Location | Evidence | Fix (phase) |
 | --- | --- | --- | --- | --- |
-| DRIFT-1 | High | [tickets/queries/options.py](../../../core/support_desk/features/tickets/queries/options.py#L15-L69) | All five Support Desk selectors materialize the full table; no cap | Shared base (3) |
+| DRIFT-1 | High | `core/support_desk/features/tickets/queries/options.py` (lines 15-69) | All five Support Desk selectors materialize the full table; no cap | Shared base (3) |
 | DRIFT-2 | High | [equipment/api/views.py](../../../core/labs/features/equipment/api/views.py#L338-L362) | `equipment/options` returns `list(queryset)` without a cap | Shared base (3) |
-| DRIFT-3 | Medium | [tickets/queries/options.py](../../../core/support_desk/features/tickets/queries/options.py#L29-L40) | Priority `sku = Coalesce(rank, 0)`: integer, mutable | `NULLIF(code, '')` (3) |
-| DRIFT-4 | Medium | [tickets/queries/options.py](../../../core/support_desk/features/tickets/queries/options.py#L65-L69) | Label `sku = name` | `null` (3) |
-| DRIFT-5 | Medium | [tickets/api/urls.py](../../../core/support_desk/features/tickets/api/urls.py#L41-L43) | Inverse aliases `options/{categories,priorities,statuses}` | Remove (3) |
-| DRIFT-6 | Medium | [equipment/api/urls.py](../../../core/labs/features/equipment/api/urls.py#L42), [equipment/api/categories.py](../../../core/labs/features/equipment/api/categories.py#L418) | Slash aliases `equipment/options/` and `<category>/options/` (TRN-4) | Remove (3) |
+| DRIFT-3 | Medium | `core/support_desk/features/tickets/queries/options.py` (lines 29-40) | Priority `sku = Coalesce(rank, 0)`: integer, mutable | `NULLIF(code, '')` (3) |
+| DRIFT-4 | Medium | `core/support_desk/features/tickets/queries/options.py` (lines 65-69) | Label `sku = name` | `null` (3) |
+| DRIFT-5 | Medium | `core/support_desk/features/tickets/api/urls.py` (lines 41-43) | Inverse aliases `options/{categories,priorities,statuses}` | Remove (3) |
+| DRIFT-6 | Medium | [equipment/api/urls.py](../../../core/labs/features/equipment/api/urls.py#L42), `core/labs/features/equipment/api/categories.py` (line 418) | Slash aliases `equipment/options/` and `<category>/options/` (TRN-4) | Remove (3) |
 | DRIFT-7 | Medium | [resource_audit/queries/selectors.py](../../../core/labs/features/resource_audit/queries/selectors.py#L281-L291) | Enum served as `/options` with synthetic ids 1 to 3 | Enum metadata (3) |
 | DRIFT-8 | Medium | [benches/api/serializers.py](../../../core/labs/features/benches/api/serializers.py#L288-L299) | Duplicate filter names (`bench_group`/`bench_group_id`, `type`/`type_id`, `setup_location`/`setup_location_id`, `status`/`lifecycle_status`); `search` with `allow_blank` | Keep `*_id`, `lifecycle_status`, `q` (3) |
-| DRIFT-9 | Low | [tickets/api/serializers.py](../../../core/support_desk/features/tickets/api/serializers.py#L50-L54), [equipment/api/serializers.py](../../../core/labs/features/equipment/api/serializers.py#L355-L376) | `search` and `q` both accepted, `allow_blank=True`; equipment filters `category`, `kind`, `type`, `manufacturer` | `q`; `category_id`, `kind_id`, `type_id`, `manufacturer_id` (3) |
+| DRIFT-9 | Low | `core/support_desk/features/tickets/api/serializers.py` (lines 50-54), [equipment/api/serializers.py](../../../core/labs/features/equipment/api/serializers.py#L355-L376) | `search` and `q` both accepted, `allow_blank=True`; equipment filters `category`, `kind`, `type`, `manufacturer` | `q`; `category_id`, `kind_id`, `type_id`, `manufacturer_id` (3) |
 | DRIFT-10 | Low | Support `OptionSerializer`, resource-audit `OptionSerializer`, `EquipmentOptionsSerializer`, `BenchSelectSerializer` | Same contract defined four times; Support `sku` is `allow_blank`, not nullable | `CatalogOptionSerializer` (1) |
-| DRIFT-11 | Low | [equipment/api/categories.py](../../../core/labs/features/equipment/api/categories.py#L406-L407) | `<category>/filters` registered twice | Remove the duplicate (3) |
+| DRIFT-11 | Low | `core/labs/features/equipment/api/categories.py` (lines 406-407) | `<category>/filters` registered twice | Remove the duplicate (3) |
 
 `benches/options` ([views.py](../../../core/labs/features/benches/api/views.py#L169-L197)) is closest to the target (`cap + 1`, `too_many_results`, patched-cap test) and is the reference implementation.
 

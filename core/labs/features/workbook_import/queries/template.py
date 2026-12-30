@@ -88,7 +88,11 @@ def template_rows() -> dict[str, list[tuple[Any, ...]]]:
         ),
         "countries": _limit(Country.objects.order_by("code").values_list("code", "name")),
         "cities": _limit(City.objects.order_by("name").values_list("name", "country__name")),
-        "buildings": _limit(Building.objects.order_by("name").values_list("name", "city__name", "address")),
+        "buildings": _limit(
+            Building.objects.order_by("name").values_list(
+                "name", "city__name", "address", "latitude", "longitude", "timezone"
+            )
+        ),
         "station_types": _limit(StationType.objects.order_by("name").values_list("name")),
         "bench_groups": _limit(BenchGroup.objects.order_by("name").values_list("name", "description", "active")),
         "bench_types": _limit(BenchType.objects.order_by("name").values_list("name", "description", "active")),
@@ -158,7 +162,10 @@ README_ROWS: tuple[tuple[str, str], ...] = (
         "Each sheet: row 1 = title, row 2 = column names (* = required), row 3 = hint. "
         "Enter data from row 4. Do not rename sheets or columns.",
     ),
-    ("Fill order", "Start with reference data (A), then spaces (B), equipment (C), and licenses and seats (D)."),
+    (
+        "Fill order",
+        "Start with reference data (A), then spaces (B), equipment and connections (C), and licenses and seats (D).",
+    ),
     (
         "Existing data",
         "Reference sheets are filled with what the system already has. Keep those rows; "
@@ -168,8 +175,8 @@ README_ROWS: tuple[tuple[str, str], ...] = (
         "New or update",
         "Choose the mode when you upload. Create new (default): every asset tag must be new; one that "
         "already exists is an error. Update existing: a row whose asset tag exists updates that record, "
-        "any other row is created. Rooms, stations, station slots, benches, equipment, bench placements and licenses "
-        "can be updated; reference rows are only ever matched.",
+        "any other row is created. Rooms, stations, station slots, benches, equipment, bench placements, connections "
+        "and licenses can be updated; reference rows are only ever matched.",
     ),
     (
         "Asset tag",
@@ -198,6 +205,13 @@ README_ROWS: tuple[tuple[str, str], ...] = (
         "it works now: In maintenance or Out of service opens a downtime from the import.",
     ),
     ("Placement", "A unit is either stored (Equipment > Storage Room) or on a bench (Bench Placements)."),
+    (
+        "Connections",
+        "One row per cable, lead or radio link, from the unit that supplies, controls or sends to the one that "
+        "receives. Both units need a place and at least one stands on a bench. Units, type and ports identify a "
+        "connection: name the ports when two units have several of one type. An import adds connections and, in "
+        "update mode, fills or changes their labels. Removing a row disconnects nothing; disconnect in the app.",
+    ),
     (
         "Licenses",
         "Register each license once by its asset tag. Pick values from the read-only License Catalog. "

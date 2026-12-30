@@ -3,16 +3,16 @@
 ## Roster
 | Role | File | Access | Use for |
 |---|---|---|---|
-| Engineering Lead | `.github/agents/engineering-lead.agent.md` | read | Intake, tiering, planning, delegation, completion report |
-| Architecture Agent | `.github/agents/architecture.agent.md` | design | Architecture review/generate/update: boundaries, dependency rules, model ownership, ADRs, Mermaid docs |
-| API Designer | `.github/agents/api-designer.agent.md` | design | Endpoint contracts, errors, pagination, versioning, OpenAPI |
-| Data Architect | `.github/agents/data-architect.agent.md` | design | Models, constraints, indexes, migrations, history, concurrency |
-| Backend Engineer | `.github/agents/backend-engineer.agent.md` | write | Implementation of approved designs |
-| Integration Engineer | `.github/agents/integration-engineer.agent.md` | write | Background jobs, outbox, webhooks, external systems, monitoring ingestion |
-| Security Engineer | `.github/agents/security-engineer.agent.md` | review | AuthN/AuthZ, threat model, data exposure, dependency risk |
-| QA Engineer | `.github/agents/qa-engineer.agent.md` | write | Test strategy and test code, concurrency/contract/migration tests |
-| DevOps & Reliability Engineer | `.github/agents/devops-reliability-engineer.agent.md` | write | CI/CD, containers, observability, rollout, backup/restore |
-| Independent Code Reviewer | `.github/agents/independent-code-reviewer.agent.md` | review | Adversarial review of the diff; verdict |
+| Engineering Lead (main session) | `docs/ai-team/engineering-lead.md` | write (T0, small T1) | Intake, tiering, planning, delegation, completion report |
+| Architecture Agent | `.claude/agents/architecture.md` | design | Architecture review/generate/update: boundaries, dependency rules, model ownership, ADRs, Mermaid docs |
+| API Designer | `.claude/agents/api-designer.md` | design | Endpoint contracts, errors, pagination, versioning, OpenAPI |
+| Data Architect | `.claude/agents/data-architect.md` | design | Models, constraints, indexes, migrations, history, concurrency |
+| Backend Engineer | `.claude/agents/backend-engineer.md` | write | Implementation of approved designs |
+| Integration Engineer | `.claude/agents/integration-engineer.md` | write | Background jobs, outbox, webhooks, external systems, monitoring ingestion |
+| Security Engineer | `.claude/agents/security-engineer.md` | review | AuthN/AuthZ, threat model, data exposure, dependency risk |
+| QA Engineer | `.claude/agents/qa-engineer.md` | write | Test strategy and test code, concurrency/contract/migration tests |
+| DevOps & Reliability Engineer | `.claude/agents/devops-reliability-engineer.md` | write | CI/CD, containers, observability, rollout, backup/restore |
+| Independent Code Reviewer | `.claude/agents/independent-code-reviewer.md` | review | Adversarial review of the diff; verdict |
 
 Activate only the roles the tier and change type need. A bigger team is not a better team.
 

@@ -1,7 +1,7 @@
 """Integration tests for analytics API endpoints — TDD red phase."""
 from __future__ import annotations
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 
 import pytest
 from django.utils import timezone
@@ -89,6 +89,10 @@ class TestEquipmentStatusSummary:
 
 @pytest.mark.django_db
 class TestLabEfficiency:
+    # Monday 09:00 in the lab: only official working hours count, so the sessions cannot hang on the current time.
+    MONDAY = datetime(2026, 3, 2, 9, 0, tzinfo=timezone.get_default_timezone())
+    WINDOW = {"ends_at_gte": "2026-03-02", "starts_at_lt": "2026-03-09"}
+
     def test_missing_window_returns_400(self, auth_client):
         resp = auth_client.get(f"{BASE}/lab-efficiency")
         assert resp.status_code == 400
@@ -97,10 +101,10 @@ class TestLabEfficiency:
         comp = ComputingEquipmentFactory()
         LabSessionLogFactory(
             computing_equipment=comp,
-            login_time=NOW - timedelta(hours=3),
-            logout_time=NOW - timedelta(hours=1),
+            login_time=self.MONDAY,
+            logout_time=self.MONDAY + timedelta(hours=2),
         )
-        resp = auth_client.get(f"{BASE}/lab-efficiency", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
+        resp = auth_client.get(f"{BASE}/lab-efficiency", self.WINDOW)
         assert resp.status_code == 200
         assert "data" in resp.json()
 
@@ -108,25 +112,25 @@ class TestLabEfficiency:
         comp = ComputingEquipmentFactory()
         LabSessionLogFactory(
             computing_equipment=comp,
-            login_time=NOW - timedelta(hours=3),
-            logout_time=NOW - timedelta(hours=1),
+            login_time=self.MONDAY,
+            logout_time=self.MONDAY + timedelta(hours=2),
         )
-        resp = auth_client.get(f"{BASE}/lab-efficiency", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
+        resp = auth_client.get(f"{BASE}/lab-efficiency", self.WINDOW)
         data = resp.json()["data"]
-        if data:
-            item = data[0]
-            assert "name" in item
-            assert "efficiency" in item
-            assert "duration" in item
-            assert "booking" in item
+        assert len(data) == 1
+        item = data[0]
+        assert "name" in item
+        assert "efficiency" in item
+        assert "duration" in item
+        assert "booking" in item
 
     def test_null_computer_name_is_returned_as_na(self, auth_client, db):
         LabSessionLogFactory(
             computing_equipment=None,
-            login_time=NOW - timedelta(hours=3),
-            logout_time=NOW - timedelta(hours=1),
+            login_time=self.MONDAY,
+            logout_time=self.MONDAY + timedelta(hours=2),
         )
-        resp = auth_client.get(f"{BASE}/lab-efficiency", {"ends_at_gte": FROM_DT, "starts_at_lt": TO_DT})
+        resp = auth_client.get(f"{BASE}/lab-efficiency", self.WINDOW)
 
         assert resp.status_code == 200
         assert resp.json()["data"][0]["computer_name"] == "N/A"

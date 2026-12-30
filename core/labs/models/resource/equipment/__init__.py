@@ -1,4 +1,5 @@
 from .computing import ComputingProfile, TechnicalUser
+from .connection import EquipmentConnection, EquipmentConnectionEndReason, EquipmentConnectionType
 from .display import DisplayResolution, DisplaySize
 from .equipment import (
     CALIBRATION_DUE_SOON_DAYS,
@@ -29,6 +30,7 @@ from .specification import ProductModelSpecification, SpecificationDefinition
 
 __all__ = [
     "ComputingProfile", "TechnicalUser",
+    "EquipmentConnection", "EquipmentConnectionEndReason", "EquipmentConnectionType",
     "DisplayResolution", "DisplaySize",
     "NetworkingProtocol",
     "SampleCharacteristic", "SampleCustomer",

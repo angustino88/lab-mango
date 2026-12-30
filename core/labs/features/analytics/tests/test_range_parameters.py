@@ -9,7 +9,7 @@ import pytest
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from core.labs.features.analytics.queries.calculations import SLOT_LABELS, overlap_seconds, share_in_window
+from core.labs.features.analytics.queries.calculations import overlap_seconds, share_in_window
 from core.labs.models import Bench, BenchBooking, BookingApprovalStatus, BookingStatus, ProjectUsageObservation
 from tests.factories import (
     BenchBookingFactory,
@@ -81,12 +81,13 @@ class TestUtilizationWindow:
     def test_lab_efficiency_counts_only_session_time_inside_the_window(self, coord_client):
         LabSessionLogFactory(
             bench=None,
-            login_time=LOWER - timedelta(hours=2),
-            logout_time=LOWER + timedelta(hours=2),
+            login_time=LOWER + timedelta(hours=2),
+            logout_time=LOWER + timedelta(hours=6),
             active_duration_seconds=4 * 3600,
-        )  # 4 h session, 2 h inside
+        )  # 4 h session, Monday 09:00-13:00 in the lab, 2 h inside a window that starts at 11:00
+        window = {**WINDOW, "ends_at_gte": (LOWER + timedelta(hours=4)).isoformat()}
 
-        data = coord_client.get(f"{BASE}/lab-efficiency", {**WINDOW, "top": "10"}).json()["data"]
+        data = coord_client.get(f"{BASE}/lab-efficiency", {**window, "top": "10"}).json()["data"]
 
         assert [row["duration"] for row in data] == [2.0]
 
@@ -94,12 +95,13 @@ class TestUtilizationWindow:
         LabSessionLogFactory(
             bench=None,
             booking_code="BOOKING-TOUCH",
-            login_time=LOWER - timedelta(hours=1),
-            logout_time=LOWER,
-            active_duration_seconds=3600,
-        )
+            login_time=LOWER + timedelta(hours=2),
+            logout_time=LOWER + timedelta(hours=4),
+            active_duration_seconds=2 * 3600,
+        )  # Monday 09:00-11:00 in the lab, official hours that end as the window starts
+        window = {**WINDOW, "ends_at_gte": (LOWER + timedelta(hours=4)).isoformat()}
 
-        data = coord_client.get(f"{BASE}/lab-efficiency", {**WINDOW, "top": "10"}).json()["data"]
+        data = coord_client.get(f"{BASE}/lab-efficiency", {**window, "top": "10"}).json()["data"]
 
         assert data == []
 
@@ -126,16 +128,94 @@ class TestUtilizationWindow:
         # Unclipped this would be 4 h used / 4 h booked = 1.0.
         assert {row["remote_user"]: row["efficiency"] for row in data} == {"clipped": 0.5}
 
-    def test_timeframe_buckets_clipped_time_by_the_session_clock_whatever_offset_the_client_sends(self, coord_client):
-        # Monday 01:00Z-03:00Z; the window starts at 02:00Z, sent as 09:00+07:00.
+    @pytest.mark.parametrize("lower", ["2026-03-02T09:00:00+07:00", "2026-03-02T02:00:00Z"])
+    def test_timeframe_buckets_clipped_time_by_the_lab_clock_whatever_offset_the_client_sends(
+        self, coord_client, lower
+    ):
+        # Monday 08:00-10:00 in the lab (TIME_ZONE, UTC+7), stored as 01:00Z-03:00Z; the window starts at 09:00.
         _session("tz", LOWER + timedelta(hours=1), LOWER + timedelta(hours=3))
-        window = {"ends_at_gte": "2026-03-02T09:00:00+07:00", "starts_at_lt": UPPER.isoformat()}
+
+        data = coord_client.get(
+            f"{BASE}/lab-usage-by-timeframe", {"ends_at_gte": lower, "starts_at_lt": UPPER.isoformat()}
+        ).json()["data"]
+
+        assert {row["timeslot"]: row["usage"] for row in data if row["usage"]} == {"08h-10h": 1.0}
+
+    def test_timeframe_takes_the_weekend_from_the_lab_clock(self, coord_client):
+        lab = timezone.get_default_timezone()
+        # Monday 05:00-06:00 in the lab is still Sunday in UTC; Saturday 05:00-06:00 is still Friday.
+        _session("monday", datetime(2026, 3, 9, 5, tzinfo=lab), datetime(2026, 3, 9, 6, tzinfo=lab))
+        _session("saturday", datetime(2026, 3, 7, 5, tzinfo=lab), datetime(2026, 3, 7, 6, tzinfo=lab))
+        window = {"ends_at_gte": "2026-03-02T00:00:00+07:00", "starts_at_lt": "2026-03-10T00:00:00+07:00"}
 
         data = coord_client.get(f"{BASE}/lab-usage-by-timeframe", window).json()["data"]
 
-        usage = {row["timeslot"]: row["usage"] for row in data}
-        assert usage[SLOT_LABELS[1]] == 1.0  # 02h-04h: the hour inside the window
-        assert sum(usage.values()) == 1.0
+        assert {row["timeslot"]: row["usage"] for row in data if row["usage"]} == {"04h-06h": 1.0}
+
+    @pytest.mark.parametrize(
+        ("lower", "upper"),
+        [
+            ("2026-03-02T09:00:00+07:00", "2026-03-02T17:00:00+07:00"),
+            ("2026-03-02T02:00:00Z", "2026-03-02T10:00:00Z"),
+            ("2026-03-01T21:00:00-05:00", "2026-03-02T05:00:00-05:00"),
+        ],
+    )
+    def test_official_hours_are_the_labs_whatever_offset_the_client_sends(self, coord_client, lower, upper):
+        # Monday 09:00-17:00 in the lab (TIME_ZONE, UTC+7), the same eight hours in three offsets; two of them used.
+        _session("tz", LOWER + timedelta(hours=3), LOWER + timedelta(hours=5))
+        window = {"ends_at_gte": lower, "starts_at_lt": upper}
+
+        efficiency = coord_client.get(f"{BASE}/lab-efficiency", window).json()["data"]
+        booked_vs_used = coord_client.get(f"{BASE}/booked-vs-used", window).json()["data"]
+
+        assert [row["efficiency"] for row in efficiency] == [0.25]
+        assert booked_vs_used["official_working_hours"] == 8.0
+
+    @pytest.mark.parametrize("url", ["lab-efficiency", "booked-vs-used"])
+    @pytest.mark.parametrize(
+        ("lower", "upper"),
+        [
+            ("0001-01-01T00:00:00+14:00", "0001-01-02T00:00:00Z"),
+            ("9999-12-30T00:00:00Z", "9999-12-31T23:00:00Z"),
+        ],
+    )
+    def test_a_bound_with_no_lab_time_is_refused(self, coord_client, url, lower, upper):
+        response = coord_client.get(f"{BASE}/{url}", {"ends_at_gte": lower, "starts_at_lt": upper})
+
+        assert response.status_code == 400, response.content
+        assert response.json()["error"]["code"] == "invalid_query"
+
+    @pytest.mark.parametrize("url", ["lab-efficiency", "booked-vs-used"])
+    @pytest.mark.parametrize("upper", ["2026-01-05T00:00:01+07:00", "9999-12-31T23:00:00Z"])
+    def test_a_window_over_five_years_is_refused(self, coord_client, url, upper):
+        # The longest window that starts on 1 January 2021 (1830 days) ends as 5 January 2026 begins in the lab.
+        response = coord_client.get(f"{BASE}/{url}", {"ends_at_gte": "2021-01-01", "starts_at_lt": upper})
+
+        assert response.status_code == 400, response.content
+        assert response.json()["error"]["details"] == [
+            {"field": "starts_at_lt", "code": "invalid_range", "message": "The window may cover at most 1830 days."}
+        ]
+
+    @pytest.mark.parametrize("url", ["lab-efficiency", "booked-vs-used"])
+    def test_a_window_of_five_years_is_accepted(self, coord_client, url):
+        window = {"ends_at_gte": "2021-01-01", "starts_at_lt": "2026-01-05"}
+
+        assert coord_client.get(f"{BASE}/{url}", window).status_code == 200
+
+    @pytest.mark.parametrize(
+        "url",
+        [
+            "project-usage",
+            "user-lab-usage",
+            "user-booking-efficiency",
+            "lab-usage-by-timeframe",
+            "equipment-availability",
+        ],
+    )
+    def test_reports_without_official_hours_still_accept_an_open_end(self, coord_client, url):
+        window = {"ends_at_gte": "2026-03-02", "starts_at_lt": "9999-12-31"}
+
+        assert coord_client.get(f"{BASE}/{url}", window).status_code == 200
 
     @pytest.mark.parametrize("url", ["lab-efficiency", "user-lab-usage", "lab-usage-by-timeframe"])
     @pytest.mark.parametrize("key", ["bogus", "from_date_time", "to_date_time"])
@@ -220,7 +300,7 @@ class TestInsightWindow:
         assert error["code"] == "invalid_query"
         assert [detail["field"] for detail in error["details"]] == [old]
 
-    @pytest.mark.parametrize("url", ["booked-vs-used", "equipment-availability"])
+    @pytest.mark.parametrize("url", ["lab-efficiency", "booked-vs-used", "equipment-availability"])
     def test_equal_bounds_are_an_empty_window(self, coord_client, url):
         response = coord_client.get(
             f"{BASE}/{url}", {"ends_at_gte": LOWER.isoformat(), "starts_at_lt": LOWER.isoformat()}

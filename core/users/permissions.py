@@ -25,14 +25,18 @@ class LabsPermission(models.TextChoices):
     """Every Labs permission. The label describes what it allows."""
 
     # Lab Member
-    DASHBOARD_READ = "dashboard.read", "Read the dashboard: overview, summary and bench detail with equipment mapping"
+    DASHBOARD_READ = (
+        "dashboard.read",
+        "Read the dashboard: overview, summary and bench detail with equipment mapping; star benches for oneself",
+    )
     LEADERBOARD_READ = (
         "leaderboard.read",
         "Read the leaderboard, bench and user profiles and usage, and one's own assessment",
     )
     BENCH_BOOKING_MANAGE_OWN = (
         "bench_booking.manage_own",
-        "Create, change and cancel one's own bench bookings; read the bench picker and lab projects for booking",
+        "Create, change and cancel one's own bench bookings; "
+        "read the bench picker, bench downtime and lab projects for booking",
     )
     ORGANIZATION_READ = "organization.read", "Read the organization lookups (departments, groups) other screens use"
 
@@ -59,7 +63,7 @@ class LabsPermission(models.TextChoices):
     ASSESSMENT_READ_ANY = "assessment.read_any", "Read the KPI assessment of any user or bench"
     REFERENCE_DATA_IMPORT = (
         "reference_data.import",
-        "Add lab reference data: lab projects and bench, location and license catalogs",
+        "Add lab reference data: lab projects and bench, location and license catalogs; set where a building stands",
     )
     AGENT_MANAGE = "agent.manage", "Read, register, grant, revoke and decommission agents"
     SERVICE_DESK_HANDLE = "service_desk.handle", "Handle service desk tickets as an agent"

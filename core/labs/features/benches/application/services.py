@@ -23,6 +23,7 @@ from core.labs.models import (
     BenchBooking,
     BenchFavorite,
     BenchGroup,
+    BenchSetupTemplate,
     BenchType,
     Booking,
     Group,
@@ -54,6 +55,7 @@ WRITE_FIELDS = (
     "remark",
     "bench_group_id",
     "type_id",
+    "setup_template_id",
     "description",
     "documentation_url",
     "setup_location_id",
@@ -135,6 +137,22 @@ def _validate_references(bench, data):
                 ) from error
             if not reference.active:
                 raise ValidationError({field.removesuffix("_id"): "Select an active reference."})
+    template_id = data.get("setup_template_id")
+    # A bench keeps following a template that was deactivated later.
+    if template_id is not None and not Bench.objects.filter(pk=bench.pk, setup_template_id=template_id).exists():
+        # Locked, so the template cannot be deleted before the bench that follows it is saved.
+        is_active = (
+            BenchSetupTemplate.objects.select_for_update(no_key=True)
+            .filter(pk=template_id)
+            .values_list("is_active", flat=True)
+            .first()
+        )
+        if is_active is None:
+            raise DRFValidationError(
+                {"setup_template_id": [ErrorDetail("Select an existing setup template.", code="does_not_exist")]}
+            )
+        if not is_active:
+            raise ValidationError({"setup_template_id": "Select an active setup template."})
     if not isinstance(bench.required_utilities, dict):
         raise ValidationError({"required_utilities": "Utilities must be an object."})
 
@@ -364,7 +382,7 @@ def force_delete_bench(*, bench_id, reason, confirm=True, actor):
 @_command
 def _force_delete_bench_tx(*, bench_id, reason: str, actor):
     bench, _ = _lock_bench(bench_id, {})
-    released_equipment = close_placements_for_location(bench_id=bench.pk, actor=actor)
+    closed = close_placements_for_location(bench_id=bench.pk, actor=actor)
     active_bookings = list(
         BenchBooking.objects.select_for_update()
         .filter(bench_id=bench.pk, status__in=Booking.ACTIVE_STATUSES)
@@ -379,7 +397,7 @@ def _force_delete_bench_tx(*, bench_id, reason: str, actor):
     ResourceDowntime.objects.close_all(bench, actor=actor)
     if bench.station_slot_id is not None:
         StationSlot.objects.select_for_update().get(pk=bench.station_slot_id)
-    released = {"equipment": released_equipment, "bookings": len(active_bookings)}
+    released = {"equipment": closed.equipment, "bookings": len(active_bookings)}
     acting_user = actor if getattr(actor, "is_authenticated", False) else None
     if acting_user is not None:
         content_type = ContentType.objects.get_for_model(bench, for_concrete_model=False)
@@ -389,7 +407,7 @@ def _force_delete_bench_tx(*, bench_id, reason: str, actor):
             action=ResourceChangeLog.Action.DELETE,
             field_name="force_delete",
             old_value=None,
-            new_value={"reason": reason, "released": released},
+            new_value={"reason": reason, "released": {**released, "connections": closed.connections}},
         ).save(actor=acting_user)
     bench.station_slot = None
     bench.setup_location = None

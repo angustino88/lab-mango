@@ -35,12 +35,22 @@ def test_band_edges(total, band):
     assert band_for(total, good_from=80, poor_below=60) == band
 
 
-def test_critical_check_scored_two_or_less_caps_a_good_band():
-    rows = [answer(pillar, score=5) for pillar in PILLAR_ORDER] + [answer("shine", score=2, weight=3, critical=True)]
+@pytest.mark.parametrize("score", [0, 2, 4])
+def test_any_problem_on_a_critical_check_caps_a_good_band(score):
+    rows = [answer(pillar, score=5) for pillar in PILLAR_ORDER for _ in range(4)]
+    rows.append(answer("shine", score=score, critical=True))
     result = score_audit(rows, pillars=PILLAR_ORDER, good_from=80, poor_below=60)
     assert result.total_pct >= 80
     assert result.band == "needs_work"
     assert result.capped_by_critical is True
+
+
+def test_a_clean_or_not_applicable_critical_check_does_not_cap():
+    rows = [answer(pillar, score=5) for pillar in PILLAR_ORDER]
+    rows += [answer("shine", score=5, critical=True), answer("shine", score=None, na=True, critical=True)]
+    result = score_audit(rows, pillars=PILLAR_ORDER, good_from=80, poor_below=60)
+    assert result.band == "good"
+    assert result.capped_by_critical is False
 
 
 def test_critical_cap_does_not_raise_a_poor_band_or_flag_it():

@@ -57,18 +57,17 @@ paths:
         name: ends_at_gte
         schema:
           type: string
-        description: 'Window start (included): counts bookings, sessions and equipment
-          states whose end is at or after this instant (ends_at >= value). Accepts
-          strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware RFC3339
-          datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
+        description: 'Window start (included): counts bookings and sessions whose
+          end is at or after this instant (ends_at >= value). Accepts strict YYYY-MM-DD
+          (midnight in Django TIME_ZONE) or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: starts_at_lt
         schema:
           type: string
-        description: 'Window end (excluded): counts bookings, sessions and equipment
-          states whose start is before this instant (starts_at < value). Must be later
-          than ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE)
+        description: 'Window end (excluded): counts bookings and sessions whose start
+          is before this instant (starts_at < value). Must be later than ends_at_gte,
+          by at most 1830 days. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE)
           or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       tags:
@@ -604,18 +603,18 @@ paths:
   /api/labs/analytics/lab-efficiency:
     get:
       operationId: labs_analytics_lab_efficiency_retrieve
-      description: Efficiency and duration utilization for computing assets in laboratory
-        benches.
+      description: 'Bench utilization: the share of the official working hours in
+        the window that each bench was in use.'
       parameters:
       - in: query
         name: ends_at_gte
         schema:
           type: string
-        description: 'Window start (included): counts sessions, bookings and usage
-          records whose end is at or after this instant (ends_at >= value); only their
-          time inside the window counts, and one that only touches this bound has
-          none and is left out. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE)
-          or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
+        description: 'Window start (included): counts sessions whose end is at or
+          after this instant (ends_at >= value); only their time inside the window
+          and inside official working hours counts, and one with none is left out.
+          Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or an offset-aware
+          RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: order
@@ -633,10 +632,10 @@ paths:
         name: starts_at_lt
         schema:
           type: string
-        description: 'Window end (excluded): counts sessions, bookings and usage records
-          whose start is before this instant (starts_at < value). Must be later than
-          ends_at_gte. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE) or
-          an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
+        description: 'Window end (excluded): counts sessions whose start is before
+          this instant (starts_at < value). Must be later than ends_at_gte, by at
+          most 1830 days. Accepts strict YYYY-MM-DD (midnight in Django TIME_ZONE)
+          or an offset-aware RFC3339 datetime (YYYY-MM-DDTHH:MM:SS[.fraction](Z|+HH:MM)).'
         required: true
       - in: query
         name: top
@@ -1902,18 +1901,30 @@ components:
       properties:
         name:
           type: string
+          description: The bench, or "No bench" for a computer that stood on none.
         lab_name:
           type: string
+          description: Same value as `name`.
         computer_name:
           type: string
+          description: 'The bench''s computers used in official working hours, in
+            name order, separated by commas. For display: a name can itself hold a
+            comma.'
         efficiency:
           type: number
           format: double
+          description: 'Bench utilization: `duration` divided by the official working
+            hours in the window, 0-1.'
         duration:
           type: number
           format: double
+          description: Official working hours in the window (Mon-Fri 09:00-17:00 lab
+            time) with someone logged in on the bench; sessions that overlap count
+            once. A bench with none has no row.
         booking:
           type: integer
+          description: Different booking codes used on the bench in official working
+            hours.
       required:
       - booking
       - computer_name

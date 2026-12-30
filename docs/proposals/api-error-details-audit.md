@@ -10,8 +10,8 @@ Audit and, where approved, fix API error details so failures use the repository'
 
 ## Required reading and workflow
 
-- [ ] Read `AGENTS.md`, applicable `.github/instructions/`, `docs/ai-team/team.md`, and `docs/ai-team/quality-gates.md`.
-- [ ] Read `.github/instructions/api-design.instructions.md`, `docs/api/response-standard.md`, and `docs/api/response-golden-examples.md`.
+- [ ] Read `AGENTS.md`, applicable `.claude/rules/`, `docs/ai-team/team.md`, and `docs/ai-team/quality-gates.md`.
+- [ ] Read `.claude/rules/api-design.md`, `docs/api/response-standard.md`, and `docs/api/response-golden-examples.md`.
 - [ ] Identify the Engineering Lead and relevant specialists; follow the repository's T2 design/review workflow before merge.
 - [ ] Check applicable ADRs and existing API/schema conventions.
 - [ ] Keep active implementation scope to `core/`; do not modify `features_old_do_not_edit_only_ref/`.
