@@ -14,8 +14,9 @@ Windows Service and reports the result.
 | S1 | Lab operators may install software |
 | S2 | No installs started from the computer itself. Pacman is removed |
 | S3 | Artifactory access is read-only |
-| S4 | The package list is read from Artifactory. There is no approval step in Lab Mango: every package in the configured repository can be installed |
+| S4 | The package list is read from Artifactory. By default every package in the configured repository can be installed, without an approval step |
 | S5 | Who publishes to that repository is managed in Artifactory and is out of scope here |
+| S6 | An approved tool list can be switched on when it is needed ([below](#optional-approved-tool-list)) |
 
 Open decisions are in [section 13](#13-decisions-needed).
 
@@ -120,6 +121,26 @@ a reserved booking that starts within the time limit of an install. The job stay
 
 A booking made after the start is not blocked: the tray application tells the person that software is being installed.
 An operator who needs certainty schedules a downtime window first. Installing during downtime is allowed.
+
+### Optional: approved tool list
+
+Off by default, and not needed for the first release. One backend setting, `SOFTWARE_APPROVED_LIST_ENABLED`, switches it on:
+
+| Setting | Lab operators can install |
+|---|---|
+| Off (default) | Every package in the repository |
+| On | Only packages marked as approved |
+
+- The list is a mark on the packages read from Artifactory, not a second list to keep up to date. A new package starts as
+  not approved. Approval covers the package, with all its versions.
+- The backend checks it when a job is requested and again when the agent claims it. A queued job whose package is no
+  longer approved becomes `failed` with `package_not_approved`.
+- Removing software is always allowed, and nothing is uninstalled because a package is not approved.
+- Mark the tools in use **before** switching it on. With an empty list nothing can be installed.
+- It adds `is_approved`, `approved_by` and `approved_at` to `SoftwarePackage`, and the routes
+  `POST /software-packages/{id}/actions/approve` and `.../actions/withdraw-approval`. Both set a target state, so
+  repeating them changes nothing. The Software packages screen gets the matching switch and filter.
+- Who may change the list is decision Q5.
 
 ## 4. Ownership
 
@@ -280,7 +301,7 @@ The backend sends the allowed actions and waiting reasons; the browser does not 
 | 2. See | Models, snapshot route, Software tab, read-only | Installed software is shown for every computer that has the service |
 | 3. Install | Package sync, jobs, agent worker, notifications; one computer at a time | All criteria of section 1 pass on two pilot benches |
 | 4. Remove Pacman | See below | No Pacman left, its account revoked |
-| 5. Later | Tool profiles, several computers at once, service desk link | Separate approval |
+| 5. Later | Approved tool list when needed (S6), tool profiles, several computers at once, service desk link | Separate approval |
 
 **Switching off:** a setting stops giving out jobs at once; running installs finish. The agent has its own setting in
 the administrator's file, off by default, so each computer is switched on deliberately. Older agents do not know the
@@ -324,6 +345,7 @@ reason, age of the last package sync.
 | Q2 | May the backend server reach Artifactory? | Yes, read-only. Otherwise an agent has to report the package list, which is more work and less reliable |
 | Q3 | How long are jobs kept? | Without limit; the output for 30 days |
 | Q4 | Missing API mechanisms (section 6) | Build `Idempotency-Key` and relation-id checks first, as separate changes |
+| Q5 | Who may change the approved tool list, once it is used? | Lab Administrators, with a new permission `software_package.manage`. If lab operators can change it, it is a reminder and not a restriction |
 
 ## 14. Alternatives considered
 
