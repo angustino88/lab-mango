@@ -6,6 +6,7 @@ and rules are in [the command spec](../../commands/docs/spec.md).
 
 A lab operator opens a computer's **Software** panel, picks a package and a version from Artifactory, and the agent on
 that computer installs it with Chocolatey as the Windows service. Nothing can be requested from the computer itself.
+Several packages or computers at once: [software jobs](../../software_jobs/docs/spec.md).
 
 ## Models (`core/agents/models/software.py`)
 
@@ -34,7 +35,9 @@ that computer installs it with Chocolatey as the Windows service. Nothing can be
 
 | Route | Who | Meaning |
 |---|---|---|
-| `GET /api/software-packages?q=` | `agent.manage` | Packages that can be installed, by name |
+| `GET /api/software-packages?q=&agent_ids=&presence=` | `agent.manage` | Packages that can be installed, by name. With `agent_ids` (at most 50) each says on which of these computers it is; `presence` keeps `installed`, `not_installed` or `update_available` |
+| `GET /api/software-computers?q=&agent_ids=` | `agent.manage` | Computers with an active agent, their last report and why they are not ready |
+| `GET /api/software-catalog` | `agent.manage` | How fresh the package list is, and why the last read failed |
 | `GET /api/software-packages/{id}` | `agent.manage` | One package with its versions, newest first |
 | `GET /api/agents/{agent_id}/software` | `agent.manage` | Installed packages compared with the repository, readiness, state of the catalog |
 | `POST /api/agents/{agent_id}/commands` | `agent.manage` | `install_software` `{package_name, version}` (also upgrades and downgrades), `remove_software` `{package_name}` |

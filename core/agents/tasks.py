@@ -2,5 +2,12 @@
 
 from core.agents.features.commands.tasks import reconcile_commands_task, sign_command_task
 from core.agents.features.software.tasks import sync_software_catalog_task
+from core.agents.features.software_jobs.tasks import start_next_jobs_task, start_waiting_jobs_task
 
-__all__ = ["reconcile_commands_task", "sign_command_task", "sync_software_catalog_task"]
+__all__ = [
+    "reconcile_commands_task",
+    "sign_command_task",
+    "start_next_jobs_task",
+    "start_waiting_jobs_task",
+    "sync_software_catalog_task",
+]

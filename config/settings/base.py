@@ -440,6 +440,12 @@ CELERY_BEAT_SCHEDULE = {
         "task": "agents.commands.purge_results",
         "schedule": crontab(hour=3, minute=17),
     },
+    # Software jobs: start the next one on every computer that is free. A finished command starts it at once; this
+    # catches what was missed. Idempotent.
+    "agent-software-jobs-start": {
+        "task": "agents.software_jobs.start_waiting",
+        "schedule": 60.0,
+    },
     # Software packages and versions copied from Artifactory; a failed read keeps the last list. Idempotent.
     "agent-software-catalog-sync": {
         "task": "agents.software.sync_catalog",

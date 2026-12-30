@@ -9052,6 +9052,38 @@ components:
           default: public
       required:
       - body
+    ComparedPackage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+          description: Package ID in the repository; use it to install.
+        title:
+          type: string
+          readOnly: true
+        summary:
+          type: string
+          readOnly: true
+        latest_version:
+          type: string
+          readOnly: true
+        computers:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageOnComputer'
+          readOnly: true
+          description: Which of the computers in agent_ids have this package.
+      required:
+      - computers
+      - id
+      - latest_version
+      - name
+      - summary
+      - title
     CompleteFiveSFixRequest:
       type: object
       properties:
@@ -28472,6 +28504,23 @@ components:
       - name
       - url
       - version
+    PackageOnComputer:
+      type: object
+      properties:
+        agent_id:
+          type: integer
+          readOnly: true
+        version:
+          type: string
+          readOnly: true
+        has_update:
+          type: boolean
+          readOnly: true
+      required:
+      - agent_id
+      - has_update
+      - version
+      x-embedded-resource: true
     PaginationMeta:
       type: object
       properties:
@@ -36799,6 +36848,101 @@ components:
       - items
       - next_after
       x-protocol-spec: docs/agent-platform/routing-sync.md
+    SoftwareBatch:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        is_booking_override:
+          type: boolean
+          readOnly: true
+        reason:
+          type: string
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        job_counts:
+          allOf:
+          - $ref: '#/components/schemas/SoftwareJobCounts'
+          readOnly: true
+      required:
+      - created_at
+      - created_by
+      - id
+      - is_booking_override
+      - job_counts
+      - reason
+    SoftwareBatchCancelSerializersSoftwareBatchDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareBatch'
+      required:
+      - data
+    SoftwareBatchCreate:
+      type: object
+      properties:
+        agent_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: Agents of the computers.
+          maxItems: 50
+          minItems: 1
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoftwareChange'
+          description: Done on every computer, one after the other in this order.
+            At most 500 jobs (computers times packages).
+          maxItems: 20
+          minItems: 1
+        is_booking_override:
+          type: boolean
+          default: false
+          description: Also change computers with a booking in progress. Needs a reason.
+            Without it they are skipped.
+        reason:
+          type: string
+          default: ''
+          maxLength: 500
+      required:
+      - agent_ids
+      - changes
+    SoftwareBatchCreateSerializersSoftwareBatchDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareBatch'
+      required:
+      - data
+    SoftwareBatchDetailSerializersSoftwareBatchDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareBatch'
+      required:
+      - data
+    SoftwareCatalogDetailSerializersSoftwareCatalogStatusDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareCatalogStatus'
+      required:
+      - data
     SoftwareCatalogStatus:
       type: object
       properties:
@@ -36818,6 +36962,316 @@ components:
       - error_code
       - is_configured
       - synced_at
+    SoftwareChange:
+      type: object
+      properties:
+        action:
+          $ref: '#/components/schemas/SoftwareChangeActionEnum'
+        package_name:
+          type: string
+          maxLength: 100
+        version:
+          type: string
+          description: 'install_software: the version the computers should have. Refused
+            for remove_software.'
+          maxLength: 64
+      required:
+      - action
+      - package_name
+    SoftwareChangeActionEnum:
+      enum:
+      - install_software
+      - remove_software
+      type: string
+      description: '* `install_software` - Install software
+
+        * `remove_software` - Remove software'
+    SoftwareComputer:
+      type: object
+      description: A computer whose agent can be asked to install software, and whether
+        it is ready.
+      properties:
+        agent_id:
+          type: integer
+          readOnly: true
+        equipment:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        sku:
+          type: string
+          readOnly: true
+        health:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        reported_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: Null until the agent has reported its software once; it cannot
+            install before that.
+        not_ready_reason:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+      required:
+      - agent_id
+      - equipment
+      - health
+      - not_ready_reason
+      - reported_at
+      - sku
+    SoftwareComputerListSerializersSoftwareComputerPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/SoftwareComputerListSerializersSoftwareComputerPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoftwareComputer'
+      required:
+      - data
+      - meta
+    SoftwareComputerListSerializersSoftwareComputerPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    SoftwareComputerListSerializersSoftwareComputerPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/SoftwareComputerListSerializersSoftwareComputerPagination'
+      required:
+      - pagination
+    SoftwareJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        batch_id:
+          type: string
+          format: uuid
+          readOnly: true
+        agent_id:
+          type: integer
+          readOnly: true
+        equipment:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        package_name:
+          type: string
+          readOnly: true
+        version:
+          type: string
+          readOnly: true
+          description: Empty for a removal.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+          description: Whether the computer has not begun this job.
+        result_code:
+          type: string
+          readOnly: true
+          description: Why the job never started.
+        result_detail:
+          type: string
+          readOnly: true
+        has_result:
+          type: boolean
+          readOnly: true
+          description: Whether the command's detail carries a `result`.
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        cancelled_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When a job that never started was given up.
+        command:
+          allOf:
+          - $ref: '#/components/schemas/SoftwareJobCommand'
+          readOnly: true
+          nullable: true
+      required:
+      - action
+      - agent_id
+      - batch_id
+      - can_cancel
+      - cancelled_by
+      - command
+      - completed_at
+      - created_at
+      - created_by
+      - equipment
+      - has_result
+      - id
+      - package_name
+      - result_code
+      - result_detail
+      - state
+      - version
+    SoftwareJobCancelSerializersSoftwareJobDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareJob'
+      required:
+      - data
+    SoftwareJobCommand:
+      type: object
+      description: The agent command a started job became. Its detail has the installer's
+        output.
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+        acked_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        result_code:
+          type: string
+          readOnly: true
+        result_detail:
+          type: string
+          readOnly: true
+      required:
+      - acked_at
+      - completed_at
+      - expires_at
+      - id
+      - result_code
+      - result_detail
+      - status
+      x-embedded-resource: true
+    SoftwareJobCounts:
+      type: object
+      properties:
+        waiting:
+          type: integer
+          readOnly: true
+        running:
+          type: integer
+          readOnly: true
+        succeeded:
+          type: integer
+          readOnly: true
+        not_completed:
+          type: integer
+          readOnly: true
+      required:
+      - not_completed
+      - running
+      - succeeded
+      - waiting
+    SoftwareJobListSerializersSoftwareJobPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/SoftwareJobListSerializersSoftwareJobPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoftwareJob'
+      required:
+      - data
+      - meta
+    SoftwareJobListSerializersSoftwareJobPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    SoftwareJobListSerializersSoftwareJobPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/SoftwareJobListSerializersSoftwareJobPagination'
+      required:
+      - pagination
     SoftwareNotReadyReasonEnum:
       enum:
       - chocolatey_missing
@@ -36870,20 +37324,20 @@ components:
           $ref: '#/components/schemas/SoftwarePackage'
       required:
       - data
-    SoftwarePackageListSerializersSoftwarePackageSummaryPaginatedResponse:
+    SoftwarePackageListSerializersComparedPackagePaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
         meta:
-          $ref: '#/components/schemas/SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta'
+          $ref: '#/components/schemas/SoftwarePackageListSerializersComparedPackagePaginationMeta'
         data:
           type: array
           items:
-            $ref: '#/components/schemas/SoftwarePackageSummary'
+            $ref: '#/components/schemas/ComparedPackage'
       required:
       - data
       - meta
-    SoftwarePackageListSerializersSoftwarePackageSummaryPagination:
+    SoftwarePackageListSerializersComparedPackagePagination:
       type: object
       properties:
         count:
@@ -36907,38 +37361,13 @@ components:
       - page
       - page_size
       - previous
-    SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta:
+    SoftwarePackageListSerializersComparedPackagePaginationMeta:
       type: object
       properties:
         pagination:
-          $ref: '#/components/schemas/SoftwarePackageListSerializersSoftwarePackageSummaryPagination'
+          $ref: '#/components/schemas/SoftwarePackageListSerializersComparedPackagePagination'
       required:
       - pagination
-    SoftwarePackageSummary:
-      type: object
-      properties:
-        id:
-          type: integer
-          readOnly: true
-        name:
-          type: string
-          readOnly: true
-          description: Package ID in the repository; use it to install.
-        title:
-          type: string
-          readOnly: true
-        summary:
-          type: string
-          readOnly: true
-        latest_version:
-          type: string
-          readOnly: true
-      required:
-      - id
-      - latest_version
-      - name
-      - summary
-      - title
     SoftwareVersion:
       type: object
       properties:

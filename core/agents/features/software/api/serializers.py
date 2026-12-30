@@ -1,18 +1,43 @@
 """Payload shapes of the software feature."""
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from core.agents.models import SoftwareNotReadyReason
+from core.agents.queries import AgentHealth, agent_health
+from core.common.api.filtering import CSVField, PositiveIDField
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.search import SearchQueryMixin
-from core.common.api.summary_serializers import choice_field
+from core.common.api.summary_serializers import (
+    ChoiceSerializer,
+    RelationSerializer,
+    choice_field,
+    embedded_resource,
+    to_choice,
+)
 
-from ..contracts import MAX_REPORTED_PACKAGES
+from ..contracts import MAX_COMPARED_COMPUTERS, MAX_REPORTED_PACKAGES
+from ..queries import PackagePresence
 from ..versions import MAX_VERSION
 
 
 class SoftwarePackageQuerySerializer(SearchQueryMixin, PageNumberQuerySerializer):
     search_target = "search"
+
+    agent_ids = CSVField(
+        PositiveIDField(),
+        max_items=MAX_COMPARED_COMPUTERS,
+        required=False,
+        help_text="Comma-separated agents whose computers the packages are compared with (`computers`).",
+    )
+    presence = serializers.ChoiceField(
+        choices=PackagePresence.choices,
+        required=False,
+        help_text=(
+            "Needs agent_ids. installed: on at least one of these computers; not_installed: missing on at least one; "
+            "update_available: older than the repository's on at least one."
+        ),
+    )
 
 
 class SoftwarePackageSummarySerializer(serializers.Serializer):
@@ -24,6 +49,60 @@ class SoftwarePackageSummarySerializer(serializers.Serializer):
 
     class Meta:
         ref_name = "SoftwarePackageSummary"
+
+
+@embedded_resource
+class PackageOnComputerSerializer(serializers.Serializer):
+    agent_id = serializers.IntegerField(read_only=True)
+    version = serializers.CharField(read_only=True)
+    has_update = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        ref_name = "PackageOnComputer"
+
+
+class ComparedPackageSerializer(SoftwarePackageSummarySerializer):
+    computers = PackageOnComputerSerializer(
+        many=True, read_only=True, help_text="Which of the computers in agent_ids have this package."
+    )
+
+    class Meta:
+        ref_name = "ComparedPackage"
+
+
+class SoftwareComputerQuerySerializer(SearchQueryMixin, PageNumberQuerySerializer):
+    search_target = "search"
+
+    agent_ids = CSVField(PositiveIDField(), max_items=MAX_COMPARED_COMPUTERS, required=False)
+
+
+class SoftwareComputerSerializer(serializers.Serializer):
+    """A computer whose agent can be asked to install software, and whether it is ready."""
+
+    agent_id = serializers.IntegerField(source="pk", read_only=True)
+    equipment = RelationSerializer(read_only=True)
+    sku = serializers.CharField(source="equipment.sku", read_only=True)
+    health = serializers.SerializerMethodField()
+    reported_at = serializers.DateTimeField(
+        source="software.reported_at",
+        default=None,
+        read_only=True,
+        allow_null=True,
+        help_text="Null until the agent has reported its software once; it cannot install before that.",
+    )
+    not_ready_reason = serializers.SerializerMethodField()
+
+    @extend_schema_field(ChoiceSerializer)
+    def get_health(self, agent):
+        return to_choice(agent_health(agent), AgentHealth.choices)
+
+    @extend_schema_field(ChoiceSerializer(allow_null=True))
+    def get_not_ready_reason(self, agent):
+        report = getattr(agent, "software", None)
+        return to_choice(report.not_ready_reason, SoftwareNotReadyReason.choices) if report else None
+
+    class Meta:
+        ref_name = "SoftwareComputer"
 
 
 class SoftwareVersionSerializer(serializers.Serializer):

@@ -255,7 +255,8 @@ leaves `result` out and has `has_result`; the detail returns it.
 `install_software` and `remove_software` (capability `software_v1`) install, change and remove Chocolatey packages from
 Artifactory. The agent reports what is installed with `PUT /agent/software` and gets the download addresses and token
 of an acknowledged installation from `POST /agent/commands/{command_id}/actions/authorize-download`. Owner:
-`core/agents/features/software/docs/spec.md`.
+`core/agents/features/software/docs/spec.md`. Several packages on several computers are queued on the server and become
+these commands one after the other: `core/agents/features/software_jobs/docs/spec.md`.
 
 ### 4.4 Booking capability (design scope; implementation still gated)
 

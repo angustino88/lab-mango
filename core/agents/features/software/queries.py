@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from django.conf import settings
+from django.db import models
 from django.db.models import Prefetch, Q, QuerySet
 from django.db.models.functions import Lower
 
@@ -13,11 +16,25 @@ from core.agents.models import (
     SoftwarePackage,
     SoftwareRelease,
 )
-from core.common.domain.errors import NotFound
+from core.common.domain.errors import InvalidQuery, NotFound
 
-from .contracts import PROTECTED_PACKAGES, AgentSoftwareOverview, CatalogStatus, InstalledPackage
+from .contracts import (
+    PROTECTED_PACKAGES,
+    AgentSoftwareOverview,
+    CatalogStatus,
+    InstalledPackage,
+    PackageOnComputer,
+)
 from .exceptions import SoftwarePackageNotFound
 from .versions import NuGetVersion
+
+
+class PackagePresence(models.TextChoices):
+    """Which packages to list, compared with the chosen computers; never persisted."""
+
+    INSTALLED = "installed", "Installed"  # on at least one of them
+    NOT_INSTALLED = "not_installed", "Not installed"  # missing on at least one
+    UPDATE_AVAILABLE = "update_available", "Update available"  # older on at least one
 
 
 def list_software_packages(*, search: str = "") -> QuerySet[SoftwarePackage]:
@@ -27,6 +44,74 @@ def list_software_packages(*, search: str = "") -> QuerySet[SoftwarePackage]:
     if search:
         packages = packages.filter(Q(name__icontains=search) | Q(title__icontains=search))
     return packages.order_by("name_key", "pk")
+
+
+class ComparedPackages:
+    """A list of packages for the paginator. Each package it gives out carries ``computers``: who has it."""
+
+    ordered = True
+
+    def __init__(self, packages: QuerySet[SoftwarePackage], versions: dict[int, dict[str, str]]) -> None:
+        self._packages = packages
+        self._versions = versions
+
+    def count(self) -> int:
+        return self._packages.count()
+
+    def __getitem__(self, page: slice) -> list[SoftwarePackage]:
+        packages = list(self._packages[page])
+        for package in packages:
+            name = package.name.lower()
+            package.computers = [  # type: ignore[attr-defined]
+                PackageOnComputer(agent_id, found[name], _is_older(found[name], package.latest_version))
+                for agent_id, found in self._versions.items()
+                if name in found
+            ]
+        return packages
+
+
+def compare_software_packages(
+    *, agent_ids: Sequence[int] = (), presence: str = "", search: str = ""
+) -> ComparedPackages:
+    """The package list compared with what the chosen computers have, optionally narrowed by it.
+
+    One query for the reports and one to find updates, whatever the page; both bounded by the reports.
+    """
+    if presence and not agent_ids:
+        raise InvalidQuery(details={"presence": "Needs agent_ids."})
+    packages = list_software_packages(search=search)
+    versions = _versions_by_agent(agent_ids) if agent_ids else {}
+    names = {name for found in versions.values() for name in found}
+    if presence == PackagePresence.INSTALLED:
+        packages = packages.filter(name_key__in=names)
+    elif presence == PackagePresence.NOT_INSTALLED:
+        everywhere = set.intersection(*(set(versions.get(agent_id, {})) for agent_id in agent_ids))
+        packages = packages.exclude(name_key__in=everywhere)
+    elif presence == PackagePresence.UPDATE_AVAILABLE:
+        latest = packages.filter(name_key__in=names).order_by().values_list("pk", "name_key", "latest_version")
+        packages = packages.filter(
+            pk__in=[
+                pk
+                for pk, name, version in latest
+                if any(name in found and _is_older(found[name], version) for found in versions.values())
+            ]
+        )
+    return ComparedPackages(packages, versions)
+
+
+def _versions_by_agent(agent_ids: Sequence[int]) -> dict[int, dict[str, str]]:
+    reports = AgentSoftware.objects.filter(agent_id__in=agent_ids).order_by("agent_id")
+    return {report.agent_id: {item["name"].lower(): item["version"] for item in report.packages} for report in reports}
+
+
+def list_software_computers(*, agent_ids: Sequence[int] = (), search: str = "") -> QuerySet[AgentIdentity]:
+    """Computers with an active agent, by name, each with its last software report (without the packages)."""
+    agents = AgentIdentity.objects.filter(state=AgentIdentity.State.ACTIVE)
+    if agent_ids:
+        agents = agents.filter(pk__in=agent_ids)
+    if search:
+        agents = agents.filter(Q(equipment__name__icontains=search) | Q(equipment__sku__icontains=search))
+    return agents.select_related("equipment", "software").defer("software__packages").order_by("equipment__name", "pk")
 
 
 def get_software_package(package_id: int) -> SoftwarePackage:
@@ -93,4 +178,13 @@ def _is_older(installed: str, latest: str) -> bool:
         return False
 
 
-__all__ = ["catalog_status", "get_agent_software", "get_software_package", "list_software_packages"]
+__all__ = [
+    "ComparedPackages",
+    "PackagePresence",
+    "catalog_status",
+    "compare_software_packages",
+    "get_agent_software",
+    "get_software_package",
+    "list_software_computers",
+    "list_software_packages",
+]

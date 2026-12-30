@@ -93,6 +93,9 @@ current status is a no-op; any other report that is not an arrow above is `409 i
 | `POST /api/agents/{agent_id}/commands/{command_id}/actions/cancel` | Cancel; repeating it on a cancelled command is a no-op |
 | `GET /api/agent-commands` | Commands of all agents with their computer; filters `action`, `status` (comma-separated), `agent_id` |
 
+Commands made by [software jobs](../../software_jobs/docs/spec.md) are in these lists too, but do not count for the rate
+limit. When a report, a cancel or a refusal at signing ends a command, `signals.command_finished` tells other features.
+
 The representation never includes the envelope, the signature or the key ID.
 
 ## Agent API (signed `X-Agent-*`; an agent sees only its own commands, another agent's is `404`)

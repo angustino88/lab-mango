@@ -84,6 +84,7 @@ from .exceptions import (
     IllegalCommandReport,
     RestartRateLimited,
 )
+from .signals import command_finished
 
 logger = logging.getLogger(__name__)
 
@@ -190,8 +191,11 @@ def _log_transition(command: AgentCommand, previous: str, *, actor: Any = None) 
 
 
 @atomic_command(CommandAlreadyOpen, constraints={"agent_command_one_open_per_agent"})
-def queue_command(command: QueueCommandInput, *, actor: Any) -> AgentCommand:
-    """Queue one typed action for one active agent; the signing worker signs it after commit."""
+def queue_command(command: QueueCommandInput, *, actor: Any, is_rate_limited: bool = True) -> AgentCommand:
+    """Queue one typed action for one active agent; the signing worker signs it after commit.
+
+    ``is_rate_limited=False`` is for software jobs: their batch has its own limits, and they do not count here.
+    """
     if not signing.commands_enabled():
         raise CommandsUnavailable()
     rule, params = _validate_command(_with_files(command))
@@ -201,9 +205,12 @@ def queue_command(command: QueueCommandInput, *, actor: Any) -> AgentCommand:
     if agent.state != AgentIdentity.State.ACTIVE:
         raise AgentNotActive()
     now = timezone.now()
-    recent = AgentCommand.objects.filter(created_by=actor, created_at__gte=now - RATE_LIMIT_WINDOW).count()
-    if recent >= RATE_LIMIT_COUNT:
-        raise RestartRateLimited()
+    if is_rate_limited:
+        recent = AgentCommand.objects.filter(
+            created_by=actor, created_at__gte=now - RATE_LIMIT_WINDOW, software_job__isnull=True
+        ).count()
+        if recent >= RATE_LIMIT_COUNT:
+            raise RestartRateLimited()
     if rule.affects_user:
         booking = in_progress_booking_on_computer(computing_id=agent.equipment_id)
         if booking is not None and not command.override_active_session:
@@ -284,6 +291,7 @@ def sign_command(command_id: UUID | str) -> bool:
         command.result_detail = refusal
         command.save(update_fields=["status", "completed_at", "result_code", "result_detail", "updated_at"])
         _log_transition(command, S.QUEUED)
+        _announce_finished(command)
         return False
     fields = {
         "backend_key": settings.BACKEND_ID,
@@ -375,6 +383,8 @@ def report_command(identity: AgentIdentity, report: CommandReportInput) -> Agent
     command.result_detail = report.detail[:MAX_RESULT_DETAIL]
     command.save()
     _log_transition(command, previous)
+    if target in _TERMINAL:
+        _announce_finished(command)
     return command
 
 
@@ -418,6 +428,7 @@ def cancel_command(*, agent_id: int, command_id: UUID, actor: Any) -> AgentComma
     command.result_code = "cancelled_by_operator"
     command.save()
     _log_transition(command, previous, actor=actor)
+    _announce_finished(command)
     return command
 
 
@@ -777,6 +788,12 @@ def _validate_result(
         if key not in result or not isinstance(value, kinds) or isinstance(value, bool):
             raise ValidationFailed(f"result.{key} has the wrong type.", code="validation_failed")
     return result
+
+
+def _announce_finished(command: AgentCommand) -> None:
+    """Tell the features that wait for this computer, after commit. Best effort: they also check by themselves."""
+    agent_id = command.agent_id
+    transaction.on_commit(lambda: command_finished.send_robust(sender=AgentCommand, agent_id=agent_id))
 
 
 def _enqueue_signing(command_id: str) -> None:

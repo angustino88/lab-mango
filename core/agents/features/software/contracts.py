@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 MAX_FILES = 50  # one installation: the package and its dependencies
+MAX_COMPARED_COMPUTERS = 50  # computers whose software one page of the package list is compared with
 MAX_REPORTED_PACKAGES = 1000  # with the longest names this still fits the 256 KiB an agent may send
 
 # Never installed or removed through Lab Mango: both would stop the agent in the middle of the work. The agent
@@ -64,6 +65,13 @@ class InstalledPackage:
 
 
 @dataclass(frozen=True, slots=True)
+class PackageOnComputer:
+    agent_id: int
+    version: str
+    has_update: bool
+
+
+@dataclass(frozen=True, slots=True)
 class AgentSoftwareOverview:
     reported_at: datetime | None
     chocolatey_version: str
@@ -73,6 +81,7 @@ class AgentSoftwareOverview:
 
 
 __all__ = [
+    "MAX_COMPARED_COMPUTERS",
     "MAX_FILES",
     "MAX_REPORTED_PACKAGES",
     "PROTECTED_PACKAGES",
@@ -81,6 +90,7 @@ __all__ = [
     "DownloadAccess",
     "InstalledPackage",
     "PackageFile",
+    "PackageOnComputer",
     "RecordAgentSoftwareInput",
     "ReportedPackage",
 ]
