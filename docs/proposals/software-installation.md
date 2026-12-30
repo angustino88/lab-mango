@@ -17,6 +17,7 @@ Windows Service and reports the result.
 | S4 | The package list is read from Artifactory. By default every package in the configured repository can be installed, without an approval step |
 | S5 | Who publishes to that repository is managed in Artifactory and is out of scope here |
 | S6 | An approved tool list can be switched on when it is needed ([below](#optional-approved-tool-list)) |
+| S7 | Lab Mango delivers the Artifactory token to the computers. All computers use one read-only token |
 
 Open decisions are in [section 13](#13-decisions-needed).
 
@@ -34,8 +35,8 @@ installation" request ends in the same manual work.
 5. Every request keeps who asked, when, the outcome, and the reason when it failed.
 6. Lab Mango shows the software installed on each computer and when that was last reported.
 7. The computer stays "online" during a long install.
-8. The Artifactory token of Lab Mango stays on the server: it is never sent to a browser or an agent, and no Artifactory
-   credential appears in a log or on a command line.
+8. A computer gets the Artifactory token only together with a job it is about to run. The token is never sent to a browser,
+   written to a computer's disk, logged or put on a command line.
 
 **Not in scope:** who may publish to Artifactory (S5), Linux and macOS, automatic reboots, updating the agent itself, building or publishing packages,
 license seat checks, installs requested by lab members, tools that are not Chocolatey packages.
@@ -82,8 +83,9 @@ sequenceDiagram
         A->>B: Claim the next job (signed)
     end
     Note over B: Checks bench in use, version still listed, agent ready
-    B-->>A: Package id, version, action, claim token
-    A->>R: choco install, from this source only
+    B-->>A: Package id, version, action, claim token, Artifactory token
+    A->>R: Download the package and its dependencies
+    Note over A: choco install from the downloaded folder only
     A->>B: Progress, then the outcome
     A->>B: Snapshot of the installed software
     B-->>O: Notification: succeeded or failed
@@ -141,7 +143,7 @@ Off by default, and not needed for the first release. One backend setting, `SOFT
 - It adds `is_approved`, `approved_by` and `approved_at` to `SoftwarePackage`, and the routes
   `POST /software-packages/{id}/actions/approve` and `.../actions/withdraw-approval`. Both set a target state, so
   repeating them changes nothing. The Software packages screen gets the matching switch and filter.
-- Who may change the list is decision Q5.
+- Who may change the list is decision Q4.
 
 ## 4. Ownership
 
@@ -150,7 +152,7 @@ Off by default, and not needed for the first release. One backend setting, `SOFT
 | Packages, jobs, installed software | new feature `core/labs/features/software` with models in `core/labs/models/software` | `equipment.public` (computer, bench), a **new** `bench_bookings.public` query "is this bench free until", notifications |
 | Signed agent routes | `core/agents/api/software.py` | `software.public` only, as `license_checks.py` does |
 | Reading packages and versions from Artifactory | adapter behind a port in `software/contracts.py`, resolved by `config` | Artifactory NuGet API, read-only |
-| Address and token of the repository | `SOFTWARE_ARTIFACTORY_URL`, `SOFTWARE_ARTIFACTORY_TOKEN`. Without them the sync is off and the Software packages screen says so. An expired or refused token keeps the last list, shows its age and alerts the lab administrators | |
+| Address and token of the repository | `SOFTWARE_ARTIFACTORY_URL`, `SOFTWARE_ARTIFACTORY_TOKEN` (server) and `SOFTWARE_ARTIFACTORY_COMPUTER_TOKEN` (all computers; it may be the same token). Without them the sync is off and the Software packages screen says so. An expired or refused token keeps the last list, shows its age and alerts the lab administrators | |
 | Running Chocolatey | `agent/src/core/software/` (no Qt) | |
 | Screens | `beauty/src/features/lab-equipment/software` | |
 
@@ -161,7 +163,7 @@ Off by default, and not needed for the first release. One backend setting, `SOFT
 | Model | Main fields | Rules in PostgreSQL |
 |---|---|---|
 | `SoftwarePackage` | `package_id`, `name`, `description`, `is_listed`, `first_seen_at`, `last_seen_at` | Unique `lower(package_id)`; format check |
-| `SoftwareRelease` | `package`, `version`, `is_listed`, `first_seen_at`, `last_seen_at` | Unique (`package`, `version`) |
+| `SoftwareRelease` | `package`, `version`, `sha512`, `dependencies`, `is_listed`, `first_seen_at`, `last_seen_at` | Unique (`package`, `version`) |
 | `SoftwareJob` | `computing`, `package`, `action` (`install`, `uninstall`), `version`, `status`, `requested_by`, `retry_of`, `expires_at`, `claim_token`, `lease_until`, `claimed_at`, `finished_at`, `progress`, `exit_code`, `requires_reboot`, `error_code`, `error_message`, `log_tail` | One open job per (`computing`, `package`); one running job per `computing`; `install` has a version; final states have `finished_at`; running has a claim token |
 | `InstalledSoftware` | `computing`, `package_id`, `version`, `package` (nullable), `first_seen_at`, `last_seen_at` | Unique (`computing`, `lower(package_id)`) |
 | `ComputingSoftwareState` | `computing`, `sequence`, `reported_at`, `is_ready`, `not_ready_reason` | One row per computer |
@@ -171,7 +173,7 @@ Off by default, and not needed for the first release. One backend setting, `SOFT
 - `SoftwarePackage` and `SoftwareRelease` are a copy of the repository, written only by the sync. A package or version that
   disappears is marked not listed and can then only be uninstalled. A failed or empty answer changes nothing.
 - `InstalledSoftware` lists Chocolatey packages, also those from elsewhere. It is not a list of every Windows program.
-- `log_tail` keeps the last 64 KiB with credentials removed, for 30 days. The job itself is kept (decision Q3).
+- `log_tail` keeps the last 64 KiB with credentials removed, for 30 days. The job itself is kept (decision Q2).
 - Versions are compared by NuGet rules, never as text.
 - Migration: tables only, no existing data touched. While the database is blank they are folded into
   `labs.0001_initial`, as the owner asked before (ADR 005); once a database is deployed they need their own migration.
@@ -210,7 +212,7 @@ All routes are new, so nothing breaks.
 
 | Route | Meaning |
 |---|---|
-| `POST /agent/software-jobs/actions/claim` | The next job for this computer, or `null` |
+| `POST /agent/software-jobs/actions/claim` | The next job for this computer, or `null`. An install includes the packages to download (id, version, SHA-512) and the Artifactory token; sent with `Cache-Control: no-store` |
 | `POST /agent/software-jobs/{id}/actions/report` | Progress (extends the lease) or outcome, with the claim token |
 | `POST /agent/software-inventory/actions/report` | Complete snapshot: packages, versions, whether installs are possible |
 
@@ -224,7 +226,7 @@ All routes are new, so nothing breaks.
 | VAL-6 relation ids that match nothing | `computing_id`, `package_id` | missing |
 | COL-9 cursor pagination | `GET /software-jobs` above about 10,000 rows | missing; page numbers suffice at first |
 
-The first two are needed for phase 3. Each is its own change in `core/common`, or a gap the owner accepts (Q4). The full
+The first two are needed for phase 3. Each is its own change in `core/common`, or a gap the owner accepts (Q3). The full
 rule table per operation belongs in the implementation brief.
 
 ## 7. Authorization
@@ -244,15 +246,15 @@ the way from the operator to the computer.
 
 | Risk | Guard |
 |---|---|
-| Package from the public Chocolatey site | The agent always passes the one configured source; package dependencies must be in that repository too |
+| Package from the public Chocolatey site | `choco` gets one source only: the folder with the files downloaded for this job. Package dependencies must be in the repository too |
 | A stolen or misused Lab Mango account | Users only, only packages from the repository, notification and permanent record per job |
-| A tampered or replaced backend | Source, allowed actions and argument format are fixed on the agent. The source comes from the administrator's `settings.toml`, never from the backend |
+| A tampered or replaced backend | Source, allowed actions and argument format are fixed on the agent. The Artifactory address comes from the administrator's `settings.toml`, never from the backend, and the token is sent to that address only |
 | Argument injection | Package id `^[A-Za-z0-9][A-Za-z0-9._-]{0,99}$` and a strict version format, checked by backend **and** agent; fixed argument list; no shell |
 | Install parameters used to run something | None in the job. Install folder and log file, which Pacman passed to every package, come from the administrator's `settings.toml` |
 | Someone listening in between | No installs unless TLS is verified for the backend **and** Artifactory uses HTTPS (`not_ready_reason: tls_not_verified`) |
 | A local user takes over the service | P1 and P2 fixed; the agent folder, its state and `settings.toml` writable by administrators only, checked at every start, otherwise installs stay off |
 | Leak of the server's token | `SOFTWARE_ARTIFACTORY_TOKEN` is an environment secret like `URS_ACCESS_TOKEN`: read-only, limited to the one repository, sent only to `SOFTWARE_ARTIFACTORY_URL` over verified HTTPS and not on redirects, never stored in the database, shown or logged |
-| Leak of a computer's credential | Computers download packages themselves, so they need their own read access (Q2): anonymous read inside the network, or a **separate** read-only token that an administrator stores once in Chocolatey's source configuration. Installs name the source, so the token is on no command line. The server's token is never copied to computers |
+| Leak of the computers' token | Delivered only in the answer to a signed claim, over verified TLS, to an active agent with a job to install. Kept in memory and dropped when the download ends. Read-only and limited to the one repository. **Remaining risk:** an administrator of any one computer could still capture it, and it is the same for all. Then it is replaced once, on the server |
 
 The agent also refuses the packages `labmango` and `chocolatey`: replacing the agent stops the service that is doing
 the install. Agent updates keep their existing path.
@@ -261,14 +263,22 @@ the install. Agent updates keep their existing path.
 
 - **Only the service installs.** The tray application shows "software is being installed" and nothing else.
 - **A separate worker** runs `choco`, so heartbeats continue (P5). One job at a time.
-- **Journal before start.** The claim is written to disk first. After a crash or restart the agent reports `interrupted`
-  and a fresh snapshot. It does not run the job again.
+- **The agent downloads, `choco` installs.** The agent downloads the package and its dependencies with the token, checks
+  each SHA-512, and runs `choco` with that folder as the only source. The folder is writable by administrators only and is
+  deleted afterwards. The token is not stored with `choco source add`: that puts it on a command line and leaves it on
+  every computer.
+- **A new token needs no visit to the computers.** Change it on the server; the next job uses it. If Artifactory refuses
+  it, the job is `failed` with `repository_access_denied` and the lab administrators are alerted.
+- **Packages that download their own installer** from Artifactory get no token and fail if a login is required. Such
+  packages must contain the installer. Phase 0 checks the packages in use.
+- **Journal before start.** The claim, without the token, is written to disk first. After a crash or restart the agent
+  reports `interrupted` and a fresh snapshot. It does not run the job again.
 - **Stopping the service** during an install waits for it as long as Windows allows and never kills the installer.
 - **Outcome from exit codes:** `0` succeeded; `1641` and `3010` succeeded and reboot required; `350` failed with
   `reboot_pending`; anything else failed. Text in the output never decides the outcome.
 - **Time limit** of 45 minutes (one setting for all packages), passed to `choco` as well. Afterwards the job is `failed` with `timeout`.
 - **Snapshot** after each job, at start and every 6 hours.
-- **Not ready** instead of failing later: `chocolatey_missing`, `source_missing`, `tls_not_verified`,
+- **Not ready** instead of failing later: `chocolatey_missing`, `source_not_configured`, `tls_not_verified`,
   `unsafe_permissions`, `not_a_service`. The web app shows the reason and disables Install.
 
 ### What is reused from Pacman
@@ -299,7 +309,7 @@ The backend sends the allowed actions and waiting reasons; the browser does not 
 
 | Phase | Content | Done when |
 |---|---|---|
-| 0. Prove it | On one real lab computer: the service as LocalSystem reads its key, installs, upgrades and removes one test package from Artifactory, and a package that needs a reboot. No product code | Written result per step. **If this fails, the design changes** |
+| 0. Prove it | On one real lab computer: the service as LocalSystem reads its key, downloads one test package from Artifactory with a token, installs, upgrades and removes it, and a package that needs a reboot. No product code | Written result per step. **If this fails, the design changes** |
 | 1. Make the agent safe | P1 to P5; roll out service mode | Tray application and service run side by side with correct activity; a standard user cannot change the service's files |
 | 2. See | Models, snapshot route, Software tab, read-only | Installed software is shown for every computer that has the service |
 | 3. Install | Package sync, jobs, agent worker, notifications; one computer at a time | All criteria of section 1 pass on two pilot benches |
@@ -334,7 +344,7 @@ snapshot, without a job.
 | 5 | Every final state; late report after `agent_lost`; two claims at once; cancel against claim |
 | 6 | Older, repeated and empty snapshots |
 | 7 | Heartbeats continue during a long fake install |
-| 8 | Search for the token in arguments, logs, `log_tail` and API responses |
+| 8 | No token without a job, for a removal, or for a revoked agent; search for the token in files, journal, arguments, logs, `log_tail` and API responses |
 
 Query budgets: the job list and the installed-software list each stay constant in queries for any page size, at most
 100 rows per page. Watch: jobs queued longer than a day, failure rate per package, `agent_lost`, computers not ready by
@@ -345,10 +355,9 @@ reason, age of the last package sync.
 | # | Question | Recommendation |
 |---|---|---|
 | Q1 | Do the backend, Artifactory and the lab computers use HTTPS with a certificate the computers trust? | Required before phase 3. The agent's documentation says the gateway has no certificate yet; the backend and Artifactory are not verified |
-| Q2 | How do the lab computers read from Artifactory? (The server uses its own read-only token, S3) | Anonymous read inside the network if allowed; otherwise a separate read-only token for the computers, so that either one can be replaced alone |
-| Q3 | How long are jobs kept? | Without limit; the output for 30 days |
-| Q4 | Missing API mechanisms (section 6) | Build `Idempotency-Key` and relation-id checks first, as separate changes |
-| Q5 | Who may change the approved tool list, once it is used? | Lab Administrators, with a new permission `software_package.manage`. If lab operators can change it, it is a reminder and not a restriction |
+| Q2 | How long are jobs kept? | Without limit; the output for 30 days |
+| Q3 | Missing API mechanisms (section 6) | Build `Idempotency-Key` and relation-id checks first, as separate changes |
+| Q4 | Who may change the approved tool list, once it is used? | Lab Administrators, with a new permission `software_package.manage`. If lab operators can change it, it is a reminder and not a restriction |
 
 ## 14. Alternatives considered
 
