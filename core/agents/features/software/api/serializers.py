@@ -61,7 +61,9 @@ class SoftwareCatalogStatusSerializer(serializers.Serializer):
 
 class InstalledPackageSerializer(serializers.Serializer):
     package_id = serializers.IntegerField(
-        read_only=True, allow_null=True, help_text="Software package whose versions can be installed; null when none can."
+        read_only=True,
+        allow_null=True,
+        help_text="Software package whose versions can be installed; null when none can.",
     )
     name = serializers.CharField(read_only=True)
     title = serializers.CharField(read_only=True)
