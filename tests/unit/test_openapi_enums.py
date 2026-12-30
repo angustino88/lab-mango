@@ -14,7 +14,11 @@ def test_enum_registry_preserves_existing_names_and_choice_hashes() -> None:
     # These hashes capture the choice values and labels. A broken import path,
     # duplicate choice set, or renamed enum must fail this test.
     assert load_enum_name_overrides() == {
-        "cda5526802170f41": "ActionEnum",  # monitoring event action (kept as before)
+        "cda5526802170f41": "ActionEnum",  # monitoring event action; pinned when agent commands added a second `action`
+        "f6e4694cafd8b14d": "AgentCommandActionEnum",  # restart, shutdown, logoff, lock, restart_agent, ...
+        "20af347fa820c1e9": "SoftwareNotReadyReasonEnum",  # chocolatey_missing, tls_not_verified, ...
+        "253ec32237c7703b": "AgentCommandReportStatusEnum",  # acked, reboot_pending, succeeded, failed, rejected_by_agent
+        "625027852f258576": "AgentCommandShellEnum",  # cmd, powershell (run_command)
         "c3b949c1cf9f0405": "AuditScopeKindEnum",
         "b0cc9ff316268127": "AuditSessionItemMembershipEnum",
         "8370d3fadbc40665": "AuditSessionItemStatusEnum",

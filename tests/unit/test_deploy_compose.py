@@ -99,11 +99,11 @@ def test_health_checks():
     assert "/health/ready" in check["test"][1]
     assert check["start_period"] == "30m"  # a first deploy runs every migration before Uvicorn starts
     # The Celery services inherit the django service; they do not run Uvicorn.
-    for service in ("celeryworker", "celerybeat"):
+    for service in ("celeryworker", "celerybeat", "agent-command-signer"):
         assert SERVICES[service]["healthcheck"] == {"disable": True}
 
 
-@pytest.mark.parametrize("service", APP_SERVICES)
+@pytest.mark.parametrize("service", (*APP_SERVICES, "agent-command-signer"))
 def test_app_waits_for_the_bundled_database_only_when_it_is_used(service):
     assert SERVICES["postgres"]["profiles"] == ["postgres"]
     assert SERVICES[service]["depends_on"]["postgres"] == {"condition": "service_healthy", "required": False}

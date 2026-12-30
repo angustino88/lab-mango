@@ -22,13 +22,14 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import asdict
+from datetime import timedelta
 
 from django.contrib.contenttypes.models import ContentType
 from django.db import transaction
 from django.utils import timezone
 
 from core.common.db.idempotency import try_claim_operation
-from core.common.domain.errors import Conflict, NotFound
+from core.common.domain.errors import Conflict, NotFound, ValidationFailed
 from core.labs.features.equipment.public import lock_monitoring_computing, match_hardware_ids
 from core.labs.features.licenses.public import (
     ChangeLicenseStatusInput,
@@ -56,6 +57,7 @@ from ..queries.checks import checks_for_computer
 from .alerts import needs_alert, notify_license_attention
 
 SOURCE = "license_check"
+MAX_SEQUENCE_LEAD = timedelta(minutes=10)
 _KEEP_STATUSES = frozenset({LicenseStatus.REVOKED, LicenseStatus.SUSPENDED})
 
 
@@ -274,6 +276,9 @@ def _apply_run(run: LicenseCheckRun, check: LicenseCheck, command: LicenseCheckR
 
 @transaction.atomic
 def report_license_check_run(command: LicenseCheckRunInput) -> LicenseCheckRunAcknowledgment:
+    if command.sequence > (timezone.now() + MAX_SEQUENCE_LEAD).timestamp() * 1000:
+        # Agents number runs by their clock in milliseconds. A number far ahead would make every later one stale.
+        raise ValidationFailed("sequence is ahead of the time in milliseconds.")
     if not try_claim_operation(run_operation_scope(command)):
         raise Conflict("This request is still running.", code="request_in_progress")
     lock_monitoring_computing(command.computing_id)

@@ -44,8 +44,8 @@ On each server, outside the checkout:
 ```
 
 Every workspace is its own Compose project `labmango-<workspace>` with containers
-`labmango-<workspace>-django`, `-celeryworker`, `-celerybeat`, `-redis`, and optionally `-nginx` and
-`-postgres`, image `labmango-backend:<workspace>`, its own Redis and volumes. Workspaces can share
+`labmango-<workspace>-django`, `-celeryworker`, `-celerybeat`, `-redis`, and optionally `-nginx`,
+`-postgres` and `-agent-command-signer`, image `labmango-backend:<workspace>`, its own Redis and volumes. Workspaces can share
 a server when their ports in `.backend` differ; `deploy` refuses a clash with a workspace that runs there.
 
 ## Access model
@@ -216,6 +216,7 @@ the restore:
 ```bash
 WS=workspace-a; V=labmango-${WS}_postgres_data
 docker stop "labmango-$WS-django" "labmango-$WS-celeryworker" "labmango-$WS-celerybeat"
+docker stop "labmango-$WS-agent-command-signer"   # only with the profile agent-commands
 scripts/deploy/backend.sh backup "$WS" && scripts/deploy/backend.sh restore-test "$WS" && scripts/deploy/backend.sh backups "$WS"
 ```
 
@@ -356,6 +357,7 @@ WS=workspace-a; STATE=/srv/labmango/$WS; DB=labmango
 ADMIN=postgres   # a database from the first version: the value of POSTGRES_USER
 TIME=$(sed -n 's/^time=//p' "$STATE/.restore-unfinished"); echo "$TIME"; ls -d "$STATE"/media*
 docker stop "labmango-$WS-django" "labmango-$WS-celeryworker" "labmango-$WS-celerybeat"
+docker stop "labmango-$WS-agent-command-signer"   # only with the profile agent-commands
 docker start "labmango-$WS-postgres"
 docker exec "labmango-$WS-postgres" psql -U "$ADMIN" -d postgres -c "\l $DB*"
 ```

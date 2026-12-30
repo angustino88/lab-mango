@@ -95,4 +95,6 @@ Accepted constraints are recorded in [ADR 004](architecture/decisions/004-agent-
 | [Equipment booking](proposals/equipment-booking.md) | Draft; `equipment_bookings` feature not created |
 | [All-feature faceted filtering](proposals/faceted-filtering.md) | Proposed; Equipment facets pilot implemented |
 | [API error details audit](proposals/api-error-details-audit.md) | Not started |
+| [Agent remote restart](proposals/agent-remote-restart.md) | Draft, owner decisions recorded; backend, agent and web app implemented |
 | [5S workplace audit](proposals/five-s-audit.md) | Draft; `five_s_audit` feature not created |
+| [Software installation](proposals/software-installation.md) | Draft; replaces Pacman, `software` feature not created |

@@ -89,12 +89,13 @@ In the rehearsal the app keeps writing, so a few counts may differ.
 
 ```bash
 docker stop "labmango-$WS-django" "labmango-$WS-celeryworker" "labmango-$WS-celerybeat"
+docker stop "labmango-$WS-agent-command-signer"   # only with the profile agent-commands
 ```
 
 ## 5. Copy again
 
 Repeat the last four commands of step 3. Now the row counts must be equal. If anything fails, start the app again on
-pg-nexus with `docker start` and the same three names.
+pg-nexus with `docker start` and the same names.
 
 ## 6. Switch
 

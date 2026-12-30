@@ -70,8 +70,9 @@ def config():
     profiles = backend.get("COMPOSE_PROFILES", "").replace(" ", "").split(",")
     environment = dotenv(state / ".django") | dotenv(state / ".postgres")
     print("name: x\nservices:")
-    for name in ("django", "redis", "nginx", "postgres"):
-        if name in ("nginx", "postgres") and not {name, "*"} & set(profiles):
+    optional = {"nginx": "nginx", "postgres": "postgres", "agent-command-signer": "agent-commands"}
+    for name in ("django", "redis", *optional):
+        if name in optional and not {optional[name], "*"} & set(profiles):
             continue
         print(f"  {name}:\n    environment:")
         for key, value in environment.items():
@@ -763,6 +764,21 @@ def test_restore_without_safety_backup_keeps_the_old_data(server):
     (database,) = (server.stub / "databases").glob("labmango_old_*")
     assert (folder / "resources" / "a.png").read_text() == database.read_text() == "new"
     assert folder.name in result.stderr and database.name in result.stderr
+
+
+def test_restore_also_stops_the_command_signer(server):
+    """It works in the database that is switched."""
+    server.configure(profiles="postgres,agent-commands")
+    result = server.run("restore", WORKSPACE, server.backup(), "--confirm", WORKSPACE)
+    assert result.returncode == 0, result.stderr
+    assert f"{STOP} agent-command-signer" in server.docker_calls()
+
+
+def test_deploy_with_the_command_signer_needs_its_key(server):
+    server.configure(profiles="postgres,agent-commands")
+    result = server.run("deploy", WORKSPACE)
+    assert result.returncode != 0 and "agent-command-key.pem" in result.stderr
+    assert "up -d" not in server.docker_calls()
 
 
 @pytest.mark.parametrize(

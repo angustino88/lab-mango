@@ -510,6 +510,7 @@ cmd_restore() {
   info "Stopping $name and switching to the restored data"
   # nginx too: it holds the old upload folders open.
   services=("${app_services[@]}"); ! has_service nginx || services+=(nginx)
+  ! has_service agent-command-signer || services+=(agent-command-signer)
   app_services=("${services[@]}")
   marker=$(unfinished_restore "$name")
   printf 'backup=%s\ntime=%s\n' "$id" "$restore_stamp" >"$marker" && sync "$marker" "$state" || die "cannot write $marker"

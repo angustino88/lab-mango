@@ -75,6 +75,9 @@ def observation_operation_scope(*, computing_id: int, generation_key: UUID, batc
 def _validate(command: DeviceObservationInput) -> None:
     if not 1 <= command.sequence <= MAX_SEQUENCE or len(command.devices) > MAX_DEVICES_PER_COLLECTOR:
         raise ValidationFailed("Sequence or device count exceeds the observation limits.")
+    if command.sequence > (timezone.now() + 2 * MAX_CLOCK_SKEW).timestamp() * 1000:
+        # Agents number batches by their clock in milliseconds. A number far ahead would make every later one stale.
+        raise ValidationFailed("sequence is ahead of the time in milliseconds.")
     if not timezone.is_aware(command.collected_at) or command.collected_at > timezone.now() + MAX_CLOCK_SKEW:
         raise ValidationFailed("Collection time must be timezone-aware and not more than five minutes in the future.")
     keys = [device.observation_key for device in command.devices]

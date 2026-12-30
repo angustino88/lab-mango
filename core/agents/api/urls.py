@@ -2,6 +2,7 @@
 
 from django.urls import path
 
+from .app_key import AgentAppKeyAPIView
 from .license_checks import AgentLicenseCheckReportAPIView, AgentLicenseChecksAPIView
 from .observations import AgentDeviceObservationsAPIView, AgentMonitoringPolicyAPIView
 from .telemetry import AgentTelemetryConfigAPIView, AgentTelemetryDiscoveriesAPIView, AgentTelemetrySamplesAPIView
@@ -58,6 +59,7 @@ urlpatterns = [
         AgentDecommissionActionAPIView.as_view(),
         name="agent-action-decommission",
     ),
+    path("agent/app-key", AgentAppKeyAPIView.as_view(), name="agent-app-key"),
     path("agent/info", AgentInfoAPIView.as_view(), name="agent-info"),
     path("agent/enrollments", AgentEnrollmentAPIView.as_view(), name="agent-enrollment"),
     path("agent/heartbeat", AgentHeartbeatAPIView.as_view(), name="agent-heartbeat"),

@@ -6,10 +6,14 @@ from datetime import timedelta
 from typing import Any
 
 import pytest
+from cryptography.hazmat.primitives import serialization
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from core.agents.tests.signing import signed_headers
+from core.agents.application import set_app_key
+from core.agents.models import AgentIdentity
+from core.agents.tests.signing import b64url, signed_headers
 from core.labs.features.license_checks.presets import VECTOR_LICENSE_CLIENT
 from core.labs.models import (
     Equipment,
@@ -302,3 +306,24 @@ def test_check_owner_is_notified_once_per_new_attention_reason(enrolled, bench_s
     EquipmentAssignment.objects.filter(equipment=cancase).update(unassigned_at=timezone.now())
     send(identity, key, run(check, vector_license(), unknown, sequence=4))  # matched → carrier away: new reason
     assert Notification.objects.filter(target_user=owner).count() == 2
+
+
+def test_the_app_reports_only_the_checks_the_service_does_not_run(enrolled, bench_setup):
+    identity, key, _ = enrolled
+    check = LicenseCheck.objects.get(key=KEY)
+    app = Ed25519PrivateKey.generate()
+    der = app.public_key().public_bytes(serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo)
+    set_app_key(identity, public_key=b64url(der))
+    assert send(identity, app, run(check, vector_license())).status_code == 200  # no service seen yet
+    AgentIdentity.objects.filter(pk=identity.pk).update(service_last_seen_at=timezone.now())
+    refused = send(identity, app, run(check, vector_license(), sequence=2))
+    assert refused.status_code == 403 and refused.json()["error"]["code"] == "reported_by_service"
+    assert send(identity, key, run(check, vector_license(), sequence=2)).status_code == 200
+    LicenseCheck.objects.filter(pk=check.pk).update(probe={**check.probe, "args": ["-other"]})
+    assert send(identity, app, run(check, vector_license(), sequence=3)).status_code == 200
+
+
+def test_a_run_cannot_make_all_later_ones_stale(enrolled, bench_setup):
+    identity, key, _ = enrolled
+    check = LicenseCheck.objects.get(key=KEY)
+    assert send(identity, key, run(check, vector_license(), sequence=2**63 - 1)).status_code == 422

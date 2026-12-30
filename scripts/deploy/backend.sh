@@ -332,6 +332,19 @@ check_tls() {
   fi
 }
 
+# Without the file Docker would create a folder with its name.
+check_command_key() {
+  local name=$1 state key; state=$(state_dir "$name")
+  if has_service agent-command-signer; then
+    [ -f "$state/agent-command-key.pem" ] \
+      || die "profile agent-commands needs $state/agent-command-key.pem (Ed25519 private key)"
+  fi
+  # In .django they would reach the web process.
+  for key in AGENT_COMMAND_IS_SIGNER AGENT_COMMAND_SIGNING_KEY_PATH; do
+    [ -z "$(env_value "$state/.django" "$key")" ] || die "remove $key from $state/.django; only the signer container sets it"
+  done
+}
+
 # Extra CA certificates kept on the server are added to the image build context.
 stage_ca_certificates() {
   local f
@@ -467,6 +480,23 @@ warn_unused_database() {
   fi
 }
 
+# The signing key belongs to the image's django user and nobody else can read it.
+prepare_command_key() {
+  local name=$1 file uid
+  file=$(state_dir "$name")/agent-command-key.pem
+  [ -f "$file" ] || return 0
+  uid=$(docker run --rm --entrypoint id "labmango-backend:$name" -u)
+  if [ "$(stat -c '%u' "$file")" != "$uid" ]; then
+    chown "$uid" "$file" 2>/dev/null || sudo -n chown "$uid" "$file" \
+      || die "cannot chown $file to $uid; run once: sudo chown $uid $file"
+  fi
+  case "$(stat -c '%a' "$file")" in
+    400|600) ;;
+    *) chmod 600 "$file" 2>/dev/null || sudo -n chmod 600 "$file" \
+         || die "$file is readable by others; run once: sudo chmod 600 $file" ;;
+  esac
+}
+
 # Wait for /health/ready. A container that exited or crashed three times since the start of the wait will not recover.
 wait_ready() {
   local container=labmango-$1-django port deadline status restarts first
@@ -507,7 +537,7 @@ cmd_deploy() {
   mapfile -t sorted < <(printf '%s\n' "${workspaces[@]}" | sort)
   for d in "${sorted[@]}"; do lock_workspace "$d"; done
   for d in "${workspaces[@]}"; do refuse_unfinished_restore "$d"; done
-  for d in "${workspaces[@]}"; do cmd_decrypt "$d"; load_config "$d"; check_tls "$d"; done
+  for d in "${workspaces[@]}"; do cmd_decrypt "$d"; load_config "$d"; check_tls "$d"; check_command_key "$d"; done
   check_ports "${workspaces[@]}"
   stage_ca_certificates
   for d in "${workspaces[@]}"; do
@@ -515,6 +545,7 @@ cmd_deploy() {
     load_config "$d"
     compose "$d" build
     prepare_folders "$d"
+    prepare_command_key "$d"
     check_connection_budget "$d"
     check_first_start "$d"
     backup_before_deploy "$d"

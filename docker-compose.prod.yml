@@ -13,7 +13,8 @@
 #   backups/                     written by scripts/deploy/backend.sh backup
 #   ssl/                         server.crt and server.key for nginx
 # Profiles (COMPOSE_PROFILES in .backend): "nginx" when the backend runs without the router,
-# "postgres" to run the database in a container instead of an external one.
+# "postgres" to run the database in a container instead of an external one, "agent-commands" to run the worker
+# that signs remote agent commands.
 # Needs Docker Compose 2.20.2 or newer (depends_on ... required).
 
 x-backend-env: &backend-env
@@ -210,6 +211,26 @@ services:
     network_mode: host
     ports: []
     command: /start-celeryworker
+
+  # Signs agent commands. The only container that gets the private key: put the Ed25519 PEM file at
+  # ${LABMANGO_STATE_DIR}/agent-command-key.pem (readable by the container's django user only) and never set
+  # AGENT_COMMAND_SIGNING_KEY_PATH in .django; every other process refuses to start with it.
+  agent-command-signer:
+    <<: *django
+    profiles: ["agent-commands"]
+    container_name: labmango-${BACKEND_NAME}-agent-command-signer
+    depends_on: *backend-depends-on
+    # The inherited check asks Uvicorn, which does not run here.
+    healthcheck:
+      disable: true
+    network_mode: host
+    ports: []
+    environment:
+      <<: *backend-env
+      AGENT_COMMAND_SIGNING_KEY_PATH: /run/secrets/agent-command-key.pem
+    volumes:
+      - ${LABMANGO_STATE_DIR}/agent-command-key.pem:/run/secrets/agent-command-key.pem:ro
+    command: /start-agent-command-signer
 
   celerybeat:
     <<: *django

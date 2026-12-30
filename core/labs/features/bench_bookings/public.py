@@ -27,6 +27,7 @@ from .contracts import (
     AgentBookingExtended,
     AgentBookingLogin,
     AgentBookingRefusal,
+    InProgressBookingOnComputer,
     SessionBookingFacts,
 )
 from .exceptions import (
@@ -40,6 +41,7 @@ from .queries import (
     get_bench_booking,
     get_bench_booking_by_code,
     get_lab_project,
+    in_progress_booking_on_computer,
     list_lab_projects,
 )
 from .queries.bench_bookings import bench_booking_summary
@@ -59,6 +61,7 @@ __all__ = (
     "CheckInAgentBookingInput",
     "CompleteAgentBookingInput",
     "CreateBenchBookingInput",
+    "InProgressBookingOnComputer",
     "ExtendAgentBookingInput",
     "LabProjectNotFound",
     "SessionBookingFacts",
@@ -76,6 +79,7 @@ __all__ = (
     "get_bench_booking",
     "get_bench_booking_by_code",
     "get_lab_project",
+    "in_progress_booking_on_computer",
     "list_lab_projects",
     "reconcile_bench_booking_statuses",
     "update_bench_booking",

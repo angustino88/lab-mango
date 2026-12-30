@@ -18,7 +18,7 @@ from core.agents.api.license_check_serializers import (
     LicenseCheckRunReportSerializer,
 )
 from core.agents.api.observation_authentication import ObservationSignatureAuthentication
-from core.agents.application import ReportLicenseCheckRunInput, report_license_check
+from core.agents.application import ReportLicenseCheckRunInput, refuse_app_report, report_license_check
 from core.common.api.command_views import CommandAPIView
 from core.common.api.strict_json import StrictObjectJSONParser
 from core.common.domain.errors import BadRequest
@@ -26,6 +26,7 @@ from core.labs.features.license_checks.public import (
     LicenseCheckRunInput,
     ReportedLicense,
     agent_check_definitions,
+    is_built_in_check,
 )
 
 MAX_BODY = 262144
@@ -109,6 +110,7 @@ class AgentLicenseCheckReportAPIView(_AgentLicenseCheckAPIView):
         success=ResponseContract.success("AgentLicenseCheckReport", LicenseCheckRunAcknowledgmentSerializer),
         bad_request=ResponseContract.problem(400),
         unauthorized=ResponseContract.problem(401),
+        forbidden=ResponseContract.problem(403),
         not_found=ResponseContract.problem(404),
         rate_limited=ResponseContract.problem(429),
         conflict=ResponseContract.problem(409),
@@ -144,6 +146,8 @@ class AgentLicenseCheckReportAPIView(_AgentLicenseCheckAPIView):
         assert serializer is not None
         data = serializer.validated_data
         identity = request.user.identity
+        if request.user.is_app and is_built_in_check(computing_id=identity.equipment_id, check_key=check_key):
+            refuse_app_report(identity)  # the service runs only these; every other check is the app's
         failure = data.get("error") or {}
         command = LicenseCheckRunInput(
             computing_id=identity.equipment_id,
