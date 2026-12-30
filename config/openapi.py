@@ -8,8 +8,11 @@ remain strings so settings can import this module before Django loads models.
 """
 
 ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
-    # Monitoring event ``action``: pinned so the service desk bulk ``action`` does not rename it.
+    # Pinned so a second "action" enum (agent commands) does not rename the monitoring one.
     "ActionEnum": "core.labs.models.monitoring.monitoring.MonitoringEventAction",
+    "AgentCommandActionEnum": "core.agents.models.agent_command.AgentCommandAction",
+    "AgentCommandReportStatusEnum": ["acked", "reboot_pending", "succeeded", "failed", "rejected_by_agent"],
+    "AgentCommandShellEnum": ["cmd", "powershell"],
     "AuditScopeKindEnum": "core.labs.models.auditing.audit_session.AuditScopeKind",
     "AuditSessionItemMembershipEnum": "core.labs.models.auditing.audit_session.AuditSessionItemMembership",
     "AuditSessionItemStatusEnum": "core.labs.models.auditing.audit_session.AuditSessionItemStatus",

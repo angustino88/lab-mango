@@ -216,6 +216,20 @@ Labs coordinator role (admin implies it); reads require authentication only.
 - `POST /agent/heartbeat` accepts optional `agent_version` (≤ 64 chars) to atomically refresh
   `AgentIdentity.agent_version` alongside `last_seen_at` after agent auto-updates.
 
+**Desktop app key (2026-12-22).** `PUT /agent/app-key` `{public_key}`, signed with the enrolled key, registers a
+second Ed25519 key (`AgentIdentity.app_public_key`) for the desktop app, which runs as the signed-in user. Requests
+signed with it are the same agent, except that the command and telemetry gateway routes and this route answer `403` (`IsAgentService`).
+A new key replaces the old one; enrolling again clears it. `/agent/info` advertises `app_key`.
+Every user of the computer can read this key. Therefore it has a rate limit of its own, and while the service has sent
+a heartbeat within the last 24 hours (`service_last_seen_at`) the backend answers `403 reported_by_service` to its
+computing profile, its device reports (all but `discovery`, which never counts as presence) and the license checks the service runs itself (exactly a preset's
+command). `sequence` numbers of device and license reports may be at most ten minutes ahead of the time in
+milliseconds (`422`), so no report can make all later ones stale.
+Accepted risk (owner, 2026-12-22): with this key a user of the computer can still send heartbeats (the computer looks
+online while its service is stopped), activity, session logs, storage quotas and results of other license checks, ask
+whether a username is a lab operator, and check in, extend or complete a booking on this computer whose code they
+know. Enrolling again or `service connect-app` ends a copied key.
+
 **Operator console reads (2026-11-17).** `GET /api/agents` accepts `equipment` (comma-separated ids, 1..100),
 `equipment_uid` and `state` (comma-separated) filters so the computing inventory can show each unit's agent.
 An active agent carries a derived `health` choice: `online` within `AGENT_HEALTH_ONLINE_S` (default 180) of
@@ -227,6 +241,16 @@ issuer, timestamps); the clear grant is returned only by the call that issues it
 `POST /api/agents/{id}/enrollment-grants/{grant_id}/actions/revoke` (coordinator) revokes an unredeemed grant
 through `revoke_enrollment_grant`; it is idempotent, a redeemed grant is `409 grant_redeemed`, and a pending
 agent left without a usable grant becomes revoked so the computer can be enrolled again.
+
+### 4.3a Remote commands (restart and other typed actions)
+
+Operator routes `/api/agents/{agent_id}/commands[/{command_id}[/actions/cancel]]` and signed agent routes
+`POST /agent/commands/actions/claim`, `POST /agent/commands/{command_id}/actions/report` and
+`GET /agent/command-keys`, advertised through `/agent/info` capability `commands_v1`. Behavior, signing format
+and state machine: `core/agents/features/commands/docs/spec.md`; schemas: `openapi/agents.yml`. Actions:
+`restart`, `shutdown`, `logoff`, `lock`, `restart_agent`, `collect_logs`, `list_processes`, and `run_command`
+(one cmd or PowerShell command line run as SYSTEM, output returned; owner decision D13). The operator list
+leaves `result` out and has `has_result`; the detail returns it.
 
 ### 4.4 Booking capability (design scope; implementation still gated)
 

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any
 
 from django.db.models import Count, Exists, OuterRef, Prefetch, Q, QuerySet
 
@@ -17,6 +18,8 @@ from core.labs.models import (
     LicenseCheckTarget,
     LicenseObservation,
 )
+
+from ..presets import PRESETS
 
 
 @dataclass(frozen=True)
@@ -89,6 +92,17 @@ def agent_check_definitions(*, computing_id: int) -> list[dict]:
         }
         for check in checks_for_computer(computing_id=computing_id)
     ]
+
+
+def is_built_in_check(*, computing_id: int, check_key: str) -> bool:
+    """Whether the check runs exactly a preset's command, the only kind the agent's Windows service runs."""
+    probe = (
+        checks_for_computer(computing_id=computing_id).filter(key=check_key).values_list("probe", flat=True).first()
+    )
+    presets: list[Any] = [preset["probe"] for preset in PRESETS.values()]
+    return probe is not None and any(
+        all(probe.get(name) == preset[name] for name in ("type", "executable", "args")) for preset in presets
+    )
 
 
 def _with_targets(queryset: QuerySet[LicenseCheck]) -> QuerySet[LicenseCheck]:

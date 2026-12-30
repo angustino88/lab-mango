@@ -26,6 +26,16 @@ def scheduled_start_is_due(*, starts_at: datetime, ends_at: datetime, now: datet
 
 
 @dataclass(frozen=True, slots=True)
+class InProgressBookingOnComputer:
+    """The booking someone is using on a computer right now: shown to an operator before a remote restart."""
+
+    booking_id: int
+    booking_code: str
+    holder_display_name: str
+    ends_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
 class SessionBookingFacts:
     """A booking's facts that decide whether a completed session used it."""
 

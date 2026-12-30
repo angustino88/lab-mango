@@ -56,6 +56,16 @@ services:
     ports: []
     command: /start-celeryworker
 
+  # docker compose --profile agent-commands up; needs .envs/.local/agent-command-key.pem (Ed25519 PEM).
+  agent-command-signer:
+    <<: *django
+    profiles: ["agent-commands"]
+    container_name: labmango-local-agent-command-signer
+    ports: []
+    environment:
+      AGENT_COMMAND_SIGNING_KEY_PATH: /app/.envs/.local/agent-command-key.pem
+    command: /start-agent-command-signer
+
   celerybeat:
     <<: *django
     container_name: labmango-local-celerybeat

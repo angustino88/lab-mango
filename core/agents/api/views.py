@@ -21,10 +21,12 @@ from core.agents.api.authentication import AgentPrincipal, AgentSignatureAuthent
 from core.agents.api.observation_authentication import ObservationSignatureAuthentication
 from core.agents.application import (
     EnrollAgentInput,
+    agent_write,
     create_enrollment_grant,
     enroll_agent,
     issue_grant_for_agent,
     record_agent_heartbeat,
+    refuse_app_report,
     revoke_enrollment_grant,
     transition_agent_state,
 )
@@ -36,6 +38,7 @@ from core.agents.exceptions import (
     AgentRequestUnauthenticated,
     EnrollmentGrantInvalid,
 )
+from core.agents.features.commands.public import command_verify_keys, commands_enabled, pending_command_count
 from core.agents.models import AgentIdentity, EnrollmentGrant
 from core.agents.queries import agent_grants, agent_list
 from core.common.api.correlation import get_request_id
@@ -94,6 +97,7 @@ from .serializers import (
     AgentComputingProfileReportSerializer,
     AgentComputingProfileResponseSerializer,
     AgentDetailResponseSerializer,
+    AgentEnrollmentResponseSerializer,
     AgentHeartbeatRequestSerializer,
     AgentHeartbeatResponseSerializer,
     AgentIdentitySerializer,
@@ -134,6 +138,15 @@ def _error_response(status_code: int, code: str, message: str, request: Request,
         },
         status=status_code,
     )
+
+
+def _command_endpoints() -> dict[str, str]:
+    claim = reverse("agent-command-claim")
+    return {
+        "commands_claim": claim,
+        "command_report": claim.removesuffix("actions/claim") + "{command_id}/actions/report",
+        "command_keys": reverse("agent-command-keys"),
+    }
 
 
 # Agents: lab operators only (agent.manage), reads included (owner decision 2026-11-20, role-based-access-redesign.md F8).
@@ -478,7 +491,7 @@ class AgentEnrollmentAPIView(APIView):
         summary="Redeem one-time grant with agent private key proof",
         request=EnrollAgentRequestSerializer,
         responses={
-            201: OpenApiResponse(response=AgentDetailResponseSerializer, description="Agent successfully enrolled"),
+            201: OpenApiResponse(response=AgentEnrollmentResponseSerializer, description="Agent successfully enrolled"),
             400: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Invalid grant or proof"),
             409: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Enrollment conflict"),
         },
@@ -515,7 +528,10 @@ class AgentEnrollmentAPIView(APIView):
             # Raised only with fixed, client-safe messages by enroll_agent's metadata checks.
             return _error_response(status.HTTP_400_BAD_REQUEST, "invalid_request", str(exc), request)
 
-        return Response({"data": AgentIdentitySerializer(identity).data}, status=status.HTTP_201_CREATED)
+        return Response(
+            {"data": {**AgentIdentitySerializer(identity).data, "command_verify_keys": command_verify_keys()}},
+            status=status.HTTP_201_CREATED,
+        )
 
 
 class AgentHeartbeatAPIView(APIView):
@@ -558,10 +574,14 @@ class AgentHeartbeatAPIView(APIView):
             seen_at = record_agent_heartbeat(
                 identity,
                 agent_version=req_serializer.validated_data.get("agent_version"),
+                is_app=principal.is_app,
             )
         except AgentRequestUnauthenticated:
             raise AuthenticationFailed("Agent request authentication failed.") from None
-        return Response({"data": {"status": "ok", "last_seen_at": seen_at}}, status=status.HTTP_200_OK)
+        return Response(
+            {"data": {"status": "ok", "last_seen_at": seen_at, "pending_commands": pending_command_count(identity)}},
+            status=status.HTTP_200_OK,
+        )
 
 
 class AgentActivityAPIView(APIView):
@@ -615,13 +635,14 @@ class AgentActivityAPIView(APIView):
         if not isinstance(principal, AgentPrincipal):  # guaranteed by IsAuthenticatedAgent
             raise AuthenticationFailed("Agent request authentication failed.")
         try:
-            activity = sync_computing_activity(
-                SyncComputingActivityInput(
-                    computing_id=principal.identity.equipment_id,
-                    fields=tuple(req_serializer.validated_data.items()),
-                ),
-                actor=None,  # an agent report: refreshes last_agent_report_at
-            )
+            with agent_write(principal.identity):
+                activity = sync_computing_activity(
+                    SyncComputingActivityInput(
+                        computing_id=principal.identity.equipment_id,
+                        fields=tuple(req_serializer.validated_data.items()),
+                    ),
+                    actor=None,  # an agent report: refreshes last_agent_report_at
+                )
         except Equipment.DoesNotExist:
             return _error_response(
                 status.HTTP_409_CONFLICT,
@@ -705,6 +726,10 @@ class AgentComputingProfileAPIView(APIView):
                 response=ErrorEnvelopeSerializer,
                 description="Missing, invalid, stale or replayed signature, or agent not active",
             ),
+            403: OpenApiResponse(
+                response=ErrorEnvelopeSerializer,
+                description="Signed with the desktop app's key while the computer's service reports this itself",
+            ),
             409: OpenApiResponse(
                 response=ErrorEnvelopeSerializer,
                 description="The agent's computer was deleted or is no longer computing equipment",
@@ -729,14 +754,17 @@ class AgentComputingProfileAPIView(APIView):
                 _validation_details(serializer, unknown),
             )
         identity = _signing_identity(request)
+        if getattr(request.user, "is_app", False):
+            refuse_app_report(identity)
         try:
-            profile = sync_computing_profile(
-                SyncComputingProfileInput(
-                    computing_id=identity.equipment_id,
-                    fields=tuple(serializer.validated_data.items()),
-                ),
-                actor=None,
-            )
+            with agent_write(identity):
+                profile = sync_computing_profile(
+                    SyncComputingProfileInput(
+                        computing_id=identity.equipment_id,
+                        fields=tuple(serializer.validated_data.items()),
+                    ),
+                    actor=None,
+                )
         except Equipment.DoesNotExist:
             return _error_response(
                 status.HTTP_409_CONFLICT,
@@ -831,14 +859,15 @@ class AgentStorageQuotaAPIView(APIView):
             )
             for entry in validated["measurements"]
         )
-        result = record_storage_quota_batch(
-            RecordStorageQuotaBatchInput(
-                computer_identifier=computer_identifier,
-                measured_at=validated["measured_at"],
-                measurements=items,
-            ),
-            actor=None,
-        )
+        with agent_write(identity):
+            result = record_storage_quota_batch(
+                RecordStorageQuotaBatchInput(
+                    computer_identifier=computer_identifier,
+                    measured_at=validated["measured_at"],
+                    measurements=items,
+                ),
+                actor=None,
+            )
         return Response({"data": AgentStorageQuotaDataSerializer(result).data}, status=status.HTTP_200_OK)
 
 
@@ -900,22 +929,23 @@ class AgentSessionLogAPIView(APIView):
         identity = _signing_identity(request)
         values = serializer.validated_data
         try:
-            record = record_session_log(
-                RecordSessionLogInput(
-                    equipment_id=identity.equipment_id,
-                    agent_id=str(identity.agent_uid),
-                    event_id=values["event_id"],
-                    login_time=values["login_time"],
-                    logout_time=values["logout_time"],
-                    active_duration_seconds=values["active_duration_seconds"],
-                    remote_user=values["remote_user"],
-                    remote_ip=values.get("remote_ip"),
-                    remote_host=values.get("remote_host"),
-                    booking_code=values.get("booking_code"),
-                    agent_version=values.get("agent_version", ""),
-                ),
-                actor=None,  # an agent report, not a user action
-            )
+            with agent_write(identity):
+                record = record_session_log(
+                    RecordSessionLogInput(
+                        equipment_id=identity.equipment_id,
+                        agent_id=str(identity.agent_uid),
+                        event_id=values["event_id"],
+                        login_time=values["login_time"],
+                        logout_time=values["logout_time"],
+                        active_duration_seconds=values["active_duration_seconds"],
+                        remote_user=values["remote_user"],
+                        remote_ip=values.get("remote_ip"),
+                        remote_host=values.get("remote_host"),
+                        booking_code=values.get("booking_code"),
+                        agent_version=values.get("agent_version", ""),
+                    ),
+                    actor=None,  # an agent report, not a user action
+                )
         except SessionLogInvalid as error:
             # ERR-6: name the request field, not the stored column.
             wire = {"event_id": "event_key", "login_time": "login_at", "logout_time": "logout_at"}
@@ -1058,13 +1088,14 @@ class AgentBookingCheckInAPIView(APIView):
                 _validation_details(serializer, unknown),
             )
         identity = _signing_identity(request)
-        check_in = check_in_agent_booking(
-            CheckInAgentBookingInput(
-                agent_uid=identity.agent_uid,
-                booking_code=serializer.validated_data["booking_code"],
-            ),
-            actor=None,  # an agent action, not a user action
-        )
+        with agent_write(identity):
+            check_in = check_in_agent_booking(
+                CheckInAgentBookingInput(
+                    agent_uid=identity.agent_uid,
+                    booking_code=serializer.validated_data["booking_code"],
+                ),
+                actor=None,  # an agent action, not a user action
+            )
         if isinstance(check_in, AgentBookingRefusal):
             return Response(
                 {"data": {"is_checked_in": False, "refusal": _refusal_body(check_in)}}, status=status.HTTP_200_OK
@@ -1127,13 +1158,14 @@ class AgentBookingCompleteAPIView(APIView):
                 _validation_details(serializer, unknown),
             )
         identity = _signing_identity(request)
-        ended = complete_agent_booking(
-            CompleteAgentBookingInput(
-                agent_uid=identity.agent_uid,
-                booking_code=serializer.validated_data["booking_code"],
-            ),
-            actor=None,  # an agent action on the user's request, not a user session
-        )
+        with agent_write(identity):
+            ended = complete_agent_booking(
+                CompleteAgentBookingInput(
+                    agent_uid=identity.agent_uid,
+                    booking_code=serializer.validated_data["booking_code"],
+                ),
+                actor=None,  # an agent action on the user's request, not a user session
+            )
         if ended is None:
             # A fixed body, not serialized: the same bytes for every failure, with no null fields.
             return Response({"data": {"is_completed": False}}, status=status.HTTP_200_OK)
@@ -1219,14 +1251,15 @@ class AgentBookingExtendAPIView(APIView):
             )
         identity = _signing_identity(request)
         try:
-            extended = extend_agent_booking(
-                ExtendAgentBookingInput(
-                    agent_uid=identity.agent_uid,
-                    booking_code=serializer.validated_data["booking_code"],
-                    ends_at=serializer.validated_data["ends_at"],
-                ),
-                actor=None,  # an agent action on the user's request, not a user session
-            )
+            with agent_write(identity):
+                extended = extend_agent_booking(
+                    ExtendAgentBookingInput(
+                        agent_uid=identity.agent_uid,
+                        booking_code=serializer.validated_data["booking_code"],
+                        ends_at=serializer.validated_data["ends_at"],
+                    ),
+                    actor=None,  # an agent action on the user's request, not a user session
+                )
         except AgentExtensionNotAllowed as error:
             details = error.details or {}
             return _extension_refusal(
@@ -1357,6 +1390,8 @@ class AgentInfoAPIView(APIView):
                         "license_checks",
                         "booking_refusal_reasons",
                         "user_access",
+                        "app_key",
+                        *(["commands_v1"] if commands_enabled() else []),
                     ],
                     "endpoints": {
                         "enrollments": reverse("agent-enrollment"),
@@ -1373,6 +1408,8 @@ class AgentInfoAPIView(APIView):
                         "booking_extend": reverse("agent-booking-extend"),
                         "license_checks": reverse("agent-license-checks"),
                         "user_access": reverse("agent-user-access"),
+                        "app_key": reverse("agent-app-key"),
+                        **(_command_endpoints() if commands_enabled() else {}),
                     },
                 }
             },
