@@ -278,6 +278,12 @@ the install. Agent updates keep their existing path.
   `reboot_pending`; anything else failed. Text in the output never decides the outcome.
 - **Time limit** of 45 minutes (one setting for all packages), passed to `choco` as well. Afterwards the job is `failed` with `timeout`.
 - **Snapshot** after each job, at start and every 6 hours.
+- **Chocolatey is installed when it is missing**, as Pacman does today. The Chocolatey MSI is part of the agent's own
+  package, so nothing is downloaded for it. When the service starts and finds no `choco.exe`, it checks the MSI's
+  signature and SHA-256, runs `msiexec /i ... /qn /norestart` once and writes a log. `%TEMP%` for this step is a new
+  folder that only administrators can write to, because the MSI may unpack `Install-Chocolatey.ps1` there and leave it
+  to be run as a second step. If `choco.exe` is still missing, the computer reports `chocolatey_missing` and does not try
+  again until the service restarts. An existing Chocolatey is left as it is. Not verified on Windows yet.
 - **Not ready** instead of failing later: `chocolatey_missing`, `source_not_configured`, `tls_not_verified`,
   `unsafe_permissions`, `not_a_service`. The web app shows the reason and disables Install.
 
@@ -289,7 +295,7 @@ the install. Agent updates keep their existing path.
 | `package_installer_thread.py` | Reading the download percentage. Qt removed |
 | `package_loader_thread.py` | The rule "installed but no longer in the repository: uninstall only" |
 | `choco_ctrl.py`, `repo_setup_thread.py` | Replaced by the web app and by configuration |
-| `choco_install_thread.py` | Not reused: it runs the newest matching script in `%TEMP%` as administrator. Chocolatey is part of the computer's setup |
+| `choco_install_thread.py` | The two steps (MSI, then its script when needed) are reused. Not the way it finds the script: it runs the newest match in the shared `%TEMP%` as administrator |
 
 Not carried over: sorting versions as text (`9.0.0` above `10.0.0`), treating `3010` as a failure, `choco source set`
 (not a documented command), listing packages from every source after a refresh, and the password as a `choco` argument.
@@ -310,7 +316,7 @@ The backend sends the allowed actions and waiting reasons; the browser does not 
 | Phase | Content | Done when |
 |---|---|---|
 | 0. Prove it | On one real lab computer: the service as LocalSystem reads its key, downloads one test package from Artifactory with a token, installs, upgrades and removes it, and a package that needs a reboot. Script: `scripts/software_install_check.ps1` in the agent repository. No product code | Written result per step. **If this fails, the design changes** |
-| 1. Make the agent safe | P1 to P5; roll out service mode | Tray application and service run side by side with correct activity; a standard user cannot change the service's files |
+| 1. Make the agent safe | P1 to P5; install Chocolatey when missing; roll out service mode | Tray application and service run side by side with correct activity; a standard user cannot change the service's files |
 | 2. See | Models, snapshot route, Software tab, read-only | Installed software is shown for every computer that has the service |
 | 3. Install | Package sync, jobs, agent worker, notifications; one computer at a time | All criteria of section 1 pass on two pilot benches |
 | 4. Remove Pacman | See below | No Pacman left, its account revoked |
