@@ -20,6 +20,7 @@ from xml.etree import ElementTree  # nosec B405 - _NoDoctype refuses the declara
 
 import requests
 from requests.adapters import HTTPAdapter
+from urllib3.exceptions import HTTPError
 
 PAGE_SIZE = 100
 MAX_ENTRIES = 100_000
@@ -82,6 +83,13 @@ class _SystemTrustAdapter(HTTPAdapter):
         return super().init_poolmanager(*args, ssl_context=context, **kwargs)
 
 
+@dataclass(frozen=True, slots=True)
+class FeedPage:
+    entries: list[FeedEntry]
+    size: int  # with the entries that could not be read
+    has_more: bool  # the server says so
+
+
 class NuGetFeed:
     def __init__(self, url: str, *, authorization: str):
         self._url = url.rstrip("/")
@@ -95,24 +103,29 @@ class NuGetFeed:
         takes half a list for the whole one."""
         seen: set[tuple[str, str]] = set()
         skip = 0
-        started = time.monotonic()
+        deadline = time.monotonic() + MAX_SECONDS
         with requests.Session() as session:
             session.trust_env = False
             session.mount("https://", _SystemTrustAdapter())
             while True:
-                if time.monotonic() - started > MAX_SECONDS:
+                if time.monotonic() > deadline:
                     raise FeedError(FeedErrorCode.UNREACHABLE)
-                page = self._page(session, skip)
-                fresh = [entry for entry in page if (entry.name.lower(), entry.version.lower()) not in seen]
+                page = self._page(session, skip, deadline)
+                if not page.size:
+                    return
+                fresh = [entry for entry in page.entries if (entry.name.lower(), entry.version.lower()) not in seen]
                 if not fresh:
-                    return  # past the end, or a server that ignores $skip and repeats itself
+                    if not page.entries or page.has_more or page.size >= PAGE_SIZE:
+                        # Unreadable, or a server that ignores $skip: what comes after this page is unknown.
+                        raise FeedError(FeedErrorCode.BAD_RESPONSE)
+                    return  # a list that fits one page and is repeated
                 seen.update((entry.name.lower(), entry.version.lower()) for entry in fresh)
                 if len(seen) > MAX_ENTRIES:
                     raise FeedError(FeedErrorCode.TOO_LARGE)
                 yield from fresh
-                skip += len(page)
+                skip += page.size
 
-    def _page(self, session: requests.Session, skip: int) -> list[FeedEntry]:
+    def _page(self, session: requests.Session, skip: int, deadline: float) -> FeedPage:
         # The request Chocolatey itself sends for ``choco search --all-versions``.
         params = {
             "$orderby": "Id",
@@ -132,10 +145,10 @@ class NuGetFeed:
                 stream=True,
             ) as response:
                 _check_status(response.status_code)
-                body = _read(response)
-        except requests.RequestException as error:
+                body = _read(response, deadline=deadline)
+        except (requests.RequestException, HTTPError) as error:
             raise FeedError(FeedErrorCode.UNREACHABLE) from error
-        return parse_entries(body, base_url=f"{self._url}/")
+        return parse_page(body, base_url=f"{self._url}/")
 
 
 def _check_status(status: int) -> None:
@@ -150,10 +163,32 @@ def _check_status(status: int) -> None:
     raise FeedError(FeedErrorCode.BAD_RESPONSE)  # also a redirect, for example to a sign-in page
 
 
-def _read(response: requests.Response) -> bytes:
+def is_inside(base_url: str, url: str) -> bool:
+    """Whether ``url`` is an address below ``base_url``, on the same server. Anything that a server could read as
+    another path (``..``, an encoded separator, a backslash) is refused."""
+    try:
+        base, parts = urlsplit(base_url), urlsplit(url)
+        same = (parts.hostname, parts.port or 443) == (base.hostname, base.port or 443)
+    except ValueError:
+        return False
+    path = parts.path.lower()
+    return (
+        parts.scheme == base.scheme == "https"
+        and bool(base.hostname)
+        and same
+        and parts.username is None
+        and parts.path.startswith(f"{base.path.rstrip('/')}/")
+        and not any(text in path for text in ("..", "\\", "%2e", "%2f", "%5c", "%25"))
+    )
+
+
+def _read(response: requests.Response, *, deadline: float) -> bytes:
     chunks: list[bytes] = []
     size = 0
-    for chunk in response.iter_content(64 * 1024):
+    while chunk := response.raw.read1(64 * 1024, decode_content=True):
+        # ``read1`` returns what has arrived, so a server that sends a few bytes at a time meets the time limit too.
+        if time.monotonic() > deadline:
+            raise FeedError(FeedErrorCode.UNREACHABLE)
         size += len(chunk)
         if size > MAX_PAGE_BYTES:
             raise FeedError(FeedErrorCode.TOO_LARGE)
@@ -168,17 +203,22 @@ class _NoDoctype(ElementTree.TreeBuilder):
         raise FeedError(FeedErrorCode.BAD_RESPONSE)
 
 
-def parse_entries(body: bytes, *, base_url: str) -> list[FeedEntry]:
+def parse_page(body: bytes, *, base_url: str) -> FeedPage:
     parser = ElementTree.XMLParser(target=_NoDoctype())  # nosec B314 - see _NoDoctype
     try:
         parser.feed(body)
         root = parser.close()
-    except ElementTree.ParseError as error:
+    except (ElementTree.ParseError, LookupError, ValueError) as error:  # the last two: an unknown encoding
         raise FeedError(FeedErrorCode.BAD_RESPONSE) from error
     if root.tag != f"{_ATOM}feed":
         raise FeedError(FeedErrorCode.BAD_RESPONSE)
-    entries = (_entry(node, base_url) for node in root.iter(f"{_ATOM}entry"))
-    return [entry for entry in entries if entry is not None]
+    nodes = list(root.iter(f"{_ATOM}entry"))
+    entries = (_entry(node, base_url) for node in nodes)
+    return FeedPage(
+        entries=[entry for entry in entries if entry is not None],
+        size=len(nodes),
+        has_more=any(link.get("rel") == "next" for link in root.iter(f"{_ATOM}link")),
+    )
 
 
 def _entry(node: Any, base_url: str) -> FeedEntry | None:
@@ -196,6 +236,7 @@ def _entry(node: Any, base_url: str) -> FeedEntry | None:
     if not name or not version:
         return None
     content = node.find(f"{_ATOM}content")
+    source = content.get("src", "") if content is not None else ""
     size = value("PackageSize")
     return FeedEntry(
         name=name,
@@ -206,8 +247,17 @@ def _entry(node: Any, base_url: str) -> FeedEntry | None:
         size_bytes=int(size) if size.isascii() and size.isdigit() and len(size) < 16 else None,
         dependencies=_dependencies(value("Dependencies")),
         published_at=value("Published"),
-        download_url=urljoin(base_url, content.get("src", "")) if content is not None and content.get("src") else "",
+        download_url=_address(base_url, source) if source else "",
     )
+
+
+def _address(base_url: str, source: str) -> str:
+    """The file's address; empty when it is not in this repository, because the files must come from nowhere else."""
+    try:
+        url = urljoin(base_url, source)
+    except ValueError:
+        return ""
+    return url if is_inside(base_url, url) else ""
 
 
 def _sha512_hex(value: str, algorithm: str) -> str:
@@ -232,4 +282,13 @@ def _dependencies(value: str) -> tuple[tuple[str, str], ...]:
     return tuple(found.values())
 
 
-__all__ = ["FeedEntry", "FeedError", "FeedErrorCode", "NuGetFeed", "authorization_header", "parse_entries"]
+__all__ = [
+    "FeedEntry",
+    "FeedError",
+    "FeedErrorCode",
+    "NuGetFeed",
+    "authorization_header",
+    "is_inside",
+    "FeedPage",
+    "parse_page",
+]

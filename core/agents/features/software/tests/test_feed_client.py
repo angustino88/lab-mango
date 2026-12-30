@@ -1,10 +1,14 @@
 """The Artifactory client, against answers in the format of a NuGet v2 feed."""
 
+from types import SimpleNamespace
+
 import pytest
 import requests
+from urllib3.exceptions import ProtocolError
 
 from core.infrastructure.nuget import FeedError, NuGetFeed, authorization_header
-from core.infrastructure.nuget.feed import parse_entries
+from core.infrastructure.nuget import feed as nuget_feed
+from core.infrastructure.nuget.feed import parse_page
 
 from .feed import FEED_URL, atom, atom_entry, sha512_of
 
@@ -20,8 +24,14 @@ class _Answer:
     def __exit__(self, *_):
         return False
 
-    def iter_content(self, _size):
-        yield self._body
+    @property
+    def raw(self):
+        return self
+
+    def read1(self, _size, decode_content):
+        assert decode_content is True
+        body, self._body = self._body, b""
+        return body
 
 
 @pytest.fixture
@@ -66,9 +76,100 @@ def test_reads_every_page_until_an_empty_one(server):
 
 
 def test_a_server_that_repeats_the_first_page_does_not_loop(server):
-    server.answers = [_Answer(body=atom(atom_entry("a", "1.0")))] * 5
+    server.answers = [_Answer(body=atom(atom_entry("a", "1.0"))) for _ in range(5)]
     assert len(list(feed().list_entries())) == 1
     assert len(server.asked) == 2
+
+
+def test_a_full_page_that_is_repeated_is_not_the_whole_list(server, monkeypatch):
+    monkeypatch.setattr(nuget_feed, "PAGE_SIZE", 1)
+    server.answers = [_Answer(body=atom(atom_entry("a", "1.0"))) for _ in range(2)]
+    with pytest.raises(FeedError) as caught:
+        list(feed().list_entries())
+    assert caught.value.code == "bad_response"
+
+
+def test_a_server_that_says_there_is_more_but_repeats_itself_is_not_believed(server):
+    page = atom(atom_entry("a", "1.0")).replace(b"</feed>", b'<link rel="next" href="https://x.test"/></feed>')
+    server.answers = [_Answer(body=page), _Answer(body=page)]
+    with pytest.raises(FeedError) as caught:
+        list(feed().list_entries())
+    assert caught.value.code == "bad_response"
+
+
+def test_entries_that_cannot_be_read_do_not_end_the_list(server):
+    bad = "<entry><title>x</title></entry>"
+    server.answers = [_Answer(body=atom(atom_entry("a", "1.0"), bad)), _Answer(body=atom(atom_entry("z", "1.0")))]
+    assert [item.name for item in feed().list_entries()] == ["a", "z"]
+    assert [asked[2]["params"]["$skip"] for asked in server.asked] == ["0", "2", "3"]
+
+    server.answers = [_Answer(body=atom(atom_entry("a", "1.0"))), _Answer(body=atom(bad, bad))]
+    with pytest.raises(FeedError):
+        list(feed().list_entries())
+
+
+@pytest.mark.parametrize(("name", "value"), [("MAX_PAGE_BYTES", 100), ("MAX_ENTRIES", 1)])
+def test_a_repository_beyond_a_limit_is_refused(server, monkeypatch, name, value):
+    monkeypatch.setattr(nuget_feed, name, value)
+    server.answers = [_Answer(body=atom(atom_entry("a", "1.0"), atom_entry("b", "1.0")))]
+    with pytest.raises(FeedError) as caught:
+        list(feed().list_entries())
+    assert caught.value.code == "too_large"
+
+
+def test_an_unknown_encoding_is_a_bad_answer():
+    with pytest.raises(FeedError):
+        parse_page(b'<?xml version="1.0" encoding="klingon"?><feed/>', base_url=FEED_URL)
+
+
+def test_an_answer_that_never_ends_meets_the_time_limit(server, monkeypatch):
+    now = [0.0]
+    monkeypatch.setattr(nuget_feed, "time", SimpleNamespace(monotonic=lambda: now[0]))
+    answer = _Answer()
+
+    def read1(_size, decode_content):
+        now[0] += 60
+        return b" "
+
+    answer.read1 = read1
+    server.answers = [answer]
+    with pytest.raises(FeedError) as caught:
+        list(feed().list_entries())
+    assert caught.value.code == "unreachable"
+    assert now[0] <= nuget_feed.MAX_SECONDS + 60
+
+
+def test_a_connection_lost_in_the_middle_is_reported(server):
+    answer = _Answer()
+
+    def read1(_size, decode_content):
+        raise ProtocolError("artifactory.example.test closed")
+
+    answer.read1 = read1
+    server.answers = [answer]
+    with pytest.raises(FeedError) as caught:
+        list(feed().list_entries())
+    assert str(caught.value) == "unreachable"
+
+
+@pytest.mark.parametrize(
+    "source",
+    [
+        "https://evil.example.test/7zip.nupkg",
+        "http://artifactory.example.test/artifactory/api/nuget/tools/x",
+        "../other/Download/a/1.0",
+        "%2e%2e/other/a",
+        "..%2Fother/a",
+        "a\\..\\b",
+        "//[bad/a",
+        "https://user@artifactory.example.test/artifactory/api/nuget/tools/a",
+        "https://artifactory.example.test:8443/artifactory/api/nuget/tools/a",
+    ],
+)
+def test_a_file_outside_the_repository_has_no_address(source):
+    body = atom(atom_entry("a", "1.0")).replace(b"Download/a/1.0", source.encode())
+    (entry,) = parse_page(body, base_url=f"{FEED_URL}/").entries
+    assert entry.download_url == ""
 
 
 def test_the_token_goes_only_to_the_configured_address(server):
@@ -104,7 +205,7 @@ def test_a_failed_second_page_fails_the_whole_read(server, answer, code):
 def test_a_document_type_declaration_is_refused():
     body = b'<?xml version="1.0"?><!DOCTYPE feed [<!ENTITY a "aaaa">]><feed xmlns="http://www.w3.org/2005/Atom">&a;</feed>'
     with pytest.raises(FeedError):
-        parse_entries(body, base_url=FEED_URL)
+        parse_page(body, base_url=FEED_URL)
 
 
 @pytest.mark.parametrize("url", ["http://artifactory.example.test/nuget", "artifactory", "https://u:p@host/nuget"])
@@ -114,7 +215,7 @@ def test_only_https_without_credentials_in_the_address(url):
 
 
 def test_another_hash_algorithm_is_not_taken_for_sha512():
-    entries = parse_entries(atom(atom_entry("a", "1.0", algorithm="SHA256")), base_url=FEED_URL)
+    entries = parse_page(atom(atom_entry("a", "1.0", algorithm="SHA256")), base_url=FEED_URL).entries
     assert entries[0].sha512 == ""
 
 

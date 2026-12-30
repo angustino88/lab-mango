@@ -60,35 +60,44 @@ _Choice = tuple[str, SoftwareRelease]
 
 
 def _close(name: str, release: SoftwareRelease, installed: Mapping[str, NuGetVersion]) -> dict[str, _Choice]:
-    """Repeat "collect every range, take the newest version all of them allow" until nothing changes."""
+    """Repeat "collect every range, take the newest version all of them allow" until nothing changes.
+
+    A problem counts only then: before that it can come from a version that gives way to another one.
+    """
     root = name.lower()
     chosen: dict[str, _Choice] = {root: (name, release)}
     known: dict[str, list[tuple[NuGetVersion, _Choice]]] = {}
     for _ in range(_MAX_ROUNDS):
-        ranges = _ranges(chosen, root)
+        ranges, problem = _ranges(chosen, root)
         _load(known, ranges.keys())
         following: dict[str, _Choice] = {root: chosen[root]}
         for key, (label, wanted) in ranges.items():
             if key == root:
                 if not all(item.contains(NuGetVersion.parse(release.version)) for item in wanted):
-                    raise _invalid("version", f"A dependency needs another version of {name}.")
+                    problem = problem or f"A dependency needs another version of {name}."
                 continue
+            present = installed.get(key)
+            is_enough = present is not None and all(allowed.contains(present) for allowed in wanted)
             fitting = [item for item in known[key] if all(allowed.contains(item[0]) for allowed in wanted)]
             stable = [item for item in fitting if not item[0].is_prerelease]
-            if fitting:
-                following[key] = max(stable or fitting, key=lambda item: item[0])[1]
-            elif key not in installed or not all(allowed.contains(installed[key]) for allowed in wanted):
-                raise _invalid("version", f"It needs {label}, and the repository has no fitting version.")
-        if len(following) > MAX_FILES:
-            raise _invalid("version", f"It needs more than {MAX_FILES} packages.")
+            newest = max(stable or fitting, key=lambda item: item[0], default=None)
+            if newest is not None and not (is_enough and present > newest[0]):  # never an older one than there is
+                following[key] = newest[1]
+            elif not is_enough:
+                problem = problem or f"It needs {label}, and the repository has no fitting version."
         if {key: item[1].pk for key, item in following.items()} == {key: item[1].pk for key, item in chosen.items()}:
+            if len(following) > MAX_FILES:
+                problem = problem or f"It needs more than {MAX_FILES} packages."
+            if problem:
+                raise _invalid("version", problem)
             return following
         chosen = following
     raise _invalid("version", "Its dependencies contradict each other.")
 
 
-def _ranges(chosen: Mapping[str, _Choice], root: str) -> dict[str, tuple[str, list[VersionRange]]]:
-    """The version ranges asked for by everything reachable from the requested package."""
+def _ranges(chosen: Mapping[str, _Choice], root: str) -> tuple[dict[str, tuple[str, list[VersionRange]]], str]:
+    """The version ranges asked for by everything reachable from the requested package, and what is wrong with one."""
+    problem = ""
     ranges: dict[str, tuple[str, list[VersionRange]]] = {}
     waiting, seen = [root], {root}
     while waiting:
@@ -100,12 +109,13 @@ def _ranges(chosen: Mapping[str, _Choice], root: str) -> dict[str, tuple[str, li
             try:
                 wanted = VersionRange.parse(dependency["range"])
             except ValueError:
-                raise _invalid("version", f"{label} has a dependency that cannot be read.") from None
+                problem = problem or f"{label} has a dependency that cannot be read."
+                continue
             ranges.setdefault(key, (dependency["name"], []))[1].append(wanted)
             if key in chosen and key not in seen:
                 seen.add(key)
                 waiting.append(key)
-    return ranges
+    return ranges, problem
 
 
 def _load(known: dict[str, list[tuple[NuGetVersion, _Choice]]], names) -> None:
@@ -118,6 +128,8 @@ def _load(known: dict[str, list[tuple[NuGetVersion, _Choice]]], names) -> None:
         SoftwareRelease.objects.select_related("package")
         .annotate(name_key=Lower("package__name"))
         .filter(name_key__in=missing, is_listed=True, package__is_listed=True)
+        .exclude(sha512="")
+        .exclude(download_url="")
     )
     for release in releases:
         known[release.package.name.lower()].append(
@@ -127,7 +139,9 @@ def _load(known: dict[str, list[tuple[NuGetVersion, _Choice]]], names) -> None:
 
 def _file(name: str, release: SoftwareRelease) -> PackageFile:
     if not release.sha512 or not release.download_url:
-        raise _invalid("version", f"The repository gives no SHA-512 for {name} {release.version}.")
+        raise _invalid(
+            "version", f"The repository gives no SHA-512 or no usable address for {name} {release.version}."
+        )
     return PackageFile(name=name, version=release.version, sha512=release.sha512)
 
 

@@ -1,7 +1,11 @@
 """Copying the repository into the catalog, and reading it as an operator."""
 
+import threading
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import replace
+
 import pytest
-from django.db import IntegrityError, transaction
+from django.db import IntegrityError, connection, transaction
 
 from config.celery_app import app
 from core.agents.features.commands.tests.conftest import client_for, make_user
@@ -66,6 +70,51 @@ def test_entries_with_a_dangerous_name_or_version_are_skipped(repository):
     assert (result.releases, result.skipped) == (1, 3)
 
 
+def test_a_repository_whose_files_are_elsewhere_is_an_error(catalog):
+    elsewhere = replace(entry("7zip", "23.1.0"), download_url="")
+    assert sync(elsewhere).error_code == "bad_response"
+    assert SoftwareRelease.objects.exclude(download_url="").exists()  # the last good list stays
+
+
+def test_a_time_without_an_offset_is_utc(repository):
+    sync(entry("good", "1.0", published_at="2026-11-02T08:00:00"))
+    assert SoftwareRelease.objects.get().published_at.isoformat() == "2026-11-02T08:00:00+00:00"
+
+
+@pytest.mark.parametrize("value", ["1900-01-01T00:00:00", "9999-12-31T23:59:59-05:00", "2026-13-01T00:00:00", "x"])
+def test_a_time_that_means_nothing_is_left_out(repository, value):
+    sync(entry("good", "1.0", published_at=value))
+    assert SoftwareRelease.objects.get().published_at is None
+
+
+def test_a_slow_older_read_does_not_replace_a_newer_one(repository):
+    def slow():
+        sync(entry("a", "1.0"), entry("b", "1.0"))  # another worker reads later and finishes first
+        return [entry("a", "1.0")]
+
+    assert sync_catalog(read_entries=slow).error_code == ""
+    assert SoftwarePackage.objects.get(name="b").is_listed
+
+
+@pytest.mark.django_db(transaction=True)
+def test_two_syncs_at_once_store_one_list(repository):
+    sync(entry("old", "1.0"))
+    entries = [entry(f"p{number}", f"{version}.0") for number in range(40) for version in range(3)]
+    barrier = threading.Barrier(2)
+
+    def run():
+        try:
+            barrier.wait()
+            return sync_catalog(read_entries=lambda: entries).error_code
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=2) as executor:
+        assert [item.result(timeout=30) for item in [executor.submit(run) for _ in range(2)]] == ["", ""]
+    assert SoftwarePackage.objects.filter(is_listed=True).count() == 40
+    assert SoftwareRelease.objects.count() == 121
+
+
 def test_nothing_is_read_without_configuration(settings):
     settings.SOFTWARE_ARTIFACTORY_URL = settings.SOFTWARE_ARTIFACTORY_TOKEN = ""
     assert sync_catalog().error_code == "not_configured"
@@ -115,6 +164,19 @@ def test_detail_lists_versions_newest_first(catalog, operator_client):
         ("23.1.0", True),
         ("9.0.0", False),
     ]
+
+
+def test_detail_takes_the_same_queries_for_any_number_of_versions(
+    repository, operator_client, django_assert_max_num_queries
+):
+    sync(entry("one", "1.0"), *(entry("many", f"{number}.0") for number in range(20)))
+    ids = {package.name: package.pk for package in SoftwarePackage.objects.all()}
+    operator_client.get(f"{URL}/{ids['one']}")
+    with django_assert_max_num_queries(8) as queries:
+        operator_client.get(f"{URL}/{ids['one']}")
+        budget = len(queries)
+    with django_assert_max_num_queries(budget):
+        assert len(operator_client.get(f"{URL}/{ids['many']}").json()["data"]["versions"]) == 20
 
 
 def test_unknown_protected_and_unlisted_packages_are_the_same_404(catalog, operator_client):

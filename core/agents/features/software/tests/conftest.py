@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import pytest
 from django.utils import timezone
+from rest_framework.test import APIClient
+from rest_framework_api_key.models import APIKey
 
 from core.agents.features.commands.tests.conftest import (  # noqa: F401 - shared fixtures
     _clear_cache,
@@ -48,6 +50,17 @@ def catalog(db, repository):
         ]
     )
     assert result.error_code == ""
+
+
+@pytest.fixture
+def api_key_client(settings, db):
+    """An API key with every right a key can have."""
+    settings.API_KEY_ACCESS_ENABLED = True
+    settings.API_KEY_WRITE_ACCESS_ENABLED = True
+    _, key = APIKey.objects.create_key(name="software test")
+    client = APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Api-Key {key}")
+    return client
 
 
 def set_software(identity, packages=(), *, not_ready_reason=""):

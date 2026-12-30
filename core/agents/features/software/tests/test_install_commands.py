@@ -18,10 +18,12 @@ from core.agents.features.commands.tests.test_restart_commands import (
     queue_signed,
     report,
 )
+from core.agents.features.software.application import resolve_install, sync_catalog
 from core.agents.models import AgentCommand, AgentCommandStatus, SoftwarePackage, SoftwareRelease
+from core.common.domain.errors import ValidationFailed
 
 from .conftest import COMPUTER_TOKEN, SERVER_TOKEN, set_software
-from .feed import FEED_URL, sha512_of
+from .feed import FEED_URL, entry, sha512_of
 
 S = AgentCommandStatus
 RESULT = {"exit_code": 0, "output": "Chocolatey installed 1/1 packages.", "is_reboot_required": False}
@@ -30,6 +32,9 @@ pytestmark = pytest.mark.django_db
 
 def install(name="7zip", version="23.1.0", **extra):
     return {"action": "install_software", "params": {"package_name": name, "version": version}, **extra}
+
+
+REMOVE = {"action": "remove_software", "params": {"package_name": "7zip"}}
 
 
 def access_path(command):
@@ -108,6 +113,87 @@ def test_a_missing_dependency_is_refused_unless_the_computer_has_it(
     assert [item["name"] for item in AgentCommand.objects.get().params["files"]] == ["scope"]
 
 
+def test_a_dependency_without_a_hash_gives_way_to_an_older_version(signing_key, catalog, operator_client, ready_agent):
+    SoftwareRelease.objects.filter(package__name="driver", version="1.10.0").update(sha512="")
+    assert create(operator_client, ready_agent[0], install("scope", "2.0")).status_code == 201
+    assert AgentCommand.objects.get().params["files"][1]["version"] == "1.9.0"
+
+
+def test_a_newer_dependency_on_the_computer_is_kept(signing_key, catalog, operator_client, ready_agent):
+    set_software(ready_agent[0], [("driver", "1.11.0")])
+    assert create(operator_client, ready_agent[0], install("scope", "2.0")).status_code == 201
+    assert [item["name"] for item in AgentCommand.objects.get().params["files"]] == ["scope"]
+
+
+def _chosen(identity, *entries):
+    assert sync_catalog(read_entries=lambda: list(entries)).error_code == ""
+    return [(item.name, item.version) for item in resolve_install(agent_id=identity.pk, name="root", version="1.0")]
+
+
+@pytest.mark.parametrize(
+    ("entries", "expected"),
+    [
+        pytest.param(
+            [
+                entry("root", "1.0", dependencies=[("a", ""), ("b", "")]),
+                entry("a", "2.0", dependencies=[("gone", "")]),
+                entry("a", "1.0"),
+                entry("b", "1.0", dependencies=[("a", "[1.0]")]),
+            ],
+            [("root", "1.0"), ("a", "1.0"), ("b", "1.0")],
+            id="a version that gives way needs nothing",
+        ),
+        pytest.param(
+            [
+                entry("root", "1.0", dependencies=[("a", ""), ("b", "")]),
+                entry("a", "1.0", dependencies=[("lib", "[1.0,3.0)")]),
+                entry("b", "1.0", dependencies=[("lib", "[2.0,4.0)")]),
+                *(entry("lib", version) for version in ("1.0", "2.5", "3.5")),
+            ],
+            [("root", "1.0"), ("a", "1.0"), ("b", "1.0"), ("lib", "2.5")],
+            id="every range counts",
+        ),
+        pytest.param(
+            [entry("root", "1.0", dependencies=[("a", "")]), entry("a", "1.0"), entry("a", "2.0-rc1")],
+            [("root", "1.0"), ("a", "1.0")],
+            id="a stable version comes first",
+        ),
+        pytest.param(
+            [
+                entry("root", "1.0", dependencies=[("a", "")]),
+                entry("a", "1.0", dependencies=[("b", "")]),
+                entry("b", "1.0", dependencies=[("a", ""), ("root", "")]),
+            ],
+            [("root", "1.0"), ("a", "1.0"), ("b", "1.0")],
+            id="a circle ends",
+        ),
+    ],
+)
+def test_choice_of_dependencies(repository, ready_agent, entries, expected):
+    assert _chosen(ready_agent[0], *entries) == expected
+
+
+def test_a_dependency_package_that_left_the_repository_does_not_count(repository, ready_agent):
+    root = entry("root", "1.0", dependencies=[("a", "")])
+    assert len(_chosen(ready_agent[0], root, entry("a", "1.0"))) == 2
+    SoftwarePackage.objects.filter(name="a").update(is_listed=False)
+    with pytest.raises(ValidationFailed):
+        resolve_install(agent_id=ready_agent[0].pk, name="root", version="1.0")
+
+
+def test_fifty_files_at_most(repository, ready_agent):
+    def entries(count):
+        names = [f"d{number}" for number in range(count - 1)]
+        return [
+            entry("root", "1.0", dependencies=[(name, "") for name in names]),
+            *(entry(name, "1.0") for name in names),
+        ]
+
+    assert len(_chosen(ready_agent[0], *entries(50))) == 50
+    with pytest.raises(ValidationFailed):
+        _chosen(ready_agent[0], *entries(51))
+
+
 def test_dependencies_that_contradict_each_other_are_refused(signing_key, catalog, operator_client, ready_agent):
     SoftwareRelease.objects.filter(package__name="driver").update(dependencies=[{"name": "scope", "range": "3.0"}])
     assert create(operator_client, ready_agent[0], install("scope", "2.0")).status_code == 422
@@ -143,12 +229,14 @@ def test_without_a_repository_installing_is_off_and_removing_works(signing_key, 
     assert create(operator_client, ready_agent[0], removal).status_code == 201
 
 
-def test_a_booking_in_progress_stops_an_installation(
-    signing_key, catalog, operator_client, ready_agent, booking_in_progress
+@pytest.mark.parametrize("body", [install(), REMOVE])
+def test_a_booking_in_progress_stops_the_work(
+    signing_key, catalog, operator_client, ready_agent, booking_in_progress, body
 ):
-    refused = create(operator_client, ready_agent[0], install())
+    refused = create(operator_client, ready_agent[0], body)
     assert (refused.status_code, error_code(refused)) == (409, "booking_in_progress")
-    forced = create(operator_client, ready_agent[0], install(is_booking_override=True, reason="Agreed with the user"))
+    override = {"is_booking_override": True, "reason": "Agreed with the user"}
+    forced = create(operator_client, ready_agent[0], {**body, **override})
     assert forced.status_code == 201
 
 
@@ -222,6 +310,29 @@ def test_without_a_token_of_their_own_computers_get_the_servers(acked, ready_age
     assert data["authorization"] == f"Bearer {SERVER_TOKEN}"
 
 
+@pytest.mark.parametrize(
+    "url",
+    [
+        "https://evil.example.test/scope.nupkg",
+        "http://artifactory.example.test/artifactory/api/nuget/tools/scope",
+        "https://artifactory.example.test/artifactory/api/nuget/other/scope",
+        f"{FEED_URL}/../other/scope",
+        f"{FEED_URL}/%2e%2e/other/scope",
+    ],
+)
+def test_an_address_changed_in_the_database_is_not_handed_out(acked, ready_agent, url):
+    SoftwareRelease.objects.filter(package__name="scope").update(download_url=url)
+    files = agent_post(*ready_agent, access_path(acked)).json()["data"]["files"]
+    assert [item["url"] for item in files] == ["", f"{FEED_URL}/Download/driver/1.10.0"]
+
+
+def test_a_file_that_left_the_repository_has_no_address(acked, ready_agent):
+    SoftwareRelease.objects.filter(package__name="scope").update(is_listed=False)
+    SoftwarePackage.objects.filter(name="driver").update(is_listed=False)
+    files = agent_post(*ready_agent, access_path(acked)).json()["data"]["files"]
+    assert [item["url"] for item in files] == ["", ""]
+
+
 @pytest.mark.parametrize("status", [S.DISPATCHED, S.SUCCEEDED, S.FAILED, S.TIMED_OUT])
 def test_no_token_before_or_after_the_installation(acked, ready_agent, status):
     done = None if status == S.DISPATCHED else timezone.now()
@@ -271,7 +382,9 @@ def test_an_installation_may_fail_before_the_installer_started(acked, ready_agen
     assert report(*ready_agent, acked, "failed", result_code="download_failed").status_code == 200
 
 
-def test_an_installation_has_an_hour_before_it_counts_as_lost(acked):
+@pytest.mark.parametrize("action", ["install_software", "remove_software"])
+def test_a_software_command_has_an_hour_before_it_counts_as_lost(acked, action):
+    AgentCommand.objects.filter(pk=acked.pk).update(action=action)
     acked.refresh_from_db()
     assert reconcile_commands(now=acked.acked_at + timedelta(minutes=59))["timed_out"] == 0
     assert reconcile_commands(now=acked.acked_at + timedelta(minutes=61))["timed_out"] == 1
@@ -303,6 +416,22 @@ def test_software_jobs_of_all_computers(
     assert ids(agent_id=third.pk) == [third.pk]
     assert ids(status="succeeded,failed") == []
     assert operator_client.get("/api/agent-commands", {"action": "format_disk"}).status_code == 400
+
+
+def test_the_list_over_all_computers_takes_the_same_queries_for_any_length(
+    signing_key, catalog, operator_client, ready_agent, django_assert_max_num_queries
+):
+    create(operator_client, ready_agent[0], install())
+    operator_client.get("/api/agent-commands")
+    with django_assert_max_num_queries(8) as queries:
+        operator_client.get("/api/agent-commands")
+        budget = len(queries)
+    for _ in range(4):
+        other, _ = make_agent()
+        set_software(other)
+        create(operator_client, other, install())
+    with django_assert_max_num_queries(budget):
+        assert len(operator_client.get("/api/agent-commands").json()["data"]) == 5
 
 
 def test_the_list_over_all_computers_is_for_lab_operators():

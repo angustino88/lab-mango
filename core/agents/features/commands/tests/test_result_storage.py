@@ -14,8 +14,14 @@ from django.utils import timezone
 from core.agents.application import agent_write, record_agent_heartbeat, set_app_key
 from core.agents.exceptions import AgentRequestUnauthenticated
 from core.agents.features.commands import application as command_application
-from core.agents.features.commands.application import dispatch_pending_commands, report_command
+from core.agents.features.commands.application import (
+    authorize_package_download,
+    dispatch_pending_commands,
+    report_command,
+)
 from core.agents.features.commands.contracts import CommandReportInput
+from core.agents.features.software.application import record_agent_software
+from core.agents.features.software.contracts import RecordAgentSoftwareInput
 from core.agents.models import AgentCommand, AgentIdentity
 from core.agents.models.agent_command import MAX_RESULT_CHARS
 
@@ -144,7 +150,7 @@ def test_a_refused_old_key_does_not_block_the_same_report_with_the_new_key(
 
 @pytest.mark.django_db(transaction=True)
 @pytest.mark.parametrize("change", [{"public_key_sha256": "0" * 64}, {"enrolled_at": timezone.now()}])
-@pytest.mark.parametrize("action", ["claim", "report", "app_key", "heartbeat", "agent_write"])
+@pytest.mark.parametrize("action", ["claim", "report", "app_key", "heartbeat", "agent_write", "software", "download"])
 def test_a_request_waits_for_a_running_enrollment_and_is_then_refused(signing_key, settings, action, change):
     """The row lock, not only the check: the new key is not committed yet when the old request arrives."""
     identity, _ = make_agent()
@@ -159,6 +165,10 @@ def test_a_request_waits_for_a_running_enrollment_and_is_then_refused(signing_ke
                 set_app_key(identity, public_key="unused")
             elif action == "heartbeat":
                 record_agent_heartbeat(identity)
+            elif action == "software":
+                record_agent_software(identity, RecordAgentSoftwareInput(packages=()))
+            elif action == "download":
+                authorize_package_download(identity, uuid.uuid4())
             else:
                 with agent_write(identity):
                     pass

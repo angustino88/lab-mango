@@ -661,6 +661,16 @@
               }
             },
             "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
           }
         },
         "summary": "Authorize Download Agent Commands by Command ID"
@@ -90783,7 +90793,7 @@
             "items": {
               "$ref": "#/components/schemas/ReportedPackage"
             },
-            "maxItems": 2000
+            "maxItems": 1000
           },
           "chocolatey_version": {
             "type": "string",
@@ -126127,7 +126137,7 @@
           "url": {
             "type": "string",
             "readOnly": true,
-            "description": "Empty when the repository no longer lists the file."
+            "description": "Always below feed_url. Empty when the repository no longer lists the file there."
           }
         },
         "required": [

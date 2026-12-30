@@ -22,8 +22,9 @@ that computer installs it with Chocolatey as the Windows service. Nothing can be
 | The list is read with a read-only token over HTTPS; a redirect is refused; a failed or empty read keeps the last list | `core/infrastructure/nuget`, `application/sync_catalog.py` |
 | Names and versions that could be an option, a path or a command are skipped by the sync, refused by the API (422) and refused again by the agent | `versions.py` |
 | Versions are compared by NuGet rules | `versions.py` |
-| An installation carries the package and its dependencies, each with its SHA-512. Dependencies: the newest listed version that every range allows; one the repository lacks is accepted only if the computer already has a fitting version | `application/resolve_install.py` |
-| A release without a SHA-512 cannot be installed (`is_installable: false`) | same |
+| An installation carries the package and its dependencies, each with its SHA-512. Dependencies: the newest listed version that every range allows; one the repository lacks, or has only in an older version, is left out if the computer already has a fitting version | `application/resolve_install.py` |
+| A release without a SHA-512 or a usable address cannot be installed (`is_installable: false`) | same |
+| A file address must be below `SOFTWARE_ARTIFACTORY_URL`: the address is not signed, so this keeps a changed database row from leading a computer to another server. Checked when the list is read, when an address is handed out, and by the agent | `core.infrastructure.nuget.is_inside` |
 | `labmango` and `chocolatey` cannot be installed or removed: that would stop the agent in the middle of the work | `contracts.PROTECTED_PACKAGES`, also in the agent |
 | A computer that never reported, or reported why it is not ready, gets no software command (`409 software_not_ready`) | `application/resolve_install.py` |
 | Without `SOFTWARE_ARTIFACTORY_URL` and `SOFTWARE_ARTIFACTORY_TOKEN` installing is `503 feature_unavailable`; removing still works | same |
@@ -53,6 +54,14 @@ passes.
 
 - The feed is read page by page, ordered by package name. A package published while it is read can be missed until the
   next sync.
-- The download address comes from the feed. If Artifactory answers with another host name than the configured one, the
-  agent does not send it the token and the download fails.
+- The download address comes from the feed. If Artifactory names its files under another host or path than
+  `SOFTWARE_ARTIFACTORY_URL`, the sync fails with `bad_response`; set the address Artifactory itself uses.
+- The SHA-512 values are signed when an installation is requested. Whoever can write to the database before that can
+  still choose another file, but only one that is in the repository.
+- Without `SOFTWARE_ARTIFACTORY_COMPUTER_TOKEN` the computers get the server's own token. Use a separate one, so that
+  it can be replaced alone. An administrator of a lab computer can read it while an installation runs.
+- Some packages install into folders users can write, such as `C:\tools`. Their uninstaller then runs a file users can
+  change; do not publish such packages.
+- A user who creates `C:\ProgramData\chocolatey` before Chocolatey is installed blocks installations there
+  (`unsafe_permissions`) until an administrator deletes the folder.
 - The approved tool list (S6) and messages about finished jobs are not built.

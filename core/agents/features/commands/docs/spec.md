@@ -147,7 +147,9 @@ seconds, `Z`). Golden vector: `tests/command_signature_vector.json`, copied byte
 The table is created by `agents/0001_initial` (owner decision: no new migration). A database that already
 applied `agents.0001_initial` must be reset (`migrate agents zero`, which drops agent identities and grants)
 or get by hand the table, and on `labs_agentidentity` the columns `app_public_key`, `app_public_key_sha256`,
-`service_last_seen_at` and the constraint `agent_app_key_differs`. Then: TLS verification on for the lab network; keys provisioned; the signer worker
+`service_last_seen_at` and the constraint `agent_app_key_differs`. The software feature adds the tables
+`agents_softwarepackage`, `agents_softwarerelease`, `agents_softwarecatalogstate` and `agents_agentsoftware`, and on
+`agents_agentcommand` the index `agent_command_action_idx`. `migrate` does not notice that they are missing. Then: TLS verification on for the lab network; keys provisioned; the signer worker
 started; the feature turned on for one lab. Rollback: unset `AGENT_COMMAND_KEY_ID`; agents get no command from
 then on, also none already signed, and queued commands expire. A command an agent has already claimed still runs.
 

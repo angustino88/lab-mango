@@ -49,7 +49,7 @@ LOCATION_HEADER = OpenApiParameter(
 )
 
 
-def _without_query(name: str, payload: Any, *, many: bool = False) -> OperationContract:
+def _without_query(name: str, payload: Any, *, many: bool = False, **problems: ResponseContract) -> OperationContract:
     """An operation with no body and no query parameters: any query key is refused with 400 (QRY-1)."""
     success = ResponseContract.success(name, payload, many=many)
     return OperationContract(
@@ -58,6 +58,7 @@ def _without_query(name: str, payload: Any, *, many: bool = False) -> OperationC
         forbidden=ResponseContract.forbidden(),
         not_found=ResponseContract.not_found(),
         conflict=ResponseContract.conflict(),
+        **problems,
     )
 
 
@@ -212,7 +213,9 @@ class PackageAccessAPIView(_AgentView):
     Any other command is ``404`` or ``409``. The answer is never cached, stored or logged.
     """
 
-    post_contract = _without_query("AgentPackageAccess", PackageAccessSerializer)
+    post_contract = _without_query(
+        "AgentPackageAccess", PackageAccessSerializer, unavailable=ResponseContract.problem(503)
+    )
 
     def handle_post(self, request, command_id: UUID, **kwargs):
         _, error = self.validate_query()

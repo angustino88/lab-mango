@@ -6,7 +6,8 @@ import pytest
 from rest_framework.test import APIClient
 
 from core.agents.features.commands.tests.conftest import client_for, make_agent, make_user
-from core.agents.models import AgentIdentity, AgentSoftware
+from core.agents.features.commands.tests.test_restart_commands import CLAIM, agent_post, queue_signed, report
+from core.agents.models import AgentCommand, AgentIdentity, AgentSoftware, SoftwarePackage
 from core.agents.tests.signing import signed_headers
 
 from .conftest import set_software
@@ -61,7 +62,9 @@ def test_a_report_of_a_revoked_agent_or_without_a_signature_is_refused(agent):
     assert put(identity, key, {"packages": []}).status_code == 401
 
 
-def test_the_desktop_apps_key_cannot_report_software(agent):
+@pytest.fixture
+def app_key(agent):
+    """The key of the desktop app, which every user of the computer can use."""
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
@@ -73,7 +76,37 @@ def test_the_desktop_apps_key_cannot_report_software(agent):
         serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
     )
     AgentIdentity.objects.filter(pk=identity.pk).update(app_public_key=b64url(der), app_public_key_sha256="1" * 64)
-    assert put(identity, app_key, {"packages": []}).status_code == 403
+    return app_key
+
+
+def test_the_desktop_apps_key_cannot_report_software(agent, app_key):
+    assert put(agent[0], app_key, {"packages": []}).status_code == 403
+
+
+def test_the_desktop_apps_key_gets_no_repository_token(
+    signing_key, catalog, operator_client, agent, app_key, django_capture_on_commit_callbacks
+):
+    identity, key = agent
+    set_software(identity)
+    body = {"action": "install_software", "params": {"package_name": "7zip", "version": "23.1.0"}}
+    command = queue_signed(operator_client, identity, django_capture_on_commit_callbacks, body)
+    agent_post(identity, key, CLAIM)
+    assert report(identity, key, command, "acked").status_code == 200
+    path = f"/agent/commands/{command.pk}/actions/authorize-download"
+    assert agent_post(identity, app_key, path).status_code == 403
+    assert agent_post(identity, key, path).status_code == 200
+
+
+def test_an_api_key_opens_nothing_here(catalog, agent, api_key_client):
+    identity, _ = agent
+    package = SoftwarePackage.objects.get(name="7zip")
+    paths = (software_url(identity), "/api/software-packages", f"/api/software-packages/{package.pk}")
+    for path in (*paths, "/api/agent-commands"):
+        assert api_key_client.get(path).status_code == 401, path
+    install = {"action": "install_software", "params": {"package_name": "7zip", "version": "23.1.0"}}
+    queued = api_key_client.post(f"/api/agents/{identity.pk}/commands", install, format="json")
+    assert queued.status_code == 401 and not AgentCommand.objects.exists()
+    assert api_key_client.put("/agent/software", {"packages": []}, format="json").status_code == 401
 
 
 def test_overview_compares_with_the_repository(catalog, agent, operator_client, django_assert_max_num_queries):

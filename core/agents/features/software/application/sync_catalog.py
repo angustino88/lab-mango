@@ -10,7 +10,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from django.db import transaction
@@ -18,7 +18,7 @@ from django.utils import timezone
 from django.utils.dateparse import parse_datetime
 
 from core.agents.models import SoftwareCatalogState, SoftwarePackage, SoftwareRelease
-from core.infrastructure.nuget import FeedEntry, FeedError
+from core.infrastructure.nuget import FeedEntry, FeedError, FeedErrorCode
 
 from ..versions import NuGetVersion, is_package_name, is_version
 from . import adapters
@@ -63,8 +63,13 @@ def sync_catalog(*, read_entries: Callable[[], Iterable[FeedEntry]] | None = Non
     usable = [entry for entry in entries if is_package_name(entry.name) and is_version(entry.version)]
     if not usable:
         return _record_failure(EMPTY_CATALOG, now)
+    if not any(entry.download_url for entry in usable):
+        # Artifactory names another address for its files than the one configured here: nothing could be installed.
+        return _record_failure(FeedErrorCode.BAD_RESPONSE.value, now)
     with transaction.atomic():
         state = _lock_state()
+        if state.synced_at is not None and state.synced_at > now:
+            return SyncResult()  # a read that began later is stored already
         packages, releases = _store(usable)
         state.synced_at = state.attempted_at = now
         state.error_code = ""
@@ -179,9 +184,11 @@ def _published(value: str) -> datetime | None:
         parsed = parse_datetime(value)
     except ValueError:
         return None
-    if parsed is None or parsed.year <= 1900:  # NuGet writes the year 1900 for "not published"
+    # A feed writes UTC and may leave that out. The year 1900 means "not published"; a year near 9999 cannot be read
+    # back in another time zone.
+    if parsed is None or not 1900 < parsed.year < 9000:
         return None
-    return parsed if parsed.tzinfo else timezone.make_aware(parsed, timezone.get_default_timezone())
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
 
 
 __all__ = ["EMPTY_CATALOG", "NOT_CONFIGURED", "SyncResult", "sync_catalog"]

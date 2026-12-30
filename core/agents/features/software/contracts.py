@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 MAX_FILES = 50  # one installation: the package and its dependencies
-MAX_REPORTED_PACKAGES = 2000
+MAX_REPORTED_PACKAGES = 1000  # with the longest names this still fits the 256 KiB an agent may send
 
 # Never installed or removed through Lab Mango: both would stop the agent in the middle of the work. The agent
 # refuses them too.

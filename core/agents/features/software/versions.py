@@ -10,10 +10,19 @@ from functools import total_ordering
 PACKAGE_NAME = re.compile(r"^[A-Za-z0-9_][A-Za-z0-9._-]{0,99}$", re.ASCII)
 VERSION = re.compile(r"^\d{1,9}(\.\d{1,9}){0,3}(-[0-9A-Za-z][0-9A-Za-z.-]{0,40})?$", re.ASCII)
 MAX_VERSION = 64
+# Chocolatey reads these as "every package" and as the path of a file.
+RESERVED_NAMES = frozenset({"all"})
+RESERVED_ENDINGS = (".config", ".nupkg", ".nuspec")
 
 
 def is_package_name(value: str) -> bool:
-    return PACKAGE_NAME.fullmatch(value) is not None and ".." not in value and not value.endswith(".")
+    return (
+        PACKAGE_NAME.fullmatch(value) is not None
+        and ".." not in value
+        and not value.endswith(".")
+        and value.lower() not in RESERVED_NAMES
+        and not value.lower().endswith(RESERVED_ENDINGS)
+    )
 
 
 def is_version(value: str) -> bool:
@@ -42,7 +51,9 @@ class NuGetVersion:
 
     def _key(self) -> tuple:
         # A release is above its prereleases; numeric identifiers are below text ones (SemVer 2).
-        labels = tuple((0, int(part), "") if part.isdigit() else (1, 0, part) for part in self.prerelease)
+        labels = tuple(
+            (0, int(part), "") if part.isascii() and part.isdigit() else (1, 0, part) for part in self.prerelease
+        )
         return (self.numbers, not self.prerelease, labels)
 
     def __eq__(self, other: object) -> bool:

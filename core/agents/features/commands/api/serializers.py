@@ -181,7 +181,9 @@ class CommandOverviewSerializer(AgentCommandSummarySerializer):
 class PackageFileAddressSerializer(serializers.Serializer):
     name = serializers.CharField(read_only=True)
     version = serializers.CharField(read_only=True)
-    url = serializers.CharField(read_only=True, help_text="Empty when the repository no longer lists the file.")
+    url = serializers.CharField(
+        read_only=True, help_text="Always below feed_url. Empty when the repository no longer lists the file there."
+    )
 
     class Meta:
         ref_name = "PackageFileAddress"
