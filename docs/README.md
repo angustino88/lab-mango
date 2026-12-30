@@ -96,3 +96,4 @@ Accepted constraints are recorded in [ADR 004](architecture/decisions/004-agent-
 | [All-feature faceted filtering](proposals/faceted-filtering.md) | Proposed; Equipment facets pilot implemented |
 | [API error details audit](proposals/api-error-details-audit.md) | Not started |
 | [5S workplace audit](proposals/five-s-audit.md) | Draft; `five_s_audit` feature not created |
+| [Software installation](proposals/software-installation.md) | Draft; replaces Pacman, `software` feature not created |
