@@ -2,10 +2,23 @@
 
 Status: **Proposed** with [ADR 011](decisions/011-database-connection-pooling.md). Applies to every backend process
 (Uvicorn workers, Celery workers, Celery beat). Code: `config/settings/database.py` (settings),
-`core/common/db/connections.py` (ORM calls outside the request cycle). The database side (PostgreSQL 18,
-PgBouncer) is pg-nexus; its reference is `docs/standard-setup.md` in that repository.
+`core/common/db/connections.py` (ORM calls outside the request cycle). The database is the PostgreSQL 18 container of
+the workspace's own stack (default, [ADR 012](decisions/012-bundled-postgresql-and-backups.md)) or an external one behind
+PgBouncer (pg-nexus; its reference is `docs/standard-setup.md` in that repository).
 
 ## Layout
+
+Default, one server:
+
+```text
+Uvicorn worker / Celery process
+  └─ psycopg pool (2..20 connections per process)
+       │  TCP 127.0.0.1:POSTGRES_PORT
+       ▼
+  PostgreSQL 18 container (docker-compose.prod.yml, profile "postgres", max_connections 300)
+```
+
+External:
 
 ```text
 Uvicorn worker / Celery process
@@ -18,14 +31,17 @@ Uvicorn worker / Celery process
 ```
 
 A request borrows one connection from its process's pool for its duration and gives it back at
-`request_finished`. A Celery task does the same per task. Only a running transaction holds a PostgreSQL
-connection inside PgBouncer.
+`request_finished`. A Celery task does the same per task. Without PgBouncer every pooled connection is a PostgreSQL
+connection, idle or not; behind it only a running transaction holds one.
 
 ## Production `.postgres`
 
 ```ini
-DATABASE_URL=postgresql://USER:PASS@<pgbouncer-ip>:6432/labmango   # an IP, not "localhost"
-DB_PGBOUNCER_TRANSACTION_POOLING=True
+DATABASE_URL=postgresql://USER:PASS@127.0.0.1:5432/labmango   # an IP, not "localhost"
+DB_PGBOUNCER_TRANSACTION_POOLING=False
+# External, through PgBouncer:
+# DATABASE_URL=postgresql://USER:PASS@<pgbouncer-ip>:6432/labmango
+# DB_PGBOUNCER_TRANSACTION_POOLING=True
 DB_POOL_ENABLED=True
 DB_POOL_MIN_SIZE=2
 DB_POOL_MAX_SIZE=20
@@ -57,12 +73,17 @@ Always set by the code: `ATOMIC_REQUESTS = False`, `CONN_HEALTH_CHECKS = True`. 
 ## Connection budget
 
 ```text
-(WEB_CONCURRENCY + Celery worker processes + 1 beat) x DB_POOL_MAX_SIZE  <=  PgBouncer max_client_conn (1000)
+(WEB_CONCURRENCY + Celery worker processes + 1 beat) x DB_POOL_MAX_SIZE  <=  limit
 ```
 
-Example: (2 + 8 + 1) x 20 = 220 client connections. Several workspaces sharing one pg-nexus add up. Without
-PgBouncer, the same sum must stay below PostgreSQL `max_connections` (150) minus admin, replication and
-exporter connections.
+| Database | Limit |
+| --- | --- |
+| PostgreSQL container | `POSTGRES_MAX_CONNECTIONS` (300) minus 10 for backups, health checks and administration. Each workspace has its own container |
+| pg-nexus through PgBouncer | `max_client_conn` (1000), shared by all workspaces that use it |
+| pg-nexus directly | `max_connections` (150) minus admin, replication and exporter connections |
+
+Example: (2 + 8 + 1) x 20 = 220. Celery starts one process per CPU, so the default of 300 covers a server with up to 11
+CPUs. `backend.sh deploy` calculates the sum and warns with the value to set when it does not fit.
 
 ## `CONN_MAX_AGE = 0`
 
@@ -88,7 +109,8 @@ are handled:
   lending it (`CONN_HEALTH_CHECKS`, one extra round trip, ~60 µs on the same host) and refills itself.
 - **Long transactions** hold their connection (and a PgBouncer server connection) until they end; the pool
   cannot help. PostgreSQL ends them after `idle_in_transaction_session_timeout` (5 min) or
-  `statement_timeout` (10 min).
+  `statement_timeout` (10 min). Both databases set the same values; a migration step longer than 10 minutes
+  must raise `statement_timeout` for itself.
 - **Celery prefork**: Celery 5.6 closes the pool in each forked child, so children never share the parent's
   sockets.
 
@@ -119,8 +141,8 @@ PostgreSQL 18.7 with the pg-nexus parameters, PgBouncer 1.22, same host, four qu
 | Check | Expected |
 | --- | --- |
 | `select application_name, count(*) from pg_stat_activity group by 1` (direct) or `SHOW CLIENTS` (PgBouncer) | about `processes x DB_POOL_MIN_SIZE` to `x DB_POOL_MAX_SIZE` for `labmango-<BACKEND_ID>`, stable over time |
-| PgBouncer `pgbouncer_pools_client_waiting_connections` | 0 |
+| PgBouncer `pgbouncer_pools_client_waiting_connections` (external only) | 0 |
 | Backend logs | no `PoolTimeout`, no `too many clients` |
-| `SHOW TimeZone` through PgBouncer | `UTC` |
+| `SHOW TimeZone` | `UTC` exactly |
 
 Rollback: `DB_POOL_ENABLED=False` and redeploy (back to one connection per request).
