@@ -8,8 +8,12 @@ BACKEND_NAME=replace-with-workspace
 BACKEND_ID=
 
 # Optional services, comma-separated: "nginx" when this backend runs without the router,
-# "postgres" to run PostgreSQL in a container. Empty for neither.
-COMPOSE_PROFILES=nginx
+# "postgres" to run PostgreSQL in a container on this server (default). For an external database
+# (pg-nexus) use COMPOSE_PROFILES=nginx and the pg-nexus lines in .postgres. Empty for neither.
+COMPOSE_PROFILES=nginx,postgres
+# Set to True when the database is external although this server still has the PostgreSQL container or volume of this
+# workspace, for example after moving away from it. Without it, deploy and backup stop instead of ignoring that data.
+# EXTERNAL_DATABASE=True
 
 # Host ports (host networking: they must be free on the server)
 UVICORN_PORT=9001
@@ -20,3 +24,24 @@ POSTGRES_PORT=5432
 
 # Optional image overrides, e.g. a registry mirror reachable from this server
 # POSTGRES_IMAGE=postgres:18.7-alpine
+
+# PostgreSQL container (profile "postgres"). The defaults fit a server with 8 GB of memory or more.
+# Budget: (WEB_CONCURRENCY + CPUs of the server + 1) x DB_POOL_MAX_SIZE + 10; deploy warns when it does not fit.
+# POSTGRES_MAX_CONNECTIONS=300
+# About a quarter of the memory you give the database, and half to three quarters of it.
+# POSTGRES_SHARED_BUFFERS=512MB
+# POSTGRES_EFFECTIVE_CACHE_SIZE=2GB
+# Memory per sort or hash step, and for index builds and vacuum.
+# POSTGRES_WORK_MEM=8MB
+# POSTGRES_MAINTENANCE_WORK_MEM=128MB
+# Upper limit for the container, and its /dev/shm (parallel queries).
+# POSTGRES_MEMORY_LIMIT=4g
+# POSTGRES_SHM_SIZE=256m
+
+# Backups (scripts/deploy/README.md "Backup and restore"): how many to keep on this server, made by "backup", and by
+# deploy and restore (this many of each; deploying the same release again counts separately, there two stay).
+# BACKUP_KEEP=14
+# BACKUP_KEEP_AUTOMATIC=10
+# Copy every "backup" to another machine: user@host:/folder (SSH key, no password), or a folder on a mounted share that
+# holds a file named .labmango-backups (create it once while the share is mounted; without it the copy is refused).
+BACKUP_COPY_TO=

@@ -303,11 +303,25 @@ Read by `docker-compose*.yml` and `compose/*/django/start`, not by Django settin
 | `NGINX_HTTP_PORT` | `8081` | Host HTTP port of the workspace's nginx |
 | `NGINX_HTTPS_PORT` | `8443` | Host HTTPS port of the workspace's nginx |
 | `POSTGRES_PORT` | `5432` | Host port of the optional PostgreSQL container |
-| `POSTGRES_IMAGE` | `postgres:18.7-alpine` | Image of the optional PostgreSQL container |
+| `POSTGRES_IMAGE` | `postgres:18.7-alpine` | Image of the optional PostgreSQL container. Do not switch an existing volume between Alpine and Debian images |
+| `POSTGRES_MAX_CONNECTIONS` | `300` | PostgreSQL container: `max_connections`; budget in [database-connections.md](database-connections.md#connection-budget) |
+| `POSTGRES_SHARED_BUFFERS` | `512MB` | PostgreSQL container: `shared_buffers` |
+| `POSTGRES_EFFECTIVE_CACHE_SIZE` | `2GB` | PostgreSQL container: `effective_cache_size` |
+| `POSTGRES_WORK_MEM` | `8MB` | PostgreSQL container: `work_mem`, per sort or hash step |
+| `POSTGRES_MAINTENANCE_WORK_MEM` | `128MB` | PostgreSQL container: `maintenance_work_mem` |
+| `POSTGRES_MEMORY_LIMIT` | `4g` | Memory limit of the PostgreSQL container |
+| `POSTGRES_SHM_SIZE` | `256m` | `/dev/shm` of the PostgreSQL container (parallel queries) |
 | `POSTGRES_DB` | — | Database created by the PostgreSQL container on first start |
-| `POSTGRES_USER` | — | User created by the PostgreSQL container |
+| `POSTGRES_USER` | — | The app's user, created by the PostgreSQL container on first start. Owns the database; no superuser |
 | `POSTGRES_PASSWORD` | — | Password of that user |
-| `LABMANGO_STATE_DIR` | set by `scripts/deploy/backend.sh` | Workspace state folder (env files, static files, TLS) |
+| `EXTERNAL_DATABASE` | empty | `backend.sh`: `True` = the database is external on purpose although this server still has a PostgreSQL container or volume of the workspace. Otherwise `deploy` and `backup` stop |
+| `BACKUP_KEEP` | `14` | `backend.sh`: backups made by `backup` kept on the server |
+| `BACKUP_KEEP_AUTOMATIC` | `10` | `backend.sh`: backups kept of those made before a deploy, and before a restore. Deploying the same release again counts separately (two stay) |
+| `BACKUP_COPY_TO` | empty | `backend.sh backup`: copy to `user@host:/folder`, or to a folder that holds a file `.labmango-backups`. No spaces or `$`. Empty = no copy |
+| `LABMANGO_DATA_DIR` | `/srv/labmango` | `backend.sh`: parent of the workspace state folders |
+| `LABMANGO_STATE_DIR` | set by `scripts/deploy/backend.sh` | Workspace state folder (env files, static files, uploads, backups, TLS) |
+| `LABMANGO_LOCK_WAIT` | `600` | `backend.sh`: seconds to wait for another deploy, backup or restore of the workspace |
+| `LABMANGO_READY_TIMEOUT` | `900` | `backend.sh restore` and `wait-ready`: seconds to wait until the app is ready |
 
 ## Tools and tests
 

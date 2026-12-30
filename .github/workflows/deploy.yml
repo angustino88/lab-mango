@@ -80,18 +80,13 @@ jobs:
           WORKSPACE: ${{ matrix.workspace }}
         run: scripts/deploy/backend.sh deploy "$WORKSPACE"
 
+      # Up to 15 minutes, because a first deploy runs every migration (3 minutes on a small test machine). Fails
+      # early when the container exits or keeps crashing.
       - name: Health check
         env:
           WORKSPACE: ${{ matrix.workspace }}
         run: |
-          port=$(sed -n 's/^UVICORN_PORT=//p' "${LABMANGO_DATA_DIR:-/srv/labmango}/$WORKSPACE/.backend" | tr -d '"'"'"' \r')
-          for i in $(seq 1 30); do
-            # Proxy header as nginx/the router sends it, so the SSL redirect does not answer 301.
-            code=$(curl -sS -o /dev/null -w '%{http_code}' -H 'X-Forwarded-Proto: https' \
-              "http://127.0.0.1:${port}/health/ready" || true)
-            if [ "$code" = "200" ]; then echo "healthy on port $port"; exit 0; fi
-            sleep 5
-          done
+          if scripts/deploy/backend.sh wait-ready "$WORKSPACE"; then exit 0; fi
           scripts/deploy/backend.sh logs "$WORKSPACE" --tail 100 django
-          echo "::error::$WORKSPACE did not become healthy on port $port"
+          echo "::error::$WORKSPACE did not become healthy"
           exit 1
