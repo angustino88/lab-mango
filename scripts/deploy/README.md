@@ -387,6 +387,12 @@ else
 fi
 ```
 
+Two cases where you delete the marker yourself (`rm "$STATE/.restore-unfinished"`) and then deploy:
+
+- **External database:** there is no PostgreSQL container, so skip every command with `psql`. The marker can go as soon as no
+  folder `media.old-<time>` is left.
+- **No time is printed** by the first commands: the marker is empty, which means that nothing was swapped yet.
+
 The copies `labmango_new_<time>` and `media.new-<time>` hold the data of the backup. Delete them when all is well.
 
 ### Roles and grants
