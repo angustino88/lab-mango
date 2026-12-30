@@ -23,6 +23,8 @@ Interactive terminals (PTY) and wipes ("Reset this PC") are out of scope and nee
 | `collect_logs` | last `lines` of the agent's own, already redacted log | `lines` 1–5000 (default 500) | no | — | `succeeded` with `result: {lines, is_truncated}` |
 | `list_processes` | running processes: PID, name, user, CPU %, memory MB, start time; no command lines | — | no | — | `succeeded` with `result: {processes, is_truncated}` |
 | `run_command` | `command_line` run once **as SYSTEM** by `cmd.exe` or Windows PowerShell, no input; the process tree is killed after `timeout_seconds` | `shell` `cmd`\|`powershell` (default `cmd`), `command_line` 1–8000 characters (kept exactly, no NUL), `timeout_seconds` 5–600 (default 60) | no | **always** (`agent_command_needs_reason`) | `succeeded` (any exit code) or `failed` (`command_timed_out`) with `result: {exit_code, stdout, stderr, duration_ms, is_truncated, is_timed_out}` |
+| `install_software` | downloads the signed files from Artifactory, checks each SHA-512, runs Chocolatey with only those files | operator: `package_name`, `version`; the server adds `files` `[{name, version, sha512}]` (signed, not shown to operators) | yes, unless overridden | with an override | agent `succeeded` once the package is installed in that version, with `result: {exit_code, output, duration_ms, is_reboot_required, is_truncated, is_timed_out}`; `failed` may carry it too |
+| `remove_software` | `choco uninstall` of one package; its dependencies stay | `package_name` | yes, unless overridden | with an override | as `install_software`, once the package is gone |
 
 A parameter an action does not take is refused (422). `is_booking_override` on an action that does not affect
 the user is refused (422). An agent that does not know an action reports `rejected_by_agent`
@@ -60,7 +62,7 @@ the user is refused (422). An agent that does not know an action reports `reject
 | `dispatched`, `acked` | `reboot_pending` | agent report |
 | `dispatched`, `acked`, `reboot_pending` | `succeeded`, `failed` | agent report |
 | `reboot_pending` (`shutdown`) | `succeeded` | reconcile, no heartbeat 3 min after the warning ran out |
-| `acked`, `reboot_pending` | `timed_out` | reconcile, start + delay (0 for actions without one) + 15 min passed |
+| `acked`, `reboot_pending` | `timed_out` | reconcile, start + delay (0 for actions without one) + 15 min passed (60 min for `install_software` and `remove_software`) |
 
 Terminal: `succeeded`, `failed`, `timed_out`, `expired`, `cancelled`, `rejected_by_agent`. Repeating the
 current status is a no-op; any other report that is not an arrow above is `409 invalid_transition`.
@@ -71,7 +73,7 @@ current status is a no-op; any other report that is not an arrow above is `409 i
 |---|---|
 | Only an `active` agent takes commands (`409 agent_not_active`) | `application.queue_command` |
 | One open command per agent (`409 command_already_open`) | partial unique index `agent_command_one_open_per_agent` |
-| An in-progress booking on the computer's bench refuses `restart`, `shutdown`, `logoff` and `lock` (`409 booking_in_progress`, details `booking_code`, `holder`, `ends_at`) unless `is_booking_override` with a `reason` | `bench_bookings.public.in_progress_booking_on_computer`; reason also `agent_command_override_needs_reason` |
+| An in-progress booking on the computer's bench refuses `restart`, `shutdown`, `logoff`, `lock`, `install_software` and `remove_software` (`409 booking_in_progress`, details `booking_code`, `holder`, `ends_at`) unless `is_booking_override` with a `reason` | `bench_bookings.public.in_progress_booking_on_computer`; reason also `agent_command_override_needs_reason` |
 | 20 commands per operator per 10 minutes, all actions together (`429 rate_limited`; soft limit) | `application.queue_command` |
 | `delay_seconds` 10–600 (default 30), `ttl_seconds` 60–1800 (default 300), `notify_message` ≤ 200 | `contracts.py`, serializers |
 | Cancel only `queued` or `dispatched` (`409 not_cancellable`) | `application.cancel_command` |
@@ -89,6 +91,7 @@ current status is a no-op; any other report that is not an arrow above is `409 i
 | `GET /api/agents/{agent_id}/commands` | History, newest first, page-number paginated. Without `result`; `has_result` says whether the detail has one |
 | `GET /api/agents/{agent_id}/commands/{command_id}` | One command with its `result`. The web app polls the list and fetches this when a result is opened |
 | `POST /api/agents/{agent_id}/commands/{command_id}/actions/cancel` | Cancel; repeating it on a cancelled command is a no-op |
+| `GET /api/agent-commands` | Commands of all agents with their computer; filters `action`, `status` (comma-separated), `agent_id` |
 
 The representation never includes the envelope, the signature or the key ID.
 
@@ -102,9 +105,10 @@ The command routes accept only the enrolled key, which the service holds. The de
 | `POST /agent/heartbeat` | Response adds `pending_commands` (signed, unexpired, queued or dispatched) |
 | `POST /agent/commands/actions/claim` | `{"data": [envelope]}`; queued → dispatched with a 120 s lease; the same envelope again within the lease |
 | `POST /agent/commands/{command_id}/actions/report` | `{status, boot_time?, result_code?, detail?, result?}`; `Idempotency-Key` optional. The agent acts only after `acked` is accepted, so a cancel that wins stops it |
+| `POST /agent/commands/{command_id}/actions/authorize-download` | Addresses and repository credential for an acknowledged `install_software` ([software spec](../../software/docs/spec.md)) |
 | `GET /agent/command-keys` | `[{key_id, public_key}]`; the agent pins it only over verified TLS and never replaces a pin |
 | `POST /agent/enrollments` | Response adds `command_verify_keys` |
-| `GET /agent/info` | Capability `commands_v1` and endpoints `commands_claim`, `command_report` (`{command_id}` template), `command_keys`, only while the feature is on |
+| `GET /agent/info` | Capabilities `commands_v1`, `software_v1` and endpoints `commands_claim`, `command_report` (`{command_id}` template), `command_keys`, only while the feature is on |
 
 ## Envelope and signature (`signing.py`)
 

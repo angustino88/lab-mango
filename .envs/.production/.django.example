@@ -183,3 +183,13 @@ SENTRY_DSN=
 SENTRY_ENVIRONMENT=production
 # 0 = errors only. GlitchTip can also record performance traces; Grafana covers metrics today.
 SENTRY_TRACES_SAMPLE_RATE=0
+
+# Software installation from Artifactory (docs/architecture/environment-variables.md). Off until URL and token are set.
+# URL: https://<server>/artifactory/api/nuget/<repository>. Tokens are read-only and limited to that repository.
+SOFTWARE_ARTIFACTORY_URL=
+SOFTWARE_ARTIFACTORY_TOKEN=
+# User name of the token; leave empty for a bearer token.
+SOFTWARE_ARTIFACTORY_USER=
+# The token lab computers get while they install. Empty: the server's token above.
+SOFTWARE_ARTIFACTORY_COMPUTER_TOKEN=
+SOFTWARE_ARTIFACTORY_COMPUTER_USER=

@@ -125,7 +125,9 @@ from .serializers import (
 logger = logging.getLogger(__name__)
 
 
-def _error_response(status_code: int, code: str, message: str, request: Request, details: list | None = None) -> Response:
+def _error_response(
+    status_code: int, code: str, message: str, request: Request, details: list | None = None
+) -> Response:
     req_id = get_request_id(request)
     return Response(
         {
@@ -146,6 +148,8 @@ def _command_endpoints() -> dict[str, str]:
         "commands_claim": claim,
         "command_report": claim.removesuffix("actions/claim") + "{command_id}/actions/report",
         "command_keys": reverse("agent-command-keys"),
+        "command_package_access": claim.removesuffix("actions/claim") + "{command_id}/actions/authorize-download",
+        "software": reverse("agent-software-report"),
     }
 
 
@@ -236,12 +240,18 @@ class AgentListCreateAPIView(APIView):
         summary="Issue a one-time enrollment grant for computing equipment",
         request=CreateAgentGrantRequestSerializer,
         responses={
-            201: OpenApiResponse(response=EnrollmentGrantIssuedResponseSerializer, description="Enrollment grant issued"),
+            201: OpenApiResponse(
+                response=EnrollmentGrantIssuedResponseSerializer, description="Enrollment grant issued"
+            ),
             400: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Invalid request"),
             401: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Unauthorized"),
-            403: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Caller is not a lab coordinator or admin"),
+            403: OpenApiResponse(
+                response=ErrorEnvelopeSerializer, description="Caller is not a lab coordinator or admin"
+            ),
             404: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Computing equipment not found"),
-            409: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Equipment already has pending or active agent"),
+            409: OpenApiResponse(
+                response=ErrorEnvelopeSerializer, description="Equipment already has pending or active agent"
+            ),
         },
         tags=["Agents (Operator)"],
     )
@@ -351,7 +361,9 @@ class AgentGrantCreateAPIView(APIView):
             201: OpenApiResponse(response=EnrollmentGrantIssuedResponseSerializer, description="Grant issued"),
             400: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Invalid request"),
             401: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Unauthorized"),
-            403: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Caller is not a lab coordinator or admin"),
+            403: OpenApiResponse(
+                response=ErrorEnvelopeSerializer, description="Caller is not a lab coordinator or admin"
+            ),
             404: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Agent not found"),
             409: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Enrollment conflict"),
         },
@@ -404,7 +416,9 @@ class AgentGrantRevokeActionAPIView(APIView):
         responses={
             200: OpenApiResponse(response=EnrollmentGrantResponseSerializer, description="Grant revoked"),
             401: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Unauthorized"),
-            403: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Caller is not a lab coordinator or admin"),
+            403: OpenApiResponse(
+                response=ErrorEnvelopeSerializer, description="Caller is not a lab coordinator or admin"
+            ),
             404: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Agent or grant not found"),
             409: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Grant was already redeemed"),
         },
@@ -434,7 +448,9 @@ class AgentRevokeActionAPIView(APIView):
         responses={
             200: OpenApiResponse(response=AgentDetailResponseSerializer, description="Agent revoked"),
             401: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Unauthorized"),
-            403: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Caller is not a lab coordinator or admin"),
+            403: OpenApiResponse(
+                response=ErrorEnvelopeSerializer, description="Caller is not a lab coordinator or admin"
+            ),
             404: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Agent not found"),
             409: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Conflict"),
         },
@@ -463,7 +479,9 @@ class AgentDecommissionActionAPIView(APIView):
         responses={
             200: OpenApiResponse(response=AgentDetailResponseSerializer, description="Agent decommissioned"),
             401: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Unauthorized"),
-            403: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Caller is not a lab coordinator or admin"),
+            403: OpenApiResponse(
+                response=ErrorEnvelopeSerializer, description="Caller is not a lab coordinator or admin"
+            ),
             404: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Agent not found"),
             409: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Conflict"),
         },
@@ -491,7 +509,9 @@ class AgentEnrollmentAPIView(APIView):
         summary="Redeem one-time grant with agent private key proof",
         request=EnrollAgentRequestSerializer,
         responses={
-            201: OpenApiResponse(response=AgentEnrollmentResponseSerializer, description="Agent successfully enrolled"),
+            201: OpenApiResponse(
+                response=AgentEnrollmentResponseSerializer, description="Agent successfully enrolled"
+            ),
             400: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Invalid grant or proof"),
             409: OpenApiResponse(response=ErrorEnvelopeSerializer, description="Enrollment conflict"),
         },
@@ -564,7 +584,9 @@ class AgentHeartbeatAPIView(APIView):
     def post(self, request: Request) -> Response:
         req_serializer = AgentHeartbeatRequestSerializer(data=request.data)
         if not req_serializer.is_valid():
-            return _error_response(status.HTTP_400_BAD_REQUEST, "invalid_request", "Invalid heartbeat payload.", request)
+            return _error_response(
+                status.HTTP_400_BAD_REQUEST, "invalid_request", "Invalid heartbeat payload.", request
+            )
 
         principal = request.user
         if not isinstance(principal, AgentPrincipal):  # guaranteed by IsAuthenticatedAgent
@@ -1391,7 +1413,7 @@ class AgentInfoAPIView(APIView):
                         "booking_refusal_reasons",
                         "user_access",
                         "app_key",
-                        *(["commands_v1"] if commands_enabled() else []),
+                        *(["commands_v1", "software_v1"] if commands_enabled() else []),
                     ],
                     "endpoints": {
                         "enrollments": reverse("agent-enrollment"),

@@ -3,7 +3,9 @@
 from rest_framework import serializers
 
 from core.agents.models import AgentCommandAction, AgentCommandStatus
-from core.common.api.summary_serializers import UserReferenceSerializer, choice_field
+from core.common.api.filtering import CSVField, PositiveIDField
+from core.common.api.pagination import PageNumberQuerySerializer
+from core.common.api.summary_serializers import RelationSerializer, UserReferenceSerializer, choice_field
 
 from ..application import REPORTABLE_STATUSES
 from ..contracts import (
@@ -73,6 +75,20 @@ class AgentCommandParamsSerializer(serializers.Serializer):
         ),
     )
 
+    package_name = serializers.CharField(
+        max_length=100,
+        required=False,
+        help_text="install_software, remove_software: the package's name in the repository. Required for both.",
+    )
+    version = serializers.CharField(
+        max_length=64,
+        required=False,
+        help_text=(
+            "install_software: the version the computer should have. Installs, upgrades or downgrades to it. Required "
+            "for install_software."
+        ),
+    )
+
     class Meta:
         ref_name = "AgentCommandParams"
 
@@ -81,10 +97,11 @@ class AgentCommandCreateSerializer(serializers.Serializer):
     action = serializers.ChoiceField(
         choices=AgentCommandAction.choices,
         help_text=(
-            "restart, shutdown, logoff and lock affect the signed-in user and are refused during an in-progress "
-            "booking unless is_booking_override is sent with a reason. shutdown and run_command always need a "
+            "restart, shutdown, logoff, lock, install_software and remove_software affect the signed-in user and are "
+            "refused during an in-progress booking unless is_booking_override is sent with a reason. shutdown and run_command always need a "
             "reason. collect_logs, list_processes and run_command return a result. run_command runs any command "
-            "line as the agent service (SYSTEM)."
+            "line as the agent service (SYSTEM). install_software and remove_software use only packages of the "
+            "configured repository and need a computer whose agent has reported that it is ready."
         ),
     )
     params = AgentCommandParamsSerializer(required=False)
@@ -113,7 +130,7 @@ class AgentCommandSummarySerializer(serializers.Serializer):
     id = serializers.UUIDField(read_only=True)
     action = choice_field(AgentCommandAction.choices)
     status = choice_field(AgentCommandStatus.choices)
-    params = serializers.DictField(read_only=True)
+    params = serializers.DictField(source="requested_params", read_only=True)
     is_booking_override = serializers.BooleanField(source="override_active_session", read_only=True)
     reason = serializers.CharField(read_only=True)
     created_by = UserReferenceSerializer(read_only=True)
@@ -135,6 +152,54 @@ class AgentCommandSummarySerializer(serializers.Serializer):
         ref_name = "AgentCommandSummary"
 
 
+class CommandQuerySerializer(PageNumberQuerySerializer):
+    """Filters of the list over all agents."""
+
+    action = CSVField(
+        serializers.ChoiceField(choices=AgentCommandAction.choices),
+        required=False,
+        help_text="Comma-separated actions, for example install_software,remove_software.",
+    )
+    status = CSVField(
+        serializers.ChoiceField(choices=AgentCommandStatus.choices),
+        required=False,
+        help_text="Comma-separated statuses.",
+    )
+    agent_id = PositiveIDField(required=False)
+
+
+class CommandOverviewSerializer(AgentCommandSummarySerializer):
+    """A command in the list over all agents, with its computer."""
+
+    agent_id = serializers.IntegerField(read_only=True)
+    equipment = RelationSerializer(source="agent.equipment", read_only=True)
+
+    class Meta:
+        ref_name = "AgentCommandOverview"
+
+
+class PackageFileAddressSerializer(serializers.Serializer):
+    name = serializers.CharField(read_only=True)
+    version = serializers.CharField(read_only=True)
+    url = serializers.CharField(read_only=True, help_text="Empty when the repository no longer lists the file.")
+
+    class Meta:
+        ref_name = "PackageFileAddress"
+
+
+class PackageAccessSerializer(serializers.Serializer):
+    """What the agent needs to download the files of one installation. Holds a credential; never cached."""
+
+    feed_url = serializers.CharField(read_only=True)
+    authorization = serializers.CharField(
+        read_only=True, help_text="Value of the Authorization header. Send it only to the host of feed_url."
+    )
+    files = PackageFileAddressSerializer(many=True, read_only=True)
+
+    class Meta:
+        ref_name = "PackageAccess"
+
+
 class AgentCommandSerializer(AgentCommandSummarySerializer):
     result = serializers.DictField(
         read_only=True,
@@ -143,7 +208,8 @@ class AgentCommandSerializer(AgentCommandSummarySerializer):
             "What a succeeded read action returned: collect_logs {lines, is_truncated}, list_processes "
             "{processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}, run_command "
             "{exit_code, stdout, stderr, duration_ms, is_truncated, is_timed_out} (also on failed, when it timed "
-            "out). Null otherwise."
+            "out), install_software and remove_software {exit_code, output, duration_ms, is_reboot_required, "
+            "is_truncated, is_timed_out} (also on failed). Null otherwise."
         ),
     )
 
@@ -183,8 +249,8 @@ class AgentCommandReportSerializer(serializers.Serializer):
         allow_null=True,
         default=None,
         help_text=(
-            "Required with succeeded for collect_logs, list_processes and run_command; allowed with failed for "
-            "run_command (the output before a timeout); refused otherwise."
+            "Required with succeeded for collect_logs, list_processes, run_command, install_software and "
+            "remove_software; allowed with failed for the last three; refused otherwise."
         ),
     )
 

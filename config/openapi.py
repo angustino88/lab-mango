@@ -13,6 +13,7 @@ ENUM_NAME_OVERRIDES: dict[str, str | list[str]] = {
     "AgentCommandActionEnum": "core.agents.models.agent_command.AgentCommandAction",
     "AgentCommandReportStatusEnum": ["acked", "reboot_pending", "succeeded", "failed", "rejected_by_agent"],
     "AgentCommandShellEnum": ["cmd", "powershell"],
+    "SoftwareNotReadyReasonEnum": "core.agents.models.software.SoftwareNotReadyReason",
     "AuditScopeKindEnum": "core.labs.models.auditing.audit_session.AuditScopeKind",
     "AuditSessionItemMembershipEnum": "core.labs.models.auditing.audit_session.AuditSessionItemMembership",
     "AuditSessionItemStatusEnum": "core.labs.models.auditing.audit_session.AuditSessionItemStatus",

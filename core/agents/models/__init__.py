@@ -8,6 +8,13 @@ from .agent_command import (
     AgentCommandStatus,
 )
 from .agent_identity import AgentIdentity, EnrollmentGrant
+from .software import (
+    AgentSoftware,
+    SoftwareCatalogState,
+    SoftwareNotReadyReason,
+    SoftwarePackage,
+    SoftwareRelease,
+)
 
 __all__ = [
     "OPEN_COMMAND_STATUSES",
@@ -16,5 +23,10 @@ __all__ = [
     "AgentCommandAction",
     "AgentCommandStatus",
     "AgentIdentity",
+    "AgentSoftware",
     "EnrollmentGrant",
+    "SoftwareCatalogState",
+    "SoftwareNotReadyReason",
+    "SoftwarePackage",
+    "SoftwareRelease",
 ]

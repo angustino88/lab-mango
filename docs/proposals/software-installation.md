@@ -1,11 +1,32 @@
 # Software installation: Lab Mango installs software from Artifactory on lab computers
 
-- Tier: T2 · Status: **Draft, needs owner approval** · Date: 2026-12-30
+- Tier: T2 · Status: **Approved by the owner 2026-12-30, built; review, Windows test and merge approval open** · Date: 2026-12-30
 - Repositories: `lab-mango` (backend), `agent` (runs the installs), `beauty` (screens)
 
 Replaces **Pacman**, the separate desktop tool that installs Chocolatey packages from Artifactory. A lab operator
 picks a computer, a package and a version in Lab Mango. The Lab Mango agent on that computer runs the install as a
 Windows Service and reports the result.
+
+## What was built, and where it differs from this design
+
+The remote command work (lab-mango #164, agent #16, beauty #143) already had signed commands, one open command per
+computer, `Idempotency-Key`, and the fixes for P1 to P5. Installing is therefore two more **typed commands**, not a
+second job system next to it. Current behavior: `core/agents/features/software/docs/spec.md`. The sections below keep
+the reasoning; where they differ from this table, the table is right.
+
+| Topic | Design below | Built |
+|---|---|---|
+| Request and state | Own `SoftwareJob` and routes `/api/labs/software-jobs` | `AgentCommand` with `install_software` and `remove_software`; list over all computers `GET /api/agent-commands` |
+| Place | `core/labs/features/software` | `core/agents/features/software` |
+| Permission | `lab_operations.manage` | `agent.manage`: the same roles, users only |
+| Bench in use | The job waits until the bench is free | Refused with the booking shown; an operator can go ahead with a reason. A booking that starts soon does not stop it |
+| Computer switched off | The job waits up to a day | The command ends as `expired` after at most 30 minutes, and nothing runs later |
+| Artifactory address on the computer | From the administrator's `settings.toml` | From Lab Mango with the token. The files' SHA-512 are signed, so another address cannot bring in another package. No setting on each computer |
+| Which files | Agent asks the feed | Lab Mango works out the dependencies and signs name, version and SHA-512 of every file |
+| Installed software | One row per package | One list per computer, replaced by each report |
+| Lost agent | `agent_lost` after the lease | `timed_out` 60 minutes after the start |
+| "Try again" | New job that names the earlier one | Request it again |
+| Not built | | Approved tool list (S6), notification when a job ends, bench downtime link, several computers at once |
 
 ## Owner decisions (2026-12-30)
 

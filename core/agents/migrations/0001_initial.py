@@ -302,6 +302,8 @@ class Migration(migrations.Migration):
                             ("collect_logs", "Get agent log"),
                             ("list_processes", "List processes"),
                             ("run_command", "Run command"),
+("install_software", "Install software"),
+("remove_software", "Remove software"),
                         ],
                         max_length=16,
                     ),
@@ -446,6 +448,8 @@ class Migration(migrations.Migration):
                                     "collect_logs",
                                     "list_processes",
                                     "run_command",
+                                    "install_software",
+                                    "remove_software",
                                 ],
                             )
                         ),
@@ -568,5 +572,292 @@ class Migration(migrations.Migration):
                     ),
                 ],
             },
+        ),
+            migrations.CreateModel(
+            name="AgentSoftware",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "packages",
+                    models.JSONField(
+                        blank=True,
+                        default=list,
+                        help_text='[{"name": ..., "version": ...}]',
+                    ),
+                ),
+                (
+                    "chocolatey_version",
+                    models.CharField(blank=True, default="", max_length=64),
+                ),
+                (
+                    "not_ready_reason",
+                    models.CharField(
+                        blank=True,
+                        choices=[
+                            (
+                                "chocolatey_missing",
+                                "Chocolatey is not installed on this computer",
+                            ),
+                            (
+                                "tls_not_verified",
+                                "The agent does not verify the server's certificate",
+                            ),
+                            (
+                                "unsafe_permissions",
+                                "A folder the agent needs can be changed by users of this computer",
+                            ),
+                        ],
+                        default="",
+                        max_length=32,
+                    ),
+                ),
+                ("reported_at", models.DateTimeField()),
+            ],
+            options={
+                "db_table": "agents_agentsoftware",
+            },
+        ),
+        migrations.CreateModel(
+            name="SoftwareCatalogState",
+            fields=[
+                (
+                    "id",
+                    models.PositiveSmallIntegerField(
+                        default=1, editable=False, primary_key=True, serialize=False
+                    ),
+                ),
+                (
+                    "synced_at",
+                    models.DateTimeField(
+                        blank=True,
+                        help_text="Last sync that read the whole repository.",
+                        null=True,
+                    ),
+                ),
+                ("attempted_at", models.DateTimeField(blank=True, null=True)),
+                (
+                    "error_code",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Why the last attempt failed.",
+                        max_length=32,
+                    ),
+                ),
+            ],
+            options={
+                "db_table": "agents_softwarecatalogstate",
+            },
+        ),
+        migrations.CreateModel(
+            name="SoftwarePackage",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                (
+                    "name",
+                    models.CharField(
+                        help_text="NuGet package ID, for example 7zip.", max_length=100
+                    ),
+                ),
+                ("title", models.CharField(blank=True, default="", max_length=200)),
+                ("summary", models.CharField(blank=True, default="", max_length=500)),
+                (
+                    "latest_version",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Newest listed release; a prerelease only if there is no other.",
+                        max_length=64,
+                    ),
+                ),
+                ("is_listed", models.BooleanField(default=True)),
+            ],
+            options={
+                "db_table": "agents_softwarepackage",
+                "ordering": ("name", "pk"),
+            },
+        ),
+        migrations.CreateModel(
+            name="SoftwareRelease",
+            fields=[
+                (
+                    "id",
+                    models.BigAutoField(
+                        auto_created=True,
+                        primary_key=True,
+                        serialize=False,
+                        verbose_name="ID",
+                    ),
+                ),
+                (
+                    "created",
+                    model_utils.fields.AutoCreatedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="created",
+                    ),
+                ),
+                (
+                    "modified",
+                    model_utils.fields.AutoLastModifiedField(
+                        default=django.utils.timezone.now,
+                        editable=False,
+                        verbose_name="modified",
+                    ),
+                ),
+                ("version", models.CharField(max_length=64)),
+                (
+                    "sha512",
+                    models.CharField(
+                        blank=True,
+                        default="",
+                        help_text="Lowercase hex; empty: not installable.",
+                        max_length=128,
+                    ),
+                ),
+                ("size_bytes", models.BigIntegerField(blank=True, null=True)),
+                (
+                    "dependencies",
+                    models.JSONField(
+                        blank=True,
+                        default=list,
+                        help_text='[{"name": ..., "range": NuGet range}]',
+                    ),
+                ),
+                (
+                    "download_url",
+                    models.CharField(blank=True, default="", max_length=1000),
+                ),
+                ("published_at", models.DateTimeField(blank=True, null=True)),
+                ("is_prerelease", models.BooleanField(default=False)),
+                ("is_listed", models.BooleanField(default=True)),
+            ],
+            options={
+                "db_table": "agents_softwarerelease",
+                "ordering": ("package_id", "pk"),
+            },
+        ),
+        migrations.AddIndex(
+            model_name="agentcommand",
+            index=models.Index(
+                fields=["action", "-created_at"], name="agent_command_action_idx"
+            ),
+        ),
+        migrations.AddField(
+            model_name="agentsoftware",
+            name="agent",
+            field=models.OneToOneField(
+                on_delete=django.db.models.deletion.PROTECT,
+                related_name="software",
+                to="agents.agentidentity",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="softwarecatalogstate",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("id", 1)), name="software_catalog_state_single_row"
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="softwarepackage",
+            constraint=models.UniqueConstraint(
+                django.db.models.functions.text.Lower("name"),
+                name="software_package_name_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="softwarepackage",
+            constraint=models.CheckConstraint(
+                condition=models.Q(("name", ""), _negated=True),
+                name="software_package_has_name",
+            ),
+        ),
+        migrations.AddField(
+            model_name="softwarerelease",
+            name="package",
+            field=models.ForeignKey(
+                on_delete=django.db.models.deletion.CASCADE,
+                related_name="releases",
+                to="agents.softwarepackage",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="agentsoftware",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    (
+                        "not_ready_reason__in",
+                        [
+                            "",
+                            "chocolatey_missing",
+                            "tls_not_verified",
+                            "unsafe_permissions",
+                        ],
+                    )
+                ),
+                name="agent_software_not_ready_reason_valid",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="softwarerelease",
+            constraint=models.UniqueConstraint(
+                models.F("package"),
+                django.db.models.functions.text.Lower("version"),
+                name="software_release_version_uniq",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="softwarerelease",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("sha512", ""),
+                    ("sha512__regex", "^[0-9a-f]{128}$"),
+                    _connector="OR",
+                ),
+                name="software_release_sha512_format",
+            ),
+        ),
+        migrations.AddConstraint(
+            model_name="softwarerelease",
+            constraint=models.CheckConstraint(
+                condition=models.Q(
+                    ("size_bytes__isnull", True),
+                    ("size_bytes__gte", 0),
+                    _connector="OR",
+                ),
+                name="software_release_size_positive",
+            ),
         ),
     ]

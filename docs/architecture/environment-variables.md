@@ -146,6 +146,11 @@ Rates use DRF syntax (`10/min`). Counters live in the default cache.
 | `AGENT_COMMAND_IS_SIGNER` | `False` | Marks the signer worker; set by its start script. Any other process refuses to start when the key path is set |
 | `AGENT_COMMAND_SIGNER_QUEUE` | `agent_command_signer` | Celery queue of the command signer |
 | `AGENT_COMMAND_RESULT_RETENTION_DAYS` | `30` | Days a finished agent command keeps its result; `0` keeps it forever |
+| `SOFTWARE_ARTIFACTORY_URL` | empty | NuGet v2 address of the software repository, `https://<server>/artifactory/api/nuget/<repository>`. Installing software is off until it and the token are set |
+| `SOFTWARE_ARTIFACTORY_TOKEN` | empty | Secret. Read-only token the server uses for the package list |
+| `SOFTWARE_ARTIFACTORY_USER` | empty | User name of that token. Set: `Basic`; empty: `Bearer` |
+| `SOFTWARE_ARTIFACTORY_COMPUTER_TOKEN` | empty | Secret. Read-only token handed to a computer while it installs. Empty: the server's token |
+| `SOFTWARE_ARTIFACTORY_COMPUTER_USER` | empty | User name of the computers' token. Set: `Basic`; empty: `Bearer` |
 | `ROUTING_SYNC_AUDIENCE` | `api://labmango-<BACKEND_ID>` | Token audience for the routing sync API |
 | `ROUTING_SYNC_REQUIRED_ROLE` | `Routing.Sync.Read` | App role required for routing sync |
 | `ROUTING_SYNC_ENTRA_TENANT_IDS` | `AAD_TENANT_ID` | Tenants accepted for routing sync tokens |

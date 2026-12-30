@@ -568,6 +568,104 @@
         "summary": "Get Agent Command Keys"
       }
     },
+    "/agent/commands/{command_id}/actions/authorize-download": {
+      "post": {
+        "operationId": "agent_commands_actions_authorize_download_create_by_command_id",
+        "description": "Addresses and repository credential for an installation this agent has acknowledged and not finished.\n\nAny other command is ``404`` or ``409``. The answer is never cached, stored or logged.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "command_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "agentSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentPackageAccessSerializersPackageAccessDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Authorize Download Agent Commands by Command ID"
+      }
+    },
     "/agent/commands/{command_id}/actions/report": {
       "post": {
         "operationId": "agent_commands_actions_report_create_by_command_id",
@@ -1713,6 +1811,123 @@
         }
       }
     },
+    "/agent/software": {
+      "put": {
+        "operationId": "agent_software_update",
+        "description": "Report the complete list of installed Chocolatey packages (PUT /agent/software).\n\nEach report replaces the one before it. Only the enrolled key may send it: every user of the computer can read\nthe desktop app's key.",
+        "tags": [
+          "Agents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgentSoftwareReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "observationSignatureAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSoftwareReportSerializersAgentSoftwareReportResultDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Update Agent Software"
+      }
+    },
     "/agent/storage-quotas": {
       "post": {
         "operationId": "agent_report_storage_quotas",
@@ -2322,6 +2537,143 @@
         },
         "security": [],
         "summary": "Azure AD Login"
+      }
+    },
+    "/api/agent-commands": {
+      "get": {
+        "operationId": "agent_commands_retrieve",
+        "description": "Commands of all agents, newest first. The software jobs page filters it by action.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "action",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Comma-separated actions, for example install_software,remove_software."
+          },
+          {
+            "in": "query",
+            "name": "agent_id",
+            "schema": {
+              "type": "integer",
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "format": "int64"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Comma-separated statuses."
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentCommandOverviewListSerializersCommandOverviewPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Agent Commands"
       }
     },
     "/api/agents": {
@@ -3037,6 +3389,96 @@
           }
         },
         "summary": "Cancel Agents Commands by Agent ID Command ID"
+      }
+    },
+    "/api/agents/{agent_id}/software": {
+      "get": {
+        "operationId": "agents_software_retrieve_by_agent_id",
+        "description": "What the agent last said is installed on its computer, compared with the repository.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "agent_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentSoftwareDetailSerializersAgentSoftwareDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Agents Software by Agent ID"
       }
     },
     "/api/agents/{id}": {
@@ -85159,6 +85601,215 @@
         "summary": "Get Service Desk Work Logs Summary"
       }
     },
+    "/api/software-packages": {
+      "get": {
+        "operationId": "software_packages_retrieve",
+        "description": "Packages in the repository that can be installed, by name.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Free-text search term."
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwarePackageListSerializersSoftwarePackageSummaryPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Packages"
+      }
+    },
+    "/api/software-packages/{id}": {
+      "get": {
+        "operationId": "software_packages_retrieve_by_id",
+        "description": "One package with the versions that can be installed, newest first.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwarePackageDetailSerializersSoftwarePackageDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Packages by ID"
+      }
+    },
     "/api/user-groups": {
       "get": {
         "operationId": "user_groups_retrieve",
@@ -88628,7 +89279,7 @@
             "additionalProperties": {},
             "readOnly": true,
             "nullable": true,
-            "description": "What a succeeded read action returned: collect_logs {lines, is_truncated}, list_processes {processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}, run_command {exit_code, stdout, stderr, duration_ms, is_truncated, is_timed_out} (also on failed, when it timed out). Null otherwise."
+            "description": "What a succeeded read action returned: collect_logs {lines, is_truncated}, list_processes {processes: [{pid, name, user, cpu_percent, memory_mb, started_at}], is_truncated}, run_command {exit_code, stdout, stderr, duration_ms, is_truncated, is_timed_out} (also on failed, when it timed out), install_software and remove_software {exit_code, output, duration_ms, is_reboot_required, is_truncated, is_timed_out} (also on failed). Null otherwise."
           }
         },
         "required": [
@@ -88660,10 +89311,12 @@
           "restart_agent",
           "collect_logs",
           "list_processes",
-          "run_command"
+          "run_command",
+          "install_software",
+          "remove_software"
         ],
         "type": "string",
-        "description": "* `restart` - Restart\n* `shutdown` - Shut down\n* `logoff` - Log off user\n* `lock` - Lock screen\n* `restart_agent` - Restart agent\n* `collect_logs` - Get agent log\n* `list_processes` - List processes\n* `run_command` - Run command"
+        "description": "* `restart` - Restart\n* `shutdown` - Shut down\n* `logoff` - Log off user\n* `lock` - Lock screen\n* `restart_agent` - Restart agent\n* `collect_logs` - Get agent log\n* `list_processes` - List processes\n* `run_command` - Run command\n* `install_software` - Install software\n* `remove_software` - Remove software"
       },
       "AgentCommandCancelSerializersAgentCommandDetailResponse": {
         "type": "object",
@@ -88701,7 +89354,7 @@
                 "$ref": "#/components/schemas/AgentCommandActionEnum"
               }
             ],
-            "description": "restart, shutdown, logoff and lock affect the signed-in user and are refused during an in-progress booking unless is_booking_override is sent with a reason. shutdown and run_command always need a reason. collect_logs, list_processes and run_command return a result. run_command runs any command line as the agent service (SYSTEM).\n\n* `restart` - Restart\n* `shutdown` - Shut down\n* `logoff` - Log off user\n* `lock` - Lock screen\n* `restart_agent` - Restart agent\n* `collect_logs` - Get agent log\n* `list_processes` - List processes\n* `run_command` - Run command"
+            "description": "restart, shutdown, logoff, lock, install_software and remove_software affect the signed-in user and are refused during an in-progress booking unless is_booking_override is sent with a reason. shutdown and run_command always need a reason. collect_logs, list_processes and run_command return a result. run_command runs any command line as the agent service (SYSTEM). install_software and remove_software use only packages of the configured repository and need a computer whose agent has reported that it is ready.\n\n* `restart` - Restart\n* `shutdown` - Shut down\n* `logoff` - Log off user\n* `lock` - Lock screen\n* `restart_agent` - Restart agent\n* `collect_logs` - Get agent log\n* `list_processes` - List processes\n* `run_command` - Run command\n* `install_software` - Install software\n* `remove_software` - Remove software"
           },
           "params": {
             "$ref": "#/components/schemas/AgentCommandParams"
@@ -88910,6 +89563,198 @@
           "pagination"
         ]
       },
+      "AgentCommandOverview": {
+        "type": "object",
+        "description": "A command in the list over all agents, with its computer.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "params": {
+            "type": "object",
+            "additionalProperties": {},
+            "readOnly": true
+          },
+          "is_booking_override": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "reason": {
+            "type": "string",
+            "readOnly": true
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "cancelled_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "dispatched_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "acked_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "result_code": {
+            "type": "string",
+            "readOnly": true
+          },
+          "result_detail": {
+            "type": "string",
+            "readOnly": true
+          },
+          "has_result": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether the command's detail carries a `result`."
+          },
+          "agent_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "equipment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "acked_at",
+          "action",
+          "agent_id",
+          "cancelled_by",
+          "completed_at",
+          "created_at",
+          "created_by",
+          "dispatched_at",
+          "equipment",
+          "expires_at",
+          "has_result",
+          "id",
+          "is_booking_override",
+          "params",
+          "reason",
+          "result_code",
+          "result_detail",
+          "status"
+        ]
+      },
+      "AgentCommandOverviewListSerializersCommandOverviewPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/AgentCommandOverviewListSerializersCommandOverviewPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentCommandOverview"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "AgentCommandOverviewListSerializersCommandOverviewPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "AgentCommandOverviewListSerializersCommandOverviewPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/AgentCommandOverviewListSerializersCommandOverviewPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
       "AgentCommandParams": {
         "type": "object",
         "description": "Parameters of the typed actions. Each action takes only its own; any other is refused with 400.",
@@ -88949,6 +89794,16 @@
             "maximum": 600,
             "minimum": 5,
             "description": "run_command: the agent stops the command and everything it started after this many seconds (default 60)."
+          },
+          "package_name": {
+            "type": "string",
+            "description": "install_software, remove_software: the package's name in the repository. Required for both.",
+            "maxLength": 100
+          },
+          "version": {
+            "type": "string",
+            "description": "install_software: the version the computer should have. Installs, upgrades or downgrades to it. Required for install_software.",
+            "maxLength": 64
           }
         }
       },
@@ -88978,7 +89833,7 @@
             "type": "object",
             "additionalProperties": {},
             "nullable": true,
-            "description": "Required with succeeded for collect_logs, list_processes and run_command; allowed with failed for run_command (the output before a timeout); refused otherwise."
+            "description": "Required with succeeded for collect_logs, list_processes, run_command, install_software and remove_software; allowed with failed for the last three; refused otherwise."
           }
         },
         "required": [
@@ -89743,6 +90598,18 @@
           }
         }
       },
+      "AgentPackageAccessSerializersPackageAccessDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/PackageAccess"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "AgentSessionLogData": {
         "type": "object",
         "properties": {
@@ -89843,6 +90710,122 @@
         "properties": {
           "data": {
             "$ref": "#/components/schemas/AgentSessionLogData"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentSoftware": {
+        "type": "object",
+        "properties": {
+          "reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Null until the agent has reported its software once."
+          },
+          "chocolatey_version": {
+            "type": "string",
+            "readOnly": true
+          },
+          "not_ready_reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InstalledPackage"
+            },
+            "readOnly": true
+          },
+          "catalog": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SoftwareCatalogStatus"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "catalog",
+          "chocolatey_version",
+          "not_ready_reason",
+          "packages",
+          "reported_at"
+        ]
+      },
+      "AgentSoftwareDetailSerializersAgentSoftwareDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentSoftware"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "AgentSoftwareReport": {
+        "type": "object",
+        "properties": {
+          "packages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReportedPackage"
+            },
+            "maxItems": 2000
+          },
+          "chocolatey_version": {
+            "type": "string",
+            "default": "",
+            "maxLength": 64
+          },
+          "not_ready_reason": {
+            "default": "",
+            "description": "Why this computer cannot install software; empty when it can.\n\n* `chocolatey_missing` - Chocolatey is not installed on this computer\n* `tls_not_verified` - The agent does not verify the server's certificate\n* `unsafe_permissions` - A folder the agent needs can be changed by users of this computer",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SoftwareNotReadyReasonEnum"
+              },
+              {
+                "$ref": "#/components/schemas/BlankEnum"
+              }
+            ]
+          }
+        },
+        "required": [
+          "packages"
+        ]
+      },
+      "AgentSoftwareReportResult": {
+        "type": "object",
+        "properties": {
+          "reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "reported_at"
+        ]
+      },
+      "AgentSoftwareReportSerializersAgentSoftwareReportResultDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/AgentSoftwareReportResult"
           }
         },
         "required": [
@@ -116471,6 +117454,46 @@
         "type": "string",
         "description": "* `room` - Room\n* `station` - Station\n* `bench` - Bench\n* `equipment` - Equipment"
       },
+      "InstalledPackage": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true
+          },
+          "version": {
+            "type": "string",
+            "readOnly": true
+          },
+          "latest_version": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Newest version in the repository; null when it is not there."
+          },
+          "has_update": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "is_protected": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Lab Mango never changes this package (the agent itself and Chocolatey)."
+          }
+        },
+        "required": [
+          "has_update",
+          "is_protected",
+          "latest_version",
+          "name",
+          "title",
+          "version"
+        ]
+      },
       "InventoryValues": {
         "type": "object",
         "description": "The matched license's registered values, to compare with what the agent found.",
@@ -125056,6 +126079,56 @@
           "pagination"
         ]
       },
+      "PackageAccess": {
+        "type": "object",
+        "description": "What the agent needs to download the files of one installation. Holds a credential; never cached.",
+        "properties": {
+          "feed_url": {
+            "type": "string",
+            "readOnly": true
+          },
+          "authorization": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Value of the Authorization header. Send it only to the host of feed_url."
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageFileAddress"
+            },
+            "readOnly": true
+          }
+        },
+        "required": [
+          "authorization",
+          "feed_url",
+          "files"
+        ]
+      },
+      "PackageFileAddress": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "version": {
+            "type": "string",
+            "readOnly": true
+          },
+          "url": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Empty when the repository no longer lists the file."
+          }
+        },
+        "required": [
+          "name",
+          "url",
+          "version"
+        ]
+      },
       "PaginationMeta": {
         "type": "object",
         "properties": {
@@ -128883,6 +129956,23 @@
           "product_name"
         ],
         "additionalProperties": false
+      },
+      "ReportedPackage": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "version": {
+            "type": "string",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "name",
+          "version"
+        ]
       },
       "RequestApprovalInput": {
         "type": "object",
@@ -136039,6 +137129,219 @@
           "next_after"
         ],
         "x-protocol-spec": "docs/agent-platform/routing-sync.md"
+      },
+      "SoftwareCatalogStatus": {
+        "type": "object",
+        "properties": {
+          "is_configured": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "synced_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "error_code": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Why the last read of the repository failed; empty when it worked."
+          }
+        },
+        "required": [
+          "error_code",
+          "is_configured",
+          "synced_at"
+        ]
+      },
+      "SoftwareNotReadyReasonEnum": {
+        "enum": [
+          "chocolatey_missing",
+          "tls_not_verified",
+          "unsafe_permissions"
+        ],
+        "type": "string",
+        "description": "* `chocolatey_missing` - Chocolatey is not installed on this computer\n* `tls_not_verified` - The agent does not verify the server's certificate\n* `unsafe_permissions` - A folder the agent needs can be changed by users of this computer"
+      },
+      "SoftwarePackage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Package ID in the repository; use it to install."
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true
+          },
+          "summary": {
+            "type": "string",
+            "readOnly": true
+          },
+          "latest_version": {
+            "type": "string",
+            "readOnly": true
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoftwareVersion"
+            },
+            "readOnly": true,
+            "description": "Listed versions, newest first."
+          }
+        },
+        "required": [
+          "id",
+          "latest_version",
+          "name",
+          "summary",
+          "title",
+          "versions"
+        ]
+      },
+      "SoftwarePackageDetailSerializersSoftwarePackageDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwarePackage"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SoftwarePackageListSerializersSoftwarePackageSummaryPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoftwarePackageSummary"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "SoftwarePackageListSerializersSoftwarePackageSummaryPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/SoftwarePackageListSerializersSoftwarePackageSummaryPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "SoftwarePackageSummary": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Package ID in the repository; use it to install."
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true
+          },
+          "summary": {
+            "type": "string",
+            "readOnly": true
+          },
+          "latest_version": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "id",
+          "latest_version",
+          "name",
+          "summary",
+          "title"
+        ]
+      },
+      "SoftwareVersion": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string",
+            "readOnly": true
+          },
+          "published_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "is_prerelease": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "is_installable": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "False when the repository gives no SHA-512, which the agent needs to check the file."
+          }
+        },
+        "required": [
+          "is_installable",
+          "is_prerelease",
+          "published_at",
+          "version"
+        ]
       },
       "SourceClaim": {
         "type": "object",

@@ -38,6 +38,10 @@ class QueueCommandInput:
     shell: str | None = None
     command_line: str | None = None
     timeout_seconds: int | None = None
+    package_name: str | None = None
+    version: str | None = None
+    # Never sent by an operator: the server looks the files up in the software catalog.
+    files: tuple[dict[str, str], ...] | None = None
     ttl_seconds: int = DEFAULT_TTL_SECONDS
     override_active_session: bool = False
     reason: str = ""

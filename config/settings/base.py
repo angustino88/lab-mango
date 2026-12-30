@@ -163,6 +163,15 @@ AGENT_COMMAND_IS_SIGNER = env.bool("AGENT_COMMAND_IS_SIGNER", default=False)
 # Days a finished command keeps its result (process list, agent log, command output, which can hold secrets);
 # the command row itself is kept. 0 keeps results forever.
 AGENT_COMMAND_RESULT_RETENTION_DAYS = env.int("AGENT_COMMAND_RESULT_RETENTION_DAYS", default=30)
+# Software installation (core/agents/features/software). Off until the URL and the token are set. The URL is the
+# NuGet v2 address of the repository: https://<server>/artifactory/api/nuget/<repository>. Both tokens are read-only.
+# With a user name the token is sent as Basic, without one as Bearer. The computers' token is handed to an agent for
+# the time of one installation; the server's own token is used when it is empty.
+SOFTWARE_ARTIFACTORY_URL = env("SOFTWARE_ARTIFACTORY_URL", default="")
+SOFTWARE_ARTIFACTORY_TOKEN = env("SOFTWARE_ARTIFACTORY_TOKEN", default="")
+SOFTWARE_ARTIFACTORY_USER = env("SOFTWARE_ARTIFACTORY_USER", default="")
+SOFTWARE_ARTIFACTORY_COMPUTER_TOKEN = env("SOFTWARE_ARTIFACTORY_COMPUTER_TOKEN", default="")
+SOFTWARE_ARTIFACTORY_COMPUTER_USER = env("SOFTWARE_ARTIFACTORY_COMPUTER_USER", default="")
 ROUTING_SYNC_AUDIENCE = env("ROUTING_SYNC_AUDIENCE", default=f"api://labmango-{BACKEND_ID}")
 ROUTING_SYNC_REQUIRED_ROLE = env("ROUTING_SYNC_REQUIRED_ROLE", default="Routing.Sync.Read")
 ROUTING_SYNC_ENTRA_TENANT_IDS = env.list("ROUTING_SYNC_ENTRA_TENANT_IDS", default=[AAD_TENANT_ID])
@@ -430,6 +439,11 @@ CELERY_BEAT_SCHEDULE = {
     "agent-command-result-retention": {
         "task": "agents.commands.purge_results",
         "schedule": crontab(hour=3, minute=17),
+    },
+    # Software packages and versions copied from Artifactory; a failed read keeps the last list. Idempotent.
+    "agent-software-catalog-sync": {
+        "task": "agents.software.sync_catalog",
+        "schedule": crontab(minute="4-59/15"),
     },
     "common-purge-expired-idempotency-records": {
         "task": "common.purge_expired_idempotency_records",

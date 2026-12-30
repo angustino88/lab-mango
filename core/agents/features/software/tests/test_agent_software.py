@@ -1,0 +1,114 @@
+"""The agent's software report, and what an operator sees of it."""
+
+import json
+
+import pytest
+from rest_framework.test import APIClient
+
+from core.agents.features.commands.tests.conftest import client_for, make_agent, make_user
+from core.agents.models import AgentIdentity, AgentSoftware
+from core.agents.tests.signing import signed_headers
+
+from .conftest import set_software
+
+PATH = "/agent/software"
+pytestmark = pytest.mark.django_db
+
+
+def put(identity, device_key, body):
+    data = json.dumps(body).encode()
+    headers = signed_headers(device_key, identity.agent_uid, data, method="PUT", path=PATH)
+    return APIClient().put(PATH, data=data, content_type="application/json", **headers)
+
+
+def software_url(identity):
+    return f"/api/agents/{identity.pk}/software"
+
+
+def test_each_report_replaces_the_one_before(agent):
+    identity, key = agent
+    first = {"packages": [{"name": "git", "version": "2.0"}, {"name": "7zip", "version": "9.0.0"}]}
+    assert put(identity, key, first).status_code == 200
+    second = {"packages": [{"name": "7zip", "version": "23.1.0"}], "chocolatey_version": "2.5.1"}
+    assert put(identity, key, second).status_code == 200
+    assert put(identity, key, second).status_code == 200
+
+    software = AgentSoftware.objects.get(agent=identity)
+    assert software.packages == [{"name": "7zip", "version": "23.1.0"}]
+    assert software.chocolatey_version == "2.5.1"
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        {},
+        {"packages": [{"name": "a"}]},
+        {"packages": [], "not_ready_reason": "because"},
+        {"packages": [], "extra": 1},
+        {"packages": [{"name": "a", "version": "1.0"}] * 2001},
+    ],
+)
+def test_malformed_reports_are_refused(agent, body):
+    identity, key = agent
+    assert put(identity, key, body).status_code == 422
+    assert not AgentSoftware.objects.exists()
+
+
+def test_a_report_of_a_revoked_agent_or_without_a_signature_is_refused(agent):
+    identity, key = agent
+    assert APIClient().put(PATH, {"packages": []}, format="json").status_code == 401
+    AgentIdentity.objects.filter(pk=identity.pk).update(state=AgentIdentity.State.REVOKED)
+    assert put(identity, key, {"packages": []}).status_code == 401
+
+
+def test_the_desktop_apps_key_cannot_report_software(agent):
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    from core.agents.tests.signing import b64url
+
+    identity, _ = agent
+    app_key = Ed25519PrivateKey.generate()
+    der = app_key.public_key().public_bytes(
+        serialization.Encoding.DER, serialization.PublicFormat.SubjectPublicKeyInfo
+    )
+    AgentIdentity.objects.filter(pk=identity.pk).update(app_public_key=b64url(der), app_public_key_sha256="1" * 64)
+    assert put(identity, app_key, {"packages": []}).status_code == 403
+
+
+def test_overview_compares_with_the_repository(catalog, agent, operator_client, django_assert_max_num_queries):
+    identity, _ = agent
+    set_software(
+        identity,
+        [("7zip", "9.0.0"), ("chocolatey", "2.5.1"), ("driver", "2.0"), ("internal-tool", "odd version")],
+    )
+    with django_assert_max_num_queries(8):
+        data = operator_client.get(software_url(identity)).json()["data"]
+    rows = {row["name"]: (row["latest_version"], row["has_update"], row["is_protected"]) for row in data["packages"]}
+    assert rows == {
+        "7zip": ("23.1.0", True, False),
+        "chocolatey": (None, False, True),
+        "driver": ("2.0.0", False, False),
+        "internal-tool": (None, False, False),
+    }
+    assert data["not_ready_reason"] is None
+    assert data["catalog"]["is_configured"] is True and data["catalog"]["synced_at"]
+
+
+def test_overview_before_the_first_report(agent, operator_client):
+    data = operator_client.get(software_url(agent[0])).json()["data"]
+    assert data["reported_at"] is None and data["packages"] == []
+    assert data["catalog"]["is_configured"] is False
+
+
+def test_overview_says_why_a_computer_is_not_ready(agent, operator_client):
+    set_software(agent[0], not_ready_reason="chocolatey_missing")
+    data = operator_client.get(software_url(agent[0])).json()["data"]
+    assert data["not_ready_reason"]["value"] == "chocolatey_missing"
+
+
+def test_overview_is_for_lab_operators_and_real_agents_only(agent, operator_client):
+    make_agent()
+    assert client_for(make_user("sw-member", "member")).get(software_url(agent[0])).status_code == 403
+    assert APIClient().get(software_url(agent[0])).status_code == 401
+    assert operator_client.get("/api/agents/999999/software").status_code == 404

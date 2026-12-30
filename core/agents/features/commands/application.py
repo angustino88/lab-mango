@@ -20,20 +20,31 @@ from __future__ import annotations
 import json
 import logging
 import math
-from dataclasses import dataclass
+import re
+from dataclasses import dataclass, replace
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
 from django.conf import settings
 from django.db import transaction
-from django.db.models import DateTimeField, ExpressionWrapper, F, IntegerField, Q, Value
+from django.db.models import Case, DateTimeField, DurationField, ExpressionWrapper, F, IntegerField, Q, Value, When
 from django.db.models.fields.json import KeyTextTransform
 from django.db.models.functions import Cast, Coalesce
 from django.utils import timezone
 from rest_framework.exceptions import ErrorDetail
 
 from core.agents.application import lock_current_identity
+from core.agents.features.software.public import (
+    MAX_FILES,
+    PROTECTED_PACKAGES,
+    DownloadAccess,
+    download_access,
+    ensure_ready,
+    is_package_name,
+    is_version,
+    resolve_install,
+)
 from core.agents.models import AgentCommand, AgentCommandAction, AgentCommandStatus, AgentIdentity
 from core.agents.models.agent_command import MAX_RESULT_CHARS
 from core.common.db.transactions import atomic_command
@@ -82,6 +93,9 @@ RATE_LIMIT_COUNT = 20
 RATE_LIMIT_WINDOW = timedelta(minutes=10)
 DISPATCH_LEASE = timedelta(seconds=120)
 REBOOT_SLA = timedelta(minutes=15)
+# The agent gives one installation or removal 45 minutes (agent ``src/core/software``), download included; this leaves
+# it time to stop the installer, list what is installed and report.
+SOFTWARE_SLA = timedelta(minutes=60)
 RECONCILE_BATCH = 500
 PURGE_BATCH = 500
 # The web host's clock (created_at, expires_at) may differ a little from the signer's.
@@ -123,12 +137,27 @@ ACTION_RULES: dict[str, ActionRule] = {
         returns_result=True,
         result_on_failure=True,
     ),
+    # The operator names a package and a version; ``files`` (names, versions and SHA-512 of the package and its
+    # dependencies) is added here from the software catalog and signed with them.
+    A.INSTALL_SOFTWARE: ActionRule(
+        frozenset({"package_name", "version", "files"}),
+        affects_user=True,
+        returns_result=True,
+        result_on_failure=True,
+    ),
+    A.REMOVE_SOFTWARE: ActionRule(
+        frozenset({"package_name"}), affects_user=True, returns_result=True, result_on_failure=True
+    ),
 }
+SOFTWARE_ACTIONS = (A.INSTALL_SOFTWARE, A.REMOVE_SOFTWARE)
+_SHA512 = re.compile(r"^[0-9a-f]{128}$")
 _VERB: dict[str, str] = {
     A.RESTART: "restart",
     A.SHUTDOWN: "shut down",
     A.LOGOFF: "log off",
     A.LOCK: "lock",
+    A.INSTALL_SOFTWARE: "install software",
+    A.REMOVE_SOFTWARE: "remove software",
 }
 
 # Agent reports: target status -> statuses it may follow. A repeat of the current status is a no-op.
@@ -165,7 +194,7 @@ def queue_command(command: QueueCommandInput, *, actor: Any) -> AgentCommand:
     """Queue one typed action for one active agent; the signing worker signs it after commit."""
     if not signing.commands_enabled():
         raise CommandsUnavailable()
-    rule, params = _validate_command(command)
+    rule, params = _validate_command(_with_files(command))
     agent = AgentIdentity.objects.select_for_update().filter(pk=command.agent_id).first()
     if agent is None:
         raise NotFound("No such agent.")
@@ -204,6 +233,25 @@ def queue_command(command: QueueCommandInput, *, actor: Any) -> AgentCommand:
     transaction.on_commit(lambda: _enqueue_signing(command_id))
     _log_transition(created, "", actor=actor)
     return created
+
+
+def _with_files(command: QueueCommandInput) -> QueueCommandInput:
+    """The command with the files an installation needs. The operator never sends them."""
+    command = replace(command, files=None)
+    if command.action not in SOFTWARE_ACTIONS:
+        return command
+    # First what needs no lookup, so a malformed name gets the usual field error.
+    _validate_command(replace(command, files=() if command.action == A.INSTALL_SOFTWARE else None), is_draft=True)
+    if not AgentIdentity.objects.filter(pk=command.agent_id).exists():
+        raise NotFound("No such agent.")
+    if command.action == A.REMOVE_SOFTWARE:
+        ensure_ready(command.agent_id)
+        return command
+    files = resolve_install(agent_id=command.agent_id, name=command.package_name or "", version=command.version or "")
+    first = files[0]  # the requested package, spelled as in the repository
+    return replace(
+        command, package_name=first.name, version=first.version, files=tuple(item.as_params() for item in files)
+    )
 
 
 @transaction.atomic
@@ -330,6 +378,28 @@ def report_command(identity: AgentIdentity, report: CommandReportInput) -> Agent
     return command
 
 
+def authorize_package_download(identity: AgentIdentity, command_id: UUID) -> DownloadAccess:
+    """The addresses and the repository credential for an installation this agent is carrying out.
+
+    Only between ``acked`` and the end of the command, only for the files that were signed into it. The credential is
+    never stored or logged; that it was handed out is.
+    """
+    with transaction.atomic():
+        lock_current_identity(identity)
+        command = AgentCommand.objects.select_for_update().filter(pk=command_id, agent=identity).first()
+        if command is None or command.action != A.INSTALL_SOFTWARE:
+            raise AgentCommandNotFound()
+        if command.status != S.ACKED:
+            raise IllegalCommandReport("Only an acknowledged, unfinished installation may download files.")
+        files = command.params["files"]
+    access = download_access(files)
+    logger.info(
+        "agent_command.package_access_granted",
+        extra={"command_id": str(command_id), "agent_id": identity.pk, "files": len(files)},
+    )
+    return access
+
+
 @transaction.atomic
 def cancel_command(*, agent_id: int, command_id: UUID, actor: Any) -> AgentCommand:
     """Cancel a command the agent has not acknowledged. Cancelling a cancelled command is a no-op."""
@@ -382,7 +452,13 @@ def reconcile_commands(*, now: datetime | None = None) -> dict[str, int]:
         AgentCommand.objects.filter(status__in=(S.ACKED, S.REBOOT_PENDING))
         .annotate(
             due_at=ExpressionWrapper(
-                Coalesce("reboot_pending_at", "acked_at") + _delay_seconds() * timedelta(seconds=1) + REBOOT_SLA,
+                Coalesce("reboot_pending_at", "acked_at")
+                + _delay_seconds() * timedelta(seconds=1)
+                + Case(
+                    When(action__in=SOFTWARE_ACTIONS, then=Value(SOFTWARE_SLA)),
+                    default=Value(REBOOT_SLA),
+                    output_field=DurationField(),
+                ),
                 output_field=DateTimeField(),
             )
         )
@@ -472,8 +548,11 @@ def _batch(condition: Q) -> list[UUID]:
     return list(AgentCommand.objects.filter(condition).order_by("pk").values_list("pk", flat=True)[:RECONCILE_BATCH])
 
 
-def _validate_command(command: QueueCommandInput) -> tuple[ActionRule, dict[str, Any]]:
-    """Check the action and its parameters; return its rule and the parameters to sign (defaults filled in)."""
+def _validate_command(command: QueueCommandInput, *, is_draft: bool = False) -> tuple[ActionRule, dict[str, Any]]:
+    """Check the action and its parameters; return its rule and the parameters to sign (defaults filled in).
+
+    ``is_draft``: the files of an installation have not been looked up yet.
+    """
     rule = ACTION_RULES.get(command.action)
     if rule is None:
         raise ValidationFailed("One or more fields are invalid.", details={"action": "Unknown action."})
@@ -487,6 +566,9 @@ def _validate_command(command: QueueCommandInput) -> tuple[ActionRule, dict[str,
             ("shell", command.shell),
             ("command_line", command.command_line),
             ("timeout_seconds", command.timeout_seconds),
+            ("package_name", command.package_name),
+            ("version", command.version),
+            ("files", command.files),
         )
         if value is not None
     }
@@ -528,6 +610,21 @@ def _validate_command(command: QueueCommandInput) -> tuple[ActionRule, dict[str,
                 f"Must be between {MIN_COMMAND_TIMEOUT_SECONDS} and {MAX_COMMAND_TIMEOUT_SECONDS}."
             )
         params["timeout_seconds"] = timeout
+    if "package_name" in rule.params:
+        name = command.package_name or ""
+        if not is_package_name(name):
+            errors["package_name"] = "Required: a package name from the repository."
+        elif name.lower() in PROTECTED_PACKAGES:
+            errors["package_name"] = f"{name} keeps this computer connected to Lab Mango and cannot be changed here."
+        params["package_name"] = name
+    if "version" in rule.params:
+        if not is_version(command.version or ""):
+            errors["version"] = "Required: a version from the repository."
+        params["version"] = command.version
+    if "files" in rule.params and not is_draft:
+        params["files"] = list(command.files or ())
+        if not _are_package_files(params["files"], params["package_name"], params["version"]):
+            errors["package_name"] = "The files of this package cannot be determined."
     if not MIN_TTL_SECONDS <= command.ttl_seconds <= MAX_TTL_SECONDS:
         errors["ttl_seconds"] = f"Must be between {MIN_TTL_SECONDS} and {MAX_TTL_SECONDS}."
     reason = command.reason.strip()
@@ -544,15 +641,35 @@ def _validate_command(command: QueueCommandInput) -> tuple[ActionRule, dict[str,
     return rule, params
 
 
+def _are_package_files(files: list[Any], name: str, version: str | None) -> bool:
+    """Whether ``files`` is what the software catalog makes: the requested package first, then its dependencies."""
+    if not 1 <= len(files) <= MAX_FILES:
+        return False
+    for item in files:
+        if not isinstance(item, dict) or set(item) != {"name", "version", "sha512"}:
+            return False
+        if not all(isinstance(value, str) for value in item.values()):
+            return False
+        if not is_package_name(item["name"]) or item["name"].lower() in PROTECTED_PACKAGES:
+            return False
+        if not is_version(item["version"]) or not _SHA512.fullmatch(item["sha512"]):
+            return False
+    if len({item["name"].lower() for item in files}) != len(files):
+        return False
+    return files[0]["name"] == name and files[0]["version"] == version
+
+
 _RESULT_SHAPE: dict[str, dict[str, tuple[type, ...]]] = {
     A.COLLECT_LOGS: {"lines": (list,)},
     A.LIST_PROCESSES: {"processes": (list,)},
     A.RUN_COMMAND: {"stdout": (str,), "stderr": (str,), "exit_code": (int, type(None))},
+    A.INSTALL_SOFTWARE: {"output": (str,), "exit_code": (int, type(None))},
+    A.REMOVE_SOFTWARE: {"output": (str,), "exit_code": (int, type(None))},
 }
 
 
 # Everything else in a result is dropped.
-_OPTIONAL_RESULT_KEYS = frozenset({"is_truncated", "is_timed_out", "duration_ms"})
+_OPTIONAL_RESULT_KEYS = frozenset({"is_truncated", "is_timed_out", "is_reboot_required", "duration_ms"})
 
 
 def _signing_refusal(command: AgentCommand) -> str | None:
@@ -585,6 +702,9 @@ def _signing_refusal(command: AgentCommand) -> str | None:
                 shell=params.get("shell"),
                 command_line=params.get("command_line"),
                 timeout_seconds=params.get("timeout_seconds"),
+                package_name=params.get("package_name"),
+                version=params.get("version"),
+                files=_stored_files(params),
                 ttl_seconds=_requested_ttl(command),
                 override_active_session=command.override_active_session,
                 reason=command.reason,
@@ -600,6 +720,13 @@ def _signing_refusal(command: AgentCommand) -> str | None:
     if author is None or not author.is_active or not has_permission(author, LabsPermission.AGENT_MANAGE):
         return "author does not hold agent.manage"
     return None
+
+
+def _stored_files(params: dict[str, Any]) -> tuple[Any, ...] | None:
+    files = params.get("files")
+    if files is None:
+        return None
+    return tuple(files) if isinstance(files, list) else ()
 
 
 def _requested_ttl(command: AgentCommand) -> int:
@@ -660,6 +787,8 @@ def _enqueue_signing(command_id: str) -> None:
 
 __all__ = [
     "REPORTABLE_STATUSES",
+    "SOFTWARE_ACTIONS",
+    "authorize_package_download",
     "cancel_command",
     "dispatch_pending_commands",
     "ACTION_RULES",

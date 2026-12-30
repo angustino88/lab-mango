@@ -30,6 +30,9 @@ from .serializers import (
     AgentCommandReportSerializer,
     AgentCommandSerializer,
     AgentCommandSummarySerializer,
+    CommandOverviewSerializer,
+    CommandQuerySerializer,
+    PackageAccessSerializer,
 )
 
 AGENT_COMMAND_ACCESS = LabsAccessPolicy.of(
@@ -100,11 +103,32 @@ class AgentCommandListCreateAPIView(AppListAPIView, _OperatorView):
             shell=params.get("shell"),
             command_line=params.get("command_line"),
             timeout_seconds=params.get("timeout_seconds"),
+            package_name=params.get("package_name"),
+            version=params.get("version"),
             ttl_seconds=data["ttl_seconds"],
             override_active_session=data["override_active_session"],
             reason=data["reason"],
         )
         return self._execute(lambda: commands.queue_command(command, actor=self.acting_user))
+
+
+class CommandListAPIView(AppListAPIView, _OperatorView):
+    """Commands of all agents, newest first. The software jobs page filters it by action."""
+
+    get_contract = operation(
+        "AgentCommandOverviewList", CommandOverviewSerializer, query=CommandQuerySerializer, many=True, forbidden=True
+    )
+
+    def handle_get(self, request, **kwargs):
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        assert query is not None
+        return self._execute(
+            lambda: queries.list_commands(
+                actions=query.get("action", ()), statuses=query.get("status", ()), agent_id=query.get("agent_id")
+            )
+        )
 
 
 class AgentCommandDetailAPIView(_OperatorView):
@@ -180,6 +204,21 @@ class AgentCommandReportAPIView(_AgentView):
             result=data.get("result"),
         )
         return self._execute(lambda: commands.report_command(self.identity, report))
+
+
+class PackageAccessAPIView(_AgentView):
+    """Addresses and repository credential for an installation this agent has acknowledged and not finished.
+
+    Any other command is ``404`` or ``409``. The answer is never cached, stored or logged.
+    """
+
+    post_contract = _without_query("AgentPackageAccess", PackageAccessSerializer)
+
+    def handle_post(self, request, command_id: UUID, **kwargs):
+        _, error = self.validate_query()
+        response = error or self._execute(lambda: commands.authorize_package_download(self.identity, command_id))
+        response["Cache-Control"] = "no-store"
+        return response
 
 
 class AgentCommandKeysAPIView(_AgentView):

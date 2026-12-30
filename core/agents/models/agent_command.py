@@ -26,6 +26,8 @@ class AgentCommandAction(models.TextChoices):
     COLLECT_LOGS = "collect_logs", "Get agent log"
     LIST_PROCESSES = "list_processes", "List processes"
     RUN_COMMAND = "run_command", "Run command"
+    INSTALL_SOFTWARE = "install_software", "Install software"
+    REMOVE_SOFTWARE = "remove_software", "Remove software"
 
 
 class AgentCommandStatus(models.TextChoices):
@@ -162,6 +164,7 @@ class AgentCommand(models.Model):
             models.Index(fields=("agent", "-created_at"), name="agent_command_agent_idx"),
             models.Index(fields=("status", "expires_at"), name="agent_command_status_exp_idx"),
             models.Index(fields=("created_by", "created_at"), name="agent_command_actor_idx"),
+            models.Index(fields=("action", "-created_at"), name="agent_command_action_idx"),
             # Only rows still holding a result: the daily retention purge reads this, nothing else.
             models.Index(
                 fields=("completed_at",), condition=Q(result__isnull=False), name="agent_command_result_age_idx"
@@ -170,6 +173,11 @@ class AgentCommand(models.Model):
 
     def __str__(self) -> str:
         return f"{self.action} {self.agent_id} [{self.status}]"
+
+    @property
+    def requested_params(self) -> dict:
+        """The parameters without ``files``, which the server adds to an installation for the agent."""
+        return {key: value for key, value in self.params.items() if key != "files"}
 
 
 __all__ = [

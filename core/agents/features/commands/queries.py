@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from uuid import UUID
 
 from django.db.models import BooleanField, ExpressionWrapper, Q, QuerySet
@@ -28,9 +29,26 @@ def list_agent_commands(*, agent_id: int) -> QuerySet[AgentCommand]:
     ``result`` (up to 262 144 characters each) is not read; ``is_result_stored`` says whether the detail has one.
     """
     require_agent(agent_id)
+    return _summaries(AgentCommand.objects.filter(agent_id=agent_id))
+
+
+def list_commands(
+    *, actions: Sequence[str] = (), statuses: Sequence[str] = (), agent_id: int | None = None
+) -> QuerySet[AgentCommand]:
+    """Commands of every agent, newest first, each with its computer. Two queries per page with the count."""
+    commands = AgentCommand.objects.select_related("agent__equipment")
+    if actions:
+        commands = commands.filter(action__in=actions)
+    if statuses:
+        commands = commands.filter(status__in=statuses)
+    if agent_id is not None:
+        commands = commands.filter(agent_id=agent_id)
+    return _summaries(commands)
+
+
+def _summaries(commands: QuerySet[AgentCommand]) -> QuerySet[AgentCommand]:
     return (
-        AgentCommand.objects.filter(agent_id=agent_id)
-        .defer("result")
+        commands.defer("result")
         .annotate(is_result_stored=ExpressionWrapper(Q(result__isnull=False), output_field=BooleanField()))
         .select_related("created_by", "cancelled_by")
         .order_by("-created_at", "-pk")
@@ -71,6 +89,7 @@ __all__ = [
     "command_verify_keys",
     "get_agent_command",
     "list_agent_commands",
+    "list_commands",
     "pending_command_count",
     "require_agent",
 ]

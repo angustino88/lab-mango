@@ -16,6 +16,8 @@ paths:
     $ref: ./agents.yml#/paths/~1agent~1bookings~1actions~1validate
   /agent/command-keys:
     $ref: ./agents.yml#/paths/~1agent~1command-keys
+  /agent/commands/{command_id}/actions/authorize-download:
+    $ref: ./agents.yml#/paths/~1agent~1commands~1{command_id}~1actions~1authorize-download
   /agent/commands/{command_id}/actions/report:
     $ref: ./agents.yml#/paths/~1agent~1commands~1{command_id}~1actions~1report
   /agent/commands/actions/claim:
@@ -40,6 +42,8 @@ paths:
     $ref: ./agents.yml#/paths/~1agent~1monitoring-policy
   /agent/session-logs:
     $ref: ./agents.yml#/paths/~1agent~1session-logs
+  /agent/software:
+    $ref: ./agents.yml#/paths/~1agent~1software
   /agent/storage-quotas:
     $ref: ./agents.yml#/paths/~1agent~1storage-quotas
   /agent/telemetry/config:
@@ -50,6 +54,8 @@ paths:
     $ref: ./agents.yml#/paths/~1agent~1telemetry~1samples~1bulk
   /agent/users/actions/check-access:
     $ref: ./agents.yml#/paths/~1agent~1users~1actions~1check-access
+  /api/agent-commands:
+    $ref: ./agents.yml#/paths/~1api~1agent-commands
   /api/agents:
     $ref: ./agents.yml#/paths/~1api~1agents
   /api/agents/{agent_id}/commands:
@@ -58,6 +64,8 @@ paths:
     $ref: ./agents.yml#/paths/~1api~1agents~1{agent_id}~1commands~1{command_id}
   /api/agents/{agent_id}/commands/{command_id}/actions/cancel:
     $ref: ./agents.yml#/paths/~1api~1agents~1{agent_id}~1commands~1{command_id}~1actions~1cancel
+  /api/agents/{agent_id}/software:
+    $ref: ./agents.yml#/paths/~1api~1agents~1{agent_id}~1software
   /api/agents/{id}:
     $ref: ./agents.yml#/paths/~1api~1agents~1{id}
   /api/agents/{id}/actions/decommission:
@@ -68,6 +76,10 @@ paths:
     $ref: ./agents.yml#/paths/~1api~1agents~1{id}~1enrollment-grants
   /api/agents/{id}/enrollment-grants/{grant_id}/actions/revoke:
     $ref: ./agents.yml#/paths/~1api~1agents~1{id}~1enrollment-grants~1{grant_id}~1actions~1revoke
+  /api/software-packages:
+    $ref: ./agents.yml#/paths/~1api~1software-packages
+  /api/software-packages/{id}:
+    $ref: ./agents.yml#/paths/~1api~1software-packages~1{id}
   /api/aad-login:
     $ref: ./users-auth-aad-login.yml#/paths/~1api~1aad-login
   /api/csrf-token:
