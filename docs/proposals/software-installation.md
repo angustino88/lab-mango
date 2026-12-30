@@ -354,7 +354,7 @@ reason, age of the last package sync.
 
 | # | Question | Recommendation |
 |---|---|---|
-| Q1 | Do the backend, Artifactory and the lab computers use HTTPS with a certificate the computers trust? | Required before phase 3. The agent's documentation says the gateway has no certificate yet; the backend and Artifactory are not verified |
+| Q1 | Do Lab Mango and Artifactory use HTTPS with a trusted certificate? | **Answered 2026-12-30:** yes, both open in the browser without a warning (checked by the owner). Phase 0 still checks the agent itself: it uses its own list of public CAs, not the one of Windows, so a company CA needs `tls.ca_bundle` or `enroll --ca-bundle`, and no computer may be enrolled with `--insecure` |
 | Q2 | How long are jobs kept? | Without limit; the output for 30 days |
 | Q3 | Missing API mechanisms (section 6) | Build `Idempotency-Key` and relation-id checks first, as separate changes |
 | Q4 | Who may change the approved tool list, once it is used? | Lab Administrators, with a new permission `software_package.manage`. If lab operators can change it, it is a reminder and not a restriction |
