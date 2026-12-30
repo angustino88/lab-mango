@@ -309,7 +309,7 @@ The backend sends the allowed actions and waiting reasons; the browser does not 
 
 | Phase | Content | Done when |
 |---|---|---|
-| 0. Prove it | On one real lab computer: the service as LocalSystem reads its key, downloads one test package from Artifactory with a token, installs, upgrades and removes it, and a package that needs a reboot. No product code | Written result per step. **If this fails, the design changes** |
+| 0. Prove it | On one real lab computer: the service as LocalSystem reads its key, downloads one test package from Artifactory with a token, installs, upgrades and removes it, and a package that needs a reboot. Script: `scripts/software_install_check.ps1` in the agent repository. No product code | Written result per step. **If this fails, the design changes** |
 | 1. Make the agent safe | P1 to P5; roll out service mode | Tray application and service run side by side with correct activity; a standard user cannot change the service's files |
 | 2. See | Models, snapshot route, Software tab, read-only | Installed software is shown for every computer that has the service |
 | 3. Install | Package sync, jobs, agent worker, notifications; one computer at a time | All criteria of section 1 pass on two pilot benches |
