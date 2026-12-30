@@ -1,6 +1,6 @@
 # ADR 012 — PostgreSQL in the workspace stack, uploads on disk, and backups
 
-- Status: **Proposed**. The owner chose the bundled database on 2026-12-29; this record and its defaults need approval.
+- Status: **Accepted** (repository owner, 2026-12-30). Still open: the points marked "for the owner to confirm" below.
 - Date: 2026-12-29
 - Risk: T2 (infrastructure, data retention)
 - Scope: `docker-compose.prod.yml`, `nginx/templates/default.conf.template`, `scripts/deploy/`, `.envs/.production/*.example`
@@ -27,7 +27,7 @@ volume: with `USE_MINIO=False` the container could not even create its media fol
 6. **`backend.sh` makes, verifies, tests and restores backups** with `pg_dump` and `tar`, and takes one before every deploy.
    With an external database it backs up the uploads and warns, instead of refusing, so the uploads are still protected.
 7. **A restore loads the data beside the live data and swaps by renaming**, so a failure never leaves half of each.
-   After a power cut in the middle a marker file stops `deploy`, `backup` and `restore` until someone has looked.
+   After a power cut in the middle a marker file stops `deploy`, `backup`, `restore`, `restart` and `down` until someone has looked.
 
 ## Alternatives
 
@@ -40,7 +40,7 @@ volume: with `USE_MINIO=False` the container could not even create its media fol
 
 ## Consequences
 
-- Up to 24 hours of data can be lost, and only if someone schedules the nightly backup and the copy to another machine. Both
+- **For the owner to confirm:** up to 24 hours of data can be lost, and only if someone schedules the nightly backup and the copy to another machine. Both
   are manual steps on each server.
 - If the server is down, the workspace is down. There is no replica.
 - Database, app and backups share one disk. A backup refuses to start when it would leave less than 1 GB free.
@@ -48,6 +48,7 @@ volume: with `USE_MINIO=False` the container could not even create its media fol
   has the exact URL, also after the person lost access. The name contains a random part, so it cannot be guessed. A
   permission check needs an API change.
 - A restore also brings back accounts, roles and tokens that were revoked since the backup. The deployment guide lists what to check.
-- Backups are not encrypted and keep deleted personal data until they are deleted themselves.
+- Backups are not encrypted and keep deleted personal data until they are deleted themselves. **For the owner to confirm:** who may
+  read them, and how long copies are kept.
 - Behind the router nothing serves pictures and 3D models unless MinIO is used.
 - Roll back by pointing `DATABASE_URL` at the external database again; data entered in between has to be moved.
