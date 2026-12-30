@@ -13,7 +13,7 @@ Windows Service and reports the result.
 |---|---|
 | S1 | Lab operators may install software |
 | S2 | No installs started from the computer itself. Pacman is removed |
-| S3 | Artifactory access is read-only |
+| S3 | Artifactory access is read-only. Lab Mango reads the package list with a read-only token |
 | S4 | The package list is read from Artifactory. By default every package in the configured repository can be installed, without an approval step |
 | S5 | Who publishes to that repository is managed in Artifactory and is out of scope here |
 | S6 | An approved tool list can be switched on when it is needed ([below](#optional-approved-tool-list)) |
@@ -34,7 +34,8 @@ installation" request ends in the same manual work.
 5. Every request keeps who asked, when, the outcome, and the reason when it failed.
 6. Lab Mango shows the software installed on each computer and when that was last reported.
 7. The computer stays "online" during a long install.
-8. No Artifactory credential passes through Lab Mango, a log or a command line.
+8. The Artifactory token of Lab Mango stays on the server: it is never sent to a browser or an agent, and no Artifactory
+   credential appears in a log or on a command line.
 
 **Not in scope:** who may publish to Artifactory (S5), Linux and macOS, automatic reboots, updating the agent itself, building or publishing packages,
 license seat checks, installs requested by lab members, tools that are not Chocolatey packages.
@@ -149,6 +150,7 @@ Off by default, and not needed for the first release. One backend setting, `SOFT
 | Packages, jobs, installed software | new feature `core/labs/features/software` with models in `core/labs/models/software` | `equipment.public` (computer, bench), a **new** `bench_bookings.public` query "is this bench free until", notifications |
 | Signed agent routes | `core/agents/api/software.py` | `software.public` only, as `license_checks.py` does |
 | Reading packages and versions from Artifactory | adapter behind a port in `software/contracts.py`, resolved by `config` | Artifactory NuGet API, read-only |
+| Address and token of the repository | `SOFTWARE_ARTIFACTORY_URL`, `SOFTWARE_ARTIFACTORY_TOKEN`. Without them the sync is off and the Software packages screen says so. An expired or refused token keeps the last list, shows its age and alerts the lab administrators | |
 | Running Chocolatey | `agent/src/core/software/` (no Qt) | |
 | Screens | `beauty/src/features/lab-equipment/software` | |
 
@@ -249,7 +251,8 @@ the way from the operator to the computer.
 | Install parameters used to run something | None in the job. Install folder and log file, which Pacman passed to every package, come from the administrator's `settings.toml` |
 | Someone listening in between | No installs unless TLS is verified for the backend **and** Artifactory uses HTTPS (`not_ready_reason: tls_not_verified`) |
 | A local user takes over the service | P1 and P2 fixed; the agent folder, its state and `settings.toml` writable by administrators only, checked at every start, otherwise installs stay off |
-| Credential leak | Anonymous read inside the network, or a read-only token that an administrator stores once in Chocolatey's own source configuration. Installs name the source, so the token is on no command line and never in Lab Mango |
+| Leak of the server's token | `SOFTWARE_ARTIFACTORY_TOKEN` is an environment secret like `URS_ACCESS_TOKEN`: read-only, limited to the one repository, sent only to `SOFTWARE_ARTIFACTORY_URL` over verified HTTPS and not on redirects, never stored in the database, shown or logged |
+| Leak of a computer's credential | Computers download packages themselves, so they need their own read access (Q2): anonymous read inside the network, or a **separate** read-only token that an administrator stores once in Chocolatey's source configuration. Installs name the source, so the token is on no command line. The server's token is never copied to computers |
 
 The agent also refuses the packages `labmango` and `chocolatey`: replacing the agent stops the service that is doing
 the install. Agent updates keep their existing path.
@@ -326,7 +329,7 @@ snapshot, without a job.
 |---|---|
 | 1 | API test for request to outcome; agent test with a fake `choco`; manual run on Windows in phases 0 and 3 |
 | 2 | Permission tests per role; API key refused for read and write; another computer's agent gets `404` |
-| 3 | Package or version not in the repository, one removed after the request, failed or empty sync, malformed id and version, on backend and agent |
+| 3 | Package or version not in the repository, one removed after the request, failed or empty sync, expired token, malformed id and version, on backend and agent |
 | 4 | Claim against booking in progress, starting soon, and created at the same moment (two transactions) |
 | 5 | Every final state; late report after `agent_lost`; two claims at once; cancel against claim |
 | 6 | Older, repeated and empty snapshots |
@@ -342,7 +345,7 @@ reason, age of the last package sync.
 | # | Question | Recommendation |
 |---|---|---|
 | Q1 | Do the backend, Artifactory and the lab computers use HTTPS with a certificate the computers trust? | Required before phase 3. The agent's documentation says the gateway has no certificate yet; the backend and Artifactory are not verified |
-| Q2 | May the backend server reach Artifactory? | Yes, read-only. Otherwise an agent has to report the package list, which is more work and less reliable |
+| Q2 | How do the lab computers read from Artifactory? (The server uses its own read-only token, S3) | Anonymous read inside the network if allowed; otherwise a separate read-only token for the computers, so that either one can be replaced alone |
 | Q3 | How long are jobs kept? | Without limit; the output for 30 days |
 | Q4 | Missing API mechanisms (section 6) | Build `Idempotency-Key` and relation-id checks first, as separate changes |
 | Q5 | Who may change the approved tool list, once it is used? | Lab Administrators, with a new permission `software_package.manage`. If lab operators can change it, it is a reminder and not a restriction |
