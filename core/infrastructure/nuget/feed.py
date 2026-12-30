@@ -9,6 +9,7 @@ from __future__ import annotations
 import base64
 import binascii
 import re
+import ssl
 import time
 from collections.abc import Iterator
 from dataclasses import dataclass
@@ -18,6 +19,7 @@ from urllib.parse import urljoin, urlsplit
 from xml.etree import ElementTree  # nosec B405 - _NoDoctype refuses the declarations that make XML dangerous
 
 import requests
+from requests.adapters import HTTPAdapter
 
 PAGE_SIZE = 100
 MAX_ENTRIES = 100_000
@@ -69,6 +71,17 @@ def authorization_header(*, token: str, username: str = "") -> str:
     return f"Bearer {token}"
 
 
+class _SystemTrustAdapter(HTTPAdapter):
+    """Also trusts the certificates installed on the server (``ssl_certificates/`` in the image). ``requests`` alone
+    knows only its own list of public authorities, so a company's own authority would be refused."""
+
+    def init_poolmanager(self, *args: Any, **kwargs: Any) -> Any:
+        context = ssl.create_default_context()
+        # Python's extra strictness refuses many company authorities; the chain and the host name are still checked.
+        context.verify_flags &= ~ssl.VERIFY_X509_STRICT
+        return super().init_poolmanager(*args, ssl_context=context, **kwargs)
+
+
 class NuGetFeed:
     def __init__(self, url: str, *, authorization: str):
         self._url = url.rstrip("/")
@@ -85,6 +98,7 @@ class NuGetFeed:
         started = time.monotonic()
         with requests.Session() as session:
             session.trust_env = False
+            session.mount("https://", _SystemTrustAdapter())
             while True:
                 if time.monotonic() - started > MAX_SECONDS:
                     raise FeedError(FeedErrorCode.UNREACHABLE)
