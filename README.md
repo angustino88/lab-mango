@@ -45,7 +45,7 @@ Production runs one backend per workspace from `docker-compose.prod.yml`. Each w
 scripts/deploy/backend.sh deploy <workspace>
 ```
 
-See [the deployment guide](scripts/deploy/README.md) for server and runner setup, editing encrypted values, and the optional nginx (for backends without the router) and PostgreSQL services.
+See [the deployment guide](scripts/deploy/README.md) for server and runner setup, editing encrypted values, the PostgreSQL container and the optional nginx (for backends without the router), and backup and restore.
 
 ## Configuration and sensitive files
 

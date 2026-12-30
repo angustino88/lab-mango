@@ -31,6 +31,7 @@ The backend is a Django and Django REST Framework application with PostgreSQL. T
 | Reading .xlsx uploads with python-calamine | [ADR 008](decisions/008-xlsx-reader-python-calamine.md) | Accepted and implemented |
 | Model validation without redundant queries (`validate_for_write`) | [ADR 009](decisions/009-validate-for-write.md) | Accepted and implemented |
 | Database connections: pool, PgBouncer, `CONN_MAX_AGE`, budget | [Database connections](database-connections.md), [ADR 011](decisions/011-database-connection-pooling.md) | Proposed |
+| PostgreSQL in the workspace stack, uploads on disk, backups | [ADR 012](decisions/012-bundled-postgresql-and-backups.md), [deployment guide](../../scripts/deploy/README.md) | Proposed |
 
 ## 4. Cross-domain rules
 

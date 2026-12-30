@@ -9,9 +9,12 @@
 # Server state (LABMANGO_STATE_DIR = /srv/labmango/<workspace> by default), never in the checkout:
 #   .backend .django .postgres   decrypted on each deploy (mode 600)
 #   staticfiles/                 collectstatic output, served by nginx
+#   media/                       uploaded files (USE_MINIO=False); nginx sees two folders of it
+#   backups/                     written by scripts/deploy/backend.sh backup
 #   ssl/                         server.crt and server.key for nginx
 # Profiles (COMPOSE_PROFILES in .backend): "nginx" when the backend runs without the router,
 # "postgres" to run the database in a container instead of an external one.
+# Needs Docker Compose 2.20.2 or newer (depends_on ... required).
 
 x-backend-env: &backend-env
   # Topology values come from .backend so ports and identity always match the compose setup.
@@ -22,9 +25,30 @@ x-backend-env: &backend-env
   CELERY_BROKER_URL: redis://127.0.0.1:${REDIS_PORT}/0
   REDIS_URL: redis://127.0.0.1:${REDIS_PORT}/1
 
+# Without limits, container logs grow until the disk is full.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 20m
+    max-file: "5"
+
+# Settings of .backend that scripts/deploy/backend.sh reads back through "docker compose config", so that both use the
+# same values. The defaults must match the ones used below.
+x-backend-sh:
+  UVICORN_PORT: ${UVICORN_PORT:-}
+  REDIS_PORT: ${REDIS_PORT:-}
+  NGINX_HTTP_PORT: ${NGINX_HTTP_PORT:-8081}
+  NGINX_HTTPS_PORT: ${NGINX_HTTPS_PORT:-8443}
+  POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+  POSTGRES_MAX_CONNECTIONS: ${POSTGRES_MAX_CONNECTIONS:-300}
+  EXTERNAL_DATABASE: ${EXTERNAL_DATABASE:-}
+  BACKUP_KEEP: ${BACKUP_KEEP:-14}
+  BACKUP_KEEP_AUTOMATIC: ${BACKUP_KEEP_AUTOMATIC:-10}
+  BACKUP_COPY_TO: ${BACKUP_COPY_TO:-}
+
 volumes:
   postgres_data: {}
-  postgres_data_backups: {}
+  redis_data: {}
 
 services:
   django: &django
@@ -35,15 +59,34 @@ services:
       dockerfile: ./compose/production/django/Dockerfile
     image: labmango-backend:${BACKEND_NAME:?run through scripts/deploy/backend.sh or set BACKEND_NAME}
     container_name: labmango-${BACKEND_NAME}-django
-    depends_on:
-      - redis
+    depends_on: &backend-depends-on
+      redis:
+        condition: service_started
+      # Skipped when the "postgres" profile is off. Also makes PostgreSQL stop after the app.
+      postgres:
+        condition: service_healthy
+        required: false
     volumes:
       - ${LABMANGO_STATE_DIR:?run through scripts/deploy/backend.sh}/staticfiles:/app/staticfiles
+      # Fails instead of creating a root-owned folder the app cannot write; backend.sh deploy prepares it.
+      - type: bind
+        source: ${LABMANGO_STATE_DIR}/media
+        target: /app/media
+        bind:
+          create_host_path: false
     env_file:
       - ${LABMANGO_STATE_DIR}/.django
       - ${LABMANGO_STATE_DIR}/.postgres
     environment: *backend-env
     network_mode: host
+    logging: *logging
+    # The proxy header avoids the HTTPS redirect. Migrations run before Uvicorn starts, hence the long start period.
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS --noproxy '*' -o /dev/null -H 'X-Forwarded-Proto: https' http://127.0.0.1:$${UVICORN_PORT}/health/ready"]
+      interval: 15s
+      timeout: 10s
+      retries: 4
+      start_period: 30m
     command: /start
 
   nginx:
@@ -52,6 +95,7 @@ services:
     container_name: labmango-${BACKEND_NAME}-nginx
     restart: unless-stopped
     network_mode: host
+    logging: *logging
     environment:
       UVICORN_PORT: ${UVICORN_PORT}
       NGINX_HTTP_PORT: ${NGINX_HTTP_PORT:-8081}
@@ -61,6 +105,20 @@ services:
       - ./nginx/templates:/etc/nginx/templates:ro
       - ${LABMANGO_STATE_DIR}/ssl:/etc/nginx/ssl:ro
       - ${LABMANGO_STATE_DIR:?run through scripts/deploy/backend.sh}/staticfiles:/static:ro
+      # Only the folders nginx may show by URL (nginx/templates/default.conf.template). Never mount media/ itself:
+      # certificates, RDP files, procurement documents, 5S photos and ticket attachments are private.
+      - type: bind
+        source: ${LABMANGO_STATE_DIR}/media/resources
+        target: /srv/uploads/media/resources
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${LABMANGO_STATE_DIR}/media/visual_models
+        target: /srv/uploads/media/visual_models
+        read_only: true
+        bind:
+          create_host_path: false
     depends_on:
       - django
 
@@ -68,6 +126,17 @@ services:
     image: redis:8.10.3-alpine
     container_name: labmango-${BACKEND_NAME}-redis
     restart: unless-stopped
+    logging: *logging
+    # Redis is the Celery broker: the append-only file keeps queued tasks across a restart (at most 1 s lost).
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 1m
     ports:
       - "127.0.0.1:${REDIS_PORT}:6379"
 
@@ -76,10 +145,56 @@ services:
     image: ${POSTGRES_IMAGE:-postgres:18.7-alpine}
     container_name: labmango-${BACKEND_NAME}-postgres
     restart: unless-stopped
+    logging: *logging
+    # POSTGRES_USER of .postgres is the app's role, an ordinary one that owns the database. The administrator is
+    # "postgres", without a password: the app containers read the same file and must not be able to become it.
+    entrypoint:
+      - sh
+      - -c
+      - 'export APP_DB_USER="$$POSTGRES_USER" POSTGRES_USER=postgres; exec docker-entrypoint.sh "$$@"'
+      - sh
+    # Connection budget and timeouts: docs/architecture/database-connections.md. timezone must be exactly UTC, or
+    # Django sends SET TIME ZONE on every new connection.
+    command:
+      - postgres
+      - -c
+      - max_connections=${POSTGRES_MAX_CONNECTIONS:-300}
+      - -c
+      - shared_buffers=${POSTGRES_SHARED_BUFFERS:-512MB}
+      - -c
+      - effective_cache_size=${POSTGRES_EFFECTIVE_CACHE_SIZE:-2GB}
+      - -c
+      - work_mem=${POSTGRES_WORK_MEM:-8MB}
+      - -c
+      - maintenance_work_mem=${POSTGRES_MAINTENANCE_WORK_MEM:-128MB}
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - timezone=UTC
+      - -c
+      - log_timezone=UTC
+      - -c
+      - idle_in_transaction_session_timeout=5min
+      - -c
+      - statement_timeout=10min
+    mem_limit: ${POSTGRES_MEMORY_LIMIT:-4g}
+    shm_size: ${POSTGRES_SHM_SIZE:-256m}
+    # The image stops with SIGINT (fast shutdown); leave time for the final checkpoint.
+    stop_grace_period: 2m
+    # Over TCP: during first initialisation PostgreSQL listens on the Unix socket only and is not ready yet.
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -q -h 127.0.0.1 -U \"$${POSTGRES_USER:-postgres}\" -d \"$${POSTGRES_DB:-postgres}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10m
     volumes:
       # PostgreSQL 18+ keeps its data in /var/lib/postgresql/<major>/docker: mount the parent.
       - postgres_data:/var/lib/postgresql
-      - postgres_data_backups:/backups
+      # Runs once, when the volume is empty.
+      - ./compose/production/postgres/init-app-role.sh:/docker-entrypoint-initdb.d/init-app-role.sh:ro
     env_file:
       - ${LABMANGO_STATE_DIR}/.postgres
     ports:
@@ -88,8 +203,10 @@ services:
   celeryworker:
     <<: *django
     container_name: labmango-${BACKEND_NAME}-celeryworker
-    depends_on:
-      - redis
+    depends_on: *backend-depends-on
+    # The inherited check asks Uvicorn, which does not run here.
+    healthcheck:
+      disable: true
     network_mode: host
     ports: []
     command: /start-celeryworker
@@ -97,8 +214,10 @@ services:
   celerybeat:
     <<: *django
     container_name: labmango-${BACKEND_NAME}-celerybeat
-    depends_on:
-      - redis
+    depends_on: *backend-depends-on
+    # The inherited check asks Uvicorn, which does not run here.
+    healthcheck:
+      disable: true
     network_mode: host
     ports: []
     command: /start-celerybeat
