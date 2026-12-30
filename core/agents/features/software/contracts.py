@@ -54,6 +54,7 @@ class CatalogStatus:
 
 @dataclass(frozen=True, slots=True)
 class InstalledPackage:
+    package_id: int | None  # to read its versions; None when the repository does not offer it
     name: str
     title: str
     version: str

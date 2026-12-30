@@ -5084,6 +5084,12 @@ components:
     InstalledPackage:
       type: object
       properties:
+        package_id:
+          type: integer
+          readOnly: true
+          nullable: true
+          description: Software package whose versions can be installed; null when
+            none can.
         name:
           type: string
           readOnly: true
@@ -5111,6 +5117,7 @@ components:
       - is_protected
       - latest_version
       - name
+      - package_id
       - title
       - version
     KeyStorageEnum:

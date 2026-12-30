@@ -74,13 +74,15 @@ def get_agent_software(agent_id: int) -> AgentSoftwareOverview:
 
 def _installed(item: dict[str, str], offered: SoftwarePackage | None) -> InstalledPackage:
     latest = offered.latest_version if offered else ""
+    is_protected = item["name"].lower() in PROTECTED_PACKAGES
     return InstalledPackage(
+        package_id=offered.pk if offered and not is_protected else None,
         name=item["name"],
         title=offered.title if offered else "",
         version=item["version"],
         latest_version=latest or None,
         has_update=bool(latest) and _is_older(item["version"], latest),
-        is_protected=item["name"].lower() in PROTECTED_PACKAGES,
+        is_protected=is_protected,
     )
 
 

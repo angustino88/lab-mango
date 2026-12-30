@@ -91,6 +91,11 @@ def test_overview_compares_with_the_repository(catalog, agent, operator_client, 
         "driver": ("2.0.0", False, False),
         "internal-tool": (None, False, False),
     }
+    # The id opens the package's versions, so only a package that can be changed has one.
+    assert {row["name"] for row in data["packages"] if row["package_id"]} == {"7zip", "driver"}
+    offered = next(row for row in data["packages"] if row["name"] == "7zip")
+    detail = operator_client.get(f"/api/software-packages/{offered['package_id']}").json()["data"]
+    assert detail["name"] == "7zip"
     assert data["not_ready_reason"] is None
     assert data["catalog"]["is_configured"] is True and data["catalog"]["synced_at"]
 
