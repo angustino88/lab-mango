@@ -398,7 +398,9 @@ def test_a_command_a_booking_ended_does_not_count_against_the_operator(
 # --- Security -----------------------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("change", [{"package_name": "driver"}, {"agent": True}, {"request_mac": ""}])
+@pytest.mark.parametrize(
+    "change", [{"package_name": "driver"}, {"agent": True}, {"request_mac": ""}, {"override_booking_id": 1}]
+)
 def test_a_job_changed_in_the_database_never_becomes_a_command(operator_client, ready_agent, other_agent, change):
     post_batch(operator_client, [ready_agent[0]], [install()])
     identity = other_agent[0] if change.pop("agent", False) else ready_agent[0]
@@ -444,20 +446,24 @@ def test_a_long_queue_is_worked_off_in_parts(monkeypatch, operator_client, ready
 # --- Queries ------------------------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("path", ["/api/software-jobs", "/api/software-computers", "batch"])
+@pytest.mark.parametrize("path", ["/api/software-jobs", "/api/software-computers", BATCHES, "batch", "computers"])
 def test_reads_do_not_grow_with_the_rows(operator, operator_client, path, django_assert_num_queries):
     def add():
-        batch = SoftwareBatch.objects.create(created_by=operator)
-        SoftwareJob.objects.create(
-            batch=batch,
-            agent=make_agent()[0],
-            position=0,
-            action="remove_software",
-            package_name="old",
-            created_at=timezone.now(),
+        batch = (
+            batches[0] if path == "computers" else SoftwareBatch.objects.create(created_by=make_user(uuid.uuid4().hex))
         )
-        return f"{BATCHES}/{batch.pk}" if path == "batch" else path
+        for _ in range(2):
+            SoftwareJob.objects.create(
+                batch=batch,
+                agent=make_agent()[0],
+                position=0,
+                action="remove_software",
+                package_name="old",
+                created_at=timezone.now(),
+            )
+        return {"batch": f"{BATCHES}/{batch.pk}", "computers": f"{BATCHES}/{batch.pk}/computers"}.get(path, path)
 
+    batches = [SoftwareBatch.objects.create(created_by=operator)]
     url = add()
     operator_client.get(url)  # warm what is cached per process
     with CaptureQueriesContext(connection) as one:
@@ -466,6 +472,18 @@ def test_reads_do_not_grow_with_the_rows(operator, operator_client, path, django
         url = add()
     with django_assert_num_queries(len(one)):
         assert operator_client.get(url).status_code == 200
+
+
+def test_cancelling_locks_the_jobs_of_a_computer_in_running_order(operator, operator_client, ready_agent):
+    """In another order than ``start_next_job`` the two could wait for each other."""
+    post_batch(operator_client, [ready_agent[0]], [install()])
+    with CaptureQueriesContext(connection) as queries:
+        application.cancel_software_batch(SoftwareBatch.objects.get().pk, actor=operator)
+    locks = [q["sql"] for q in queries if q["sql"].endswith('FOR UPDATE OF "agents_softwarejob"')]
+    order = ", ".join(
+        f'"agents_softwarejob"."{field}" ASC' for field in ("agent_id", "created_at", "batch_id", "position")
+    )
+    assert len(locks) >= 2 and all(f"ORDER BY {order} FOR UPDATE" in sql for sql in locks[:2]), locks
 
 
 @two_connections

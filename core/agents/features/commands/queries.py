@@ -93,10 +93,10 @@ def pending_command_count(identity: AgentIdentity) -> int:
 
 
 def last_software_changes(
-    *, agent_ids: Collection[int], names: Collection[str]
+    *, agent_ids: Collection[int], names: Collection[str], without_jobs: bool = False
 ) -> dict[tuple[int, str], SoftwareChanged]:
     """The last command that installed or removed each of these packages (lowercase) on each of these computers and
-    worked, by agent and package. One query."""
+    worked, by agent and package. ``without_jobs``: only commands that no software job asked for. One query."""
     commands = (
         AgentCommand.objects.annotate(package_key=Lower(KeyTextTransform("package_name", "params")))
         .filter(
@@ -108,6 +108,8 @@ def last_software_changes(
         .order_by("agent_id", "package_key", "-completed_at")
         .distinct("agent_id", "package_key")
     )
+    if without_jobs:
+        commands = commands.filter(software_job__isnull=True)
     return {
         (agent_id, key): SoftwareChanged(is_removal=action == AgentCommandAction.REMOVE_SOFTWARE, ended_at=ended_at)
         for agent_id, key, action, ended_at in commands.values_list(

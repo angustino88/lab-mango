@@ -21,7 +21,8 @@ from core.agents.models import (
     SoftwarePackage,
     SoftwareRelease,
 )
-from core.labs.models import Equipment
+from core.labs.models import BenchBooking, BookingStatus, Equipment
+from tests.factories import BenchBookingFactory
 
 from .conftest import BATCHES, install, post_batch, remove, set_software
 from .test_software_jobs import counts, finish, run  # noqa: F401 - run is a fixture
@@ -91,6 +92,8 @@ def test_the_list_can_be_narrowed(run, operator, operator_client, ready_agent, f
     assert ids("states=succeeded") == []
     assert ids("q=7ZIP") == [failed]
     assert ids("q=microscope") == [cancelled, failed]
+    SoftwarePackage.objects.filter(name="scope").update(title="Oscilloscope tools")
+    assert ids("q=oscillo") == [waiting]
     assert ids("origin=rule") == [] and len(ids("origin=operator")) == 3
     for query in ("states=nothing", "states=failed,failed", "origin=x", "state=failed"):
         assert operator_client.get(f"{BATCHES}?{query}").status_code == 400, query
@@ -126,6 +129,87 @@ def test_the_computers_of_a_request(run, operator_client, bench, ready_agent, ot
     assert [row["agent_id"] for row in get(operator_client, f"/{batch}/computers?state=failed")] == [other_agent[0].pk]
     assert operator_client.get(f"{BATCHES}/{uuid.uuid4()}/computers").status_code == 404
     assert operator_client.get(f"{BATCHES}/{batch}/computers?q=x").status_code == 400
+
+
+JOBS_AS = {
+    "waiting": {"status": "waiting"},
+    "cancelled": {"status": "cancelled"},
+    "rule_changed": {"status": "not_started", "result_code": "rule_changed"},
+    "not_started": {"status": "not_started", "result_code": "software_not_ready"},
+    "succeeded": {"command": "succeeded"},
+    "running": {"command": "acked"},
+    "failed": {"command": "failed"},
+    "never_collected": {"command": "expired"},
+}
+
+
+@pytest.mark.parametrize(
+    ("first", "second", "state"),
+    [
+        ("succeeded", "failed", "failed"),
+        ("succeeded", "not_started", "failed"),
+        ("failed", "waiting", "waiting"),
+        ("failed", "never_collected", "waiting"),
+        ("succeeded", "never_collected", "waiting"),
+        ("waiting", "running", "running"),
+        ("succeeded", "rule_changed", "cancelled"),
+        ("cancelled", "failed", "failed"),
+        ("succeeded", "succeeded", "succeeded"),
+    ],
+)
+def test_the_worst_job_decides_everywhere(operator, operator_client, first, second, state):
+    batch, identity, now = SoftwareBatch.objects.create(created_by=operator), make_agent()[0], timezone.now()
+    for position, how in enumerate((first, second)):
+        values = dict(JOBS_AS[how])
+        if status := values.pop("command", None):
+            is_open = status == "acked"
+            values["status"] = "started"
+            values["command"] = AgentCommand.objects.create(
+                agent=identity,
+                action="install_software",
+                status=status,
+                created_by=operator,
+                expires_at=now + timedelta(minutes=5),
+                dispatched_at=now,
+                acked_at=now,
+                completed_at=None if is_open else now,
+            )
+        elif values["status"] != "waiting":
+            values["completed_at"] = now
+        SoftwareJob.objects.create(
+            batch=batch,
+            agent=identity,
+            position=position,
+            action="remove_software",
+            package_name=f"p{position}",
+            created_at=now,
+            **values,
+        )
+    assert get(operator_client, f"/{batch.pk}")["state"]["value"] == state
+    assert [row["state"]["value"] for row in get(operator_client, f"/{batch.pk}/computers")] == [state]
+    assert counts(get(operator_client)[0]) == {state: 1}
+    for value in ("running", "waiting", "failed", "cancelled", "succeeded"):
+        assert len(get(operator_client, f"?states={value}")) == (value == state), value
+
+
+def test_nobody_reads_here_who_booked_a_computer(operator_client, booking_in_progress, ready_agent):
+    batch = post_batch(operator_client, [ready_agent[0]], [install()]).json()["data"]["id"]
+    application.start_waiting_jobs()
+    package = SoftwarePackage.objects.get(name="7zip").pk
+    for path in (
+        BATCHES,
+        f"{BATCHES}/{batch}",
+        f"{BATCHES}/{batch}/computers",
+        "/api/software-jobs",
+        "/api/software-computers",
+        "/api/software-packages",
+        f"/api/software-packages/{package}",
+        "/api/software-overview",
+    ):
+        response = operator_client.get(path)
+        assert response.status_code == 200, path
+        assert "booking-holder" not in response.content.decode(), path
+        assert booking_in_progress.booking_code not in response.content.decode(), path
 
 
 # --- Asking again -------------------------------------------------------------------------------------------------
@@ -202,6 +286,12 @@ def test_two_failures_of_one_package_are_one_until_it_works(run, operator_client
     assert open_failures(ready_agent[0]) == []
 
 
+def test_another_package_does_not_solve_a_failure(operator_client, ready_agent, failed):
+    post_batch(operator_client, [ready_agent[0]], [install("driver", "1.0.0")])
+    assert open_failures(ready_agent[0]) == [("7zip", "23.1.0")]
+    assert get(operator_client, f"/{failed}")["can_retry"] is True
+
+
 def test_a_command_from_the_computers_own_panel_solves_a_failure(run, operator, operator_client, ready_agent):  # noqa: F811
     batch = run(post_batch, operator_client, [ready_agent[0]], [install("7zip", "9.0.0")]).json()["data"]["id"]
     finish(run, ready_agent, "failed")
@@ -228,8 +318,30 @@ def test_a_report_with_the_wanted_version_solves_a_failure(operator_client, read
 def test_a_report_without_the_package_solves_a_failed_removal(operator_client, other_agent, failed):
     set_software(other_agent[0], [("chocolatey", "2.5.1"), ("old", "1.0")])
     assert open_failures(other_agent[0]) == [("old", "")]
+    set_software(other_agent[0], [], not_ready_reason="chocolatey_missing")  # says nothing about what it has
+    assert open_failures(other_agent[0]) == [("old", "")]
     set_software(other_agent[0], [("chocolatey", "2.5.1")])
     assert open_failures(other_agent[0]) == []
+
+
+def test_an_older_request_that_ends_later_does_not_solve_a_failure(run, operator_client, ready_agent, bench):  # noqa: F811
+    now = timezone.now()
+    booking = BenchBookingFactory(
+        bench=bench,
+        starts_at=now - timedelta(hours=1),
+        ends_at=now + timedelta(hours=1),
+        status=BookingStatus.IN_PROGRESS,
+    )
+    run(post_batch, operator_client, [ready_agent[0]], [install("7zip", "9.0.0")])
+    newer = run(
+        post_batch, operator_client, [ready_agent[0]], [install()], is_booking_override=True, reason="Agreed"
+    ).json()["data"]["id"]
+    finish(run, ready_agent, "failed")
+    BenchBooking.objects.filter(pk=booking.pk).update(status=BookingStatus.COMPLETED, completed_at=now)
+    assert run(application.start_waiting_jobs) == 1
+    finish(run, ready_agent)
+    assert open_failures(ready_agent[0]) == [("7zip", "23.1.0")]
+    assert get(operator_client, f"/{newer}")["can_retry"] is True
 
 
 def test_the_failure_of_a_rule_that_was_replaced_is_not_retried(run, operator_client, ready_agent):  # noqa: F811
@@ -244,7 +356,7 @@ def test_the_failure_of_a_rule_that_was_replaced_is_not_retried(run, operator_cl
     rule = save()
     run(apply_rules)
     finish(run, ready_agent, "failed")
-    batch = get(operator_client)[0]
+    batch = get(operator_client, "?origin=rule")[0]
     assert batch["can_retry"] is True
     save(version="9.0.0", replaces_id=rule["id"])
     assert get(operator_client, f"/{batch['id']}")["can_retry"] is False
@@ -331,6 +443,17 @@ def test_a_job_that_was_given_up_is_retried_but_cannot_be_brought_back(operator_
     assert application.start_waiting_jobs() == 0
     assert SoftwareJob.objects.get().result_code == "not_requested_here"
     assert_not_retried(operator_client, batch)
+
+
+def test_a_job_taken_away_from_its_rule_does_not_start(operator_client, ready_agent):
+    """Or it would run although its rule is paused."""
+    set_software(ready_agent[0], [("chocolatey", "2.5.1"), ("7zip", "9.0.0")])
+    body = {"package_name": "7zip", "scope": "installed"}
+    operator_client.post("/api/software-rules", body, format="json", HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()))
+    assert apply_rules() == 1
+    SoftwareBatch.objects.update(rule=None)
+    assert application.start_waiting_jobs() == 0
+    assert SoftwareJob.objects.get().result_code == "not_requested_here"
 
 
 def test_a_cancelled_job_shown_as_failed_is_not_retried(operator_client, ready_agent):

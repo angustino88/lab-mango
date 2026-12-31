@@ -265,7 +265,8 @@ def _still_failed(jobs: Collection[SoftwareJob]) -> list[SoftwareJob]:
     if not jobs:
         return []
     names = {job.package_name.lower() for job in jobs}
-    changes = last_software_changes(agent_ids={job.agent_id for job in jobs}, names=names)
+    # Not commands of jobs: a newer job is looked at in ``_failed_jobs``, and an older one that ends later solves nothing.
+    changes = last_software_changes(agent_ids={job.agent_id for job in jobs}, names=names, without_jobs=True)
     reports = software_reports(names)
 
     def is_solved(job: SoftwareJob) -> bool:
@@ -274,7 +275,8 @@ def _still_failed(jobs: Collection[SoftwareJob]) -> list[SoftwareJob]:
         if change is not None and change.ended_at > ended:
             return True
         report = reports.get(job.agent_id)
-        if report is None or report.reported_at <= ended:
+        # A computer whose Chocolatey does not work reports no packages, whatever it has.
+        if report is None or not report.is_ready or report.reported_at <= ended:
             return False
         installed = report.versions.get(key, "")
         if job.action == SoftwareJobAction.REMOVE_SOFTWARE:

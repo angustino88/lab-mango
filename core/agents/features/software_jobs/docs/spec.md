@@ -70,8 +70,8 @@ its jobs is in: `running`, `waiting`, `failed`, `cancelled`, `succeeded`.
 - `cancelled` is what nobody wanted any more: cancelled by hand, or its rule changed. Everything else that did not work
   is `failed`, also a command the server refused to sign.
 - A failure is open until somebody asks for the same package on that computer again (a new request that was cancelled
-  does not count), a command from the computer's own panel installs or removes the package, the computer reports what
-  was asked for, its rule ends or is replaced, or the computer loses its agent. The overview shows the open ones.
+  does not count), a command from the computer's own panel installs or removes the package, the computer is ready and
+  reports what was asked for, its rule ends or is replaced, or the computer loses its agent. The overview shows the open ones.
 - `can_retry` is true when one of the open failures can be asked for again: the row carries its proof, so that asking
   again never vouches for a job that somebody wrote into the database, and the repository still has the version. What it
   no longer has is left out.
