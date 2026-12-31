@@ -3960,6 +3960,172 @@ components:
       - status
       - system_state
       x-embedded-resource: true
+    BatchChange:
+      type: object
+      properties:
+        action:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        package_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        version:
+          type: string
+          readOnly: true
+          description: Empty for a removal.
+      required:
+      - action
+      - package_name
+      - title
+      - version
+      x-embedded-resource: true
+    BatchComputer:
+      type: object
+      properties:
+        agent_id:
+          type: integer
+          readOnly: true
+        equipment:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        waits_for:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        booking_ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: End of the booking in progress on this computer, if there is
+            one.
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When its last job ended; null while one is open.
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchComputerJob'
+          readOnly: true
+          description: In running order.
+      required:
+      - agent_id
+      - booking_ends_at
+      - completed_at
+      - equipment
+      - jobs
+      - state
+      - waits_for
+    BatchComputerJob:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        batch_id:
+          type: string
+          format: uuid
+          readOnly: true
+        agent_id:
+          type: integer
+          readOnly: true
+        equipment:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        action:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        package_name:
+          type: string
+          readOnly: true
+        version:
+          type: string
+          readOnly: true
+          description: Empty for a removal.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        waits_for:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        can_cancel:
+          type: boolean
+          readOnly: true
+          description: Whether the computer has not begun this job.
+        result_code:
+          type: string
+          readOnly: true
+          description: Why the job never started.
+        result_detail:
+          type: string
+          readOnly: true
+        has_result:
+          type: boolean
+          readOnly: true
+          description: Whether the command's detail carries a `result`.
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        cancelled_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        completed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: When a job that never started was given up.
+        command:
+          allOf:
+          - $ref: '#/components/schemas/SoftwareJobCommand'
+          readOnly: true
+          nullable: true
+      required:
+      - action
+      - agent_id
+      - batch_id
+      - can_cancel
+      - cancelled_by
+      - command
+      - completed_at
+      - created_at
+      - created_by
+      - equipment
+      - has_result
+      - id
+      - package_name
+      - result_code
+      - result_detail
+      - state
+      - version
+      - waits_for
+      x-embedded-resource: true
     BeginFiveSAuditRequest:
       type: object
       properties:
@@ -9071,6 +9237,21 @@ components:
         latest_version:
           type: string
           readOnly: true
+        installed_count:
+          type: integer
+          readOnly: true
+          description: Computers of the whole lab that have it.
+        outdated_count:
+          type: integer
+          readOnly: true
+          description: 'Those with an older version than they should have: the newest,
+            or a rule''s.'
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageRule'
+          readOnly: true
+          description: Rules in force for this package.
         computers:
           type: array
           items:
@@ -9080,8 +9261,11 @@ components:
       required:
       - computers
       - id
+      - installed_count
       - latest_version
       - name
+      - outdated_count
+      - rules
       - summary
       - title
     CompleteFiveSFixRequest:
@@ -11787,6 +11971,30 @@ components:
           $ref: '#/components/schemas/DepartmentReferenceListSerializersDepartmentCatalogRecordPagination'
       required:
       - pagination
+    DeploymentCounts:
+      type: object
+      properties:
+        running:
+          type: integer
+          readOnly: true
+        waiting:
+          type: integer
+          readOnly: true
+        failed:
+          type: integer
+          readOnly: true
+        cancelled:
+          type: integer
+          readOnly: true
+        succeeded:
+          type: integer
+          readOnly: true
+      required:
+      - cancelled
+      - failed
+      - running
+      - succeeded
+      - waiting
     Device:
       type: object
       description: Base model serializer that automatically exposes created_at and
@@ -28023,6 +28231,27 @@ components:
       - no_show_rate
       - no_shows
       - user
+    NotReadyComputer:
+      type: object
+      properties:
+        agent_id:
+          type: integer
+          readOnly: true
+        equipment:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        reason:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+          description: 'Null: its agent has not reported its software yet.'
+      required:
+      - agent_id
+      - equipment
+      - reason
+      x-embedded-resource: true
     Notification:
       type: object
       description: Read shape (RW-1, ENU-1, NAM-3, REL-3).
@@ -28340,6 +28569,32 @@ components:
       required:
       - id
       - name
+    OutdatedPackage:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        latest_version:
+          type: string
+          readOnly: true
+        outdated_count:
+          type: integer
+          readOnly: true
+          description: Computers with an older version.
+      required:
+      - id
+      - latest_version
+      - name
+      - outdated_count
+      - title
+      x-embedded-resource: true
     OutstandingLine:
       type: object
       description: A requisition line still expecting units, with what the receive
@@ -28464,6 +28719,54 @@ components:
           $ref: '#/components/schemas/OutstandingLineListSerializersOutstandingLinePagination'
       required:
       - pagination
+    OverviewComputers:
+      type: object
+      properties:
+        ready:
+          type: integer
+          readOnly: true
+        offline:
+          type: integer
+          readOnly: true
+        not_ready:
+          type: integer
+          readOnly: true
+      required:
+      - not_ready
+      - offline
+      - ready
+    OverviewInstallations:
+      type: object
+      description: One installation is one package on one computer.
+      properties:
+        total:
+          type: integer
+          readOnly: true
+        outdated:
+          type: integer
+          readOnly: true
+      required:
+      - outdated
+      - total
+    OverviewPackages:
+      type: object
+      properties:
+        total:
+          type: integer
+          readOnly: true
+          description: In the repository.
+        installed:
+          type: integer
+          readOnly: true
+          description: Those on at least one computer.
+        outdated:
+          type: integer
+          readOnly: true
+          description: Those older than they should be somewhere.
+      required:
+      - installed
+      - outdated
+      - total
     PackageAccess:
       type: object
       description: What the agent needs to download the files of one installation.
@@ -28519,6 +28822,44 @@ components:
       required:
       - agent_id
       - has_update
+      - version
+      x-embedded-resource: true
+    PackageRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        version:
+          type: string
+          nullable: true
+          readOnly: true
+          description: 'Null: always the newest.'
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_paused:
+          type: boolean
+          readOnly: true
+      required:
+      - id
+      - is_paused
+      - scope
+      - version
+      x-embedded-resource: true
+    PackageVersion:
+      type: object
+      properties:
+        package_id:
+          type: integer
+          readOnly: true
+        version:
+          type: string
+          readOnly: true
+      required:
+      - package_id
       - version
       x-embedded-resource: true
     PaginationMeta:
@@ -30690,6 +31031,29 @@ components:
           $ref: '#/components/schemas/ProblemDetail'
       required:
       - error
+    ProblemRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        package_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        problem:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+      required:
+      - id
+      - package_name
+      - problem
+      - title
+      x-embedded-resource: true
     ProductModelSpecification:
       type: object
       description: A specification value owned by the product model (REL-15).
@@ -35720,6 +36084,20 @@ components:
           $ref: '#/components/schemas/Room'
       required:
       - data
+    RuleComputerWithoutAgent:
+      type: object
+      properties:
+        equipment:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        is_test:
+          type: boolean
+          readOnly: true
+      required:
+      - equipment
+      - is_test
+      x-embedded-resource: true
     RunError:
       type: object
       properties:
@@ -36877,17 +37255,52 @@ components:
           type: string
           format: date-time
           readOnly: true
-        job_counts:
-          allOf:
-          - $ref: '#/components/schemas/SoftwareJobCounts'
+        rule_id:
+          type: string
+          format: uuid
           readOnly: true
+          nullable: true
+          description: The rule that asked for it.
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchChange'
+          readOnly: true
+        computer_count:
+          type: integer
+          readOnly: true
+        computer_counts:
+          allOf:
+          - $ref: '#/components/schemas/DeploymentCounts'
+          readOnly: true
+          description: Computers in each state.
+        equipment:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+          nullable: true
+          description: The computer, when it is for one computer only.
+        can_retry:
+          type: boolean
+          readOnly: true
+          description: Whether something failed that nobody has asked for again.
       required:
+      - can_retry
+      - changes
+      - computer_count
+      - computer_counts
       - created_at
       - created_by
+      - equipment
       - id
       - is_booking_override
-      - job_counts
       - reason
+      - rule_id
+      - state
     SoftwareBatchCancelSerializersSoftwareBatchDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -36896,6 +37309,50 @@ components:
           $ref: '#/components/schemas/SoftwareBatch'
       required:
       - data
+    SoftwareBatchComputerListSerializersBatchComputerPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/SoftwareBatchComputerListSerializersBatchComputerPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/BatchComputer'
+      required:
+      - data
+      - meta
+    SoftwareBatchComputerListSerializersBatchComputerPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    SoftwareBatchComputerListSerializersBatchComputerPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/SoftwareBatchComputerListSerializersBatchComputerPagination'
+      required:
+      - pagination
     SoftwareBatchCreate:
       type: object
       properties:
@@ -36918,9 +37375,9 @@ components:
         is_booking_override:
           type: boolean
           default: false
-          description: Also change computers with a booking that has begun or was
-            due when this was requested. Needs a reason. Other computers in use are
-            changed after their booking.
+          description: Also change computers with a booking that is in progress when
+            this is requested. Needs a reason. Other computers in use are changed
+            after their booking.
         reason:
           type: string
           default: ''
@@ -36937,6 +37394,58 @@ components:
       required:
       - data
     SoftwareBatchDetailSerializersSoftwareBatchDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareBatch'
+      required:
+      - data
+    SoftwareBatchListSerializersSoftwareBatchPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/SoftwareBatchListSerializersSoftwareBatchPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoftwareBatch'
+      required:
+      - data
+      - meta
+    SoftwareBatchListSerializersSoftwareBatchPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    SoftwareBatchListSerializersSoftwareBatchPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/SoftwareBatchListSerializersSoftwareBatchPagination'
+      required:
+      - pagination
+    SoftwareBatchRetrySerializersSoftwareBatchDetailResponse:
       type: object
       description: Base serializer for successful API responses.
       properties:
@@ -37026,13 +37535,43 @@ components:
           - $ref: '#/components/schemas/Choice'
           nullable: true
           readOnly: true
+        availability:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        booking_ends_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+          description: End of the booking in progress on this computer, if there is
+            one.
+        installed_count:
+          type: integer
+          readOnly: true
+          description: Packages of the repository it has.
+        outdated_count:
+          type: integer
+          readOnly: true
+          description: Those that are older than they should be.
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageVersion'
+          readOnly: true
+          description: Of package_ids, those it has.
       required:
       - agent_id
+      - availability
+      - booking_ends_at
       - equipment
       - health
+      - installed_count
       - not_ready_reason
+      - outdated_count
       - reported_at
       - sku
+      - versions
     SoftwareComputerListSerializersSoftwareComputerPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -37077,6 +37616,43 @@ components:
           $ref: '#/components/schemas/SoftwareComputerListSerializersSoftwareComputerPagination'
       required:
       - pagination
+    SoftwareFailure:
+      type: object
+      properties:
+        action:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        package_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+        version:
+          type: string
+          readOnly: true
+        computer_count:
+          type: integer
+          readOnly: true
+        detail:
+          type: string
+          readOnly: true
+          description: Why, of the newest one.
+        batch_id:
+          type: string
+          format: uuid
+          readOnly: true
+          description: The newest request in which it failed.
+      required:
+      - action
+      - batch_id
+      - computer_count
+      - detail
+      - package_name
+      - title
+      - version
+      x-embedded-resource: true
     SoftwareJob:
       type: object
       properties:
@@ -37223,26 +37799,6 @@ components:
       - result_detail
       - status
       x-embedded-resource: true
-    SoftwareJobCounts:
-      type: object
-      properties:
-        waiting:
-          type: integer
-          readOnly: true
-        running:
-          type: integer
-          readOnly: true
-        succeeded:
-          type: integer
-          readOnly: true
-        not_completed:
-          type: integer
-          readOnly: true
-      required:
-      - not_completed
-      - running
-      - succeeded
-      - waiting
     SoftwareJobListSerializersSoftwareJobPaginatedResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -37299,6 +37855,77 @@ components:
 
         * `unsafe_permissions` - A folder the agent needs can be changed by users
         of this computer'
+    SoftwareOverview:
+      type: object
+      properties:
+        packages:
+          allOf:
+          - $ref: '#/components/schemas/OverviewPackages'
+          readOnly: true
+        installations:
+          allOf:
+          - $ref: '#/components/schemas/OverviewInstallations'
+          readOnly: true
+        computers:
+          allOf:
+          - $ref: '#/components/schemas/OverviewComputers'
+          readOnly: true
+        outdated_computer_count:
+          type: integer
+          readOnly: true
+        failed_computer_count:
+          type: integer
+          readOnly: true
+          description: Computers where something failed in the last 7 days and was
+            not asked for again.
+        attention_count:
+          type: integer
+          readOnly: true
+          description: All failures, computers that are not ready and rules with a
+            problem.
+        failures:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoftwareFailure'
+          readOnly: true
+          description: At most 5, the newest first.
+        not_ready_computers:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotReadyComputer'
+          readOnly: true
+          description: At most 5.
+        problem_rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProblemRule'
+          readOnly: true
+          description: At most 5.
+        outdated_packages:
+          type: array
+          items:
+            $ref: '#/components/schemas/OutdatedPackage'
+          readOnly: true
+          description: At most 5, the most computers first.
+      required:
+      - attention_count
+      - computers
+      - failed_computer_count
+      - failures
+      - installations
+      - not_ready_computers
+      - outdated_computer_count
+      - outdated_packages
+      - packages
+      - problem_rules
+    SoftwareOverviewDetailSerializersSoftwareOverviewDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareOverview'
+      required:
+      - data
     SoftwarePackage:
       type: object
       properties:
@@ -37685,6 +38312,14 @@ components:
           items:
             type: integer
           readOnly: true
+        without_agent:
+          type: array
+          items:
+            $ref: '#/components/schemas/RuleComputerWithoutAgent'
+          readOnly: true
+          description: Computers the rule names that have no active agent now. They
+            keep the rule, also when `replaces_id` edits it, and follow it again once
+            they have one.
       required:
       - agent_ids
       - computer_counts
@@ -37702,6 +38337,7 @@ components:
       - updated_at
       - updated_by
       - version
+      - without_agent
     SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponse:
       type: object
       description: Base serializer for successful API responses.

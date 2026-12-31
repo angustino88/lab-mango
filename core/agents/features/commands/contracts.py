@@ -44,6 +44,8 @@ class QueueCommandInput:
     files: tuple[dict[str, str], ...] | None = None
     ttl_seconds: int = DEFAULT_TTL_SECONDS
     override_active_session: bool = False
+    # Of a software job: the override is only for this booking.
+    override_booking_id: int | None = None
     reason: str = ""
 
 

@@ -9,6 +9,7 @@ from time import monotonic, sleep
 
 import pytest
 from django.db import close_old_connections, connection, transaction
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from core.agents.features.commands import application as commands
@@ -32,7 +33,7 @@ from core.agents.models import (
     SoftwareRule,
     SoftwareRuleComputer,
 )
-from core.labs.models import BenchBooking, BookingStatus
+from core.labs.models import BenchBooking, BookingStatus, Equipment
 from tests.factories import BenchBookingFactory
 
 from .conftest import NEWEST, computer
@@ -192,6 +193,75 @@ def test_a_rule_is_replaced_while_something_else_happens_to_its_computer(race, o
 
 
 @two_connections
+def test_a_report_a_start_and_an_edit_do_not_wait_for_each_other(monkeypatch, operator):
+    """The report holds the computer and waits for the agent, which the start holds. The start then waits for the
+    job. The edit must not hold that job while it waits for the computer."""
+    identity = computer("9.0.0")
+    chosen = {"scope": "selected", "agent_ids": (identity.pk,)}
+    rule = save(operator, **chosen)
+    assert application.apply_rule(rule.pk) == 1
+    has_agent, has_computer, is_editing = Event(), Event(), Event()
+    original = software_jobs._put_back
+
+    def put_back(**only):  # the start holds the agent here and has not locked a job
+        if "agent_id" in only:
+            has_agent.set()
+            assert is_editing.wait(timeout=WAIT)
+            sleep(0.5)  # the edit takes what it can get
+        return original(**only)
+
+    monkeypatch.setattr(software_jobs, "_put_back", put_back)
+
+    def start():
+        return software_jobs.start_next_job(identity.pk)
+
+    def send_report():
+        assert has_agent.wait(timeout=WAIT)
+        with transaction.atomic():
+            Equipment.objects.select_for_update().get(pk=identity.equipment_id)
+            has_computer.set()
+            AgentIdentity.objects.select_for_update().get(pk=identity.pk)
+
+    def edit():
+        assert has_computer.wait(timeout=WAIT)
+        is_editing.set()
+        save(operator, version="9.0.0", replaces_id=rule.pk, **chosen)
+
+    def in_thread(function):
+        close_old_connections()
+        try:
+            return function()
+        finally:
+            connection.close()
+
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        running = [pool.submit(in_thread, item) for item in (start, send_report, edit)]
+        assert [item.exception(timeout=WAIT) for item in running] == [None, None, None]
+    assert SoftwareRule.objects.get(ended_at=None).version == "9.0.0"
+
+
+def test_an_edit_locks_all_jobs_in_one_step(operator):
+    """Also when it changes the package: jobs of the old rule and of others for the new package."""
+    identity, second = computer("9.0.0"), computer("1.0.0", name="driver")
+    set_software(identity, [("chocolatey", "2.5.1"), ("7zip", "9.0.0"), ("driver", "1.0.0")])
+    rule = save(operator)
+    driver = save(operator, package_name="driver")
+    assert application.apply_rule(rule.pk) == 1
+    assert application.apply_rule(driver.pk) == 2
+    chosen = {"scope": "selected", "agent_ids": (identity.pk,)}
+    with CaptureQueriesContext(connection) as queries:
+        save(operator, package_name="driver", version="1.0.0", replaces_id=rule.pk, **chosen)
+    locks = [
+        item["sql"]
+        for item in queries
+        if 'FROM "agents_softwarejob"' in item["sql"] and item["sql"].endswith('FOR UPDATE OF "agents_softwarejob"')
+    ]
+    assert len(locks) == 2 and locks[0] == locks[1]  # read twice, see ``_cancel_jobs``
+    left = SoftwareJob.objects.filter(status="waiting")
+    assert [(job.agent_id, job.package_name) for job in left] == [(second.pk, "driver")]
+
+
+@two_connections
 @pytest.mark.parametrize("other", ["schedule", "message"])
 def test_a_job_that_is_put_back_starts_once(race, operator, other):
     identity = computer("9.0.0")
@@ -228,7 +298,7 @@ def test_a_computer_that_gets_its_own_rule_is_no_longer_changed_by_the_rule_for_
 # --- Bookings -----------------------------------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize("later", ["next_booking", "backdated_booking"])
+@pytest.mark.parametrize("later", ["next_booking", "backdated_booking", "checked_in_later"])
 def test_an_override_does_not_reach_a_booking_made_later(
     django_capture_on_commit_callbacks, operator_client, bench, later
 ):
@@ -246,6 +316,9 @@ def test_an_override_does_not_reach_a_booking_made_later(
         )
 
     known = book(-60, 60) if later == "next_booking" else None
+    if later == "checked_in_later":  # it was due, but nobody was there yet
+        reserved = book(-5, 60)
+        BenchBooking.objects.filter(pk=reserved.pk).update(status=BookingStatus.RESERVED)
     post_batch(operator_client, [identity], [install()], is_booking_override=True, reason="The holder agreed")
     if known is not None:
         with django_capture_on_commit_callbacks(execute=True):  # signs it
@@ -253,7 +326,10 @@ def test_an_override_does_not_reach_a_booking_made_later(
         BenchBooking.objects.filter(pk=known.pk).delete()
         book(0, 60)
     else:
-        book(-1, 60)  # may start a little in the past
+        if later == "checked_in_later":
+            BenchBooking.objects.update(status=BookingStatus.IN_PROGRESS)
+        else:
+            book(-1, 60)  # may start a little in the past
         with django_capture_on_commit_callbacks(execute=True):
             software_jobs.start_waiting_jobs()
     assert agent_post(identity, key, CLAIM).json()["data"] == []

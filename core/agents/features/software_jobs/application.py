@@ -10,6 +10,8 @@ Race guards (write-safety section 2):
 - cancel: the job row is locked, so a job is either cancelled or started. A started job is cancelled through its
   command, which decides whether that is still possible.
 - create: ``Idempotency-Key``; the limit of waiting jobs is a soft limit.
+- retry: the batch row is locked, and what was asked for again is not a failure any more.
+Lock order: the computer, its agent, then jobs (by agent, then in their running order), then commands.
 """
 
 from __future__ import annotations
@@ -17,7 +19,7 @@ from __future__ import annotations
 import json
 import logging
 import random
-from collections.abc import Iterable, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -61,7 +63,7 @@ from core.agents.models import (
 )
 from core.agents.queries import is_service_online, online_since
 from core.common.domain.errors import DomainError, ValidationFailed
-from core.labs.features.bench_bookings.public import in_progress_booking_on_computer
+from core.labs.features.bench_bookings.public import bookings_in_progress, in_progress_booking_on_computer
 
 from .contracts import (
     MAX_CHANGES,
@@ -73,8 +75,8 @@ from .contracts import (
     CreateSoftwareBatchInput,
     SoftwareChange,
 )
-from .exceptions import SoftwareBatchNotFound, SoftwareJobNotFound, TooManyWaitingJobs
-from .queries import NEVER_COLLECTED, RULE_CHANGED
+from .exceptions import NothingToRetry, SoftwareBatchNotFound, SoftwareJobNotFound, TooManyWaitingJobs
+from .queries import NEVER_COLLECTED, RULE_CHANGED, failed_jobs
 
 logger = logging.getLogger(__name__)
 
@@ -92,17 +94,57 @@ def create_software_batch(command: CreateSoftwareBatchInput, *, actor: Any) -> S
     """Put the changes in the queue of every computer. The first ones start after commit."""
     if not commands_enabled():
         raise CommandsUnavailable()
-    changes = _validate(command)
+    return _store(command, _validate(command), actor=actor)
+
+
+def retry_software_batch(batch_id: UUID, *, actor: Any) -> SoftwareBatch:
+    """Ask again for what did not work in a batch, on the computers where it did not, as a new batch of this operator.
+
+    Without the override of the first one: that was about a booking of its time. Called twice it does it once, because
+    the new jobs are newer than the failed ones; the lock on the batch makes the second call see them.
+    """
+    if not commands_enabled():
+        raise CommandsUnavailable()
+    with transaction.atomic():
+        if SoftwareBatch.objects.select_for_update().filter(pk=batch_id).first() is None:
+            raise SoftwareBatchNotFound()
+        jobs = failed_jobs().filter(batch_id=batch_id, agent__state=AgentIdentity.State.ACTIVE).order_by("position")
+        wanted: dict[int, set[str]] = {}
+        changes: dict[str, SoftwareChange] = {}
+        for job in jobs:
+            wanted.setdefault(job.agent_id, set()).add(job.package_name.lower())
+            changes.setdefault(job.package_name.lower(), SoftwareChange(job.action, job.package_name, job.version))
+        if not wanted:
+            raise NothingToRetry()
+        command = CreateSoftwareBatchInput(agent_ids=tuple(sorted(wanted)), changes=tuple(changes.values()))
+        return _store(command, _validate(command), actor=actor, only=wanted)
+
+
+def _store(
+    command: CreateSoftwareBatchInput,
+    changes: Sequence[SoftwareChange],
+    *,
+    actor: Any,
+    only: Mapping[int, Collection[str]] | None = None,
+) -> SoftwareBatch:
+    """Write the batch. ``only``: the packages (lowercase) of each computer, when they do not all get every change."""
     now = timezone.now()
+    pairs = [
+        (agent_id, position, change)
+        for agent_id in command.agent_ids
+        for position, change in enumerate(changes)
+        if only is None or change.package_name.lower() in only[agent_id]
+    ]
     with transaction.atomic():
         waiting = SoftwareJob.objects.filter(
             batch__created_by=actor, batch__rule__isnull=True, status=J.WAITING
         ).count()
-        if waiting + len(changes) * len(command.agent_ids) > MAX_WAITING_PER_OPERATOR:
+        if waiting + len(pairs) > MAX_WAITING_PER_OPERATOR:
             raise TooManyWaitingJobs()
         batch = SoftwareBatch.objects.create(
             override_active_session=command.override_active_session, reason=command.reason.strip(), created_by=actor
         )
+        booking_ids = _booking_ids(command.agent_ids) if command.override_active_session else {}
         jobs = [
             SoftwareJob(
                 batch=batch,
@@ -111,10 +153,10 @@ def create_software_batch(command: CreateSoftwareBatchInput, *, actor: Any) -> S
                 action=change.action,
                 package_name=change.package_name,
                 version=change.version,
+                override_booking_id=booking_ids.get(agent_id),
                 created_at=now,
             )
-            for agent_id in command.agent_ids
-            for position, change in enumerate(changes)
+            for agent_id, position, change in pairs
         ]
         for job in jobs:
             job.request_mac = job_mac(job)
@@ -132,6 +174,13 @@ def create_software_batch(command: CreateSoftwareBatchInput, *, actor: Any) -> S
         },
     )
     return batch
+
+
+def _booking_ids(agent_ids: Collection[int]) -> dict[int, int]:
+    """The booking in progress on each of these computers that has one: what an override is about."""
+    equipment = dict(AgentIdentity.objects.filter(pk__in=agent_ids).values_list("pk", "equipment_id"))
+    bookings = bookings_in_progress(computing_ids=equipment.values())
+    return {pk: bookings[item].booking_id for pk, item in equipment.items() if item in bookings}
 
 
 def enqueue_next_jobs(agent_ids: Iterable[int]) -> None:
@@ -216,7 +265,7 @@ def start_next_job(agent_id: int, *, now: datetime | None = None) -> bool:
         .order_by("created_at", "batch_id", "position")
     )
     if booking is not None:  # only an override can go ahead; the others must not hide one behind them
-        waiting = waiting.filter(batch__override_active_session=True)
+        waiting = waiting.filter(override_booking_id=booking.booking_id)
     given_up: dict[UUID, bool] = {}
     for job in waiting[:TRIES_PER_RUN]:
         if not constant_time_compare(job.request_mac, job_mac(job)):
@@ -235,10 +284,8 @@ def start_next_job(agent_id: int, *, now: datetime | None = None) -> bool:
         if given_up[job.batch_id]:
             _end(job, now, "computer_not_answering", "The computer did not finish an earlier job of this request.")
             continue
-        # The operator could only decide about a booking that was there when they asked, not about one days later.
-        is_override = booking is not None and (
-            job.batch.override_active_session and booking.was_running_at(job.created_at)
-        )
+        # The operator could only decide about the booking that was in progress when they asked, not about a later one.
+        is_override = booking is not None and booking.booking_id == job.override_booking_id
         if booking is not None and not is_override:
             continue
         try:
@@ -283,7 +330,7 @@ def cancel_software_batch(batch_id: UUID, *, actor: Any) -> SoftwareBatch:
     batch = SoftwareBatch.objects.filter(pk=batch_id).first()
     if batch is None:
         raise SoftwareBatchNotFound()
-    _cancel_jobs(actor, batch=batch)
+    _cancel_jobs(actor, Q(batch=batch))
     return batch
 
 
@@ -314,25 +361,26 @@ def queue_rule_jobs(rule: SoftwareRule, *, agent_ids: Sequence[int], version: st
 @transaction.atomic
 def cancel_rule_jobs(rule_id: UUID, *, actor: Any) -> None:
     """Cancel every job of the rule that no computer has begun. For ``software_rules``."""
-    _cancel_jobs(actor, batch__rule_id=rule_id)
+    _cancel_jobs(actor, Q(batch__rule_id=rule_id))
 
 
 @transaction.atomic
-def cancel_other_rules_jobs(rule: SoftwareRule, *, equipment_ids: Sequence[int], actor: Any) -> None:
-    """Cancel what other rules have queued for this package on these computers, now that ``rule`` names them."""
-    _cancel_jobs(
-        actor,
-        batch__rule__isnull=False,
-        agent__equipment_id__in=equipment_ids,
-        package_name__iexact=rule.package_name,
+def cancel_jobs_for_new_rule(
+    rule: SoftwareRule, *, replaces_id: UUID | None, equipment_ids: Collection[int], actor: Any
+) -> None:
+    """Cancel the jobs of the rule that ``rule`` replaces, and what other rules have queued for its package on the
+    computers it names. In one step: two would lock the jobs of one computer in two orders."""
+    others = Q(
+        batch__rule__isnull=False, agent__equipment_id__in=equipment_ids, package_name__iexact=rule.package_name
     )
+    _cancel_jobs(actor, others | Q(batch__rule_id=replaces_id) if replaces_id else others)
 
 
-def _cancel_jobs(actor: Any, **which: Any) -> None:
+def _cancel_jobs(actor: Any, which: Q) -> None:
     jobs = (
         SoftwareJob.objects.select_for_update(of=("self",))
-        .filter(Q(status=J.WAITING) | Q(command__status__in=OPEN_COMMAND_STATUSES) | NEVER_COLLECTED, **which)
-        .order_by("agent_id", "batch_id", "position")
+        .filter(which, Q(status=J.WAITING) | Q(command__status__in=OPEN_COMMAND_STATUSES) | NEVER_COLLECTED)
+        .order_by("agent_id", "created_at", "batch_id", "position")  # for one computer as ``start_next_job``
     )
     # Twice: the first read waits for a job that is being started, but still judges it by the command it did not have.
     for _ in range(2):
@@ -415,8 +463,10 @@ def job_mac(job: SoftwareJob) -> str:
         job.package_name,
         job.version,
         batch.override_active_session,
+        job.override_booking_id,
         batch.reason,
         batch.created_by_id,
+        str(batch.rule_id or ""),
         job.created_at.astimezone(UTC).isoformat(),
     ]
     return salted_hmac("core.agents.software_jobs.request", json.dumps(value), algorithm="sha256").hexdigest()
@@ -430,6 +480,7 @@ def _command(job: SoftwareJob, *, is_override: bool) -> QueueCommandInput:
         version=job.version or None,
         ttl_seconds=MAX_TTL_SECONDS,
         override_active_session=is_override,
+        override_booking_id=job.override_booking_id if is_override else None,
         reason=job.batch.reason,
     )
 
@@ -496,6 +547,7 @@ def _validate(command: CreateSoftwareBatchInput) -> list[SoftwareChange]:
 
 
 __all__ = [
+    "cancel_jobs_for_new_rule",
     "cancel_rule_jobs",
     "cancel_software_batch",
     "cancel_software_job",
@@ -503,6 +555,7 @@ __all__ = [
     "enqueue_next_jobs",
     "job_mac",
     "queue_rule_jobs",
+    "retry_software_batch",
     "start_next_job",
     "start_next_jobs",
     "start_waiting_jobs",

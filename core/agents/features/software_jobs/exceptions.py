@@ -18,4 +18,9 @@ class TooManyWaitingJobs(Conflict):
     default_message = "You already have many jobs waiting. Wait until some have finished, or cancel them."
 
 
-__all__ = ["SoftwareBatchNotFound", "SoftwareJobNotFound", "TooManyWaitingJobs"]
+class NothingToRetry(Conflict):
+    code = "nothing_to_retry"
+    default_message = "Nothing here failed, or it was already asked for again."
+
+
+__all__ = ["NothingToRetry", "SoftwareBatchNotFound", "SoftwareJobNotFound", "TooManyWaitingJobs"]

@@ -3,9 +3,9 @@
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
-from core.agents.models import SoftwareNotReadyReason
+from core.agents.models import SoftwareNotReadyReason, SoftwareRuleScope
 from core.agents.queries import AgentHealth, agent_health
-from core.common.api.filtering import CSVField, PositiveIDField
+from core.common.api.filtering import CSVField, PositiveIDField, StrictBooleanField
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.common.api.search import SearchQueryMixin
 from core.common.api.summary_serializers import (
@@ -16,8 +16,8 @@ from core.common.api.summary_serializers import (
     to_choice,
 )
 
-from ..contracts import MAX_COMPARED_COMPUTERS, MAX_REPORTED_PACKAGES
-from ..queries import PackagePresence
+from ..contracts import MAX_COMPARED_COMPUTERS, MAX_COMPARED_PACKAGES, MAX_REPORTED_PACKAGES
+from ..queries import PackagePresence, SoftwareAvailability
 from ..versions import MAX_VERSION
 
 
@@ -34,8 +34,9 @@ class SoftwarePackageQuerySerializer(SearchQueryMixin, PageNumberQuerySerializer
         choices=PackagePresence.choices,
         required=False,
         help_text=(
-            "Needs agent_ids. installed: on at least one of these computers; not_installed: missing on at least one; "
-            "update_available: older than the repository's on at least one."
+            "installed: on at least one of the computers in agent_ids; not_installed: missing on at least one of "
+            "them; update_available: older than the repository's on at least one. Without agent_ids all computers "
+            "count: not_installed is then on none of them, and a version that a rule keeps is not older."
         ),
     )
 
@@ -61,7 +62,27 @@ class PackageOnComputerSerializer(serializers.Serializer):
         ref_name = "PackageOnComputer"
 
 
+@embedded_resource
+class PackageRuleSerializer(serializers.Serializer):
+    id = serializers.UUIDField(read_only=True)
+    version = serializers.SerializerMethodField(help_text="Null: always the newest.")
+    scope = choice_field(SoftwareRuleScope.choices)
+    is_paused = serializers.BooleanField(read_only=True)
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_version(self, rule) -> str | None:
+        return rule.version or None
+
+    class Meta:
+        ref_name = "PackageRule"
+
+
 class ComparedPackageSerializer(SoftwarePackageSummarySerializer):
+    installed_count = serializers.IntegerField(read_only=True, help_text="Computers of the whole lab that have it.")
+    outdated_count = serializers.IntegerField(
+        read_only=True, help_text="Those with an older version than they should have: the newest, or a rule's."
+    )
+    rules = PackageRuleSerializer(many=True, read_only=True, help_text="Rules in force for this package.")
     computers = PackageOnComputerSerializer(
         many=True, read_only=True, help_text="Which of the computers in agent_ids have this package."
     )
@@ -74,6 +95,29 @@ class SoftwareComputerQuerySerializer(SearchQueryMixin, PageNumberQuerySerialize
     search_target = "search"
 
     agent_ids = CSVField(PositiveIDField(), max_items=MAX_COMPARED_COMPUTERS, required=False)
+    availability = serializers.ChoiceField(choices=SoftwareAvailability.choices, required=False)
+    package_ids = CSVField(
+        PositiveIDField(),
+        max_items=MAX_COMPARED_PACKAGES,
+        required=False,
+        help_text="Packages whose version on each computer is sent in `versions`.",
+    )
+    is_outdated = StrictBooleanField(
+        required=False,
+        help_text=(
+            "Whether the computer has software that is older than it should be; with package_ids: whether it lacks the "
+            "newest version of one of these."
+        ),
+    )
+
+
+@embedded_resource
+class PackageVersionSerializer(serializers.Serializer):
+    package_id = serializers.IntegerField(read_only=True)
+    version = serializers.CharField(read_only=True)
+
+    class Meta:
+        ref_name = "PackageVersion"
 
 
 class SoftwareComputerSerializer(serializers.Serializer):
@@ -91,6 +135,13 @@ class SoftwareComputerSerializer(serializers.Serializer):
         help_text="Null until the agent has reported its software once; it cannot install before that.",
     )
     not_ready_reason = serializers.SerializerMethodField()
+    availability = choice_field(SoftwareAvailability.choices)
+    booking_ends_at = serializers.DateTimeField(
+        read_only=True, allow_null=True, help_text="End of the booking in progress on this computer, if there is one."
+    )
+    installed_count = serializers.IntegerField(read_only=True, help_text="Packages of the repository it has.")
+    outdated_count = serializers.IntegerField(read_only=True, help_text="Those that are older than they should be.")
+    versions = PackageVersionSerializer(many=True, read_only=True, help_text="Of package_ids, those it has.")
 
     @extend_schema_field(ChoiceSerializer)
     def get_health(self, agent):

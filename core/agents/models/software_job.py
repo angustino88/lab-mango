@@ -81,6 +81,9 @@ class SoftwareJob(models.Model):
         null=True,
         blank=True,
     )
+    override_booking_id = models.PositiveBigIntegerField(
+        null=True, blank=True, help_text="The booking in progress on this computer that the batch may override."
+    )
     created_at = models.DateTimeField(help_text="When the batch was requested.")
     # Keyed hash written with the job; without it the job never becomes a command (as ``AgentCommand.request_mac``).
     request_mac = models.CharField(max_length=64, editable=False)

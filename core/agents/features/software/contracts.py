@@ -3,9 +3,12 @@
 from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
+from typing import Any
+from uuid import UUID
 
 MAX_FILES = 50  # one installation: the package and its dependencies
 MAX_COMPARED_COMPUTERS = 50  # computers whose software one page of the package list is compared with
+MAX_COMPARED_PACKAGES = 20  # as many as one batch can change
 MAX_REPORTED_PACKAGES = 1000  # with the longest names this still fits the 256 KiB an agent may send
 
 # Never installed or removed through Lab Mango: both would stop the agent in the middle of the work. The agent
@@ -66,6 +69,29 @@ class InstalledPackage:
 
 
 @dataclass(frozen=True, slots=True)
+class PackageRule:
+    """A rule in force for a package (``software_rules``), as the package list names it."""
+
+    id: UUID
+    version: str  # empty: always the newest
+    scope: str
+    is_paused: bool
+
+
+@dataclass(frozen=True, slots=True)
+class LabSoftware:
+    """What all computers with an active agent have, compared with what they should have."""
+
+    package_count: int
+    installed_package_count: int
+    outdated_package_count: int
+    installation_count: int
+    outdated_installation_count: int
+    outdated_computer_count: int
+    most_outdated: tuple[tuple[Any, int], ...]  # package and on how many computers
+
+
+@dataclass(frozen=True, slots=True)
 class PackageOnComputer:
     agent_id: int
     version: str
@@ -102,6 +128,7 @@ class SoftwareReport:
 
 __all__ = [
     "MAX_COMPARED_COMPUTERS",
+    "MAX_COMPARED_PACKAGES",
     "MAX_FILES",
     "MAX_REPORTED_PACKAGES",
     "PROTECTED_PACKAGES",
@@ -109,9 +136,11 @@ __all__ = [
     "CatalogStatus",
     "DownloadAccess",
     "InstalledPackage",
+    "LabSoftware",
     "OfferedPackage",
     "PackageFile",
     "PackageOnComputer",
+    "PackageRule",
     "RecordAgentSoftwareInput",
     "ReportedPackage",
     "SoftwareReport",

@@ -258,7 +258,7 @@ of an acknowledged installation from `POST /agent/commands/{command_id}/actions/
 `core/agents/features/software/docs/spec.md`. Several packages on several computers are queued on the server and become
 these commands one after the other: `core/agents/features/software_jobs/docs/spec.md`. They wait there for a computer that
 is offline or in use. Rules queue them by themselves to keep software up to date:
-`core/agents/features/software_rules/docs/spec.md`.
+`core/agents/features/software_rules/docs/spec.md`. The numbers of the whole lab: `core/agents/features/software_overview/docs/spec.md`.
 
 ### 4.4 Booking capability (design scope; implementation still gated)
 

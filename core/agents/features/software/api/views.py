@@ -93,8 +93,12 @@ class SoftwareComputerListAPIView(AppListAPIView, _OperatorView):
             return error
         assert query is not None
         return self._execute(
-            lambda: queries.list_software_computers(
-                agent_ids=query.get("agent_ids", ()), search=query.get("search", "")
+            lambda: queries.compare_software_computers(
+                agent_ids=query.get("agent_ids", ()),
+                search=query.get("search", ""),
+                availability=query.get("availability", ""),
+                package_ids=query.get("package_ids", ()),
+                is_outdated=query.get("is_outdated"),
             )
         )
 

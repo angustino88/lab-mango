@@ -24,12 +24,13 @@ stays, and two people who edit the same rule cannot overwrite each other (`409 r
 
 | Rule | Where |
 |---|---|
-| `installed`: every computer that has the package. `selected`: the chosen computers, also when they do not have it yet | `queries._wanted` |
+| `installed`: every computer that has the package, and one that an update of this rule left without it. `selected`: the chosen computers, also when they do not have it yet | `queries._is_for` |
 | A rule names the equipment, not its agent: a computer keeps its rule when its agent is enrolled anew | `SoftwareRuleComputer` |
-| One rule for all per package, and one rule per package for a chosen or test computer (`409 rule_overlap`). A chosen computer follows its own rule and not the one for all; what that one had queued for it is cancelled | `software_jobs.cancel_other_rules_jobs`; constraints `software_rule_one_for_all_per_package`, `software_rule_one_per_computer_and_package` |
+| One rule for all per package, and one rule per package for a chosen or test computer (`409 rule_overlap`). A chosen computer follows its own rule and not the one for all; what that one had queued for it is cancelled | `software_jobs.cancel_jobs_for_new_rule`; constraints `software_rule_one_for_all_per_package`, `software_rule_one_per_computer_and_package` |
+| Editing a rule keeps its computers that have no active agent at the moment, because nobody could choose them; the rule names them in `without_agent` | `application._carried_over` |
 | Newest means the newest release that is not a prerelease and can be installed. A computer that is ahead stays as it is | `queries.has_wanted_version` |
 | A fixed version is installed also when it is older than what the computer has | same |
-| Test computers get a new version at once. The others get it once it has been in the catalog and on one test computer for 24 hours. A test computer where it was begun and that does not have it holds them back, also while it is tried again there. Without test computers all get it at once | `queries._is_tested` |
+| Test computers get a new version at once. The others get it once it has been in the catalog and on one test computer for 24 hours. A test computer where it was begun and that does not have it holds them back, also while it is tried again there or when the package has gone from it. Without test computers all get it at once | `queries._is_tested` |
 | A job is queued only for a computer whose service is there, that is ready and not in use. One that is offline or in use gets it later, whenever that is | `queries._stand` |
 | A rule never overrides a booking, also not one that begins after its job was queued | `software_jobs` |
 | One rule changes at most 20 computers at the same time, also when many come back together | `application.apply_rule`, `software_jobs.start_next_job` |

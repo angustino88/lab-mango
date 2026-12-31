@@ -107,4 +107,11 @@ class VersionRange:
         return True
 
 
+def is_older(installed: str, latest: str) -> bool:
+    try:
+        return NuGetVersion.parse(installed) < NuGetVersion.parse(latest)
+    except ValueError:
+        return False
+
+
 __all__ = ["MAX_VERSION", "NuGetVersion", "VersionRange", "is_package_name", "is_version"]

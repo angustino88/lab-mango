@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+from collections import Counter
 from collections.abc import Collection
 from datetime import datetime
 from typing import Any
 from uuid import UUID
 
 from django.db import models
-from django.db.models import BooleanField, Case, Count, ExpressionWrapper, Q, QuerySet, Value, When
+from django.db.models import BooleanField, Case, Exists, ExpressionWrapper, OuterRef, Q, QuerySet, Value, When
 from django.db.models.functions import Lower
 
 from core.agents.features.commands.public import BookingInProgress
+from core.agents.features.software.public import package_titles
 from core.agents.models import (
     OPEN_COMMAND_STATUSES,
     AgentCommandStatus,
@@ -20,10 +22,12 @@ from core.agents.models import (
     SoftwareJob,
     SoftwareJobAction,
     SoftwareJobStatus,
+    SoftwarePackage,
 )
 from core.agents.queries import AgentHealth, agent_health, is_service_online
-from core.labs.features.bench_bookings.public import computers_in_use
+from core.labs.features.bench_bookings.public import bookings_in_progress
 
+from .contracts import MAX_FAILURES, MAX_JOBS, BatchComputer, BegunInstall, SoftwareFailure
 from .exceptions import SoftwareBatchNotFound, SoftwareJobNotFound
 
 
@@ -34,6 +38,22 @@ class SoftwareJobState(models.TextChoices):
     RUNNING = "running", "Running"
     SUCCEEDED = "succeeded", "Succeeded"
     NOT_COMPLETED = "not_completed", "Not completed"
+
+
+class DeploymentState(models.TextChoices):
+    """How a whole batch or one of its computers goes, from the jobs; never persisted. The first that applies, in
+    this order."""
+
+    RUNNING = "running", "In progress"
+    WAITING = "waiting", "Waiting"
+    FAILED = "failed", "Failed"
+    CANCELLED = "cancelled", "Cancelled"
+    SUCCEEDED = "succeeded", "Succeeded"
+
+
+class DeploymentOrigin(models.TextChoices):
+    OPERATOR = "operator", "People"
+    RULE = "rule", "Automatic updates"
 
 
 class SoftwareJobWaitReason(models.TextChoices):
@@ -60,6 +80,30 @@ _NOT_BEGUN = (
     AgentCommandStatus.EXPIRED,
     AgentCommandStatus.CANCELLED,
 )
+
+
+# Jobs nobody wanted any more, as opposed to those that did not work. Not the ones the signer refused.
+_CANCELLED = (
+    Q(status=SoftwareJobStatus.CANCELLED)
+    | Q(result_code=RULE_CHANGED)
+    | Q(command__status=AgentCommandStatus.CANCELLED) & ~Q(command__result_code="refused_at_signing")
+)
+
+
+def _outcome() -> Case:
+    """``DeploymentState`` of one job."""
+    return Case(
+        When(Q(status=SoftwareJobStatus.WAITING) | NEVER_COLLECTED, then=Value(DeploymentState.WAITING.value)),
+        When(command__status__in=OPEN_COMMAND_STATUSES, then=Value(DeploymentState.RUNNING.value)),
+        When(command__status=AgentCommandStatus.SUCCEEDED, then=Value(DeploymentState.SUCCEEDED.value)),
+        When(_CANCELLED, then=Value(DeploymentState.CANCELLED.value)),
+        default=Value(DeploymentState.FAILED.value),
+        output_field=models.CharField(),
+    )
+
+
+def _worst(outcomes: Collection[str]) -> str:
+    return next((state for state in DeploymentState.values if state in outcomes), DeploymentState.SUCCEEDED)
 
 
 def _state() -> Case:
@@ -110,9 +154,7 @@ class JobPages:
     def __getitem__(self, page: slice) -> list[Any]:
         jobs: list[Any] = list(self._jobs[page])
         waiting = [job for job in jobs if job.state == SoftwareJobState.WAITING]
-        in_use = (
-            computers_in_use(computing_ids={job.agent.equipment_id for job in waiting}) if waiting else frozenset()
-        )
+        in_use = bookings_in_progress(computing_ids={job.agent.equipment_id for job in waiting}) if waiting else {}
         for job in jobs:
             job.waits_for = None
         for job in waiting:
@@ -165,9 +207,9 @@ def open_package_jobs(names: Collection[str]) -> dict[tuple[int, str], str]:
 
 def begun_installs(
     *, agent_ids: Collection[int], names: Collection[str], versions: Collection[str]
-) -> dict[tuple[int, str, str], list[datetime | None]]:
+) -> dict[tuple[int, str, str], list[BegunInstall]]:
     """Every time one of these computers began to install one of these packages (lowercase) in one of these versions,
-    whoever asked: when it succeeded, or ``None``. One query."""
+    whoever asked. One query."""
     jobs = (
         SoftwareJob.objects.annotate(package_key=Lower("package_name"))
         .filter(
@@ -181,11 +223,16 @@ def begun_installs(
         .order_by()
         .values_list("agent_id", "package_key", "version", "command__status", "command__completed_at")
     )
-    found: dict[tuple[int, str, str], list[datetime | None]] = {}
+    found: dict[tuple[int, str, str], list[BegunInstall]] = {}
     for agent_id, key, version, status, completed_at in jobs:
-        ended = completed_at if status == AgentCommandStatus.SUCCEEDED else None
-        found.setdefault((agent_id, key, version), []).append(ended)
+        item = BegunInstall(is_success=status == AgentCommandStatus.SUCCEEDED, ended_at=completed_at)
+        found.setdefault((agent_id, key, version), []).append(item)
     return found
+
+
+def has_begun(job: SoftwareJob) -> bool:
+    """Whether the computer took this job, however it ended."""
+    return job.command is not None and job.command.status not in _NOT_BEGUN
 
 
 def job_ended_at(job: SoftwareJob) -> datetime:
@@ -194,29 +241,180 @@ def job_ended_at(job: SoftwareJob) -> datetime:
     return ended or job.created_at
 
 
-def get_software_batch(batch_id: UUID) -> SoftwareBatch:
-    """One batch with ``job_counts``: how many jobs are in each state."""
-    batch = SoftwareBatch.objects.select_related("created_by").filter(pk=batch_id).first()
-    if batch is None:
+def failed_jobs() -> QuerySet[SoftwareJob]:
+    """Jobs that did not work, where nobody has asked for the same package on that computer again since."""
+    jobs = SoftwareJob.objects.annotate(outcome=_outcome())
+    newer = jobs.exclude(outcome=DeploymentState.CANCELLED).filter(
+        agent_id=OuterRef("agent_id"),
+        package_name__iexact=OuterRef("package_name"),
+        created_at__gt=OuterRef("created_at"),
+    )
+    return jobs.filter(~Exists(newer), outcome=DeploymentState.FAILED)
+
+
+def list_software_batches(
+    *, states: Collection[str] = (), origin: str = "", search: str = ""
+) -> QuerySet[SoftwareBatch]:
+    """Requests, the newest first. ``BatchPages`` adds how they go."""
+    batches = SoftwareBatch.objects.select_related("created_by")
+    if origin:
+        batches = batches.filter(rule__isnull=origin == DeploymentOrigin.OPERATOR)
+    if search:
+        found = SoftwareJob.objects.filter(
+            Q(package_name__icontains=search)
+            | Q(agent__equipment__name__icontains=search)
+            | Q(package_name__in=SoftwarePackage.objects.filter(title__icontains=search).values("name")),
+            batch_id=OuterRef("pk"),
+        )
+        batches = batches.filter(Exists(found))
+    if states:
+        jobs = SoftwareJob.objects.annotate(outcome=_outcome()).filter(batch_id=OuterRef("pk"))
+        batches = batches.annotate(
+            state=Case(
+                *(
+                    When(Exists(jobs.filter(outcome=state)), then=Value(state))
+                    for state in DeploymentState.values
+                    if state != DeploymentState.SUCCEEDED
+                ),
+                default=Value(DeploymentState.SUCCEEDED.value),
+                output_field=models.CharField(),
+            )
+        ).filter(state__in=states)
+    return batches.order_by("-created_at", "-pk")
+
+
+class BatchPages:
+    """A list of batches for the paginator. Each batch it gives out carries ``state``, ``computer_counts`` (computers
+    in each ``DeploymentState``), ``computer_count``, ``equipment`` when it is for one computer only, ``changes`` and
+    ``can_retry``. Four more queries."""
+
+    ordered = True
+
+    def __init__(self, batches: QuerySet[SoftwareBatch]) -> None:
+        self._batches = batches
+
+    def count(self) -> int:
+        return self._batches.count()
+
+    def __getitem__(self, page: slice) -> list[Any]:
+        batches: list[Any] = list(self._batches[page])
+        ids = [batch.pk for batch in batches]
+        outcomes: dict[UUID, dict[int, set[str]]] = {pk: {} for pk in ids}
+        changes: dict[UUID, dict[tuple, None]] = {pk: {} for pk in ids}
+        jobs = SoftwareJob.objects.filter(batch_id__in=ids).annotate(outcome=_outcome()).order_by("position")
+        for batch_id, agent_id, outcome, *change in jobs.values_list(
+            "batch_id", "agent_id", "outcome", "action", "package_name", "version"
+        ):
+            outcomes[batch_id].setdefault(agent_id, set()).add(outcome)
+            changes[batch_id].setdefault(tuple(change))
+        titles = package_titles({name for found in changes.values() for _, name, _ in found})
+        single = {next(iter(found)) for found in outcomes.values() if len(found) == 1}
+        agents = AgentIdentity.objects.select_related("equipment").in_bulk(single)
+        retryable = set(failed_jobs().filter(batch_id__in=ids).values_list("batch_id", flat=True))
+        for batch in batches:
+            computers = {agent_id: _worst(found) for agent_id, found in outcomes[batch.pk].items()}
+            counts = Counter(computers.values())
+            batch.state = _worst(counts)
+            batch.computer_counts = {state: counts.get(state, 0) for state in DeploymentState.values}
+            batch.computer_count = len(computers)
+            batch.equipment = agents[next(iter(computers))].equipment if len(computers) == 1 else None
+            batch.changes = [
+                {"action": action, "package_name": name, "title": titles.get(name.lower(), ""), "version": version}
+                for action, name, version in changes[batch.pk]
+            ]
+            batch.can_retry = batch.pk in retryable
+        return batches
+
+
+def get_software_batch(batch_id: UUID) -> Any:
+    """One batch with what ``BatchPages`` adds."""
+    batches = BatchPages(list_software_batches().filter(pk=batch_id))[:1]
+    if not batches:
         raise SoftwareBatchNotFound()
-    found = SoftwareJob.objects.filter(batch=batch).annotate(state=_state()).order_by().values_list("state")
-    counts = dict(found.annotate(number=Count("pk")))
-    batch.job_counts = {state: counts.get(state, 0) for state in SoftwareJobState.values}  # type: ignore[attr-defined]
-    return batch
+    return batches[0]
+
+
+def list_batch_computers(batch_id: UUID, *, state: str = "") -> list[BatchComputer]:
+    """The computers of one batch by name, each with its jobs in running order. Bounded by the size of a batch."""
+    if not SoftwareBatch.objects.filter(pk=batch_id).exists():
+        raise SoftwareBatchNotFound()
+    jobs = JobPages(list_software_jobs(batch_id=batch_id).annotate(outcome=_outcome()))[:MAX_JOBS]
+    found: dict[int, list[Any]] = {}
+    for job in jobs:
+        found.setdefault(job.agent_id, []).append(job)
+    bookings = bookings_in_progress(computing_ids={items[0].agent.equipment_id for items in found.values()})
+    computers = []
+    for items in found.values():
+        agent, worst = items[0].agent, _worst({job.outcome for job in items})
+        if state and worst != state:
+            continue
+        is_open = worst in (DeploymentState.WAITING, DeploymentState.RUNNING)
+        booking = bookings.get(agent.equipment_id)
+        waiting = [job.waits_for for job in items if job.waits_for]
+        computers.append(
+            BatchComputer(
+                agent=agent,
+                state=worst,
+                waits_for=waiting[0] if worst == DeploymentState.WAITING and waiting else "",
+                booking_ends_at=booking.ends_at if booking else None,
+                completed_at=None if is_open else max(map(job_ended_at, items)),
+                jobs=tuple(items),
+            )
+        )
+    return sorted(computers, key=lambda item: (item.agent.equipment.name, item.agent.pk))
+
+
+def recent_failures(*, since: datetime) -> list[SoftwareFailure]:
+    """What did not work since then and nobody has asked for again, by package and version, the newest first. Only
+    computers that still have an active agent. Two queries."""
+    jobs = (
+        failed_jobs()
+        .filter(
+            Q(completed_at__gte=since) | Q(command__completed_at__gte=since),
+            agent__state=AgentIdentity.State.ACTIVE,
+        )
+        .select_related("command")
+        .defer("command__result", "command__envelope", "command__params")
+        .order_by("-created_at", "pk")
+    )
+    found: dict[tuple[str, str, str], list[SoftwareJob]] = {}
+    for job in jobs[:MAX_FAILURES]:
+        found.setdefault((job.action, job.package_name.lower(), job.version), []).append(job)
+    titles = package_titles({key for _, key, _ in found})
+    return [
+        SoftwareFailure(
+            action=action,
+            package_name=items[0].package_name,
+            title=titles.get(key, ""),
+            version=version,
+            agent_ids=frozenset(job.agent_id for job in items),
+            detail=(items[0].command.result_detail if items[0].command else "") or items[0].result_detail,
+            batch_id=items[0].batch_id,
+        )
+        for (action, key, version), items in found.items()
+    ]
 
 
 __all__ = [
     "NEVER_COLLECTED",
     "RULE_CHANGED",
+    "BatchPages",
+    "DeploymentOrigin",
+    "DeploymentState",
     "JobPages",
     "SoftwareJobState",
     "SoftwareJobWaitReason",
     "away",
     "begun_installs",
+    "failed_jobs",
     "get_software_batch",
     "get_software_job",
+    "has_begun",
     "job_ended_at",
     "latest_rule_jobs",
+    "list_batch_computers",
+    "list_software_batches",
     "list_software_jobs",
     "open_package_jobs",
+    "recent_failures",
 ]

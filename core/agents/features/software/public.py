@@ -5,30 +5,45 @@ from .contracts import (
     MAX_FILES,
     PROTECTED_PACKAGES,
     DownloadAccess,
+    LabSoftware,
     OfferedPackage,
     PackageFile,
     SoftwareReport,
 )
 from .exceptions import SoftwareNotReady, SoftwareUnavailable
-from .queries import offered_packages, software_reports
+from .queries import (
+    SoftwareAvailability,
+    count_computers,
+    list_software_computers,
+    offered_packages,
+    package_titles,
+    software_of_lab,
+    software_reports,
+)
 from .versions import NuGetVersion, is_package_name, is_version
 
 __all__ = [
     "MAX_FILES",
     "PROTECTED_PACKAGES",
     "DownloadAccess",
+    "LabSoftware",
     "NuGetVersion",
     "OfferedPackage",
     "PackageFile",
+    "SoftwareAvailability",
     "SoftwareNotReady",
     "SoftwareReport",
     "SoftwareUnavailable",
+    "count_computers",
     "download_access",
     "ensure_ready",
     "is_package_name",
     "is_version",
+    "list_software_computers",
     "offered_packages",
     "offered_releases",
+    "package_titles",
     "resolve_install",
+    "software_of_lab",
     "software_reports",
 ]

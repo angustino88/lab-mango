@@ -1,5 +1,6 @@
 """Payload shapes of software rules."""
 
+from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
 
 from core.agents.models import SoftwareRuleScope
@@ -92,14 +93,34 @@ class SoftwareRuleSerializer(serializers.Serializer):
 
 
 def _agents_of(rule, named) -> list[int]:
-    """Without the computers that have no active agent now; those keep the rule and come back with their next agent."""
+    """Without the computers that have no active agent now; see ``without_agent``."""
     agent_ids = rule.status.agent_ids
     return sorted(agent_ids[item.equipment_id] for item in named if item.equipment_id in agent_ids)
+
+
+@embedded_resource
+class RuleComputerWithoutAgentSerializer(serializers.Serializer):
+    equipment = RelationSerializer(read_only=True)
+    is_test = serializers.BooleanField(read_only=True)
+
+    class Meta:
+        ref_name = "RuleComputerWithoutAgent"
 
 
 class SoftwareRuleDetailSerializer(SoftwareRuleSerializer):
     agent_ids = serializers.SerializerMethodField(help_text="The chosen computers; empty for `installed`.")
     test_agent_ids = serializers.SerializerMethodField()
+    without_agent = serializers.SerializerMethodField(
+        help_text=(
+            "Computers the rule names that have no active agent now. They keep the rule, also when `replaces_id` "
+            "edits it, and follow it again once they have one."
+        )
+    )
+
+    @extend_schema_field(RuleComputerWithoutAgentSerializer(many=True))
+    def get_without_agent(self, rule) -> list[dict]:
+        named = [item for item in rule.named if item.equipment_id not in rule.status.agent_ids]
+        return RuleComputerWithoutAgentSerializer(named, many=True).data
 
     def get_agent_ids(self, rule) -> list[int]:
         return _agents_of(rule, rule.named) if rule.scope == SoftwareRuleScope.SELECTED else []

@@ -70,6 +70,9 @@ class AgentCommand(models.Model):
     params = models.JSONField(default=dict)
     status = models.CharField(max_length=20, choices=AgentCommandStatus.choices, default=AgentCommandStatus.QUEUED)
     override_active_session = models.BooleanField(default=False)
+    override_booking_id = models.PositiveBigIntegerField(
+        null=True, blank=True, help_text="The booking that was in progress when the override was accepted."
+    )
     reason = models.CharField(max_length=500, blank=True, default="")
     # Keyed hash (signing.request_mac) written when the API accepts the command; the signer refuses a row without it.
     request_mac = models.CharField(max_length=64, blank=True, default="", editable=False)

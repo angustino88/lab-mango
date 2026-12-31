@@ -189,6 +189,57 @@ def test_a_test_computer_that_reports_another_version_holds_the_others_back(oper
     assert states()[other.pk] == "test_computers"
 
 
+def test_a_test_computer_that_lost_the_package_holds_the_others_back(operator_client, failed_test):
+    """The update removed the old version and then failed: it is shown as failed, and nobody else gets the version."""
+    _, failed, other = failed_test
+    report(failed, "")
+    a_day_passes()
+    assert application.apply_rules() == 0
+    assert (states()[failed.pk], states()[other.pk]) == ("failed", "test_computers")
+
+
+def test_a_test_computer_that_lost_it_by_hand_holds_the_others_back(operator_client):
+    from core.agents.features.software_jobs.tests.conftest import install, post_batch
+
+    first, second, other = computer("9.0.0"), computer(NEWEST), computer("9.0.0")
+    post_batch(operator_client, [first], [install()])
+    software_jobs.start_waiting_jobs()
+    end_command(first.pk, "failed")
+    report(first, "")
+    make(operator_client, test_agent_ids=[first.pk, second.pk])
+    offered_for(48)
+    a_day_passes()
+    application.apply_rules()
+    assert states()[other.pk] == "test_computers"
+
+
+def test_a_computer_that_lost_the_package_in_an_update_is_shown_as_failed(operator_client):
+    broken, removed = computer("9.0.0"), computer("9.0.0")
+    make(operator_client)
+    application.apply_rules()
+    software_jobs.start_waiting_jobs()
+    end_command(broken.pk, "failed")
+    end_command(removed.pk)
+    for identity in (broken, removed):  # one lost it in the update, on the other one somebody removed it later
+        report(identity, "")
+    assert states() == {broken.pk: "failed"}
+
+
+@pytest.mark.parametrize("ending", ["timed_out", "failed"])
+def test_a_test_computer_that_has_it_after_all_releases_the_others_a_day_later(operator_client, ending):
+    first, other = computer("9.0.0"), computer("9.0.0")
+    make(operator_client, test_agent_ids=[first.pk])
+    application.apply_rules()
+    software_jobs.start_waiting_jobs()
+    end_command(first.pk, ending)
+    report(first, NEWEST)
+    offered_for(48)
+    assert application.apply_rules() == 0
+    a_day_passes()
+    assert application.apply_rules() == 1
+    assert states() == {first.pk: "current", other.pk: "updating"}
+
+
 def test_no_test_computer_left_stops_the_rule(operator_client):
     first, other = computer("9.0.0"), computer("9.0.0")
     rule = make(operator_client, test_agent_ids=[first.pk])
@@ -450,6 +501,66 @@ def test_a_rule_the_application_did_not_write_does_nothing(operator_client, chan
     assert states() == {identity.pk: "rule_problem"}
     assert application.apply_rules() == 0
     assert not SoftwareJob.objects.exists()
+
+
+@pytest.mark.parametrize("values", [{"package_key": "driver"}, {"is_active": False}])
+def test_the_copies_of_a_named_computer_cannot_be_changed_in_the_database(operator_client, values):
+    make(operator_client, scope="selected", agent_ids=[computer("9.0.0").pk])
+    SoftwareRuleComputer.objects.update(**values)
+    assert application.apply_rules() == 0
+
+
+# --- Editing ------------------------------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def with_one_away(operator_client):
+    """A rule for two chosen computers that also test it. One of them has no active agent any more."""
+    here, away = computer("9.0.0"), computer("9.0.0")
+    ids = [here.pk, away.pk]
+    rule = make(operator_client, scope="selected", agent_ids=ids, test_agent_ids=ids)
+    AgentIdentity.objects.filter(pk=away.pk).update(state=AgentIdentity.State.REVOKED)
+    return rule, here, away
+
+
+def named(rule_id):
+    found = SoftwareRuleComputer.objects.filter(rule_id=rule_id)
+    return dict(found.values_list("equipment_id", "is_test"))
+
+
+def test_an_edit_keeps_the_computers_that_have_no_agent_now(operator_client, with_one_away):
+    rule, here, away = with_one_away
+    shown = operator_client.get(f"{RULES}/{rule['id']}").json()["data"]
+    assert shown["agent_ids"] == shown["test_agent_ids"] == [here.pk]
+    assert [(item["equipment"]["id"], item["is_test"]) for item in shown["without_agent"]] == [
+        (away.equipment_id, True)
+    ]
+    chosen = {"scope": "selected", "agent_ids": [here.pk]}
+    edited = make(operator_client, **chosen, test_agent_ids=[here.pk], replaces_id=rule["id"])
+    assert named(edited["id"]) == {here.equipment_id: True, away.equipment_id: True}
+    edited = make(operator_client, **chosen, replaces_id=edited["id"])  # without test computers
+    assert named(edited["id"]) == {here.equipment_id: False, away.equipment_id: False}
+
+
+def test_a_test_computer_without_an_agent_is_not_lost_unseen(operator_client, with_one_away):
+    """Only it is left to test: the edit cannot name it, and dropping it would release the version to all."""
+    rule, here, away = with_one_away
+    AgentIdentity.objects.filter(pk=here.pk).update(state=AgentIdentity.State.REVOKED)
+    other = computer("9.0.0")
+    edited = make(operator_client, scope="selected", agent_ids=[other.pk], replaces_id=rule["id"])
+    assert named(edited["id"]) == {
+        other.equipment_id: False,
+        here.equipment_id: True,
+        away.equipment_id: True,
+    }
+    assert application.apply_rules() == 0
+
+
+def test_a_rule_for_another_package_takes_nothing_over(operator_client, with_one_away):
+    rule, here, _ = with_one_away
+    chosen = {"scope": "selected", "agent_ids": [here.pk]}
+    edited = make(operator_client, **chosen, package_name="driver", replaces_id=rule["id"])
+    assert named(edited["id"]) == {here.equipment_id: False}
 
 
 @pytest.mark.parametrize("change", ["author", "scope", "computer", "test computer"])

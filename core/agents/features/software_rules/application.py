@@ -7,8 +7,10 @@ Race guards (write-safety section 2):
 - apply, pause and end lock the rule row, so an ended rule starts nothing, and two workers start one job.
 - create: ``Idempotency-Key``; ``software_rule_one_for_all_per_package`` and
   ``software_rule_one_per_computer_and_package`` keep two rules from pulling one computer in two directions.
-Lock order: the rule, then jobs, then their commands. No rule is locked while a job or an agent is held, and no agent
-while a job is: a rule names the equipment, so not even a foreign key locks an agent here.
+Lock order: the rule, then the computers it names, then jobs, then their commands. No rule is locked while a job or an
+agent is held, and neither a computer nor its agent while a job is: an agent's report holds the computer and waits for
+the agent, and the start of a job holds the agent and waits for the job. ``lock_for_key_share`` therefore takes early
+what the foreign keys of ``SoftwareRuleComputer`` would take at commit.
 """
 
 from __future__ import annotations
@@ -26,11 +28,12 @@ from core.agents.features.commands.public import commands_enabled
 from core.agents.features.software.public import PROTECTED_PACKAGES, offered_packages, offered_releases
 from core.agents.features.software_jobs.public import (
     MAX_RULE_JOBS_AT_ONCE,
-    cancel_other_rules_jobs,
+    cancel_jobs_for_new_rule,
     cancel_rule_jobs,
     queue_rule_jobs,
 )
 from core.agents.models import AgentIdentity, SoftwareRule, SoftwareRuleComputer, SoftwareRuleScope
+from core.common.db.locks import lock_for_key_share
 from core.common.db.transactions import atomic_command
 from core.common.domain.errors import ValidationFailed
 
@@ -57,7 +60,12 @@ def create_software_rule(command: CreateSoftwareRuleInput, *, actor: Any) -> Sof
             raise ValidationFailed(details={"replaces_id": ErrorDetail("No such rule.", code="does_not_exist")})
         if previous.ended_at is not None:
             raise SoftwareRuleEnded()
-        _end(previous, actor)
+    carried = _carried_over(previous, command, package_name) if previous else {}
+    is_test_of = {equipment_id: agent_id in command.test_agent_ids for agent_id, equipment_id in equipment_ids.items()}
+    is_test_of |= carried
+    lock_for_key_share(_equipment_model(), is_test_of)
+    if previous is not None:
+        _mark_ended(previous, actor)
     now = timezone.now()
     rule = SoftwareRule(
         package_name=package_name,
@@ -72,16 +80,18 @@ def create_software_rule(command: CreateSoftwareRuleInput, *, actor: Any) -> Sof
         SoftwareRuleComputer(
             rule=rule,
             equipment_id=equipment_id,
-            is_test=agent_id in command.test_agent_ids,
+            is_test=is_test,
             package_key=package_name.lower(),
         )
-        for agent_id, equipment_id in sorted(equipment_ids.items(), key=lambda item: item[1])
+        for equipment_id, is_test in sorted(is_test_of.items())
     ]
     rule.request_mac = rule_mac(rule, named)
     rule.save()
     SoftwareRuleComputer.objects.bulk_create(named)
-    if named:
-        cancel_other_rules_jobs(rule, equipment_ids=list(equipment_ids.values()), actor=actor)
+    if named or previous is not None:
+        cancel_jobs_for_new_rule(
+            rule, replaces_id=previous.pk if previous else None, equipment_ids=list(is_test_of), actor=actor
+        )
     logger.info(
         "software_rule.created",
         extra={
@@ -89,6 +99,7 @@ def create_software_rule(command: CreateSoftwareRuleInput, *, actor: Any) -> Sof
             "actor_id": actor.pk,
             "package_name": package_name,
             "computers": len(named),
+            "carried_over": len(carried),
             "replaces_id": str(command.replaces_id or ""),
         },
     )
@@ -190,9 +201,37 @@ def _lock(rule_id: UUID) -> SoftwareRule:
 
 
 def _end(rule: SoftwareRule, actor: Any) -> None:
+    _mark_ended(rule, actor)
+    cancel_rule_jobs(rule.pk, actor=actor)
+
+
+def _carried_over(previous: SoftwareRule, command: CreateSoftwareRuleInput, package_name: str) -> dict[int, bool]:
+    """The computers of the replaced rule that have no active agent now, by equipment, and whether each is a test
+    computer. Nobody can choose them, so an edit keeps them instead of dropping them unseen."""
+    if previous.package_name.lower() != package_name.lower():
+        return {}
+    named = list(previous.computers.all())
+    active = AgentIdentity.objects.filter(
+        equipment_id__in=[item.equipment_id for item in named], state=AgentIdentity.State.ACTIVE
+    )
+    with_agent = set(active.values_list("equipment_id", flat=True))
+    # Without test computers in the request: the operator removed them, unless there was none they could have named.
+    keeps_tests = not command.version and (
+        bool(command.test_agent_ids) or not any(item.is_test and item.equipment_id in with_agent for item in named)
+    )
+    kept = {item.equipment_id: item.is_test and keeps_tests for item in named if item.equipment_id not in with_agent}
+    if command.scope == SoftwareRuleScope.SELECTED and previous.scope == SoftwareRuleScope.SELECTED:
+        return kept
+    return {equipment_id: is_test for equipment_id, is_test in kept.items() if is_test}
+
+
+def _equipment_model() -> Any:
+    return SoftwareRuleComputer._meta.get_field("equipment").related_model
+
+
+def _mark_ended(rule: SoftwareRule, actor: Any) -> None:
     _change(rule, actor, ended_at=timezone.now(), ended_by=actor)
     rule.computers.update(is_active=False)
-    cancel_rule_jobs(rule.pk, actor=actor)
     logger.info("software_rule.ended", extra={"rule_id": str(rule.pk), "actor_id": actor.pk})
 
 

@@ -1,7 +1,7 @@
 {
   "title": "Lab Mango API Catalog",
   "version": "1.0.0",
-  "total_endpoints": 793,
+  "total_endpoints": 797,
   "generated_at": "2026-12-31",
   "endpoints": [
     {
@@ -375628,10 +375628,561 @@
     },
     {
       "endpoint": "/api/software-batches",
+      "method": "GET",
+      "operation_id": "software_batches_retrieve",
+      "summary": "Get Software Batches",
+      "description": "Requests to install or remove packages on several computers, the newest first. Each computer works through its\npackages one after the other.",
+      "tags": [
+        "Agents"
+      ],
+      "parameters": [
+        {
+          "name": "origin",
+          "in": "query",
+          "required": false,
+          "description": "Who asked for it.\n\n* `operator` - People\n* `rule` - Automatic updates",
+          "schema": {
+            "enum": [
+              "operator",
+              "rule"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
+          "name": "q",
+          "in": "query",
+          "required": false,
+          "description": "Free-text search term.",
+          "schema": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1
+          }
+        },
+        {
+          "name": "states",
+          "in": "query",
+          "required": false,
+          "description": "Comma-separated: `running`, `waiting`, `failed`, `cancelled`, `succeeded`.",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "readOnly": true
+                    },
+                    "is_booking_override": {
+                      "type": "boolean",
+                      "readOnly": true
+                    },
+                    "reason": {
+                      "type": "string",
+                      "readOnly": true
+                    },
+                    "created_by": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "created_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true
+                    },
+                    "rule_id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "The rule that asked for it."
+                    },
+                    "state": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "changes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true
+                    },
+                    "computer_count": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "computer_counts": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "description": "Computers in each state."
+                    },
+                    "equipment": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "The computer, when it is for one computer only."
+                    },
+                    "can_retry": {
+                      "type": "boolean",
+                      "readOnly": true,
+                      "description": "Whether something failed that nobody has asked for again."
+                    }
+                  },
+                  "required": [
+                    "can_retry",
+                    "changes",
+                    "computer_count",
+                    "computer_counts",
+                    "created_at",
+                    "created_by",
+                    "equipment",
+                    "id",
+                    "is_booking_override",
+                    "reason",
+                    "rule_id",
+                    "state"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "id": "123e4567-e89b-12d3-a456-426614174000",
+                "is_booking_override": true,
+                "reason": "string",
+                "created_by": {},
+                "created_at": "2026-10-20T12:00:00Z",
+                "rule_id": "123e4567-e89b-12d3-a456-426614174000",
+                "state": {},
+                "changes": [
+                  {}
+                ],
+                "computer_count": 1,
+                "computer_counts": {},
+                "equipment": {},
+                "can_retry": true
+              }
+            ]
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/software-batches",
       "method": "POST",
       "operation_id": "software_batches_create",
       "summary": "Create Software Batches",
-      "description": "Install or remove packages on several computers. Each computer works through them one after the other.",
+      "description": "Requests to install or remove packages on several computers, the newest first. Each computer works through its\npackages one after the other.",
       "tags": [
         "Agents"
       ],
@@ -375698,7 +376249,7 @@
             "is_booking_override": {
               "type": "boolean",
               "default": false,
-              "description": "Also change computers with a booking that has begun or was due when this was requested. Needs a reason. Other computers in use are changed after their booking."
+              "description": "Also change computers with a booking that is in progress when this is requested. Needs a reason. Other computers in use are changed after their booking."
             },
             "reason": {
               "type": "string",
@@ -375764,7 +376315,14 @@
                     "format": "date-time",
                     "readOnly": true
                   },
-                  "job_counts": {
+                  "rule_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The rule that asked for it."
+                  },
+                  "state": {
                     "allOf": [
                       {
                         "type": "object",
@@ -375772,15 +376330,59 @@
                       }
                     ],
                     "readOnly": true
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "computer_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "computer_counts": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "Computers in each state."
+                  },
+                  "equipment": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The computer, when it is for one computer only."
+                  },
+                  "can_retry": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "description": "Whether something failed that nobody has asked for again."
                   }
                 },
                 "required": [
+                  "can_retry",
+                  "changes",
+                  "computer_count",
+                  "computer_counts",
                   "created_at",
                   "created_by",
+                  "equipment",
                   "id",
                   "is_booking_override",
-                  "job_counts",
-                  "reason"
+                  "reason",
+                  "rule_id",
+                  "state"
                 ]
               }
             },
@@ -375795,7 +376397,15 @@
               "reason": "string",
               "created_by": {},
               "created_at": "2026-10-20T12:00:00Z",
-              "job_counts": {}
+              "rule_id": "123e4567-e89b-12d3-a456-426614174000",
+              "state": {},
+              "changes": [
+                {}
+              ],
+              "computer_count": 1,
+              "computer_counts": {},
+              "equipment": {},
+              "can_retry": true
             }
           }
         },
@@ -376285,7 +376895,14 @@
                     "format": "date-time",
                     "readOnly": true
                   },
-                  "job_counts": {
+                  "rule_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The rule that asked for it."
+                  },
+                  "state": {
                     "allOf": [
                       {
                         "type": "object",
@@ -376293,15 +376910,59 @@
                       }
                     ],
                     "readOnly": true
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "computer_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "computer_counts": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "Computers in each state."
+                  },
+                  "equipment": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The computer, when it is for one computer only."
+                  },
+                  "can_retry": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "description": "Whether something failed that nobody has asked for again."
                   }
                 },
                 "required": [
+                  "can_retry",
+                  "changes",
+                  "computer_count",
+                  "computer_counts",
                   "created_at",
                   "created_by",
+                  "equipment",
                   "id",
                   "is_booking_override",
-                  "job_counts",
-                  "reason"
+                  "reason",
+                  "rule_id",
+                  "state"
                 ]
               }
             },
@@ -376316,7 +376977,15 @@
               "reason": "string",
               "created_by": {},
               "created_at": "2026-10-20T12:00:00Z",
-              "job_counts": {}
+              "rule_id": "123e4567-e89b-12d3-a456-426614174000",
+              "state": {},
+              "changes": [
+                {}
+              ],
+              "computer_count": 1,
+              "computer_counts": {},
+              "equipment": {},
+              "can_retry": true
             }
           }
         },
@@ -376647,7 +377316,14 @@
                     "format": "date-time",
                     "readOnly": true
                   },
-                  "job_counts": {
+                  "rule_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The rule that asked for it."
+                  },
+                  "state": {
                     "allOf": [
                       {
                         "type": "object",
@@ -376655,15 +377331,59 @@
                       }
                     ],
                     "readOnly": true
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "computer_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "computer_counts": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "Computers in each state."
+                  },
+                  "equipment": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The computer, when it is for one computer only."
+                  },
+                  "can_retry": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "description": "Whether something failed that nobody has asked for again."
                   }
                 },
                 "required": [
+                  "can_retry",
+                  "changes",
+                  "computer_count",
+                  "computer_counts",
                   "created_at",
                   "created_by",
+                  "equipment",
                   "id",
                   "is_booking_override",
-                  "job_counts",
-                  "reason"
+                  "reason",
+                  "rule_id",
+                  "state"
                 ]
               }
             },
@@ -376678,8 +377398,1060 @@
               "reason": "string",
               "created_by": {},
               "created_at": "2026-10-20T12:00:00Z",
-              "job_counts": {}
+              "rule_id": "123e4567-e89b-12d3-a456-426614174000",
+              "state": {},
+              "changes": [
+                {}
+              ],
+              "computer_count": 1,
+              "computer_counts": {},
+              "equipment": {},
+              "can_retry": true
             }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/software-batches/{batch_id}/actions/retry",
+      "method": "POST",
+      "operation_id": "software_batches_actions_retry_create_by_batch_id",
+      "summary": "Retry Software Batches by Batch ID",
+      "description": "Ask again for what failed in a batch, on the computers where it failed. Answers with the new batch.",
+      "tags": [
+        "Agents"
+      ],
+      "parameters": [
+        {
+          "name": "Idempotency-Key",
+          "in": "header",
+          "required": true,
+          "description": "Required. A UUID chosen by the client, kept per caller for a limited period (24 hours by default). A repeat with the same request returns the first response with `Idempotency-Replayed: true`; the same key with another request returns 422 `idempotency_key_reuse`; while the first request still runs, 409 `request_in_progress`.",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "batch_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true
+                  },
+                  "is_booking_override": {
+                    "type": "boolean",
+                    "readOnly": true
+                  },
+                  "reason": {
+                    "type": "string",
+                    "readOnly": true
+                  },
+                  "created_by": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "created_at": {
+                    "type": "string",
+                    "format": "date-time",
+                    "readOnly": true
+                  },
+                  "rule_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The rule that asked for it."
+                  },
+                  "state": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "changes": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true
+                  },
+                  "computer_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "computer_counts": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "description": "Computers in each state."
+                  },
+                  "equipment": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true,
+                    "nullable": true,
+                    "description": "The computer, when it is for one computer only."
+                  },
+                  "can_retry": {
+                    "type": "boolean",
+                    "readOnly": true,
+                    "description": "Whether something failed that nobody has asked for again."
+                  }
+                },
+                "required": [
+                  "can_retry",
+                  "changes",
+                  "computer_count",
+                  "computer_counts",
+                  "created_at",
+                  "created_by",
+                  "equipment",
+                  "id",
+                  "is_booking_override",
+                  "reason",
+                  "rule_id",
+                  "state"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "id": "123e4567-e89b-12d3-a456-426614174000",
+              "is_booking_override": true,
+              "reason": "string",
+              "created_by": {},
+              "created_at": "2026-10-20T12:00:00Z",
+              "rule_id": "123e4567-e89b-12d3-a456-426614174000",
+              "state": {},
+              "changes": [
+                {}
+              ],
+              "computer_count": 1,
+              "computer_counts": {},
+              "equipment": {},
+              "can_retry": true
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "404": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "409": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "422": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
+      "endpoint": "/api/software-batches/{batch_id}/computers",
+      "method": "GET",
+      "operation_id": "software_batches_computers_retrieve_by_batch_id",
+      "summary": "Get Software Batches Computers by Batch ID",
+      "description": "How each computer of a batch goes, by name, with its jobs.",
+      "tags": [
+        "Agents"
+      ],
+      "parameters": [
+        {
+          "name": "batch_id",
+          "in": "path",
+          "required": true,
+          "description": "",
+          "schema": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        {
+          "name": "page",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        {
+          "name": "page_size",
+          "in": "query",
+          "required": false,
+          "description": "",
+          "schema": {
+            "type": "integer",
+            "maximum": 100,
+            "minimum": 1
+          }
+        },
+        {
+          "name": "state",
+          "in": "query",
+          "required": false,
+          "description": "* `running` - In progress\n* `waiting` - Waiting\n* `failed` - Failed\n* `cancelled` - Cancelled\n* `succeeded` - Succeeded",
+          "schema": {
+            "enum": [
+              "running",
+              "waiting",
+              "failed",
+              "cancelled",
+              "succeeded"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      ],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "meta": {
+                "type": "object",
+                "properties": {
+                  "pagination": {
+                    "type": "object",
+                    "properties": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "required": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    }
+                  }
+                },
+                "required": [
+                  "pagination"
+                ]
+              },
+              "data": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "agent_id": {
+                      "type": "integer",
+                      "readOnly": true
+                    },
+                    "equipment": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "state": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "waits_for": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "nullable": true,
+                      "readOnly": true
+                    },
+                    "booking_ends_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "End of the booking in progress on this computer, if there is one."
+                    },
+                    "completed_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "When its last job ended; null while one is open."
+                    },
+                    "jobs": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true,
+                      "description": "In running order."
+                    }
+                  },
+                  "required": [
+                    "agent_id",
+                    "booking_ends_at",
+                    "completed_at",
+                    "equipment",
+                    "jobs",
+                    "state",
+                    "waits_for"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "data",
+              "meta"
+            ]
+          },
+          "example_payload": {
+            "meta": {
+              "pagination": {
+                "type": null,
+                "description": null
+              }
+            },
+            "data": [
+              {
+                "agent_id": 1,
+                "equipment": {},
+                "state": {},
+                "waits_for": {},
+                "booking_ends_at": "2026-10-20T12:00:00Z",
+                "completed_at": "2026-10-20T12:00:00Z",
+                "jobs": [
+                  {}
+                ]
+              }
+            ]
           }
         },
         "400": {
@@ -377347,6 +379119,40 @@
           }
         },
         {
+          "name": "availability",
+          "in": "query",
+          "required": false,
+          "description": "* `ready` - Ready\n* `offline` - Offline\n* `not_ready` - Not ready",
+          "schema": {
+            "enum": [
+              "ready",
+              "offline",
+              "not_ready"
+            ],
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
+          "name": "is_outdated",
+          "in": "query",
+          "required": false,
+          "description": "Whether the computer has software that is older than it should be; with package_ids: whether it lacks the newest version of one of these.",
+          "schema": {
+            "type": "boolean"
+          }
+        },
+        {
+          "name": "package_ids",
+          "in": "query",
+          "required": false,
+          "description": "Packages whose version on each computer is sent in `versions`.",
+          "schema": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        {
           "name": "page",
           "in": "query",
           "required": false,
@@ -377455,15 +379261,55 @@
                       ],
                       "nullable": true,
                       "readOnly": true
+                    },
+                    "availability": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "description": "(max nesting depth reached)"
+                        }
+                      ],
+                      "readOnly": true
+                    },
+                    "booking_ends_at": {
+                      "type": "string",
+                      "format": "date-time",
+                      "readOnly": true,
+                      "nullable": true,
+                      "description": "End of the booking in progress on this computer, if there is one."
+                    },
+                    "installed_count": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "description": "Packages of the repository it has."
+                    },
+                    "outdated_count": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "description": "Those that are older than they should be."
+                    },
+                    "versions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true,
+                      "description": "Of package_ids, those it has."
                     }
                   },
                   "required": [
                     "agent_id",
+                    "availability",
+                    "booking_ends_at",
                     "equipment",
                     "health",
+                    "installed_count",
                     "not_ready_reason",
+                    "outdated_count",
                     "reported_at",
-                    "sku"
+                    "sku",
+                    "versions"
                   ]
                 }
               }
@@ -377487,7 +379333,14 @@
                 "sku": "string",
                 "health": {},
                 "reported_at": "2026-10-20T12:00:00Z",
-                "not_ready_reason": {}
+                "not_ready_reason": {},
+                "availability": {},
+                "booking_ends_at": "2026-10-20T12:00:00Z",
+                "installed_count": 1,
+                "outdated_count": 1,
+                "versions": [
+                  {}
+                ]
               }
             ]
           }
@@ -378939,6 +380792,361 @@
       }
     },
     {
+      "endpoint": "/api/software-overview",
+      "method": "GET",
+      "operation_id": "software_overview_retrieve",
+      "summary": "Get Software Overview",
+      "description": "What all lab computers have, how much of it is out of date, and what needs somebody.",
+      "tags": [
+        "Agents"
+      ],
+      "parameters": [],
+      "request_body": null,
+      "responses": {
+        "200": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Base serializer for successful API responses.",
+            "properties": {
+              "data": {
+                "type": "object",
+                "properties": {
+                  "packages": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "installations": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "computers": {
+                    "allOf": [
+                      {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    ],
+                    "readOnly": true
+                  },
+                  "outdated_computer_count": {
+                    "type": "integer",
+                    "readOnly": true
+                  },
+                  "failed_computer_count": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "Computers where something failed in the last 7 days and was not asked for again."
+                  },
+                  "attention_count": {
+                    "type": "integer",
+                    "readOnly": true,
+                    "description": "All failures, computers that are not ready and rules with a problem."
+                  },
+                  "failures": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "At most 5, the newest first."
+                  },
+                  "not_ready_computers": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "At most 5."
+                  },
+                  "problem_rules": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "At most 5."
+                  },
+                  "outdated_packages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "At most 5, the most computers first."
+                  }
+                },
+                "required": [
+                  "attention_count",
+                  "computers",
+                  "failed_computer_count",
+                  "failures",
+                  "installations",
+                  "not_ready_computers",
+                  "outdated_computer_count",
+                  "outdated_packages",
+                  "packages",
+                  "problem_rules"
+                ]
+              }
+            },
+            "required": [
+              "data"
+            ]
+          },
+          "example_payload": {
+            "data": {
+              "packages": {},
+              "installations": {},
+              "computers": {},
+              "outdated_computer_count": 1,
+              "failed_computer_count": 1,
+              "attention_count": 1,
+              "failures": [
+                {}
+              ],
+              "not_ready_computers": [
+                {}
+              ],
+              "problem_rules": [
+                {}
+              ],
+              "outdated_packages": [
+                {}
+              ]
+            }
+          }
+        },
+        "400": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "401": {
+          "description": "Credentials are missing, invalid, or expired (SEC-1).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "403": {
+          "description": "",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        },
+        "429": {
+          "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10).",
+          "content_type": "application/json",
+          "schema": {
+            "type": "object",
+            "description": "Document the envelope emitted by ResponseContract.respond_problem().",
+            "properties": {
+              "error": {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  },
+                  "details": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      }
+                    }
+                  },
+                  "request_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "code",
+                  "details",
+                  "message",
+                  "request_id"
+                ]
+              }
+            },
+            "required": [
+              "error"
+            ]
+          },
+          "example_payload": {
+            "error": {
+              "code": "string",
+              "message": "string",
+              "details": [
+                {}
+              ],
+              "request_id": "string"
+            }
+          }
+        }
+      }
+    },
+    {
       "endpoint": "/api/software-packages",
       "method": "GET",
       "operation_id": "software_packages_retrieve",
@@ -378983,7 +381191,7 @@
           "name": "presence",
           "in": "query",
           "required": false,
-          "description": "Needs agent_ids. installed: on at least one of these computers; not_installed: missing on at least one; update_available: older than the repository's on at least one.\n\n* `installed` - Installed\n* `not_installed` - Not installed\n* `update_available` - Update available",
+          "description": "installed: on at least one of the computers in agent_ids; not_installed: missing on at least one of them; update_available: older than the repository's on at least one. Without agent_ids all computers count: not_installed is then on none of them, and a version that a rule keeps is not older.\n\n* `installed` - Installed\n* `not_installed` - Not installed\n* `update_available` - Update available",
           "schema": {
             "enum": [
               "installed",
@@ -379060,6 +381268,25 @@
                       "type": "string",
                       "readOnly": true
                     },
+                    "installed_count": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "description": "Computers of the whole lab that have it."
+                    },
+                    "outdated_count": {
+                      "type": "integer",
+                      "readOnly": true,
+                      "description": "Those with an older version than they should have: the newest, or a rule's."
+                    },
+                    "rules": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "description": "(max nesting depth reached)"
+                      },
+                      "readOnly": true,
+                      "description": "Rules in force for this package."
+                    },
                     "computers": {
                       "type": "array",
                       "items": {
@@ -379073,8 +381300,11 @@
                   "required": [
                     "computers",
                     "id",
+                    "installed_count",
                     "latest_version",
                     "name",
+                    "outdated_count",
+                    "rules",
                     "summary",
                     "title"
                   ]
@@ -379100,6 +381330,11 @@
                 "title": "string",
                 "summary": "string",
                 "latest_version": "string",
+                "installed_count": 1,
+                "outdated_count": 1,
+                "rules": [
+                  {}
+                ],
                 "computers": [
                   {}
                 ]
@@ -380524,6 +382759,15 @@
                       "type": "integer"
                     },
                     "readOnly": true
+                  },
+                  "without_agent": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Computers the rule names that have no active agent now. They keep the rule, also when `replaces_id` edits it, and follow it again once they have one."
                   }
                 },
                 "required": [
@@ -380542,7 +382786,8 @@
                   "title",
                   "updated_at",
                   "updated_by",
-                  "version"
+                  "version",
+                  "without_agent"
                 ]
               }
             },
@@ -380571,6 +382816,9 @@
               ],
               "test_agent_ids": [
                 1
+              ],
+              "without_agent": [
+                {}
               ]
             }
           }
@@ -381141,6 +383389,15 @@
                       "type": "integer"
                     },
                     "readOnly": true
+                  },
+                  "without_agent": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Computers the rule names that have no active agent now. They keep the rule, also when `replaces_id` edits it, and follow it again once they have one."
                   }
                 },
                 "required": [
@@ -381159,7 +383416,8 @@
                   "title",
                   "updated_at",
                   "updated_by",
-                  "version"
+                  "version",
+                  "without_agent"
                 ]
               }
             },
@@ -381188,6 +383446,9 @@
               ],
               "test_agent_ids": [
                 1
+              ],
+              "without_agent": [
+                {}
               ]
             }
           }
@@ -381599,6 +383860,15 @@
                       "type": "integer"
                     },
                     "readOnly": true
+                  },
+                  "without_agent": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Computers the rule names that have no active agent now. They keep the rule, also when `replaces_id` edits it, and follow it again once they have one."
                   }
                 },
                 "required": [
@@ -381617,7 +383887,8 @@
                   "title",
                   "updated_at",
                   "updated_by",
-                  "version"
+                  "version",
+                  "without_agent"
                 ]
               }
             },
@@ -381646,6 +383917,9 @@
               ],
               "test_agent_ids": [
                 1
+              ],
+              "without_agent": [
+                {}
               ]
             }
           }
@@ -382110,6 +384384,15 @@
                       "type": "integer"
                     },
                     "readOnly": true
+                  },
+                  "without_agent": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Computers the rule names that have no active agent now. They keep the rule, also when `replaces_id` edits it, and follow it again once they have one."
                   }
                 },
                 "required": [
@@ -382128,7 +384411,8 @@
                   "title",
                   "updated_at",
                   "updated_by",
-                  "version"
+                  "version",
+                  "without_agent"
                 ]
               }
             },
@@ -382157,6 +384441,9 @@
               ],
               "test_agent_ids": [
                 1
+              ],
+              "without_agent": [
+                {}
               ]
             }
           }
@@ -382621,6 +384908,15 @@
                       "type": "integer"
                     },
                     "readOnly": true
+                  },
+                  "without_agent": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "description": "(max nesting depth reached)"
+                    },
+                    "readOnly": true,
+                    "description": "Computers the rule names that have no active agent now. They keep the rule, also when `replaces_id` edits it, and follow it again once they have one."
                   }
                 },
                 "required": [
@@ -382639,7 +384935,8 @@
                   "title",
                   "updated_at",
                   "updated_by",
-                  "version"
+                  "version",
+                  "without_agent"
                 ]
               }
             },
@@ -382668,6 +384965,9 @@
               ],
               "test_agent_ids": [
                 1
+              ],
+              "without_agent": [
+                {}
               ]
             }
           }

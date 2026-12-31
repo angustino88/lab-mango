@@ -27,9 +27,11 @@ from core.agents.features.software.public import (
 )
 from core.agents.features.software_jobs.public import (
     RULE_CHANGED,
+    BegunInstall,
     SoftwareJobState,
     away,
     begun_installs,
+    has_begun,
     job_ended_at,
     latest_rule_jobs,
     open_package_jobs,
@@ -42,7 +44,7 @@ from core.agents.models import (
     SoftwareRuleComputer,
     SoftwareRuleScope,
 )
-from core.labs.features.bench_bookings.public import computers_in_use
+from core.labs.features.bench_bookings.public import bookings_in_progress
 from core.users.public import LabsPermission, has_permission
 
 from .contracts import TEST_PERIOD, TRY_AGAIN_AFTER, RuleComputer, RuleStatus
@@ -82,7 +84,11 @@ _NOT_A_FAILURE = {"waited_too_long", "agent_not_active", RULE_CHANGED, SoftwareN
 
 def list_software_rules(*, with_ended: bool = False) -> QuerySet[SoftwareRule]:
     """Rules in force, by package, with the computers they name in ``named``. ``RulePages`` adds how they stand."""
-    named = Prefetch("computers", queryset=SoftwareRuleComputer.objects.order_by("equipment_id"), to_attr="named")
+    named = Prefetch(
+        "computers",
+        queryset=SoftwareRuleComputer.objects.select_related("equipment").order_by("equipment_id"),
+        to_attr="named",
+    )
     rules = SoftwareRule.objects.all() if with_ended else SoftwareRule.objects.filter(ended_at__isnull=True)
     return (
         rules.select_related("created_by", "updated_by")
@@ -111,6 +117,15 @@ class RulePages:
         return rules
 
 
+def rules_with_a_problem() -> list[Any]:
+    """Rules in force that do nothing because of a ``RuleProblem``, each with its ``status``."""
+    rules: list[Any] = list(list_software_rules().filter(is_paused=False))
+    found = evaluate(rules)
+    for rule in rules:
+        rule.status = found[rule.pk]
+    return [rule for rule in rules if rule.status.problem]
+
+
 def get_software_rule(rule_id: UUID) -> Any:
     """One rule, also one that has ended."""
     rules = RulePages(list_software_rules(with_ended=True).filter(pk=rule_id))[:1]
@@ -134,7 +149,7 @@ def evaluate(rules: Sequence[Any], *, now: datetime | None = None) -> dict[UUID,
     now = now or timezone.now()
     if not rules:
         return {}
-    names = {rule.package_name.lower() for rule in rules}
+    names = {package_key(rule) for rule in rules}
     reports = software_reports(names)
     offered = offered_packages(names)
     fixed = offered_releases((rule.package_name, rule.version) for rule in rules if rule.version)
@@ -148,7 +163,9 @@ def evaluate(rules: Sequence[Any], *, now: datetime | None = None) -> dict[UUID,
     named = {item.equipment_id for rule in rules for item in rule.named}
     agents = list(
         AgentIdentity.objects.filter(
-            Q(equipment_id__in=named) | Q(pk__in=[pk for pk, report in reports.items() if report.versions]),
+            Q(equipment_id__in=named)
+            | Q(pk__in=[pk for pk, report in reports.items() if report.versions])
+            | Q(pk__in={agent_id for _, agent_id in jobs}),
             state=AgentIdentity.State.ACTIVE,
         )
         .select_related("equipment")
@@ -158,19 +175,33 @@ def evaluate(rules: Sequence[Any], *, now: datetime | None = None) -> dict[UUID,
     may_act = {pk: _may_act(author) for pk, author in authors.items()}
     found: dict[UUID, RuleStatus] = {}
     for rule in rules:
-        key = rule.package_name.lower()
-        package = offered.get(key)
-        by_equipment = {item.equipment_id: item.is_test for item in rule.named}
-        tests = {equipment_id for equipment_id, is_test in by_equipment.items() if is_test}
-        wanted = [agent for agent in agents if _is_for(rule, agent, reports, chosen.get(key, {}), by_equipment)]
-        status = RuleStatus(
+        package = offered.get(package_key(rule))
+        equipment_ids = {item.equipment_id for item in rule.named}
+        status = found[rule.pk] = RuleStatus(
             title=package.title if package else "",
-            agent_ids={agent.equipment_id: agent.pk for agent in agents if agent.equipment_id in by_equipment},
+            agent_ids={agent.equipment_id: agent.pk for agent in agents if agent.equipment_id in equipment_ids},
         )
         if rule.version:
-            status.target_version = fixed.get((key, rule.version.lower()), ("", ""))[1]
+            status.target_version = fixed.get((package_key(rule), rule.version.lower()), ("", ""))[1]
         elif package:
             status.target_version = package.newest_version
+    begun = _begun_on_test_computers(rules, found)
+    for rule in rules:
+        key, status = package_key(rule), found[rule.pk]
+        tests = {item.equipment_id for item in rule.named if item.is_test}
+        wanted = [
+            agent
+            for agent in agents
+            if _is_for(
+                rule,
+                agent,
+                has_package=agent.pk in reports and key in reports[agent.pk].versions,
+                job=jobs.get((rule.pk, agent.pk)),
+                chosen=chosen.get(key, {}),
+                is_test=agent.equipment_id in tests,
+                has_begun_here=bool(begun.get((agent.pk, key, status.target_version))),
+            )
+        ]
         if not is_genuine(rule, rule.named):
             status.problem = RuleProblem.NOT_SAVED_HERE
         elif not status.target_version:
@@ -192,8 +223,7 @@ def evaluate(rules: Sequence[Any], *, now: datetime | None = None) -> dict[UUID,
             )
             for agent in wanted
         ]
-        found[rule.pk] = status
-    _hold_back(rules, found, offered, now)
+    _hold_back(rules, found, begun, offered, now)
     _mark_in_use(found.values())
     return found
 
@@ -203,36 +233,67 @@ def due_computers(status: RuleStatus) -> list[RuleComputer]:
     return sorted(filter(_is_due, status.computers), key=lambda item: not item.is_test)
 
 
+def package_key(rule: SoftwareRule) -> str:
+    return rule.package_name.lower()
+
+
 def _is_for(
     rule: SoftwareRule,
     agent: AgentIdentity,
-    reports: Mapping[int, SoftwareReport],
+    *,
+    has_package: bool,
+    job: Any,
     chosen: Mapping[int, UUID],
-    named: Collection[int],
+    is_test: bool,
+    has_begun_here: bool,
 ) -> bool:
-    """Whether a rule is for this computer. One that another rule names for the package is left to that rule."""
+    """Whether a rule is for this computer. One that another rule names for the package is left to that rule.
+
+    A computer that an update left without the package stays in the rule for all, so that it is not overlooked. Where
+    the package was removed after it had worked, only a test computer stays.
+    """
     if rule.scope == SoftwareRuleScope.SELECTED:
-        return agent.equipment_id in named
-    report = reports.get(agent.pk)
-    has_package = report is not None and rule.package_name.lower() in report.versions
-    return has_package and chosen.get(agent.equipment_id, rule.pk) == rule.pk
+        return agent.equipment_id in {item.equipment_id for item in rule.named}
+    if chosen.get(agent.equipment_id, rule.pk) != rule.pk:
+        return False
+    if has_package or (is_test and has_begun_here):
+        return True
+    return job is not None and has_begun(job) and (is_test or job.state != SoftwareJobState.SUCCEEDED)
+
+
+_Begun = Mapping[tuple[int, str, str], Sequence[BegunInstall]]
+
+
+def _begun_on_test_computers(rules: Sequence[Any], found: Mapping[UUID, RuleStatus]) -> _Begun:
+    """Every time a test computer began to install the version its rule wants now, whoever asked."""
+    tested = [rule for rule in rules if any(item.is_test for item in rule.named)]
+    agent_ids = {
+        found[rule.pk].agent_ids[item.equipment_id]
+        for rule in tested
+        for item in rule.named
+        if item.is_test and item.equipment_id in found[rule.pk].agent_ids
+    }
+    if not agent_ids:
+        return {}
+    return begun_installs(
+        agent_ids=agent_ids,
+        names={package_key(rule) for rule in tested},
+        versions={found[rule.pk].target_version for rule in tested},
+    )
 
 
 def _hold_back(
-    rules: Sequence[Any], found: Mapping[UUID, RuleStatus], offered: Mapping[str, OfferedPackage], now: datetime
+    rules: Sequence[Any],
+    found: Mapping[UUID, RuleStatus],
+    begun: _Begun,
+    offered: Mapping[str, OfferedPackage],
+    now: datetime,
 ) -> None:
     """Let the other computers wait where the test computers have not shown yet that the version works."""
-    tested = [rule for rule in rules if any(item.is_test for item in rule.named)]
-    tests = {item.agent_id for rule in tested for item in found[rule.pk].computers if item.is_test}
-    if not tests:
-        return
-    begun = begun_installs(
-        agent_ids=tests,
-        names={rule.package_name.lower() for rule in tested},
-        versions={found[rule.pk].target_version for rule in tested},
-    )
-    for rule in tested:
-        status, key = found[rule.pk], rule.package_name.lower()
+    for rule in rules:
+        if not any(item.is_test for item in rule.named):
+            continue
+        status, key = found[rule.pk], package_key(rule)
         installs = {
             item.agent_id: begun.get((item.agent_id, key, status.target_version), [])
             for item in status.computers
@@ -257,7 +318,7 @@ def _mark_in_use(found: Collection[RuleStatus]) -> None:
         )
 
     ids = {item.agent.equipment_id for status in found for item in status.computers if may_wait(item)}
-    in_use = computers_in_use(computing_ids=ids) if ids else frozenset()
+    in_use = bookings_in_progress(computing_ids=ids) if ids else {}
     for status in found:
         status.computers = [
             replace(item, state=RuleComputerState.WAITING, waits_for=RuleWaitReason.COMPUTER_IN_USE)
@@ -278,7 +339,7 @@ def _stand(
     is_test: bool,
     now: datetime,
 ) -> RuleComputer:
-    installed = report.versions.get(rule.package_name.lower(), "") if report else ""
+    installed = report.versions.get(package_key(rule), "") if report else ""
     target = status.target_version
     is_away = away(agent, now=now)
 
@@ -348,7 +409,7 @@ def has_wanted_version(installed: str, target: str, *, is_fixed: bool) -> bool:
 
 def _is_tested(
     computers: Iterable[RuleComputer],
-    installs: Mapping[int, Sequence[datetime | None]],
+    installs: Mapping[int, Sequence[BegunInstall]],
     package: OfferedPackage | None,
     now: datetime,
 ) -> bool:
@@ -365,10 +426,17 @@ def _is_tested(
         begun = installs.get(item.agent_id, ())
         if item.state == RuleComputerState.CURRENT:
             # Without a job of ours it had the version already, or somebody installed it by hand.
-            since += [min(filter(None, begun), default=now)] if begun else [offered_since]
+            since.append(_works_since(begun, now) if begun else offered_since)
         elif begun or item.state == RuleComputerState.FAILED:
             return False
     return bool(since) and min(since) <= now - TEST_PERIOD
+
+
+def _works_since(begun: Sequence[BegunInstall], now: datetime) -> datetime:
+    """Of a test computer that has the version: since the first installation that worked. When none did (it timed out
+    but was done, or somebody finished it by hand), since the last one ended."""
+    ended = [item.ended_at or now for item in begun]
+    return min((item.ended_at or now for item in begun if item.is_success), default=max(ended))
 
 
 def _counts(status: RuleStatus) -> Mapping[str, int]:
@@ -386,4 +454,5 @@ __all__ = [
     "has_wanted_version",
     "list_rule_computers",
     "list_software_rules",
+    "rules_with_a_problem",
 ]

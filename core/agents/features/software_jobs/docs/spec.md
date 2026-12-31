@@ -36,7 +36,7 @@ scheduled task then gives it its place back. `waits_for` says what a waiting job
 | A job becomes a command only when its computer has no open command, also none from the computer's own panel | `application.start_next_job` |
 | It starts only while the computer's service is there (seen within `AGENT_HEALTH_OFFLINE_S`). The desktop app keeps a computer online without it, but only the service collects commands | same |
 | All rules of a command are checked when the job starts, not when it is requested: booking, readiness, repository, and the operator's right (when it is signed) | `commands.public.queue_command` |
-| While a booking is in progress on the computer, its jobs wait. With `is_booking_override` and a reason they go ahead, but only for a booking that existed and had begun when the batch was requested; nobody decided about a later one. Checked again when the computer collects the command, with or without an override | same; `commands.application.dispatch_pending_commands` |
+| While a booking is in progress on the computer, its jobs wait. With `is_booking_override` and a reason they go ahead, but only for the booking that was in progress on that computer when the batch was requested (`override_booking_id`); nobody decided about another one. Checked again when the computer collects the command, with or without an override | same; `commands.application.dispatch_pending_commands` |
 | A job carries a keyed hash (`request_mac`) of what was requested and by whom; a row that the application did not write never becomes a command (`not_requested_here`). A cancelled or given-up job loses it | `application.job_mac` |
 | A job that fails or cannot start does not stop the ones behind it | `application.start_next_job` |
 | A command the computer never collected gives its job the place back. That cannot run a job twice: the agent acts only after the server accepted its `acked`, which it refuses for an ended command | `application._put_back` |
@@ -51,7 +51,10 @@ scheduled task then gives it its place back. `waits_for` says what a waiting job
 | Route | Meaning |
 |---|---|
 | `POST /api/software-batches` | `{agent_ids, changes: [{action, package_name, version?}], is_booking_override?, reason?}`. `Idempotency-Key` required |
-| `GET /api/software-batches/{batch_id}` | The request and the number of jobs per state |
+| `GET /api/software-batches?states=&origin=&q=` | Requests, newest first, each with what it changes, its state and the number of computers per state. `origin`: `operator` or `rule`. `q`: a package or a computer |
+| `GET /api/software-batches/{batch_id}` | One of them |
+| `GET /api/software-batches/{batch_id}/computers?state=` | How each of its computers goes, with its jobs |
+| `POST /api/software-batches/{batch_id}/actions/retry` | Asks again for what failed, only on the computers where it failed, as a new batch of the caller and without the booking override. `Idempotency-Key` required. `409 nothing_to_retry` when nothing failed or somebody has asked for it again |
 | `POST /api/software-batches/{batch_id}/actions/cancel` | Cancels every job no computer has begun. Safe to repeat |
 | `GET /api/software-jobs?state=&batch_id=&agent_id=` | Jobs of all computers, newest request first |
 | `POST /api/software-jobs/{job_id}/actions/cancel` | Cancels one job its computer has not begun (`409 not_cancellable`) |
@@ -59,7 +62,20 @@ scheduled task then gives it its place back. `waits_for` says what a waiting job
 An installation requested in a computer's own panel is a command without a job; it is not in this list but in
 `GET /api/agent-commands`.
 
+## State of a request
+
+Worked out when it is read, never stored. A computer, and the whole request, is in the first of these states that one of
+its jobs is in: `running`, `waiting`, `failed`, `cancelled`, `succeeded`.
+
+- `cancelled` is what nobody wanted any more: cancelled by hand, or its rule changed. Everything else that did not work
+  is `failed`, also a command the server refused to sign.
+- A failure is open until somebody asks for the same package on that computer again. A new request that was cancelled
+  does not close it.
+
 ## Known limits
+
+- Whoever can write to the database can mark a job that has ended as waiting, and it runs once more: its keyed hash
+  stays, because it says who asked for what. That installs only what an operator had asked for on that computer.
 
 - An error in one package does not stop a package that needs it; that one then fails or brings its own dependency.
 - The limit of 20 running jobs of one rule is read when a job starts. Workers that start jobs of the same rule at the

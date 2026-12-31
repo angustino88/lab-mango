@@ -32,7 +32,12 @@ def rule_mac(rule: SoftwareRule, named: Iterable[SoftwareRuleComputer]) -> str:
 
 
 def is_genuine(rule: SoftwareRule, named: Iterable[SoftwareRuleComputer]) -> bool:
-    return constant_time_compare(rule.request_mac, rule_mac(rule, named))
+    named = list(named)
+    # Copies for the database constraint; they follow from the rule and are not in the hash.
+    is_consistent = all(
+        item.package_key == rule.package_name.lower() and item.is_active == (rule.ended_at is None) for item in named
+    )
+    return is_consistent and constant_time_compare(rule.request_mac, rule_mac(rule, named))
 
 
 def _text(moment: datetime | None) -> str:

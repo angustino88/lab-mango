@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import timedelta
 from threading import Event
 from time import monotonic
 
@@ -22,7 +21,8 @@ from core.agents.features.commands.tests.conftest import client_for, make_agent,
 from core.agents.features.commands.tests.test_restart_commands import CLAIM, agent_post, create, error_code
 from core.agents.features.software_jobs import application, tasks
 from core.agents.models import AgentCommand, SoftwareBatch, SoftwareJob
-from core.labs.models import BenchBooking
+from core.labs.models import BenchBooking, BookingStatus
+from tests.factories import BenchBookingFactory
 
 from .conftest import BATCHES, install, post_batch, remove, set_software
 from .test_software_jobs import finish, run, states  # noqa: F401 - run is a fixture
@@ -224,6 +224,18 @@ def test_a_command_that_expires_during_the_cancel_does_not_come_back(
     assert AgentCommand.objects.earliest("created_at").status == "cancelled"
 
 
+def book_after(earlier):
+    """This booking is over, and another one is in progress on its bench."""
+    BenchBooking.objects.filter(pk=earlier.pk).delete()
+    return BenchBookingFactory(
+        bench=earlier.bench,
+        starts_at=earlier.starts_at,
+        ends_at=earlier.ends_at,
+        status=BookingStatus.IN_PROGRESS,
+        requester=make_user("next holder"),
+    )
+
+
 # --- Turns --------------------------------------------------------------------------------------------------------
 
 
@@ -241,10 +253,9 @@ def test_an_override_is_only_for_a_booking_known_when_it_was_requested(
     operator_client, ready_agent, booking_in_progress
 ):
     post_batch(operator_client, [ready_agent[0]], [install()], is_booking_override=True, reason="Asked the holder")
-    BenchBooking.objects.update(starts_at=timezone.now() + timedelta(seconds=1))
+    assert SoftwareJob.objects.get().override_booking_id == booking_in_progress.pk
+    book_after(booking_in_progress)
     assert application.start_waiting_jobs() == 0
-    BenchBooking.objects.update(starts_at=timezone.now() - timedelta(minutes=5))
-    assert application.start_waiting_jobs() == 1
 
 
 def test_an_override_ends_with_the_booking_it_was_for(run, request, operator_client, ready_agent):  # noqa: F811
@@ -254,9 +265,7 @@ def test_an_override_ends_with_the_booking_it_was_for(run, request, operator_cli
     )
     assert AgentCommand.objects.get().override_active_session is True
     # The computer has not collected it yet when the next booking begins, one that was made with a start in the past.
-    AgentCommand.objects.update(created_at=timezone.now() - timedelta(minutes=5))
-    SoftwareJob.objects.update(created_at=timezone.now() - timedelta(minutes=5))
-    BenchBooking.objects.filter(pk=first.pk).update(created=timezone.now() - timedelta(minutes=1))
+    book_after(first)
     identity, key = ready_agent
     assert run(agent_post, identity, key, CLAIM).json()["data"] == []
     assert states(identity) == [("7zip", "waiting")]
@@ -457,3 +466,16 @@ def test_reads_do_not_grow_with_the_rows(operator, operator_client, path, django
         url = add()
     with django_assert_num_queries(len(one)):
         assert operator_client.get(url).status_code == 200
+
+
+@two_connections
+def test_two_operators_retry_the_same_failures_once(race, operator, ready_agent, two_waiting):
+    application.start_next_job(ready_agent[0].pk)
+    AgentCommand.objects.update(status="failed", acked_at=timezone.now(), completed_at=timezone.now())
+
+    def again():
+        return application.retry_software_batch(two_waiting.pk, actor=operator)
+
+    results = race("_store", again, again)
+    assert [type(item).__name__ for item in results] == ["SoftwareBatch", "NothingToRetry"]
+    assert SoftwareBatch.objects.count() == 2

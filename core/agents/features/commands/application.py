@@ -216,9 +216,13 @@ def queue_command(command: QueueCommandInput, *, actor: Any, is_rate_limited: bo
         )
         if recent >= RATE_LIMIT_COUNT:
             raise RestartRateLimited()
+    booking = None
     if rule.affects_user:
         booking = in_progress_booking_on_computer(computing_id=agent.equipment_id)
-        if booking is not None and not command.override_active_session:
+        is_override = command.override_active_session and (
+            booking is None or command.override_booking_id in (None, booking.booking_id)
+        )
+        if booking is not None and not is_override:
             verb = _VERB.get(command.action, "run this on")
             raise BookingInProgress(
                 f"Booking {booking.booking_code} by {booking.holder_display_name or 'a user'} is in progress until "
@@ -234,6 +238,7 @@ def queue_command(command: QueueCommandInput, *, actor: Any, is_rate_limited: bo
         action=command.action,
         params=params,
         override_active_session=command.override_active_session,
+        override_booking_id=booking.booking_id if booking else None,
         reason=command.reason.strip(),
         created_by=actor,
         # Whole seconds: the signed envelope carries seconds, so the agent and the backend expire it together.
@@ -346,12 +351,12 @@ def dispatch_pending_commands(identity: AgentIdentity, *, now: datetime | None =
 def _end_for_booking(command: AgentCommand, identity: AgentIdentity, now: datetime) -> bool:
     """End a software command, which may wait 30 minutes for its computer, if a booking has begun meanwhile.
 
-    An override is only for the booking that was running when the command was made, not for the next one.
+    An override is only for the booking that was in progress when the command was made, not for another one.
     """
     if command.action not in SOFTWARE_ACTIONS:
         return False
     booking = in_progress_booking_on_computer(computing_id=identity.equipment_id)
-    if booking is None or (command.override_active_session and booking.was_running_at(command.created_at)):
+    if booking is None or (command.override_active_session and command.override_booking_id == booking.booking_id):
         return False
     previous = command.status
     command.status, command.completed_at, command.result_code = S.CANCELLED, now, BookingInProgress.code

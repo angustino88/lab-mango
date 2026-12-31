@@ -16,7 +16,10 @@ from core.users.public import LabsAccessPolicy, LabsPermission
 from .. import application, queries
 from ..contracts import CreateSoftwareBatchInput, SoftwareChange
 from .serializers import (
+    BatchComputerQuerySerializer,
+    BatchComputerSerializer,
     SoftwareBatchCreateSerializer,
+    SoftwareBatchQuerySerializer,
     SoftwareBatchSerializer,
     SoftwareJobQuerySerializer,
     SoftwareJobSerializer,
@@ -47,9 +50,13 @@ class _OperatorView(CommandAPIView):
     schema_tags = ("Agents",)
 
 
-class SoftwareBatchCreateAPIView(_OperatorView):
-    """Install or remove packages on several computers. Each computer works through them one after the other."""
+class SoftwareBatchListCreateAPIView(AppListAPIView, _OperatorView):
+    """Requests to install or remove packages on several computers, the newest first. Each computer works through its
+    packages one after the other."""
 
+    get_contract = operation(
+        "SoftwareBatchList", SoftwareBatchSerializer, query=SoftwareBatchQuerySerializer, many=True, forbidden=True
+    )
     post_contract = operation(
         "SoftwareBatchCreate",
         SoftwareBatchSerializer,
@@ -59,6 +66,19 @@ class SoftwareBatchCreateAPIView(_OperatorView):
         idempotency="required",
         parameters=[LOCATION_HEADER],
     )
+
+    def handle_get(self, request, **kwargs):
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        assert query is not None
+        return self._execute(
+            lambda: queries.BatchPages(
+                queries.list_software_batches(
+                    states=query.get("states", ()), origin=query.get("origin", ""), search=query.get("search", "")
+                )
+            )
+        )
 
     def handle_post(self, request, **kwargs):
         # The shape of the request is checked before the key: a request that cannot be read stores no outcome.
@@ -106,6 +126,40 @@ class SoftwareBatchCancelAPIView(_OperatorView):
             lambda: application.cancel_software_batch(batch_id, actor=self.acting_user),
             project=lambda batch: queries.get_software_batch(batch.pk),
         )
+
+
+class SoftwareBatchRetryAPIView(_OperatorView):
+    """Ask again for what failed in a batch, on the computers where it failed. Answers with the new batch."""
+
+    post_contract = operation("SoftwareBatchRetry", SoftwareBatchSerializer, forbidden=True, idempotency="required")
+
+    def handle_post(self, request, batch_id: UUID, **kwargs):
+        _, error = self.validate_query()
+        return error or self.idempotent(
+            lambda: self._execute(
+                lambda: application.retry_software_batch(batch_id, actor=self.acting_user),
+                project=lambda batch: queries.get_software_batch(batch.pk),
+            )
+        )
+
+
+class SoftwareBatchComputerListAPIView(AppListAPIView, _OperatorView):
+    """How each computer of a batch goes, by name, with its jobs."""
+
+    get_contract = operation(
+        "SoftwareBatchComputerList",
+        BatchComputerSerializer,
+        query=BatchComputerQuerySerializer,
+        many=True,
+        forbidden=True,
+    )
+
+    def handle_get(self, request, batch_id: UUID, **kwargs):
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        assert query is not None
+        return self._execute(lambda: queries.list_batch_computers(batch_id, state=query.get("state", "")))
 
 
 class SoftwareJobListAPIView(AppListAPIView, _OperatorView):

@@ -105,6 +105,24 @@ class Migration(migrations.Migration):
                 to="agents.softwarerule",
             ),
         ),
+        migrations.AddField(
+            model_name="agentcommand",
+            name="override_booking_id",
+            field=models.PositiveBigIntegerField(
+                blank=True,
+                help_text="The booking that was in progress when the override was accepted.",
+                null=True,
+            ),
+        ),
+        migrations.AddField(
+            model_name="softwarejob",
+            name="override_booking_id",
+            field=models.PositiveBigIntegerField(
+                blank=True,
+                help_text="The booking in progress on this computer that the batch may override.",
+                null=True,
+            ),
+        ),
         migrations.CreateModel(
             name="SoftwareRuleComputer",
             fields=[

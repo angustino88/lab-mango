@@ -32,7 +32,8 @@ flowchart LR
 | Same request sent twice | `Idempotency-Key` |
 | A command expires or ends for a booking during the cancel | The commands are locked before any job is put back, so each job is either waiting or has an open command |
 | Cancelling a batch against `reconcile_commands` | The batch update skips locked commands, so it never waits while holding others |
-| Lock order | `start_next_job`: agent, then jobs. Cancelling: jobs, then commands; it never locks an agent |
+| Two operators retry the same batch | The batch row lock; the second one finds that everything was asked for again |
+| Lock order | `start_next_job`: agent, then jobs. Cancelling: jobs, by one query in running order, then commands; it never locks an agent |
 
 ## Which computers a run looks at
 

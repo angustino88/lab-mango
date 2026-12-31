@@ -40,6 +40,11 @@ def states(agent, **filters):
     return [(job.package_name, job.state) for job in jobs]
 
 
+def counts(batch):
+    """How many computers of a batch are in each state, without the zeros."""
+    return {state: number for state, number in batch["computer_counts"].items() if number}
+
+
 def finish(run, agent_and_key, status="succeeded"):
     """The computer claims its command and finishes it."""
     identity, key = agent_and_key
@@ -76,8 +81,8 @@ def test_each_computer_works_through_its_packages_in_order(run, operator_client,
     finish(run, ready_agent, "failed")  # one that fails does not hold up the next
     finish(run, ready_agent)
     assert states(ready_agent[0]) == [("scope", "succeeded"), ("7zip", "not_completed"), ("old", "succeeded")]
-    counts = operator_client.get(f"{BATCHES}/{batch['id']}").json()["data"]["job_counts"]
-    assert counts == {"waiting": 2, "running": 1, "succeeded": 2, "not_completed": 1}
+    shown = operator_client.get(f"{BATCHES}/{batch['id']}").json()["data"]
+    assert counts(shown) == {"running": 1, "failed": 1}
 
 
 def test_starting_twice_starts_one_job(run, operator_client, ready_agent):
@@ -179,8 +184,7 @@ def test_a_command_the_computer_never_collected_is_sent_again(run, operator_clie
     first = AgentCommand.objects.get()
     AgentCommand.objects.update(expires_at=timezone.now())  # it went offline just then
     reconcile_commands()
-    counts = operator_client.get(f"{BATCHES}/{batch['id']}").json()["data"]["job_counts"]
-    assert counts == {"waiting": 2, "running": 0, "succeeded": 0, "not_completed": 0}
+    assert counts(operator_client.get(f"{BATCHES}/{batch['id']}").json()["data"]) == {"waiting": 1}
     assert application.start_waiting_jobs() == 1
     job = SoftwareJob.objects.get(package_name="7zip")
     assert job.command_id not in (None, first.pk)
@@ -309,7 +313,7 @@ def test_cancel_a_batch_leaves_what_has_begun(run, operator_client, ready_agent,
     run(agent_post, identity, key, CLAIM)
     run(report, identity, key, AgentCommand.objects.get(agent=identity), "acked")
     response = run(operator_client.post, f"{BATCHES}/{batch['data']['id']}/actions/cancel")
-    assert response.json()["data"]["job_counts"] == {"waiting": 0, "running": 1, "succeeded": 0, "not_completed": 3}
+    assert counts(response.json()["data"]) == {"running": 1, "cancelled": 1}
     assert states(identity)[0] == ("7zip", "running")
 
 
@@ -388,10 +392,19 @@ def test_commands_must_be_configured(settings, operator_client, ready_agent):
 def test_only_lab_operators(role, operator_client, api_key_client, ready_agent):
     post_batch(operator_client, [ready_agent[0]], [install()])
     batch, job = SoftwareBatch.objects.get(), SoftwareJob.objects.get()
-    paths = (JOBS, f"{BATCHES}/{batch.pk}", "/api/software-computers", "/api/software-catalog")
+    paths = (
+        JOBS,
+        BATCHES,
+        f"{BATCHES}/{batch.pk}",
+        f"{BATCHES}/{batch.pk}/computers",
+        "/api/software-computers",
+        "/api/software-catalog",
+        "/api/software-overview",
+    )
     for client, status in ((client_for(make_user(f"no-operator-{role}", role)), 403), (api_key_client, 401)):
         assert post_batch(client, [ready_agent[0]], [install()]).status_code == status
         assert client.post(f"{BATCHES}/{batch.pk}/actions/cancel").status_code == status
+        assert client.post(f"{BATCHES}/{batch.pk}/actions/retry", HTTP_IDEMPOTENCY_KEY="k").status_code == status
         assert client.post(f"{JOBS}/{job.pk}/actions/cancel").status_code == status
         for path in paths:
             assert client.get(path).status_code == status, path

@@ -66,7 +66,7 @@ def test_a_computer_without_a_report_has_nothing(operator_client, two):
     assert names(operator_client, f"{query}installed&q=zip") == ["7zip"]
 
 
-@pytest.mark.parametrize("query", ["presence=installed", "agent_ids=1&presence=x", "agent_ids=a", "agent_ids=1,1"])
+@pytest.mark.parametrize("query", ["presence=x", "agent_ids=1&presence=x", "agent_ids=a", "agent_ids=1,1"])
 def test_a_wrong_query_is_refused(operator_client, query):
     assert operator_client.get(f"{PACKAGES}?{query}").status_code == 400
 
@@ -74,7 +74,7 @@ def test_a_wrong_query_is_refused(operator_client, query):
 def test_the_package_page_reads_every_report_once(operator_client, two, django_assert_max_num_queries):
     from core.agents.features.software.queries import compare_software_packages
 
-    with django_assert_max_num_queries(3):
+    with django_assert_max_num_queries(6):  # with the reports and rules behind the numbers of the whole lab
         compare_software_packages(agent_ids=[item.pk for item in two], presence="update_available")[0:50]
 
 
