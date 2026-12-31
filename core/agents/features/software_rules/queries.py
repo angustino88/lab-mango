@@ -16,6 +16,7 @@ from django.db.models import Prefetch, Q, QuerySet
 from django.db.models.functions import Lower
 from django.utils import timezone
 
+from core.agents.features.commands.public import SoftwareChanged, last_software_changes
 from core.agents.features.software.public import (
     NuGetVersion,
     OfferedPackage,
@@ -155,6 +156,7 @@ def evaluate(rules: Sequence[Any], *, now: datetime | None = None) -> dict[UUID,
     fixed = offered_releases((rule.package_name, rule.version) for rule in rules if rule.version)
     jobs = latest_rule_jobs([rule.pk for rule in rules])
     open_jobs = open_package_jobs(names)
+    changes = last_software_changes(agent_ids={agent_id for _, agent_id in jobs}, names=names)
     chosen: dict[str, dict[int, UUID]] = {}
     for key, equipment_id, rule_id in SoftwareRuleComputer.objects.filter(
         is_active=True, package_key__in=names
@@ -200,6 +202,7 @@ def evaluate(rules: Sequence[Any], *, now: datetime | None = None) -> dict[UUID,
                 chosen=chosen.get(key, {}),
                 is_test=agent.equipment_id in tests,
                 has_begun_here=bool(begun.get((agent.pk, key, status.target_version))),
+                last_change=changes.get((agent.pk, key)),
             )
         ]
         if not is_genuine(rule, rule.named):
@@ -246,11 +249,12 @@ def _is_for(
     chosen: Mapping[int, UUID],
     is_test: bool,
     has_begun_here: bool,
+    last_change: SoftwareChanged | None,
 ) -> bool:
     """Whether a rule is for this computer. One that another rule names for the package is left to that rule.
 
     A computer that an update left without the package stays in the rule for all, so that it is not overlooked. Where
-    the package was removed after it had worked, only a test computer stays.
+    the package was removed after it had worked, or by a command after the update failed, only a test computer stays.
     """
     if rule.scope == SoftwareRuleScope.SELECTED:
         return agent.equipment_id in {item.equipment_id for item in rule.named}
@@ -258,7 +262,12 @@ def _is_for(
         return False
     if has_package or (is_test and has_begun_here):
         return True
-    return job is not None and has_begun(job) and (is_test or job.state != SoftwareJobState.SUCCEEDED)
+    if job is None or not has_begun(job):
+        return False
+    if is_test:
+        return True
+    was_removed = last_change is not None and last_change.is_removal and last_change.ended_at > job_ended_at(job)
+    return job.state != SoftwareJobState.SUCCEEDED and not was_removed
 
 
 _Begun = Mapping[tuple[int, str, str], Sequence[BegunInstall]]

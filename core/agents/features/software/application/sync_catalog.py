@@ -151,8 +151,10 @@ def _write(model: Any, existing: dict, wanted: dict, fields: tuple[str, ...], *,
 
 def _package_values(entries: list[FeedEntry]) -> dict[str, Any]:
     parsed = [(NuGetVersion.parse(entry.version), entry) for entry in entries]
-    stable = [item for item in parsed if not item[0].is_prerelease]
-    _, latest = max(stable or parsed, key=lambda item: item[0])
+    stable = [item for item in parsed if not item[0].is_prerelease] or parsed
+    # One that cannot be installed (see ``installable_releases``) would make every computer out of date for good.
+    installable = [item for item in stable if item[1].sha512 and 0 < len(item[1].download_url) <= 1000]
+    _, latest = max(installable or stable, key=lambda item: item[0])
     return {
         "name": latest.name,
         "title": _text(latest.title, 200),

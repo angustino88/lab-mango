@@ -7,7 +7,7 @@ stores nothing and has no rules of its own.
 |---|---|
 | `packages`, `installations`, `outdated_computer_count`, `outdated_packages` | `software.public.software_of_lab`; what "out of date" means is in `software/docs/spec.md` |
 | `computers` | `software.public.count_computers` |
-| `failures`, `failed_computer_count` | `software_jobs.public.recent_failures`: what failed in the last 7 days and nobody has asked for again, one entry per package and version |
+| `failures`, `failed_computer_count` | `software_jobs.public.recent_failures`: what failed in the last 7 days and is still open (see the state of a request in its spec), one entry per package and version |
 | `problem_rules` | `software_rules.public.rules_with_a_problem`; paused rules are left out |
 | `attention_count` | Failures, computers that are not ready and rules with a problem. The lists hold at most 5 of each |
 

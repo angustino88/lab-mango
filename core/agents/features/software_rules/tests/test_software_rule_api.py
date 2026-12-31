@@ -153,6 +153,7 @@ def test_a_rule_that_does_not_exist(operator_client):
 
 def test_the_number_of_queries_does_not_grow(operator_client, django_assert_num_queries):
     post_rule(operator_client, test_agent_ids=[computer("9.0.0").pk])
+    application.apply_rules()
     with CaptureQueriesContext(connection) as captured:
         assert operator_client.get(RULES).status_code == 200
     before = len(captured)

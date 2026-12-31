@@ -211,6 +211,8 @@ def _carried_over(previous: SoftwareRule, command: CreateSoftwareRuleInput, pack
     if previous.package_name.lower() != package_name.lower():
         return {}
     named = list(previous.computers.all())
+    if not is_genuine(previous, named):
+        return {}  # somebody may have added them in the database; saving must not vouch for them
     active = AgentIdentity.objects.filter(
         equipment_id__in=[item.equipment_id for item in named], state=AgentIdentity.State.ACTIVE
     )

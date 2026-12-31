@@ -7,6 +7,7 @@ from datetime import timedelta
 import pytest
 from django.utils import timezone
 
+from core.agents.features.commands.public import QueueCommandInput, queue_command
 from core.agents.features.commands.tests.conftest import make_user
 from core.agents.features.software_jobs import application as software_jobs
 from core.agents.features.software_rules import application
@@ -211,6 +212,21 @@ def test_a_test_computer_that_lost_it_by_hand_holds_the_others_back(operator_cli
     a_day_passes()
     application.apply_rules()
     assert states()[other.pk] == "test_computers"
+
+
+def test_a_package_removed_after_a_failed_update_does_not_come_back(operator, operator_client):
+    identity = computer("9.0.0")
+    make(operator_client)
+    application.apply_rules()
+    software_jobs.start_waiting_jobs()
+    end_command(identity.pk, "failed")
+    assert states() == {identity.pk: "failed"}
+    queue_command(
+        QueueCommandInput(agent_id=identity.pk, action="remove_software", package_name="7zip"), actor=operator
+    )
+    end_command(identity.pk)
+    report(identity, "")
+    assert states() == {}
 
 
 def test_a_computer_that_lost_the_package_in_an_update_is_shown_as_failed(operator_client):
@@ -554,6 +570,14 @@ def test_a_test_computer_without_an_agent_is_not_lost_unseen(operator_client, wi
         away.equipment_id: True,
     }
     assert application.apply_rules() == 0
+
+
+def test_computers_added_in_the_database_are_not_taken_over(operator_client, with_one_away):
+    rule, here, _ = with_one_away
+    SoftwareRuleComputer.objects.filter(rule_id=rule["id"]).update(is_test=False)
+    body = {"scope": "selected", "agent_ids": [here.pk], "replaces_id": rule["id"]}
+    saved = post_rule(operator_client, **body).json()["data"]
+    assert set(named(saved["id"])) == {here.equipment_id}
 
 
 def test_a_rule_for_another_package_takes_nothing_over(operator_client, with_one_away):

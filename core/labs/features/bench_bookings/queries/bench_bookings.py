@@ -212,7 +212,9 @@ def bookings_in_progress(*, computing_ids: Collection[int]) -> dict[int, Booking
     bookings = BenchBooking.objects.filter(bench_id__in=set(benches.values()), status=BookingStatus.IN_PROGRESS)
     found = {
         bench_id: BookingInProgressFacts(booking_id, ends_at)
-        for bench_id, booking_id, ends_at in bookings.order_by("ends_at", "pk").values_list("bench_id", "pk", "ends_at")
+        for bench_id, booking_id, ends_at in bookings.order_by("ends_at", "pk").values_list(
+            "bench_id", "pk", "ends_at"
+        )
     }
     return {computer: found[bench_id] for computer, bench_id in benches.items() if bench_id in found}
 

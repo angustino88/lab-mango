@@ -3,14 +3,24 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 from django.utils import timezone
 
+from core.agents.features.commands.public import QueueCommandInput, queue_command
 from core.agents.features.commands.tests.conftest import make_agent
 from core.agents.features.software_jobs import application
-from core.agents.models import AgentCommand, AgentIdentity, SoftwareBatch, SoftwareJob, SoftwarePackage
+from core.agents.features.software_jobs.queries import recent_failures
+from core.agents.features.software_rules.application import apply_rules
+from core.agents.models import (
+    AgentCommand,
+    AgentIdentity,
+    SoftwareBatch,
+    SoftwareJob,
+    SoftwarePackage,
+    SoftwareRelease,
+)
 from core.labs.models import Equipment
 
 from .conftest import BATCHES, install, post_batch, remove, set_software
@@ -177,14 +187,154 @@ def test_a_command_the_signer_refused_counts_as_failed(operator_client, ready_ag
     assert get(operator_client, f"/{batch}")["state"]["value"] == "failed"
 
 
-def test_two_failures_of_one_package_are_one_until_it_works(run, operator_client, ready_agent, failed):  # noqa: F811
-    from core.agents.features.software_jobs.queries import failed_jobs
+def open_failures(agent):
+    found = recent_failures(since=timezone.now() - timedelta(days=1))
+    return [(item.package_name, item.version) for item in found if agent.pk in item.agent_ids]
 
+
+def test_two_failures_of_one_package_are_one_until_it_works(run, operator_client, ready_agent, failed):  # noqa: F811
     run(post_batch, operator_client, [ready_agent[0]], [install()])
     finish(run, ready_agent, "failed")
-    mine = failed_jobs().filter(agent=ready_agent[0])
-    assert mine.count() == 1
+    assert open_failures(ready_agent[0]) == [("7zip", "23.1.0")]
     set_software(ready_agent[0], [("chocolatey", "2.5.1")])
     run(post_batch, operator_client, [ready_agent[0]], [install("7ZIP")])
     finish(run, ready_agent)
-    assert mine.count() == 0
+    assert open_failures(ready_agent[0]) == []
+
+
+def test_a_command_from_the_computers_own_panel_solves_a_failure(run, operator, operator_client, ready_agent):  # noqa: F811
+    batch = run(post_batch, operator_client, [ready_agent[0]], [install("7zip", "9.0.0")]).json()["data"]["id"]
+    finish(run, ready_agent, "failed")
+    assert get(operator_client, f"/{batch}")["can_retry"] is True
+    run(
+        queue_command,
+        QueueCommandInput(
+            agent_id=ready_agent[0].pk, action="install_software", package_name="7zip", version="23.1.0"
+        ),
+        actor=operator,
+    )
+    finish(run, ready_agent)
+    assert open_failures(ready_agent[0]) == []
+    assert get(operator_client, f"/{batch}")["can_retry"] is False
+    assert retry(operator_client, batch).status_code == 409  # it would bring the old version back
+
+
+@pytest.mark.parametrize(("version", "is_open"), [("23.1", False), ("9.0.0", True)])
+def test_a_report_with_the_wanted_version_solves_a_failure(operator_client, ready_agent, failed, version, is_open):
+    set_software(ready_agent[0], [("chocolatey", "2.5.1"), ("7Zip", version)])
+    assert bool(open_failures(ready_agent[0])) is is_open
+
+
+def test_a_report_without_the_package_solves_a_failed_removal(operator_client, other_agent, failed):
+    set_software(other_agent[0], [("chocolatey", "2.5.1"), ("old", "1.0")])
+    assert open_failures(other_agent[0]) == [("old", "")]
+    set_software(other_agent[0], [("chocolatey", "2.5.1")])
+    assert open_failures(other_agent[0]) == []
+
+
+def test_the_failure_of_a_rule_that_was_replaced_is_not_retried(run, operator_client, ready_agent):  # noqa: F811
+    def save(**body):
+        body = {"package_name": "7zip", "scope": "installed", **body}
+        key = str(uuid.uuid4())
+        return operator_client.post("/api/software-rules", body, format="json", HTTP_IDEMPOTENCY_KEY=key).json()[
+            "data"
+        ]
+
+    set_software(ready_agent[0], [("chocolatey", "2.5.1"), ("7zip", "9.0.0")])
+    rule = save()
+    run(apply_rules)
+    finish(run, ready_agent, "failed")
+    batch = get(operator_client)[0]
+    assert batch["can_retry"] is True
+    save(version="9.0.0", replaces_id=rule["id"])
+    assert get(operator_client, f"/{batch['id']}")["can_retry"] is False
+    assert open_failures(ready_agent[0]) == []
+    assert retry(operator_client, batch["id"]).status_code == 409
+
+
+def test_what_left_the_repository_does_not_block_the_rest(run, operator_client, ready_agent):  # noqa: F811
+    batch = run(post_batch, operator_client, [ready_agent[0]], [install(), install("driver", "1.0.0")]).json()
+    batch = batch["data"]["id"]
+    finish(run, ready_agent, "failed")
+    finish(run, ready_agent, "failed")
+    SoftwareRelease.objects.filter(package__name="7zip").update(is_listed=False)
+    again = retry(operator_client, batch)
+    assert [item["package_name"] for item in again.json()["data"]["changes"]] == ["driver"]
+    operator_client.post(f"{BATCHES}/{again.json()['data']['id']}/actions/cancel")
+    SoftwareRelease.objects.update(is_listed=False)
+    assert get(operator_client, f"/{batch}")["can_retry"] is False
+    assert retry(operator_client, batch).status_code == 409
+
+
+def test_a_computer_without_its_agent_is_not_retried(operator_client, ready_agent, other_agent, failed):
+    AgentIdentity.objects.filter(pk=ready_agent[0].pk).update(state="revoked")
+    batch = retry(operator_client, failed).json()["data"]
+    assert (batch["computer_count"], batch["equipment"]["id"]) == (1, other_agent[0].equipment_id)
+    operator_client.post(f"{BATCHES}/{batch['id']}/actions/cancel")
+    AgentIdentity.objects.update(state="revoked")
+    assert get(operator_client, f"/{failed}")["can_retry"] is False
+
+
+def test_a_retry_takes_no_input(operator_client, failed):
+    path = f"{BATCHES}/{failed}/actions/retry"
+    for body in ({"is_booking_override": True}, {"agent_ids": [1]}):
+        response = operator_client.post(path, body, format="json", HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4()))
+        assert response.status_code == 422, response.json()
+    assert SoftwareBatch.objects.count() == 1
+    assert operator_client.post(path, {}, format="json", HTTP_IDEMPOTENCY_KEY=str(uuid.uuid4())).status_code == 200
+
+
+# --- What somebody wrote into the database ------------------------------------------------------------------------
+
+
+def assert_not_retried(client, batch_id):
+    before = SoftwareJob.objects.count()
+    assert get(client, f"/{batch_id}")["can_retry"] is False
+    assert retry(client, batch_id).status_code == 409
+    assert SoftwareJob.objects.count() == before
+
+
+@pytest.mark.parametrize("code", ["", "waited_too_long"])
+def test_a_job_nobody_asked_for_is_not_retried(operator_client, ready_agent, code):
+    batch = post_batch(operator_client, [ready_agent[0]], [install()]).json()["data"]["id"]
+    SoftwareJob.objects.update(package_name="driver", version="1.0.0", request_mac="f" * 64)
+    assert application.start_waiting_jobs() == 0
+    if code:  # as if the server had given up a genuine job
+        SoftwareJob.objects.update(result_code=code, request_mac="f" * 64)
+    assert get(operator_client, f"/{batch}")["state"]["value"] == "failed"
+    assert_not_retried(operator_client, batch)
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"action": "remove_software", "package_name": "notepad", "version": ""},
+        {"package_name": "driver", "version": "1.0.0"},
+        {"agent": True},
+    ],
+)
+def test_a_failed_job_changed_afterwards_is_not_retried(run, operator_client, ready_agent, change):  # noqa: F811
+    batch = run(post_batch, operator_client, [ready_agent[0]], [install()]).json()["data"]["id"]
+    finish(run, ready_agent, "failed")
+    change = {**change, "agent": make_agent()[0]} if "agent" in change else change
+    SoftwareJob.objects.update(**change)
+    assert_not_retried(operator_client, batch)
+
+
+def test_a_job_that_was_given_up_is_retried_but_cannot_be_brought_back(operator_client, ready_agent):
+    batch = post_batch(operator_client, [ready_agent[0]], [install()]).json()["data"]["id"]
+    set_software(ready_agent[0], [], not_ready_reason="chocolatey_missing")
+    assert application.start_waiting_jobs() == 0
+    assert get(operator_client, f"/{batch}")["can_retry"] is True
+    set_software(ready_agent[0], [("chocolatey", "2.5.1")])
+    SoftwareJob.objects.update(status="waiting", completed_at=None)
+    assert application.start_waiting_jobs() == 0
+    assert SoftwareJob.objects.get().result_code == "not_requested_here"
+    assert_not_retried(operator_client, batch)
+
+
+def test_a_cancelled_job_shown_as_failed_is_not_retried(operator_client, ready_agent):
+    batch = post_batch(operator_client, [ready_agent[0]], [install()]).json()["data"]["id"]
+    operator_client.post(f"{BATCHES}/{batch}/actions/cancel")
+    SoftwareJob.objects.update(status="not_started", cancelled_by=None, result_code="waited_too_long")
+    assert_not_retried(operator_client, batch)

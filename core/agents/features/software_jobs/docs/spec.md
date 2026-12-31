@@ -37,7 +37,7 @@ scheduled task then gives it its place back. `waits_for` says what a waiting job
 | It starts only while the computer's service is there (seen within `AGENT_HEALTH_OFFLINE_S`). The desktop app keeps a computer online without it, but only the service collects commands | same |
 | All rules of a command are checked when the job starts, not when it is requested: booking, readiness, repository, and the operator's right (when it is signed) | `commands.public.queue_command` |
 | While a booking is in progress on the computer, its jobs wait. With `is_booking_override` and a reason they go ahead, but only for the booking that was in progress on that computer when the batch was requested (`override_booking_id`); nobody decided about another one. Checked again when the computer collects the command, with or without an override | same; `commands.application.dispatch_pending_commands` |
-| A job carries a keyed hash (`request_mac`) of what was requested and by whom; a row that the application did not write never becomes a command (`not_requested_here`). A cancelled or given-up job loses it | `application.job_mac` |
+| A job carries a keyed hash (`request_mac`) of what was requested and by whom; a row that the application did not write never becomes a command (`not_requested_here`). A cancelled job loses it. A given-up job keeps a second kind, which proves that it was asked for and cannot start it | `proof.py` |
 | A job that fails or cannot start does not stop the ones behind it | `application.start_next_job` |
 | A command the computer never collected gives its job the place back. That cannot run a job twice: the agent acts only after the server accepted its `acked`, which it refuses for an ended command | `application._put_back` |
 | After a command that timed out or was refused by the agent, the rest of the same batch on that computer ends as `computer_not_answering` | `application.start_next_job` |
@@ -54,7 +54,7 @@ scheduled task then gives it its place back. `waits_for` says what a waiting job
 | `GET /api/software-batches?states=&origin=&q=` | Requests, newest first, each with what it changes, its state and the number of computers per state. `origin`: `operator` or `rule`. `q`: a package or a computer |
 | `GET /api/software-batches/{batch_id}` | One of them |
 | `GET /api/software-batches/{batch_id}/computers?state=` | How each of its computers goes, with its jobs |
-| `POST /api/software-batches/{batch_id}/actions/retry` | Asks again for what failed, only on the computers where it failed, as a new batch of the caller and without the booking override. `Idempotency-Key` required. `409 nothing_to_retry` when nothing failed or somebody has asked for it again |
+| `POST /api/software-batches/{batch_id}/actions/retry` | Asks again for what failed, only on the computers where it failed, as a new batch of the caller and without the booking override. Takes no body. `Idempotency-Key` required. `409 nothing_to_retry` when `can_retry` is false |
 | `POST /api/software-batches/{batch_id}/actions/cancel` | Cancels every job no computer has begun. Safe to repeat |
 | `GET /api/software-jobs?state=&batch_id=&agent_id=` | Jobs of all computers, newest request first |
 | `POST /api/software-jobs/{job_id}/actions/cancel` | Cancels one job its computer has not begun (`409 not_cancellable`) |
@@ -69,8 +69,12 @@ its jobs is in: `running`, `waiting`, `failed`, `cancelled`, `succeeded`.
 
 - `cancelled` is what nobody wanted any more: cancelled by hand, or its rule changed. Everything else that did not work
   is `failed`, also a command the server refused to sign.
-- A failure is open until somebody asks for the same package on that computer again. A new request that was cancelled
-  does not close it.
+- A failure is open until somebody asks for the same package on that computer again (a new request that was cancelled
+  does not count), a command from the computer's own panel installs or removes the package, the computer reports what
+  was asked for, its rule ends or is replaced, or the computer loses its agent. The overview shows the open ones.
+- `can_retry` is true when one of the open failures can be asked for again: the row carries its proof, so that asking
+  again never vouches for a job that somebody wrote into the database, and the repository still has the version. What it
+  no longer has is left out.
 
 ## Known limits
 

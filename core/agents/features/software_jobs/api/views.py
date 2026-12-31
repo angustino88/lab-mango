@@ -7,6 +7,7 @@ from uuid import UUID
 
 from drf_api_contracts import OperationContract, ResponseContract
 from drf_spectacular.utils import OpenApiParameter
+from rest_framework import serializers
 
 from core.common.api.api_views import AppListAPIView
 from core.common.api.command_views import CommandAPIView
@@ -135,6 +136,9 @@ class SoftwareBatchRetryAPIView(_OperatorView):
 
     def handle_post(self, request, batch_id: UUID, **kwargs):
         _, error = self.validate_query()
+        if error is None:
+            # Nothing can be chosen here: whoever sends an override or computers must hear that they do not count.
+            _, error = self.validate_request(serializer_class=serializers.Serializer)
         return error or self.idempotent(
             lambda: self._execute(
                 lambda: application.retry_software_batch(batch_id, actor=self.acting_user),

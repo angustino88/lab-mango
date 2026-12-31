@@ -7,7 +7,7 @@ from .application import (
     queue_command,
     report_command,
 )
-from .contracts import MAX_REASON, MAX_TTL_SECONDS, CommandReportInput, QueueCommandInput
+from .contracts import MAX_REASON, MAX_TTL_SECONDS, CommandReportInput, QueueCommandInput, SoftwareChanged
 from .exceptions import (
     AgentCommandNotFound,
     BookingInProgress,
@@ -16,7 +16,7 @@ from .exceptions import (
     CommandsUnavailable,
     IllegalCommandReport,
 )
-from .queries import command_verify_keys, open_commands, pending_command_count
+from .queries import command_verify_keys, last_software_changes, open_commands, pending_command_count
 from .signals import command_finished
 from .signing import commands_enabled
 
@@ -32,11 +32,13 @@ __all__ = [
     "CommandsUnavailable",
     "IllegalCommandReport",
     "QueueCommandInput",
+    "SoftwareChanged",
     "cancel_command",
     "command_finished",
     "command_verify_keys",
     "commands_enabled",
     "dispatch_pending_commands",
+    "last_software_changes",
     "open_commands",
     "pending_command_count",
     "queue_command",

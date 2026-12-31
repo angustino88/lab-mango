@@ -2,16 +2,25 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from uuid import UUID
 
 from django.db.models import BooleanField, ExpressionWrapper, Q, QuerySet
+from django.db.models.fields.json import KeyTextTransform
+from django.db.models.functions import Lower
 from django.utils import timezone
 
-from core.agents.models import OPEN_COMMAND_STATUSES, AgentCommand, AgentCommandStatus, AgentIdentity
+from core.agents.models import (
+    OPEN_COMMAND_STATUSES,
+    AgentCommand,
+    AgentCommandAction,
+    AgentCommandStatus,
+    AgentIdentity,
+)
 from core.common.domain.errors import NotFound
 
 from . import signing
+from .contracts import SoftwareChanged
 from .exceptions import AgentCommandNotFound
 
 
@@ -83,6 +92,31 @@ def pending_command_count(identity: AgentIdentity) -> int:
     ).count()
 
 
+def last_software_changes(
+    *, agent_ids: Collection[int], names: Collection[str]
+) -> dict[tuple[int, str], SoftwareChanged]:
+    """The last command that installed or removed each of these packages (lowercase) on each of these computers and
+    worked, by agent and package. One query."""
+    commands = (
+        AgentCommand.objects.annotate(package_key=Lower(KeyTextTransform("package_name", "params")))
+        .filter(
+            agent_id__in=agent_ids,
+            action__in=(AgentCommandAction.INSTALL_SOFTWARE, AgentCommandAction.REMOVE_SOFTWARE),
+            status=AgentCommandStatus.SUCCEEDED,
+            package_key__in=names,
+        )
+        .order_by("agent_id", "package_key", "-completed_at")
+        .distinct("agent_id", "package_key")
+    )
+    return {
+        (agent_id, key): SoftwareChanged(is_removal=action == AgentCommandAction.REMOVE_SOFTWARE, ended_at=ended_at)
+        for agent_id, key, action, ended_at in commands.values_list(
+            "agent_id", "package_key", "action", "completed_at"
+        )
+        if ended_at is not None  # agent_command_completed_iff_terminal
+    }
+
+
 def command_verify_keys() -> list[dict[str, str]]:
     """Public keys an agent pins to verify commands; empty when commands are not configured."""
     if not signing.commands_enabled():
@@ -93,6 +127,7 @@ def command_verify_keys() -> list[dict[str, str]]:
 __all__ = [
     "command_verify_keys",
     "get_agent_command",
+    "last_software_changes",
     "list_agent_commands",
     "list_commands",
     "pending_command_count",

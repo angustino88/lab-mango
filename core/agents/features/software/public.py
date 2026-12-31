@@ -20,7 +20,7 @@ from .queries import (
     software_of_lab,
     software_reports,
 )
-from .versions import NuGetVersion, is_package_name, is_version
+from .versions import NuGetVersion, is_package_name, is_same_version, is_version
 
 __all__ = [
     "MAX_FILES",
@@ -38,6 +38,7 @@ __all__ = [
     "download_access",
     "ensure_ready",
     "is_package_name",
+    "is_same_version",
     "is_version",
     "list_software_computers",
     "offered_packages",

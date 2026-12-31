@@ -9,11 +9,11 @@ from typing import Any
 from uuid import UUID
 
 from django.db import models
-from django.db.models import BooleanField, Case, Exists, ExpressionWrapper, OuterRef, Q, QuerySet, Value, When
+from django.db.models import BooleanField, Case, Exists, ExpressionWrapper, Min, OuterRef, Q, QuerySet, Value, When
 from django.db.models.functions import Lower
 
-from core.agents.features.commands.public import BookingInProgress
-from core.agents.features.software.public import package_titles
+from core.agents.features.commands.public import BookingInProgress, last_software_changes
+from core.agents.features.software.public import is_same_version, offered_releases, package_titles, software_reports
 from core.agents.models import (
     OPEN_COMMAND_STATUSES,
     AgentCommandStatus,
@@ -29,6 +29,7 @@ from core.labs.features.bench_bookings.public import bookings_in_progress
 
 from .contracts import MAX_FAILURES, MAX_JOBS, BatchComputer, BegunInstall, SoftwareFailure
 from .exceptions import SoftwareBatchNotFound, SoftwareJobNotFound
+from .proof import was_requested
 
 
 class SoftwareJobState(models.TextChoices):
@@ -241,15 +242,61 @@ def job_ended_at(job: SoftwareJob) -> datetime:
     return ended or job.created_at
 
 
-def failed_jobs() -> QuerySet[SoftwareJob]:
-    """Jobs that did not work, where nobody has asked for the same package on that computer again since."""
+def _failed_jobs() -> QuerySet[SoftwareJob]:
+    """Jobs that did not work on a computer that still has its agent, where no newer job asks for the same package.
+    Not those of a rule that has ended or was replaced."""
     jobs = SoftwareJob.objects.annotate(outcome=_outcome())
     newer = jobs.exclude(outcome=DeploymentState.CANCELLED).filter(
         agent_id=OuterRef("agent_id"),
         package_name__iexact=OuterRef("package_name"),
         created_at__gt=OuterRef("created_at"),
     )
-    return jobs.filter(~Exists(newer), outcome=DeploymentState.FAILED)
+    return (
+        jobs.filter(~Exists(newer), outcome=DeploymentState.FAILED)
+        .filter(agent__state=AgentIdentity.State.ACTIVE, batch__rule__ended_at__isnull=True)
+        .select_related("batch", "command")
+        .defer("command__result", "command__envelope", "command__params")
+    )
+
+
+def _still_failed(jobs: Collection[SoftwareJob]) -> list[SoftwareJob]:
+    """Those of ``_failed_jobs`` that were not solved another way since: by a command from the computer's own panel,
+    or because the computer reports what the job asked for. Two queries."""
+    if not jobs:
+        return []
+    names = {job.package_name.lower() for job in jobs}
+    changes = last_software_changes(agent_ids={job.agent_id for job in jobs}, names=names)
+    reports = software_reports(names)
+
+    def is_solved(job: SoftwareJob) -> bool:
+        key, ended = job.package_name.lower(), job_ended_at(job)
+        change = changes.get((job.agent_id, key))
+        if change is not None and change.ended_at > ended:
+            return True
+        report = reports.get(job.agent_id)
+        if report is None or report.reported_at <= ended:
+            return False
+        installed = report.versions.get(key, "")
+        if job.action == SoftwareJobAction.REMOVE_SOFTWARE:
+            return not installed
+        return is_same_version(installed, job.version)
+
+    return [job for job in jobs if not is_solved(job)]
+
+
+def retryable_jobs(batch_ids: Collection[UUID]) -> list[SoftwareJob]:
+    """What failed in these batches and can be asked for again: it still fails, somebody asked for it here, and the
+    repository still has it. At most four queries."""
+    failed = _failed_jobs().filter(batch_id__in=batch_ids)
+    jobs = [job for job in _still_failed(list(failed)) if was_requested(job)]
+    installs = {(job.package_name, job.version) for job in jobs if job.action == SoftwareJobAction.INSTALL_SOFTWARE}
+    offered = offered_releases(installs) if installs else {}
+    return [
+        job
+        for job in jobs
+        if job.action == SoftwareJobAction.REMOVE_SOFTWARE
+        or (job.package_name.lower(), job.version.lower()) in offered
+    ]
 
 
 def list_software_batches(
@@ -268,25 +315,22 @@ def list_software_batches(
         )
         batches = batches.filter(Exists(found))
     if states:
-        jobs = SoftwareJob.objects.annotate(outcome=_outcome()).filter(batch_id=OuterRef("pk"))
-        batches = batches.annotate(
-            state=Case(
-                *(
-                    When(Exists(jobs.filter(outcome=state)), then=Value(state))
-                    for state in DeploymentState.values
-                    if state != DeploymentState.SUCCEEDED
-                ),
-                default=Value(DeploymentState.SUCCEEDED.value),
-                output_field=models.CharField(),
-            )
-        ).filter(state__in=states)
+        # One pass over the jobs. Asking for every batch on its own took seconds with a long history.
+        order = {state: place for place, state in enumerate(DeploymentState.values)}
+        place = Case(
+            *(When(outcome=state, then=Value(number)) for state, number in order.items()),
+            output_field=models.IntegerField(),
+        )
+        found = SoftwareJob.objects.order_by().annotate(outcome=_outcome()).values("batch_id")
+        found = found.annotate(first=Min(place)).filter(first__in=[order[state] for state in states])
+        batches = batches.filter(pk__in=found.values("batch_id"))
     return batches.order_by("-created_at", "-pk")
 
 
 class BatchPages:
     """A list of batches for the paginator. Each batch it gives out carries ``state``, ``computer_counts`` (computers
     in each ``DeploymentState``), ``computer_count``, ``equipment`` when it is for one computer only, ``changes`` and
-    ``can_retry``. Four more queries."""
+    ``can_retry``. Four more queries, and four for what failed."""
 
     ordered = True
 
@@ -310,7 +354,7 @@ class BatchPages:
         titles = package_titles({name for found in changes.values() for _, name, _ in found})
         single = {next(iter(found)) for found in outcomes.values() if len(found) == 1}
         agents = AgentIdentity.objects.select_related("equipment").in_bulk(single)
-        retryable = set(failed_jobs().filter(batch_id__in=ids).values_list("batch_id", flat=True))
+        retryable = {job.batch_id for job in retryable_jobs(ids)}
         for batch in batches:
             computers = {agent_id: _worst(found) for agent_id, found in outcomes[batch.pk].items()}
             counts = Counter(computers.values())
@@ -365,20 +409,14 @@ def list_batch_computers(batch_id: UUID, *, state: str = "") -> list[BatchComput
 
 
 def recent_failures(*, since: datetime) -> list[SoftwareFailure]:
-    """What did not work since then and nobody has asked for again, by package and version, the newest first. Only
-    computers that still have an active agent. Two queries."""
+    """What did not work since then and is not solved, by package and version, the newest first. Four queries."""
     jobs = (
-        failed_jobs()
-        .filter(
-            Q(completed_at__gte=since) | Q(command__completed_at__gte=since),
-            agent__state=AgentIdentity.State.ACTIVE,
-        )
-        .select_related("command")
-        .defer("command__result", "command__envelope", "command__params")
+        _failed_jobs()
+        .filter(Q(completed_at__gte=since) | Q(command__completed_at__gte=since))
         .order_by("-created_at", "pk")
     )
     found: dict[tuple[str, str, str], list[SoftwareJob]] = {}
-    for job in jobs[:MAX_FAILURES]:
+    for job in _still_failed(jobs[:MAX_FAILURES]):
         found.setdefault((job.action, job.package_name.lower(), job.version), []).append(job)
     titles = package_titles({key for _, key, _ in found})
     return [
@@ -406,7 +444,6 @@ __all__ = [
     "SoftwareJobWaitReason",
     "away",
     "begun_installs",
-    "failed_jobs",
     "get_software_batch",
     "get_software_job",
     "has_begun",
@@ -417,4 +454,5 @@ __all__ = [
     "list_software_jobs",
     "open_package_jobs",
     "recent_failures",
+    "retryable_jobs",
 ]

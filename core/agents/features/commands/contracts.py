@@ -57,3 +57,11 @@ class CommandReportInput:
     result_code: str = ""
     detail: str = ""
     result: dict[str, Any] | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class SoftwareChanged:
+    """A command that installed or removed a package, and worked."""
+
+    is_removal: bool
+    ended_at: datetime

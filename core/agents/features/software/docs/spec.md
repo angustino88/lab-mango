@@ -51,7 +51,7 @@ passes.
 
 ## Out of date
 
-A package on a computer is out of date when it is older than the newest version in the repository. When a rule keeps the
+A package on a computer is out of date when it is older than the newest version that can be installed. When a rule keeps the
 package at another version there, that version counts instead: first the rule that names the computer, then the rule for
 all (`lab.py`). Software that is not in the repository is never out of date. The numbers count computers with an active
 agent, also when they are offline, by their last report.

@@ -16,11 +16,10 @@ Lock order: the computer, its agent, then jobs (by agent, then in their running 
 
 from __future__ import annotations
 
-import json
 import logging
 import random
 from collections.abc import Collection, Iterable, Mapping, Sequence
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -28,7 +27,6 @@ from celery.exceptions import SoftTimeLimitExceeded
 from django.db import transaction
 from django.db.models import Exists, OuterRef, Q
 from django.utils import timezone
-from django.utils.crypto import constant_time_compare, salted_hmac
 
 from core.agents.features.commands.public import (
     MAX_REASON,
@@ -76,7 +74,8 @@ from .contracts import (
     SoftwareChange,
 )
 from .exceptions import NothingToRetry, SoftwareBatchNotFound, SoftwareJobNotFound, TooManyWaitingJobs
-from .queries import NEVER_COLLECTED, RULE_CHANGED, failed_jobs
+from .proof import given_up_mac, job_mac, may_start
+from .queries import NEVER_COLLECTED, RULE_CHANGED, retryable_jobs
 
 logger = logging.getLogger(__name__)
 
@@ -98,7 +97,8 @@ def create_software_batch(command: CreateSoftwareBatchInput, *, actor: Any) -> S
 
 
 def retry_software_batch(batch_id: UUID, *, actor: Any) -> SoftwareBatch:
-    """Ask again for what did not work in a batch, on the computers where it did not, as a new batch of this operator.
+    """Ask again for what still does not work of a batch, on the computers where it does not, as a new batch of this
+    operator.
 
     Without the override of the first one: that was about a booking of its time. Called twice it does it once, because
     the new jobs are newer than the failed ones; the lock on the batch makes the second call see them.
@@ -108,10 +108,9 @@ def retry_software_batch(batch_id: UUID, *, actor: Any) -> SoftwareBatch:
     with transaction.atomic():
         if SoftwareBatch.objects.select_for_update().filter(pk=batch_id).first() is None:
             raise SoftwareBatchNotFound()
-        jobs = failed_jobs().filter(batch_id=batch_id, agent__state=AgentIdentity.State.ACTIVE).order_by("position")
         wanted: dict[int, set[str]] = {}
         changes: dict[str, SoftwareChange] = {}
-        for job in jobs:
+        for job in sorted(retryable_jobs([batch_id]), key=lambda job: job.position):
             wanted.setdefault(job.agent_id, set()).add(job.package_name.lower())
             changes.setdefault(job.package_name.lower(), SoftwareChange(job.action, job.package_name, job.version))
         if not wanted:
@@ -209,8 +208,10 @@ def start_waiting_jobs() -> int:
 
 @transaction.atomic
 def _give_up_old_jobs(now: datetime) -> None:
-    old = SoftwareJob.objects.select_for_update(skip_locked=True).filter(
-        status=J.WAITING, created_at__lte=now - timedelta(days=MAX_WAIT_DAYS)
+    old = (
+        SoftwareJob.objects.select_for_update(of=("self",), skip_locked=True)
+        .select_related("batch")
+        .filter(status=J.WAITING, created_at__lte=now - timedelta(days=MAX_WAIT_DAYS))
     )
     for job in old.order_by("pk")[:MAX_JOBS]:
         _end(job, now, *_WAITED_TOO_LONG)
@@ -268,7 +269,7 @@ def start_next_job(agent_id: int, *, now: datetime | None = None) -> bool:
         waiting = waiting.filter(override_booking_id=booking.booking_id)
     given_up: dict[UUID, bool] = {}
     for job in waiting[:TRIES_PER_RUN]:
-        if not constant_time_compare(job.request_mac, job_mac(job)):
+        if not may_start(job):
             _end(job, now, "not_requested_here", "Lab Mango did not write this job.")
             continue
         if job.created_at <= now - timedelta(days=MAX_WAIT_DAYS):
@@ -435,8 +436,9 @@ def _cancel(job: SoftwareJob, actor: Any) -> None:
 
 
 def _end(job: SoftwareJob, now: datetime, code: str, detail: str) -> None:
+    was_genuine = may_start(job)
     job.status, job.completed_at, job.result_code, job.result_detail = J.NOT_STARTED, now, code[:64], detail[:1024]
-    job.request_mac = ""
+    job.request_mac = given_up_mac(job) if was_genuine else ""
     job.save(update_fields=["status", "completed_at", "result_code", "result_detail", "request_mac"])
     logger.info(
         "software_job.not_started", extra={"job_id": str(job.pk), "agent_id": job.agent_id, "result_code": code}
@@ -447,29 +449,6 @@ def _has_given_up(job: SoftwareJob) -> bool:
     return SoftwareJob.objects.filter(
         batch_id=job.batch_id, agent_id=job.agent_id, command__status__in=_COMPUTER_GAVE_UP
     ).exists()
-
-
-def job_mac(job: SoftwareJob) -> str:
-    """Proof that this application accepted the job, like ``request_mac`` of a command: whoever can only write to the
-    database cannot make up a job or change one. A job that is cancelled or given up loses its proof; whoever kept a
-    copy of the row can still put that back."""
-    batch = job.batch
-    value = [
-        str(job.pk),
-        str(job.batch_id),
-        job.agent_id,
-        job.position,
-        job.action,
-        job.package_name,
-        job.version,
-        batch.override_active_session,
-        job.override_booking_id,
-        batch.reason,
-        batch.created_by_id,
-        str(batch.rule_id or ""),
-        job.created_at.astimezone(UTC).isoformat(),
-    ]
-    return salted_hmac("core.agents.software_jobs.request", json.dumps(value), algorithm="sha256").hexdigest()
 
 
 def _command(job: SoftwareJob, *, is_override: bool) -> QueueCommandInput:
