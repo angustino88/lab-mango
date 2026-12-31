@@ -17,13 +17,14 @@ from django.utils import timezone
 from config.celery_app import app
 from core.agents.features.commands.application import RATE_LIMIT_COUNT, reconcile_commands, report_command
 from core.agents.features.commands.contracts import CommandReportInput, QueueCommandInput
-from core.agents.features.commands.exceptions import CommandAlreadyOpen
+from core.agents.features.commands.exceptions import CommandAlreadyOpen, IllegalCommandReport
 from core.agents.features.commands.tests.conftest import client_for, make_agent, make_user
-from core.agents.features.commands.tests.test_restart_commands import CLAIM, agent_post, create, error_code, report
+from core.agents.features.commands.tests.test_restart_commands import CLAIM, agent_post, create, error_code
 from core.agents.features.software_jobs import application, tasks
 from core.agents.models import AgentCommand, SoftwareBatch, SoftwareJob
+from core.labs.models import BenchBooking
 
-from .conftest import BATCHES, install, post_batch, remove
+from .conftest import BATCHES, install, post_batch, remove, set_software
 from .test_software_jobs import finish, run, states  # noqa: F401 - run is a fixture
 
 pytestmark = [pytest.mark.django_db, pytest.mark.usefixtures("signing_key", "catalog")]
@@ -169,24 +170,24 @@ def test_a_job_and_a_command_of_an_operator_share_the_computer(race, operator, r
 
 
 @two_connections
-def test_a_batch_cancel_leaves_a_command_the_computer_has_just_begun(monkeypatch, operator, ready_agent, two_waiting):
+@pytest.mark.parametrize("is_computer_first", [True, False])
+def test_a_command_is_cancelled_or_begun_but_not_both(race, operator, ready_agent, two_waiting, is_computer_first):
     identity, key = ready_agent
     assert application.start_next_job(identity.pk)
     assert agent_post(identity, key, CLAIM).status_code == 200
-    command = AgentCommand.objects.get()
-    cancel_command = application.cancel_command
+    begin = CommandReportInput(command_id=AgentCommand.objects.get().pk, status="acked")
 
-    def begun_meanwhile(**kwargs):
-        with ThreadPoolExecutor(max_workers=1) as pool:
-            begin = CommandReportInput(command_id=command.pk, status="acked")
-            pool.submit(in_thread, report_command, identity, begin).result(timeout=WAIT)
-        return cancel_command(**kwargs)
+    def cancel():
+        application.cancel_software_batch(two_waiting.pk, actor=operator)
 
-    monkeypatch.setattr(application, "cancel_command", begun_meanwhile)
-    application.cancel_software_batch(two_waiting.pk, actor=operator)
-    command.refresh_from_db()
-    assert command.status == "acked"
-    assert states(identity) == [("first", "running"), ("second", "not_completed")]
+    if is_computer_first:
+        report_command(identity, begin)
+        cancel()
+        assert states(identity) == [("first", "running"), ("second", "not_completed")]
+    else:
+        cancelled, begun = race("_lock_commands", cancel, lambda: report_command(identity, begin))
+        assert cancelled is None and isinstance(begun, IllegalCommandReport)
+        assert states(identity) == [("first", "not_completed"), ("second", "not_completed")]
 
 
 @two_connections
@@ -198,6 +199,29 @@ def test_reconcile_does_not_wait_for_a_command_that_is_being_cancelled(operator,
         with ThreadPoolExecutor(max_workers=1) as pool:
             assert pool.submit(in_thread, reconcile_commands, now=late).result(timeout=WAIT)["expired"] == 0
     assert reconcile_commands(now=late)["expired"] == 1
+
+
+@two_connections
+@pytest.mark.parametrize("what", ["job", "batch"])
+def test_a_command_that_expires_during_the_cancel_does_not_come_back(
+    monkeypatch, operator, ready_agent, two_waiting, what
+):
+    application.start_next_job(ready_agent[0].pk)
+    late = AgentCommand.objects.get().expires_at
+    put_back = application._put_back
+
+    def expires_just_now(**only):
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pool.submit(in_thread, reconcile_commands, now=late).result(timeout=WAIT)
+        return put_back(**only)
+
+    monkeypatch.setattr(application, "_put_back", expires_just_now)
+    if what == "batch":
+        application.cancel_software_batch(two_waiting.pk, actor=operator)
+    else:
+        application.cancel_software_job(two_waiting.jobs.get(position=0).pk, actor=operator)
+    assert states(ready_agent[0])[0] == ("first", "not_completed")
+    assert AgentCommand.objects.earliest("created_at").status == "cancelled"
 
 
 # --- Turns --------------------------------------------------------------------------------------------------------
@@ -213,36 +237,40 @@ def test_an_earlier_request_is_finished_first(run, operator_client, ready_agent)
     assert list(done) == ["7zip", "old", "scope"]
 
 
-def test_a_job_starts_until_it_has_waited_twelve_hours(operator_client, ready_agent):
-    now = timezone.now()
-    for change, waited in ((remove("old"), timedelta(hours=12)), (install(), timedelta(hours=11, minutes=59))):
-        post_batch(operator_client, [ready_agent[0]], [change])
-        job = SoftwareJob.objects.get(package_name=change["package_name"])
-        job.created_at = now - waited
-        job.request_mac = application.job_mac(job)
-        job.save()
-    assert application.start_next_job(ready_agent[0].pk, now=now) is True
-    assert SoftwareJob.objects.get(package_name="old").result_code == "waited_too_long"
-    assert SoftwareJob.objects.get(package_name="7zip").status == "started"
-
-
-def test_a_computer_that_does_not_answer_ends_after_30_minutes_and_alone(
-    run,  # noqa: F811
-    operator_client,
-    ready_agent,
-    other_agent,
+def test_an_override_is_only_for_a_booking_known_when_it_was_requested(
+    operator_client, ready_agent, booking_in_progress
 ):
-    run(post_batch, operator_client, [ready_agent[0], other_agent[0]], [install(), remove("old")])
-    identity, key = other_agent
-    run(agent_post, identity, key, CLAIM)
-    assert run(report, identity, key, AgentCommand.objects.get(agent=identity), "acked").status_code == 200
-    created = AgentCommand.objects.get(agent=ready_agent[0]).created_at
-    assert reconcile_commands(now=created + timedelta(minutes=29))["expired"] == 0
-    assert reconcile_commands(now=created + timedelta(minutes=30))["expired"] == 1
-    application.start_waiting_jobs()
-    finish(run, other_agent)
-    assert states(ready_agent[0]) == [("7zip", "not_completed"), ("old", "not_completed")]
-    assert states(identity) == [("7zip", "succeeded"), ("old", "running")]
+    post_batch(operator_client, [ready_agent[0]], [install()], is_booking_override=True, reason="Asked the holder")
+    BenchBooking.objects.update(starts_at=timezone.now() + timedelta(seconds=1))
+    assert application.start_waiting_jobs() == 0
+    BenchBooking.objects.update(starts_at=timezone.now() - timedelta(minutes=5))
+    assert application.start_waiting_jobs() == 1
+
+
+def test_an_override_ends_with_the_booking_it_was_for(run, request, operator_client, ready_agent):  # noqa: F811
+    first = request.getfixturevalue("booking_in_progress")
+    run(
+        post_batch, operator_client, [ready_agent[0]], [install()], is_booking_override=True, reason="Asked the holder"
+    )
+    assert AgentCommand.objects.get().override_active_session is True
+    # The computer has not collected it yet when the next booking begins, one that was made with a start in the past.
+    AgentCommand.objects.update(created_at=timezone.now() - timedelta(minutes=5))
+    SoftwareJob.objects.update(created_at=timezone.now() - timedelta(minutes=5))
+    BenchBooking.objects.filter(pk=first.pk).update(created=timezone.now() - timedelta(minutes=1))
+    identity, key = ready_agent
+    assert run(agent_post, identity, key, CLAIM).json()["data"] == []
+    assert states(identity) == [("7zip", "waiting")]
+    assert application.start_waiting_jobs() == 0
+
+
+def test_an_override_does_not_wait_behind_jobs_that_have_none(
+    monkeypatch, operator_client, ready_agent, booking_in_progress
+):
+    monkeypatch.setattr(application, "TRIES_PER_RUN", 1)
+    post_batch(operator_client, [ready_agent[0]], [install("scope", "2.0")])
+    post_batch(operator_client, [ready_agent[0]], [install()], is_booking_override=True, reason="Asked the holder")
+    assert application.start_waiting_jobs() == 1
+    assert dict(states(ready_agent[0])) == {"scope": "waiting", "7zip": "running"}
 
 
 def test_a_refused_signature_brings_the_next_job(run, operator, operator_client, ready_agent):  # noqa: F811
@@ -342,6 +370,22 @@ def test_an_operator_at_the_command_limit_still_gets_the_jobs_done(operator_clie
     assert states(ready_agent[0]) == [("7zip", "running")]
 
 
+def test_a_command_a_booking_ended_does_not_count_against_the_operator(
+    monkeypatch,
+    run,  # noqa: F811
+    request,
+    operator_client,
+    ready_agent,  # noqa: F811
+):
+    monkeypatch.setattr("core.agents.features.commands.application.RATE_LIMIT_COUNT", 1)
+    run(post_batch, operator_client, [ready_agent[0]], [install()])
+    request.getfixturevalue("booking_in_progress")
+    run(agent_post, *ready_agent, CLAIM)
+    application.start_waiting_jobs()
+    assert SoftwareJob.objects.get().command is None
+    assert create(operator_client, make_agent()[0]).status_code == 201
+
+
 # --- Security -----------------------------------------------------------------------------------------------------
 
 
@@ -355,45 +399,36 @@ def test_a_job_changed_in_the_database_never_becomes_a_command(operator_client, 
     assert not AgentCommand.objects.exists()
 
 
+def test_a_cancelled_job_brought_back_in_the_database_does_not_start(operator, operator_client, ready_agent):
+    post_batch(operator_client, [ready_agent[0]], [install()])
+    application.cancel_software_batch(SoftwareBatch.objects.get().pk, actor=operator)
+    SoftwareJob.objects.update(status="waiting", cancelled_by=None, completed_at=None, result_code="")
+    assert application.start_waiting_jobs() == 0
+    assert SoftwareJob.objects.get().result_code == "not_requested_here"
+
+
 def test_an_override_added_in_the_database_is_noticed(operator_client, ready_agent):
     post_batch(operator_client, [ready_agent[0]], [install()])
     SoftwareBatch.objects.update(override_active_session=True, reason="Not the operator's")
     assert application.start_waiting_jobs() == 0
 
 
-@pytest.mark.parametrize("is_override", [False, True])
-def test_a_booking_that_began_meanwhile_is_not_disturbed(
-    run,  # noqa: F811
-    request,
-    operator_client,
-    ready_agent,
-    is_override,
-):
-    extra = {"is_booking_override": True, "reason": "The holder asked for it"} if is_override else {}
-    run(post_batch, operator_client, [ready_agent[0]], [install()], **extra)
+def test_a_booking_that_began_meanwhile_is_not_disturbed(run, request, operator_client, ready_agent):  # noqa: F811
+    run(post_batch, operator_client, [ready_agent[0]], [install()])
     request.getfixturevalue("booking_in_progress")
     identity, key = ready_agent
-    claimed = run(agent_post, identity, key, CLAIM).json()["data"]
+    assert run(agent_post, identity, key, CLAIM).json()["data"] == []
     command = AgentCommand.objects.get()
-    if is_override:
-        assert len(claimed) == 1 and command.status == "dispatched"
-    else:
-        assert claimed == [] and (command.status, command.result_code) == ("cancelled", "booking_in_progress")
-        assert states(identity) == [("7zip", "not_completed")]
-
-
-def test_the_reason_for_skipping_a_computer_names_no_person(run, operator_client, ready_agent, booking_in_progress):  # noqa: F811
-    run(post_batch, operator_client, [ready_agent[0]], [install()])
-    detail = SoftwareJob.objects.get().result_detail
-    assert detail.startswith(f"Booking {booking_in_progress.booking_code} was in progress until ")
+    assert (command.status, command.result_code) == ("cancelled", "booking_in_progress")
+    assert states(identity) == [("7zip", "waiting")]  # after the booking
 
 
 def test_a_long_queue_is_worked_off_in_parts(monkeypatch, operator_client, ready_agent):
     monkeypatch.setattr(application, "TRIES_PER_RUN", 2)
+    set_software(ready_agent[0], not_ready_reason="chocolatey_missing")
     post_batch(operator_client, [ready_agent[0]], [remove(name) for name in ("a", "b", "c")])
-    later = timezone.now() + timedelta(hours=13)
     for waiting in (1, 0):
-        application.start_next_job(ready_agent[0].pk, now=later)
+        assert application.start_waiting_jobs() == 0
         assert SoftwareJob.objects.filter(status="waiting").count() == waiting
 
 
@@ -411,9 +446,6 @@ def test_reads_do_not_grow_with_the_rows(operator, operator_client, path, django
             action="remove_software",
             package_name="old",
             created_at=timezone.now(),
-            status="cancelled",
-            cancelled_by=operator,
-            completed_at=timezone.now(),
         )
         return f"{BATCHES}/{batch.pk}" if path == "batch" else path
 

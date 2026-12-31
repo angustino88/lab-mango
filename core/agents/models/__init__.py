@@ -16,6 +16,7 @@ from .software import (
     SoftwareRelease,
 )
 from .software_job import SoftwareBatch, SoftwareJob, SoftwareJobAction, SoftwareJobStatus
+from .software_rule import SoftwareRule, SoftwareRuleComputer, SoftwareRuleScope
 
 __all__ = [
     "OPEN_COMMAND_STATUSES",
@@ -34,4 +35,7 @@ __all__ = [
     "SoftwareNotReadyReason",
     "SoftwarePackage",
     "SoftwareRelease",
+    "SoftwareRule",
+    "SoftwareRuleComputer",
+    "SoftwareRuleScope",
 ]

@@ -94,6 +94,18 @@ paths:
     $ref: ./agents.yml#/paths/~1api~1software-packages
   /api/software-packages/{id}:
     $ref: ./agents.yml#/paths/~1api~1software-packages~1{id}
+  /api/software-rules:
+    $ref: ./agents.yml#/paths/~1api~1software-rules
+  /api/software-rules/{rule_id}:
+    $ref: ./agents.yml#/paths/~1api~1software-rules~1{rule_id}
+  /api/software-rules/{rule_id}/actions/end:
+    $ref: ./agents.yml#/paths/~1api~1software-rules~1{rule_id}~1actions~1end
+  /api/software-rules/{rule_id}/actions/pause:
+    $ref: ./agents.yml#/paths/~1api~1software-rules~1{rule_id}~1actions~1pause
+  /api/software-rules/{rule_id}/actions/resume:
+    $ref: ./agents.yml#/paths/~1api~1software-rules~1{rule_id}~1actions~1resume
+  /api/software-rules/{rule_id}/computers:
+    $ref: ./agents.yml#/paths/~1api~1software-rules~1{rule_id}~1computers
   /api/aad-login:
     $ref: ./users-auth-aad-login.yml#/paths/~1api~1aad-login
   /api/csrf-token:

@@ -6,7 +6,8 @@ and rules are in [the command spec](../../commands/docs/spec.md).
 
 A lab operator opens a computer's **Software** panel, picks a package and a version from Artifactory, and the agent on
 that computer installs it with Chocolatey as the Windows service. Nothing can be requested from the computer itself.
-Several packages or computers at once: [software jobs](../../software_jobs/docs/spec.md).
+Several packages or computers at once: [software jobs](../../software_jobs/docs/spec.md). Automatic updates:
+[software rules](../../software_rules/docs/spec.md).
 
 ## Models (`core/agents/models/software.py`)
 

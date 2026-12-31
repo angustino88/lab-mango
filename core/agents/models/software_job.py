@@ -13,6 +13,7 @@ from django.db.models.functions import Lower
 
 from .agent_command import AgentCommand, AgentCommandAction
 from .agent_identity import AgentIdentity
+from .software_rule import SoftwareRule
 
 
 class SoftwareJobAction(models.TextChoices):
@@ -28,11 +29,19 @@ class SoftwareJobStatus(models.TextChoices):
 
 
 class SoftwareBatch(models.Model):
-    """One request of one operator. Its jobs carry everything else."""
+    """One request of one operator, or of a rule. Its jobs carry everything else."""
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     override_active_session = models.BooleanField(default=False)
     reason = models.CharField(max_length=500, blank=True, default="")
+    rule = models.ForeignKey(
+        SoftwareRule,
+        related_name="batches",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        help_text="The rule that asked for it, in the name of the rule's author.",
+    )
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, related_name="software_batches", on_delete=models.PROTECT)
     created_at = models.DateTimeField(auto_now_add=True)
 

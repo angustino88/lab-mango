@@ -13,9 +13,10 @@ from core.agents.features.commands.application import RATE_LIMIT_COUNT, reconcil
 from core.agents.features.commands.tests.conftest import client_for, make_agent, make_user
 from core.agents.features.commands.tests.test_restart_commands import CLAIM, agent_post, create, error_code, report
 from core.agents.features.software_jobs import application
-from core.agents.features.software_jobs.contracts import MAX_WAIT_HOURS
+from core.agents.features.software_jobs.contracts import MAX_WAIT_DAYS
 from core.agents.features.software_jobs.queries import list_software_jobs
 from core.agents.models import AgentCommand, AgentIdentity, SoftwareBatch, SoftwareJob, SoftwareRelease
+from core.labs.models import BenchBooking, BookingStatus
 
 from .conftest import BATCHES, JOBS, install, post_batch, remove, set_software
 
@@ -120,12 +121,34 @@ def test_one_computer_with_a_problem_does_not_stop_the_others(monkeypatch, opera
 # --- What does not start ------------------------------------------------------------------------------------------
 
 
-def test_a_computer_in_use_is_skipped_and_says_so(run, operator_client, ready_agent, other_agent, booking_in_progress):
+def waits_for(client, agent):
+    jobs = client.get(f"{JOBS}?agent_id={agent.pk}").json()["data"]
+    return [job["waits_for"] and job["waits_for"]["value"] for job in jobs]
+
+
+def test_a_computer_in_use_is_changed_after_its_booking(
+    run, operator_client, ready_agent, other_agent, booking_in_progress
+):
     run(post_batch, operator_client, [ready_agent[0], other_agent[0]], [install(), remove("old")])
-    jobs = SoftwareJob.objects.filter(agent=ready_agent[0])
-    assert {job.result_code for job in jobs} == {"booking_in_progress"}
-    assert booking_in_progress.booking_code in jobs[0].result_detail
-    assert states(other_agent[0])[0] == ("7zip", "running")
+    assert waits_for(operator_client, ready_agent[0]) == ["computer_in_use"] * 2
+    assert states(other_agent[0]) == [("7zip", "running"), ("old", "waiting")]
+    assert waits_for(operator_client, other_agent[0]) == [None, None]
+    assert application.start_waiting_jobs() == 0
+    BenchBooking.objects.update(status=BookingStatus.RESERVED)  # no longer in progress
+    assert application.start_waiting_jobs() == 1
+    assert states(ready_agent[0]) == [("7zip", "running"), ("old", "waiting")]
+
+
+def test_a_computer_that_is_offline_is_changed_when_it_is_back(run, operator_client, ready_agent):
+    AgentIdentity.objects.update(
+        last_seen_at=timezone.now() - timedelta(days=2), service_last_seen_at=timezone.now() - timedelta(days=2)
+    )
+    run(post_batch, operator_client, [ready_agent[0]], [install()])
+    assert application.start_waiting_jobs() == 0
+    assert waits_for(operator_client, ready_agent[0]) == ["computer_offline"]
+    AgentIdentity.objects.update(last_seen_at=timezone.now(), service_last_seen_at=timezone.now())
+    assert waits_for(operator_client, ready_agent[0]) == [None]
+    assert application.start_waiting_jobs() == 1
 
 
 def test_a_reason_goes_ahead_during_a_booking(run, operator_client, ready_agent, booking_in_progress):
@@ -151,12 +174,53 @@ def test_a_version_that_left_the_repository_does_not_stop_the_next(run, operator
     assert SoftwareJob.objects.get(package_name="7zip").result_detail == "This version is not in the repository."
 
 
-@pytest.mark.parametrize("ending", ["expired", "timed_out", "rejected_by_agent"])
+def test_a_command_the_computer_never_collected_is_sent_again(run, operator_client, ready_agent):
+    batch = run(post_batch, operator_client, [ready_agent[0]], [install(), remove("old")]).json()["data"]
+    first = AgentCommand.objects.get()
+    AgentCommand.objects.update(expires_at=timezone.now())  # it went offline just then
+    reconcile_commands()
+    counts = operator_client.get(f"{BATCHES}/{batch['id']}").json()["data"]["job_counts"]
+    assert counts == {"waiting": 2, "running": 0, "succeeded": 0, "not_completed": 0}
+    assert application.start_waiting_jobs() == 1
+    job = SoftwareJob.objects.get(package_name="7zip")
+    assert job.command_id not in (None, first.pk)
+    assert states(ready_agent[0]) == [("7zip", "running"), ("old", "waiting")]
+
+
+@pytest.mark.parametrize("what", ["job", "batch"])
+def test_a_job_that_waits_again_can_be_cancelled(run, operator_client, ready_agent, what):
+    batch = run(post_batch, operator_client, [ready_agent[0]], [install()]).json()["data"]
+    AgentCommand.objects.update(expires_at=timezone.now())
+    reconcile_commands()
+    job = operator_client.get(JOBS).json()["data"][0]
+    assert job["can_cancel"] is True
+    path = f"{JOBS}/{job['id']}" if what == "job" else f"{BATCHES}/{batch['id']}"
+    assert operator_client.post(f"{path}/actions/cancel").status_code == 200
+    assert SoftwareJob.objects.get().status == "cancelled"
+    assert application.start_waiting_jobs() == 0
+
+
+def test_a_job_whose_command_expired_long_ago_still_gets_its_place_back(run, operator_client, ready_agent):
+    run(post_batch, operator_client, [ready_agent[0]], [install()])
+    long_ago = timezone.now() - timedelta(days=30)  # no worker ran since
+    AgentCommand.objects.update(created_at=long_ago, expires_at=long_ago + timedelta(minutes=30))
+    reconcile_commands()
+    SoftwareJob.objects.update(created_at=long_ago)
+    application.start_waiting_jobs()
+    assert SoftwareJob.objects.get().result_code == "waited_too_long"
+
+
+def test_only_the_service_of_a_computer_can_take_a_job(run, operator_client, ready_agent):
+    AgentIdentity.objects.update(service_last_seen_at=timezone.now() - timedelta(days=2))  # the desktop app still runs
+    run(post_batch, operator_client, [ready_agent[0]], [install()])
+    assert application.start_waiting_jobs() == 0
+    assert waits_for(operator_client, ready_agent[0]) == ["service_stopped"]
+
+
+@pytest.mark.parametrize("ending", ["timed_out", "rejected_by_agent"])
 def test_a_computer_that_gave_up_gets_no_more_of_this_batch(run, operator_client, ready_agent, ending):
     run(post_batch, operator_client, [ready_agent[0]], [install(), remove("old")])
-    if ending == "expired":
-        reconcile_commands(now=timezone.now() + timedelta(minutes=31))
-    elif ending == "timed_out":
+    if ending == "timed_out":
         identity, key = ready_agent
         run(agent_post, identity, key, CLAIM)
         run(report, identity, key, AgentCommand.objects.get(), "acked")
@@ -173,10 +237,21 @@ def test_a_computer_that_gave_up_gets_no_more_of_this_batch(run, operator_client
 
 def test_a_job_does_not_wait_for_ever(operator_client, ready_agent):
     post_batch(operator_client, [ready_agent[0]], [install()])
-    later = timezone.now() + timedelta(hours=MAX_WAIT_HOURS, minutes=1)
-    assert application.start_next_job(ready_agent[0].pk, now=later) is False
+    AgentIdentity.objects.update(last_seen_at=None, service_last_seen_at=None)  # it never came back
+    SoftwareJob.objects.update(created_at=timezone.now() - timedelta(days=MAX_WAIT_DAYS) + timedelta(minutes=1))
+    application.start_waiting_jobs()
+    assert SoftwareJob.objects.get().status == "waiting"
+    SoftwareJob.objects.update(created_at=timezone.now() - timedelta(days=MAX_WAIT_DAYS))
+    application.start_waiting_jobs()
     assert SoftwareJob.objects.get().result_code == "waited_too_long"
     assert not AgentCommand.objects.exists()
+
+
+def test_a_job_that_is_too_old_does_not_start_when_the_computer_is_back(monkeypatch, operator_client, ready_agent):
+    monkeypatch.setattr(application, "MAX_WAIT_DAYS", 0)
+    post_batch(operator_client, [ready_agent[0]], [install()])
+    assert application.start_next_job(ready_agent[0].pk) is False
+    assert SoftwareJob.objects.get().result_code == "waited_too_long"
 
 
 @pytest.mark.parametrize("setting", ["AGENT_COMMAND_KEY_ID", "SOFTWARE_ARTIFACTORY_TOKEN"])

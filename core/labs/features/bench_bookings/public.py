@@ -37,6 +37,7 @@ from .exceptions import (
     LabProjectNotFound,
 )
 from .queries import (
+    computers_in_use,
     find_session_booking_facts,
     get_bench_booking,
     get_bench_booking_by_code,
@@ -73,6 +74,7 @@ __all__ = (
     "check_agent_booking_login",
     "check_in_agent_booking",
     "complete_agent_booking",
+    "computers_in_use",
     "create_bench_booking",
     "extend_agent_booking",
     "find_session_booking_facts",

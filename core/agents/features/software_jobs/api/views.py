@@ -121,8 +121,10 @@ class SoftwareJobListAPIView(AppListAPIView, _OperatorView):
             return error
         assert query is not None
         return self._execute(
-            lambda: queries.list_software_jobs(
-                state=query.get("state", ""), batch_id=query.get("batch_id"), agent_id=query.get("agent_id")
+            lambda: queries.JobPages(
+                queries.list_software_jobs(
+                    state=query.get("state", ""), batch_id=query.get("batch_id"), agent_id=query.get("agent_id")
+                )
             )
         )
 

@@ -256,7 +256,9 @@ leaves `result` out and has `has_result`; the detail returns it.
 Artifactory. The agent reports what is installed with `PUT /agent/software` and gets the download addresses and token
 of an acknowledged installation from `POST /agent/commands/{command_id}/actions/authorize-download`. Owner:
 `core/agents/features/software/docs/spec.md`. Several packages on several computers are queued on the server and become
-these commands one after the other: `core/agents/features/software_jobs/docs/spec.md`.
+these commands one after the other: `core/agents/features/software_jobs/docs/spec.md`. They wait there for a computer that
+is offline or in use. Rules queue them by themselves to keep software up to date:
+`core/agents/features/software_rules/docs/spec.md`.
 
 ### 4.4 Booking capability (design scope; implementation still gated)
 

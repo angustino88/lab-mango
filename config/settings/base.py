@@ -446,6 +446,11 @@ CELERY_BEAT_SCHEDULE = {
         "task": "agents.software_jobs.start_waiting",
         "schedule": 60.0,
     },
+    # Software rules: queue the updates that computers need and can get now. Idempotent.
+    "agent-software-rules-apply": {
+        "task": "agents.software_rules.apply_all",
+        "schedule": crontab(minute="2-59/5"),
+    },
     # Software packages and versions copied from Artifactory; a failed read keeps the last list. Idempotent.
     "agent-software-catalog-sync": {
         "task": "agents.software.sync_catalog",

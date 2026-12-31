@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+import json
+from collections.abc import Collection, Sequence
+from datetime import datetime
 
 from django.conf import settings
 from django.db import models
@@ -23,10 +25,12 @@ from .contracts import (
     AgentSoftwareOverview,
     CatalogStatus,
     InstalledPackage,
+    OfferedPackage,
     PackageOnComputer,
+    SoftwareReport,
 )
 from .exceptions import SoftwarePackageNotFound
-from .versions import NuGetVersion
+from .versions import NuGetVersion, is_package_name
 
 
 class PackagePresence(models.TextChoices):
@@ -126,6 +130,62 @@ def get_software_package(package_id: int) -> SoftwarePackage:
     return package
 
 
+def installable_releases() -> QuerySet[SoftwareRelease]:
+    """Releases with a checksum and an address, of packages the repository still has; ``name_key`` in lowercase."""
+    return (
+        SoftwareRelease.objects.select_related("package")
+        .annotate(name_key=Lower("package__name"))
+        .filter(is_listed=True, package__is_listed=True)
+        .exclude(sha512="")
+        .exclude(download_url="")
+    )
+
+
+def offered_packages(names: Collection[str]) -> dict[str, OfferedPackage]:
+    """Which of these packages can be installed here, by lowercase name. Two queries."""
+    packages = {
+        package.pk: package
+        for package in list_software_packages().filter(name_key__in={name.lower() for name in names})
+    }
+    newest: dict[int, tuple[NuGetVersion, str, datetime]] = {}
+    releases = installable_releases().filter(package_id__in=packages, is_prerelease=False)
+    for package_id, version, created in releases.values_list("package_id", "version", "created"):
+        item = (NuGetVersion.parse(version), version, created)
+        if package_id not in newest or newest[package_id][0] < item[0]:
+            newest[package_id] = item
+    return {
+        package.name.lower(): OfferedPackage(package.name, package.title, *newest[pk][1:])
+        if pk in newest
+        else OfferedPackage(package.name, package.title)
+        for pk, package in packages.items()
+    }
+
+
+class _JsonPath(models.Func):
+    """The elements of a JSON list that match a path, as a list."""
+
+    function = "jsonb_path_query_array"
+    template = "%(function)s(%(expressions)s::jsonpath)"
+    output_field = models.JSONField()
+
+
+def software_reports(names: Collection[str]) -> dict[int, SoftwareReport]:
+    """What each active agent last said about these packages. One query, which reads only these from the reports."""
+    wanted = "|".join(sorted(name.replace(".", "\\.") for name in names if is_package_name(name)))
+    path = f'$[*] ? (@.name like_regex {json.dumps(f"^({wanted})$")} flag "i")'
+    reports = (
+        AgentSoftware.objects.filter(agent__state=AgentIdentity.State.ACTIVE)
+        .annotate(found=_JsonPath("packages", models.Value(path)))
+        .values_list("agent_id", "reported_at", "not_ready_reason", "found")
+    )
+    return {
+        agent_id: SoftwareReport(
+            reported_at, not reason, {item["name"].lower(): item["version"] for item in found or ()}
+        )
+        for agent_id, reported_at, reason, found in reports
+    }
+
+
 def catalog_status() -> CatalogStatus:
     state = SoftwareCatalogState.objects.filter(pk=SoftwareCatalogState.SINGLETON_ID).first()
     return CatalogStatus(
@@ -185,6 +245,9 @@ __all__ = [
     "compare_software_packages",
     "get_agent_software",
     "get_software_package",
+    "installable_releases",
     "list_software_computers",
     "list_software_packages",
+    "offered_packages",
+    "software_reports",
 ]

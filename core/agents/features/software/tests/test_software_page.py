@@ -88,7 +88,7 @@ def test_computers_say_whether_they_are_ready(operator_client, two):
     assert rows[first.pk]["not_ready_reason"] is None and rows[first.pk]["reported_at"]
     assert rows[second.pk]["not_ready_reason"]["value"] == "chocolatey_missing"
     assert rows[silent.pk]["reported_at"] is None
-    assert rows[first.pk]["health"]["value"] == "offline"
+    assert rows[first.pk]["health"]["value"] == "online" and rows[silent.pk]["health"]["value"] == "offline"
     found = operator_client.get(f"{COMPUTERS}?q={first.equipment.sku.lower()}").json()["data"]
     assert [row["agent_id"] for row in found] == [first.pk]
     chosen = operator_client.get(f"{COMPUTERS}?agent_ids={silent.pk}").json()["data"]

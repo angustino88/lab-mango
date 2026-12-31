@@ -8,14 +8,12 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
 
-from django.db.models import QuerySet
-from django.db.models.functions import Lower
-
 from core.agents.models import AgentSoftware, SoftwareNotReadyReason, SoftwarePackage, SoftwareRelease
 from core.common.domain.errors import ValidationFailed
 
 from ..contracts import MAX_FILES, PROTECTED_PACKAGES, PackageFile
 from ..exceptions import SoftwareNotReady, SoftwareUnavailable
+from ..queries import installable_releases
 from ..versions import NuGetVersion, VersionRange
 from . import adapters
 
@@ -40,7 +38,7 @@ def resolve_install(*, agent_id: int, name: str, version: str) -> tuple[PackageF
 def offered_releases(wanted: Iterable[tuple[str, str]]) -> dict[tuple[str, str], tuple[str, str]]:
     """Which of these names and versions can be installed: lowercase to the repository's own spelling. One query."""
     keys = {(name.lower(), version.lower()) for name, version in wanted}
-    releases = _installable().filter(name_key__in={name for name, _ in keys})
+    releases = installable_releases().filter(name_key__in={name for name, _ in keys})
     found = {(item.package.name.lower(), item.version.lower()): (item.package.name, item.version) for item in releases}
     return {key: value for key, value in found.items() if key in keys}
 
@@ -133,20 +131,10 @@ def _load(known: dict[str, list[tuple[NuGetVersion, _Choice]]], names) -> None:
         return
     for name in missing:
         known[name] = []
-    for release in _installable().filter(name_key__in=missing):
+    for release in installable_releases().filter(name_key__in=missing):
         known[release.package.name.lower()].append(
             (NuGetVersion.parse(release.version), (release.package.name, release))
         )
-
-
-def _installable() -> QuerySet[SoftwareRelease]:
-    return (
-        SoftwareRelease.objects.select_related("package")
-        .annotate(name_key=Lower("package__name"))
-        .filter(is_listed=True, package__is_listed=True)
-        .exclude(sha512="")
-        .exclude(download_url="")
-    )
 
 
 def _file(name: str, release: SoftwareRelease) -> PackageFile:

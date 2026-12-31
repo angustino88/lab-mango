@@ -14,7 +14,7 @@ from core.common.api.summary_serializers import (
 )
 
 from ..contracts import MAX_CHANGES, MAX_COMPUTERS, MAX_JOBS
-from ..queries import SoftwareJobState
+from ..queries import SoftwareJobState, SoftwareJobWaitReason
 
 
 class SoftwareChangeSerializer(serializers.Serializer):
@@ -49,7 +49,10 @@ class SoftwareBatchCreateSerializer(serializers.Serializer):
     is_booking_override = serializers.BooleanField(
         source="override_active_session",
         default=False,
-        help_text="Also change computers with a booking in progress. Needs a reason. Without it they are skipped.",
+        help_text=(
+            "Also change computers with a booking that has begun or was due when this was requested. Needs a reason. "
+            "Other computers in use are changed after their booking."
+        ),
     )
     reason = serializers.CharField(max_length=MAX_REASON, allow_blank=True, default="")
 
@@ -110,6 +113,7 @@ class SoftwareJobSerializer(serializers.Serializer):
     package_name = serializers.CharField(read_only=True)
     version = serializers.CharField(read_only=True, help_text="Empty for a removal.")
     state = choice_field(SoftwareJobState.choices)
+    waits_for = choice_field(SoftwareJobWaitReason.choices, allow_null=True)
     can_cancel = serializers.SerializerMethodField(help_text="Whether the computer has not begun this job.")
     result_code = serializers.CharField(read_only=True, help_text="Why the job never started.")
     result_detail = serializers.CharField(read_only=True)
@@ -125,7 +129,7 @@ class SoftwareJobSerializer(serializers.Serializer):
     command = SoftwareJobCommandSerializer(read_only=True, allow_null=True)
 
     def get_can_cancel(self, job) -> bool:
-        if job.command is None:
+        if job.command is None or job.state == SoftwareJobState.WAITING:
             return job.state == SoftwareJobState.WAITING
         return job.command.status in (AgentCommandStatus.QUEUED, AgentCommandStatus.DISPATCHED)
 

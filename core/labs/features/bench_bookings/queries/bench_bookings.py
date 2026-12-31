@@ -1,5 +1,6 @@
 """Read-only bench booking selectors and overlap projections."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -188,7 +189,20 @@ def in_progress_booking_on_computer(*, computing_id: int) -> InProgressBookingOn
         booking_id=booking.pk,
         booking_code=booking.booking_code,
         holder_display_name=holder,
+        starts_at=booking.starts_at,
         ends_at=booking.ends_at,
+        created_at=booking.created,
+    )
+
+
+def computers_in_use(*, computing_ids: Collection[int]) -> frozenset[int]:
+    """Which of these computers are on a bench with an in-progress booking. One query."""
+    return frozenset(
+        EquipmentAssignment.objects.filter(
+            equipment_id__in=computing_ids,
+            unassigned_at__isnull=True,
+            bench_id__in=BenchBooking.objects.filter(status=BookingStatus.IN_PROGRESS).values("bench_id"),
+        ).values_list("equipment_id", flat=True)
     )
 
 

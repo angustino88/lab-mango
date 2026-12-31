@@ -206,9 +206,14 @@ def queue_command(command: QueueCommandInput, *, actor: Any, is_rate_limited: bo
         raise AgentNotActive()
     now = timezone.now()
     if is_rate_limited:
-        recent = AgentCommand.objects.filter(
-            created_by=actor, created_at__gte=now - RATE_LIMIT_WINDOW, software_job__isnull=True
-        ).count()
+        # A job that is put back lets go of its command, which a booking ended; that one does not count either.
+        recent = (
+            AgentCommand.objects.filter(
+                created_by=actor, created_at__gte=now - RATE_LIMIT_WINDOW, software_job__isnull=True
+            )
+            .exclude(result_code=BookingInProgress.code)
+            .count()
+        )
         if recent >= RATE_LIMIT_COUNT:
             raise RestartRateLimited()
     if rule.affects_user:
@@ -339,15 +344,18 @@ def dispatch_pending_commands(identity: AgentIdentity, *, now: datetime | None =
 
 
 def _end_for_booking(command: AgentCommand, identity: AgentIdentity, now: datetime) -> bool:
-    """End a software command, which may wait 30 minutes for its computer, if a booking has begun meanwhile."""
-    if command.action not in SOFTWARE_ACTIONS or command.override_active_session:
+    """End a software command, which may wait 30 minutes for its computer, if a booking has begun meanwhile.
+
+    An override is only for the booking that was running when the command was made, not for the next one.
+    """
+    if command.action not in SOFTWARE_ACTIONS:
         return False
     booking = in_progress_booking_on_computer(computing_id=identity.equipment_id)
-    if booking is None:
+    if booking is None or (command.override_active_session and booking.was_running_at(command.created_at)):
         return False
     previous = command.status
     command.status, command.completed_at, command.result_code = S.CANCELLED, now, BookingInProgress.code
-    command.result_detail = f"Booking {booking.booking_code} began before the computer collected this command."
+    command.result_detail = "A booking began before the computer collected this command."
     command.save(update_fields=["status", "completed_at", "result_code", "result_detail", "updated_at"])
     _log_transition(command, previous)
     _announce_finished(command)

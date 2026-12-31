@@ -36047,6 +36047,14 @@ components:
       - metrics
       - name
       x-embedded-resource: true
+    ScopeEnum:
+      enum:
+      - installed
+      - selected
+      type: string
+      description: '* `installed` - Every computer that has it
+
+        * `selected` - Chosen computers'
     Selection:
       type: object
       properties:
@@ -36910,8 +36918,9 @@ components:
         is_booking_override:
           type: boolean
           default: false
-          description: Also change computers with a booking in progress. Needs a reason.
-            Without it they are skipped.
+          description: Also change computers with a booking that has begun or was
+            due when this was requested. Needs a reason. Other computers in use are
+            changed after their booking.
         reason:
           type: string
           default: ''
@@ -37101,6 +37110,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
+        waits_for:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         can_cancel:
           type: boolean
           readOnly: true
@@ -37158,6 +37172,7 @@ components:
       - result_detail
       - state
       - version
+      - waits_for
     SoftwareJobCancelSerializersSoftwareJobDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -37368,6 +37383,401 @@ components:
           $ref: '#/components/schemas/SoftwarePackageListSerializersComparedPackagePagination'
       required:
       - pagination
+    SoftwareRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        package_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+          nullable: true
+        version:
+          type: string
+          readOnly: true
+          nullable: true
+          description: 'Null: always the newest.'
+        target_version:
+          type: string
+          readOnly: true
+          nullable: true
+          description: What the computers should have now.
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_paused:
+          type: boolean
+          readOnly: true
+        problem:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        computer_counts:
+          allOf:
+          - $ref: '#/components/schemas/SoftwareRuleCounts'
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          description: Who made, paused, resumed or ended it last.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - computer_counts
+      - created_at
+      - created_by
+      - ended_at
+      - id
+      - is_paused
+      - package_name
+      - problem
+      - scope
+      - target_version
+      - title
+      - updated_at
+      - updated_by
+      - version
+    SoftwareRuleComputer:
+      type: object
+      properties:
+        agent_id:
+          type: integer
+          readOnly: true
+        equipment:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        is_test:
+          type: boolean
+          readOnly: true
+        installed_version:
+          type: string
+          readOnly: true
+          nullable: true
+          description: 'Null: not installed, as far as is known.'
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        waits_for:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        detail:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Why it failed.
+      required:
+      - agent_id
+      - detail
+      - equipment
+      - installed_version
+      - is_test
+      - state
+      - waits_for
+    SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoftwareRuleComputer'
+      required:
+      - data
+      - meta
+    SoftwareRuleComputerListSerializersSoftwareRuleComputerPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/SoftwareRuleComputerListSerializersSoftwareRuleComputerPagination'
+      required:
+      - pagination
+    SoftwareRuleCounts:
+      type: object
+      properties:
+        current:
+          type: integer
+          readOnly: true
+        updating:
+          type: integer
+          readOnly: true
+        waiting:
+          type: integer
+          readOnly: true
+        failed:
+          type: integer
+          readOnly: true
+      required:
+      - current
+      - failed
+      - updating
+      - waiting
+      x-embedded-resource: true
+    SoftwareRuleCreate:
+      type: object
+      properties:
+        package_name:
+          type: string
+          maxLength: 100
+        version:
+          type: string
+          nullable: true
+          description: 'The version to stay on, also when it is older than what a
+            computer has. Without: always the newest.'
+          maxLength: 64
+        scope:
+          $ref: '#/components/schemas/ScopeEnum'
+        agent_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'Only for `selected`: the computers. They get the package also
+            when they do not have it.'
+          maxItems: 500
+        test_agent_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'Only without a version: these computers get a new version
+            at once, the others once it has been there for a day and worked.'
+          maxItems: 500
+        replaces_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Ends this rule in the same step. 409 when it is no longer in
+            force.
+      required:
+      - package_name
+      - scope
+    SoftwareRuleCreateSerializersSoftwareRuleDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareRuleDetail'
+      required:
+      - data
+    SoftwareRuleDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        package_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+          nullable: true
+        version:
+          type: string
+          readOnly: true
+          nullable: true
+          description: 'Null: always the newest.'
+        target_version:
+          type: string
+          readOnly: true
+          nullable: true
+          description: What the computers should have now.
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_paused:
+          type: boolean
+          readOnly: true
+        problem:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        computer_counts:
+          allOf:
+          - $ref: '#/components/schemas/SoftwareRuleCounts'
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          description: Who made, paused, resumed or ended it last.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        agent_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+          description: The chosen computers; empty for `installed`.
+        test_agent_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+      required:
+      - agent_ids
+      - computer_counts
+      - created_at
+      - created_by
+      - ended_at
+      - id
+      - is_paused
+      - package_name
+      - problem
+      - scope
+      - target_version
+      - test_agent_ids
+      - title
+      - updated_at
+      - updated_by
+      - version
+    SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareRuleDetail'
+      required:
+      - data
+    SoftwareRuleEndSerializersSoftwareRuleDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareRuleDetail'
+      required:
+      - data
+    SoftwareRuleListSerializersSoftwareRulePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/SoftwareRuleListSerializersSoftwareRulePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoftwareRule'
+      required:
+      - data
+      - meta
+    SoftwareRuleListSerializersSoftwareRulePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    SoftwareRuleListSerializersSoftwareRulePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/SoftwareRuleListSerializersSoftwareRulePagination'
+      required:
+      - pagination
+    SoftwareRulePauseSerializersSoftwareRuleDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareRuleDetail'
+      required:
+      - data
+    SoftwareRuleResumeSerializersSoftwareRuleDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareRuleDetail'
+      required:
+      - data
     SoftwareVersion:
       type: object
       properties:

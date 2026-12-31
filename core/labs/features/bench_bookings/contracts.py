@@ -32,7 +32,13 @@ class InProgressBookingOnComputer:
     booking_id: int
     booking_code: str
     holder_display_name: str
+    starts_at: datetime
     ends_at: datetime
+    created_at: datetime
+
+    def was_running_at(self, moment: datetime) -> bool:
+        """Whether a decision made then can have been about this booking. One may be made with a start in the past."""
+        return max(self.starts_at, self.created_at) <= moment
 
 
 @dataclass(frozen=True, slots=True)

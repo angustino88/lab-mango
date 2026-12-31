@@ -17,7 +17,7 @@ from core.agents.features.commands.tests.conftest import (  # noqa: F401 - share
     signing_key,
 )
 from core.agents.features.software.application import sync_catalog
-from core.agents.models import AgentSoftware
+from core.agents.models import AgentIdentity, AgentSoftware
 
 from .feed import FEED_URL, entry
 
@@ -64,6 +64,10 @@ def api_key_client(settings, db):
 
 
 def set_software(identity, packages=(), *, not_ready_reason=""):
+    """The agent has just been seen and reported this."""
+    AgentIdentity.objects.filter(pk=identity.pk).update(
+        last_seen_at=timezone.now(), service_last_seen_at=timezone.now()
+    )
     AgentSoftware.objects.update_or_create(
         agent=identity,
         defaults={

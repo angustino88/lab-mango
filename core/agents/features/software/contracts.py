@@ -1,5 +1,6 @@
 """Frozen types of the software feature."""
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -80,6 +81,25 @@ class AgentSoftwareOverview:
     catalog: CatalogStatus
 
 
+@dataclass(frozen=True, slots=True)
+class OfferedPackage:
+    """A package of the repository as the repository spells it, and its newest stable release if it has one."""
+
+    name: str
+    title: str
+    newest_version: str = ""
+    offered_since: datetime | None = None  # when this catalog first had that release
+
+
+@dataclass(frozen=True, slots=True)
+class SoftwareReport:
+    """What an agent last said about some packages: lowercase name to version, only those that are installed."""
+
+    reported_at: datetime
+    is_ready: bool
+    versions: Mapping[str, str]
+
+
 __all__ = [
     "MAX_COMPARED_COMPUTERS",
     "MAX_FILES",
@@ -89,8 +109,10 @@ __all__ = [
     "CatalogStatus",
     "DownloadAccess",
     "InstalledPackage",
+    "OfferedPackage",
     "PackageFile",
     "PackageOnComputer",
     "RecordAgentSoftwareInput",
     "ReportedPackage",
+    "SoftwareReport",
 ]

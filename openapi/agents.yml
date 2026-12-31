@@ -3202,6 +3202,491 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Get Software Packages by ID
+  /api/software-rules:
+    get:
+      operationId: software_rules_retrieve
+      description: Rules that keep a package at a version on lab computers, by package.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      tags:
+      - Agents
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoftwareRuleListSerializersSoftwareRulePaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Software Rules
+    post:
+      operationId: software_rules_create
+      description: Rules that keep a package at a version on lab computers, by package.
+      parameters:
+      - in: header
+        name: Idempotency-Key
+        schema:
+          type: string
+          format: uuid
+        description: 'Required. A UUID chosen by the client, kept per caller for a
+          limited period (24 hours by default). A repeat with the same request returns
+          the first response with `Idempotency-Replayed: true`; the same key with
+          another request returns 422 `idempotency_key_reuse`; while the first request
+          still runs, 409 `request_in_progress`.'
+        required: true
+      tags:
+      - Agents
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SoftwareRuleCreate'
+        required: true
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '201':
+          headers:
+            Location:
+              schema:
+                type: string
+              description: URL of the created rule (HTTP-4).
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoftwareRuleCreateSerializersSoftwareRuleDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '415':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The request body uses a media type this operation does not
+            accept (SAF-3).
+        '422':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Create Software Rules
+  /api/software-rules/{rule_id}:
+    get:
+      operationId: software_rules_retrieve_by_rule_id
+      description: One rule, also after it has ended.
+      parameters:
+      - in: path
+        name: rule_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Agents
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Software Rules by Rule ID
+  /api/software-rules/{rule_id}/actions/end:
+    post:
+      operationId: software_rules_actions_end_create_by_rule_id
+      description: End the rule for good. The computers keep the versions they have.
+        Safe to repeat.
+      parameters:
+      - in: path
+        name: rule_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Agents
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoftwareRuleEndSerializersSoftwareRuleDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: End Software Rules by Rule ID
+  /api/software-rules/{rule_id}/actions/pause:
+    post:
+      operationId: software_rules_actions_pause_create_by_rule_id
+      description: Stop updating. Jobs of the rule that no computer has begun are
+        cancelled. Safe to repeat.
+      parameters:
+      - in: path
+        name: rule_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Agents
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoftwareRulePauseSerializersSoftwareRuleDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Pause Software Rules by Rule ID
+  /api/software-rules/{rule_id}/actions/resume:
+    post:
+      operationId: software_rules_actions_resume_create_by_rule_id
+      description: Go on updating, also where it did not work before the pause. Safe
+        to repeat.
+      parameters:
+      - in: path
+        name: rule_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - Agents
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoftwareRuleResumeSerializersSoftwareRuleDetailDetailResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Resume Software Rules by Rule ID
+  /api/software-rules/{rule_id}/computers:
+    get:
+      operationId: software_rules_computers_retrieve_by_rule_id
+      description: How each computer stands to a rule, by name.
+      parameters:
+      - in: query
+        name: page
+        schema:
+          type: integer
+          minimum: 1
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+          maximum: 100
+          minimum: 1
+      - in: path
+        name: rule_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: query
+        name: state
+        schema:
+          enum:
+          - current
+          - updating
+          - waiting
+          - failed
+          type: string
+          minLength: 1
+        description: '* `current` - Up to date
+
+          * `updating` - Updating
+
+          * `waiting` - Waiting
+
+          * `failed` - Failed'
+      tags:
+      - Agents
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginatedResponse'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '409':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Software Rules Computers by Rule ID
 components:
   schemas:
     AgentActivityData:
@@ -6139,6 +6624,14 @@ components:
       required:
       - code
       additionalProperties: false
+    ScopeEnum:
+      enum:
+      - installed
+      - selected
+      type: string
+      description: '* `installed` - Every computer that has it
+
+        * `selected` - Chosen computers'
     SoftwareBatch:
       type: object
       properties:
@@ -6201,8 +6694,9 @@ components:
         is_booking_override:
           type: boolean
           default: false
-          description: Also change computers with a booking in progress. Needs a reason.
-            Without it they are skipped.
+          description: Also change computers with a booking that has begun or was
+            due when this was requested. Needs a reason. Other computers in use are
+            changed after their booking.
         reason:
           type: string
           default: ''
@@ -6392,6 +6886,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/Choice'
           readOnly: true
+        waits_for:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
         can_cancel:
           type: boolean
           readOnly: true
@@ -6449,6 +6948,7 @@ components:
       - result_detail
       - state
       - version
+      - waits_for
     SoftwareJobCancelSerializersSoftwareJobDetailResponse:
       type: object
       description: Base serializer for successful API responses.
@@ -6659,6 +7159,401 @@ components:
           $ref: '#/components/schemas/SoftwarePackageListSerializersComparedPackagePagination'
       required:
       - pagination
+    SoftwareRule:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        package_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+          nullable: true
+        version:
+          type: string
+          readOnly: true
+          nullable: true
+          description: 'Null: always the newest.'
+        target_version:
+          type: string
+          readOnly: true
+          nullable: true
+          description: What the computers should have now.
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_paused:
+          type: boolean
+          readOnly: true
+        problem:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        computer_counts:
+          allOf:
+          - $ref: '#/components/schemas/SoftwareRuleCounts'
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          description: Who made, paused, resumed or ended it last.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - computer_counts
+      - created_at
+      - created_by
+      - ended_at
+      - id
+      - is_paused
+      - package_name
+      - problem
+      - scope
+      - target_version
+      - title
+      - updated_at
+      - updated_by
+      - version
+    SoftwareRuleComputer:
+      type: object
+      properties:
+        agent_id:
+          type: integer
+          readOnly: true
+        equipment:
+          allOf:
+          - $ref: '#/components/schemas/Relation'
+          readOnly: true
+        is_test:
+          type: boolean
+          readOnly: true
+        installed_version:
+          type: string
+          readOnly: true
+          nullable: true
+          description: 'Null: not installed, as far as is known.'
+        state:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        waits_for:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        detail:
+          type: string
+          readOnly: true
+          nullable: true
+          description: Why it failed.
+      required:
+      - agent_id
+      - detail
+      - equipment
+      - installed_version
+      - is_test
+      - state
+      - waits_for
+    SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoftwareRuleComputer'
+      required:
+      - data
+      - meta
+    SoftwareRuleComputerListSerializersSoftwareRuleComputerPagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/SoftwareRuleComputerListSerializersSoftwareRuleComputerPagination'
+      required:
+      - pagination
+    SoftwareRuleCounts:
+      type: object
+      properties:
+        current:
+          type: integer
+          readOnly: true
+        updating:
+          type: integer
+          readOnly: true
+        waiting:
+          type: integer
+          readOnly: true
+        failed:
+          type: integer
+          readOnly: true
+      required:
+      - current
+      - failed
+      - updating
+      - waiting
+      x-embedded-resource: true
+    SoftwareRuleCreate:
+      type: object
+      properties:
+        package_name:
+          type: string
+          maxLength: 100
+        version:
+          type: string
+          nullable: true
+          description: 'The version to stay on, also when it is older than what a
+            computer has. Without: always the newest.'
+          maxLength: 64
+        scope:
+          $ref: '#/components/schemas/ScopeEnum'
+        agent_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'Only for `selected`: the computers. They get the package also
+            when they do not have it.'
+          maxItems: 500
+        test_agent_ids:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          description: 'Only without a version: these computers get a new version
+            at once, the others once it has been there for a day and worked.'
+          maxItems: 500
+        replaces_id:
+          type: string
+          format: uuid
+          nullable: true
+          description: Ends this rule in the same step. 409 when it is no longer in
+            force.
+      required:
+      - package_name
+      - scope
+    SoftwareRuleCreateSerializersSoftwareRuleDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareRuleDetail'
+      required:
+      - data
+    SoftwareRuleDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+          readOnly: true
+        package_name:
+          type: string
+          readOnly: true
+        title:
+          type: string
+          readOnly: true
+          nullable: true
+        version:
+          type: string
+          readOnly: true
+          nullable: true
+          description: 'Null: always the newest.'
+        target_version:
+          type: string
+          readOnly: true
+          nullable: true
+          description: What the computers should have now.
+        scope:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          readOnly: true
+        is_paused:
+          type: boolean
+          readOnly: true
+        problem:
+          allOf:
+          - $ref: '#/components/schemas/Choice'
+          nullable: true
+          readOnly: true
+        computer_counts:
+          allOf:
+          - $ref: '#/components/schemas/SoftwareRuleCounts'
+          readOnly: true
+        created_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_by:
+          allOf:
+          - $ref: '#/components/schemas/UserReference'
+          readOnly: true
+          description: Who made, paused, resumed or ended it last.
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        ended_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        agent_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+          description: The chosen computers; empty for `installed`.
+        test_agent_ids:
+          type: array
+          items:
+            type: integer
+          readOnly: true
+      required:
+      - agent_ids
+      - computer_counts
+      - created_at
+      - created_by
+      - ended_at
+      - id
+      - is_paused
+      - package_name
+      - problem
+      - scope
+      - target_version
+      - test_agent_ids
+      - title
+      - updated_at
+      - updated_by
+      - version
+    SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareRuleDetail'
+      required:
+      - data
+    SoftwareRuleEndSerializersSoftwareRuleDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareRuleDetail'
+      required:
+      - data
+    SoftwareRuleListSerializersSoftwareRulePaginatedResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        meta:
+          $ref: '#/components/schemas/SoftwareRuleListSerializersSoftwareRulePaginationMeta'
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/SoftwareRule'
+      required:
+      - data
+      - meta
+    SoftwareRuleListSerializersSoftwareRulePagination:
+      type: object
+      properties:
+        count:
+          type: integer
+          minimum: 0
+        page:
+          type: integer
+          minimum: 1
+        page_size:
+          type: integer
+          minimum: 1
+        next:
+          type: string
+          nullable: true
+        previous:
+          type: string
+          nullable: true
+      required:
+      - count
+      - next
+      - page
+      - page_size
+      - previous
+    SoftwareRuleListSerializersSoftwareRulePaginationMeta:
+      type: object
+      properties:
+        pagination:
+          $ref: '#/components/schemas/SoftwareRuleListSerializersSoftwareRulePagination'
+      required:
+      - pagination
+    SoftwareRulePauseSerializersSoftwareRuleDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareRuleDetail'
+      required:
+      - data
+    SoftwareRuleResumeSerializersSoftwareRuleDetailDetailResponse:
+      type: object
+      description: Base serializer for successful API responses.
+      properties:
+        data:
+          $ref: '#/components/schemas/SoftwareRuleDetail'
+      required:
+      - data
     SoftwareVersion:
       type: object
       properties:

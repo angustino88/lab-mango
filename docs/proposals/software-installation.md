@@ -26,7 +26,8 @@ the reasoning; where they differ from this table, the table is right.
 | Installed software | One row per package | One list per computer, replaced by each report |
 | Lost agent | `agent_lost` after the lease | `timed_out` 60 minutes after the start |
 | "Try again" | New job that names the earlier one | Request it again |
-| Several computers or packages | Later | Built after the first version at the owner's request: `core/agents/features/software_jobs/docs/spec.md` |
+| Several computers or packages | Later | Built after the first version at the owner's request: `core/agents/features/software_jobs/docs/spec.md`. Such a job waits up to 7 days for a computer that is offline or in use |
+| Automatic updates | Not planned | Built at the owner's request: `core/agents/features/software_rules/docs/spec.md` |
 | Not built | | Approved tool list (S6), notification when a job ends, bench downtime link |
 
 ## Owner decisions (2026-12-30)
