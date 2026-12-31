@@ -20,7 +20,7 @@ class TooManyWaitingJobs(Conflict):
 
 class NothingToRetry(Conflict):
     code = "nothing_to_retry"
-    default_message = "Nothing here failed, or it was already asked for again."
+    default_message = "Nothing here can be tried again."
 
 
 __all__ = ["NothingToRetry", "SoftwareBatchNotFound", "SoftwareJobNotFound", "TooManyWaitingJobs"]
