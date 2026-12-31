@@ -471,7 +471,8 @@ def test_reads_do_not_grow_with_the_rows(operator, operator_client, path, django
 @two_connections
 def test_two_operators_retry_the_same_failures_once(race, operator, ready_agent, two_waiting):
     application.start_next_job(ready_agent[0].pk)
-    AgentCommand.objects.update(status="failed", acked_at=timezone.now(), completed_at=timezone.now())
+    now = timezone.now()
+    AgentCommand.objects.update(status="failed", dispatched_at=now, acked_at=now, completed_at=now)
 
     def again():
         return application.retry_software_batch(two_waiting.pk, actor=operator)
