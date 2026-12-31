@@ -6,7 +6,7 @@ MAX_COMPUTERS = 50
 MAX_CHANGES = 20
 MAX_JOBS = 500  # computers x packages of one batch
 MAX_WAITING_PER_OPERATOR = 1000
-MAX_WAIT_HOURS = 12  # a job that waited longer never starts: nobody expects it any more
+MAX_WAIT_HOURS = 12  # a job that waited longer never starts; a command that starts just before is valid for 30 minutes
 
 
 @dataclass(frozen=True, slots=True)

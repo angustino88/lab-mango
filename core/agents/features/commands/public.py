@@ -10,12 +10,13 @@ from .application import (
 from .contracts import MAX_REASON, MAX_TTL_SECONDS, CommandReportInput, QueueCommandInput
 from .exceptions import (
     AgentCommandNotFound,
+    BookingInProgress,
     CommandAlreadyOpen,
     CommandNotCancellable,
     CommandsUnavailable,
     IllegalCommandReport,
 )
-from .queries import command_verify_keys, pending_command_count
+from .queries import command_verify_keys, open_commands, pending_command_count
 from .signals import command_finished
 from .signing import commands_enabled
 
@@ -24,6 +25,7 @@ __all__ = [
     "MAX_TTL_SECONDS",
     "REPORTABLE_STATUSES",
     "AgentCommandNotFound",
+    "BookingInProgress",
     "CommandAlreadyOpen",
     "CommandNotCancellable",
     "CommandReportInput",
@@ -35,6 +37,7 @@ __all__ = [
     "command_verify_keys",
     "commands_enabled",
     "dispatch_pending_commands",
+    "open_commands",
     "pending_command_count",
     "queue_command",
     "report_command",

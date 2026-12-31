@@ -13,25 +13,30 @@ Race guards (write-safety section 2):
 
 from __future__ import annotations
 
+import json
 import logging
 from collections.abc import Iterable, Sequence
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
+from celery.exceptions import SoftTimeLimitExceeded
 from django.db import transaction
 from django.db.models import Exists, OuterRef
 from django.utils import timezone
+from django.utils.crypto import constant_time_compare, salted_hmac
 
 from core.agents.features.commands.public import (
     MAX_REASON,
     MAX_TTL_SECONDS,
+    BookingInProgress,
     CommandAlreadyOpen,
     CommandNotCancellable,
     CommandsUnavailable,
     QueueCommandInput,
     cancel_command,
     commands_enabled,
+    open_commands,
     queue_command,
 )
 from core.agents.features.software.public import (
@@ -41,8 +46,6 @@ from core.agents.features.software.public import (
     offered_releases,
 )
 from core.agents.models import (
-    OPEN_COMMAND_STATUSES,
-    AgentCommand,
     AgentCommandStatus,
     AgentIdentity,
     SoftwareBatch,
@@ -67,6 +70,7 @@ logger = logging.getLogger(__name__)
 
 J = SoftwareJobStatus
 START_BATCH = 200
+TRIES_PER_RUN = 50  # jobs looked at in one transaction, which holds the computer's row; the schedule takes the rest
 # After one of these the computer does not work through commands at all: the rest of the batch would only wait too.
 _COMPUTER_GAVE_UP = (AgentCommandStatus.EXPIRED, AgentCommandStatus.TIMED_OUT, AgentCommandStatus.REJECTED_BY_AGENT)
 # Says nothing about this job; it keeps its place.
@@ -86,7 +90,7 @@ def create_software_batch(command: CreateSoftwareBatchInput, *, actor: Any) -> S
         batch = SoftwareBatch.objects.create(
             override_active_session=command.override_active_session, reason=command.reason.strip(), created_by=actor
         )
-        SoftwareJob.objects.bulk_create(
+        jobs = [
             SoftwareJob(
                 batch=batch,
                 agent_id=agent_id,
@@ -98,8 +102,12 @@ def create_software_batch(command: CreateSoftwareBatchInput, *, actor: Any) -> S
             )
             for agent_id in command.agent_ids
             for position, change in enumerate(changes)
-        )
-        transaction.on_commit(lambda: enqueue_next_jobs(command.agent_ids))
+        ]
+        for job in jobs:
+            job.request_mac = job_mac(job)
+        SoftwareJob.objects.bulk_create(jobs)
+        # Robust: the batch is stored, and the schedule starts it when the broker takes no message.
+        transaction.on_commit(lambda: enqueue_next_jobs(command.agent_ids), robust=True)
     logger.info(
         "software_batch.created",
         extra={
@@ -107,6 +115,7 @@ def create_software_batch(command: CreateSoftwareBatchInput, *, actor: Any) -> S
             "actor_id": actor.pk,
             "agents": len(command.agent_ids),
             "changes": len(changes),
+            "is_booking_override": batch.override_active_session,
         },
     )
     return batch
@@ -124,7 +133,7 @@ def enqueue_next_jobs(agent_ids: Iterable[int]) -> None:
 
 def start_waiting_jobs() -> int:
     """Start the next job on every computer that has one waiting and no open command."""
-    busy = AgentCommand.objects.filter(agent_id=OuterRef("agent_id"), status__in=OPEN_COMMAND_STATUSES)
+    busy = open_commands().filter(agent_id=OuterRef("agent_id"))
     ids = (
         SoftwareJob.objects.filter(~Exists(busy), status=J.WAITING)
         .order_by("agent_id")
@@ -139,6 +148,8 @@ def start_next_jobs(agent_ids: Sequence[int]) -> int:
     for agent_id in agent_ids:
         try:
             started += start_next_job(agent_id)
+        except SoftTimeLimitExceeded:
+            raise
         except Exception:  # one computer's problem must not stop the others; the schedule tries again
             logger.exception("software_job.start_failed", extra={"agent_id": agent_id})
     return started
@@ -154,16 +165,19 @@ def start_next_job(agent_id: int, *, now: datetime | None = None) -> bool:
     now = now or timezone.now()
     if AgentIdentity.objects.select_for_update().filter(pk=agent_id).first() is None:
         return False
-    if AgentCommand.objects.filter(agent_id=agent_id, status__in=OPEN_COMMAND_STATUSES).exists():
+    if open_commands().filter(agent_id=agent_id).exists():
         return False
     waiting = (
         SoftwareJob.objects.select_for_update(of=("self",))
         .select_related("batch__created_by")
         .filter(agent_id=agent_id, status=J.WAITING)
-        .order_by("created_at", "batch_id", "position")
+        .order_by("created_at", "batch_id", "position")[:TRIES_PER_RUN]
     )
     given_up: dict[UUID, bool] = {}
     for job in waiting:
+        if not constant_time_compare(job.request_mac, job_mac(job)):
+            _end(job, now, "not_requested_here", "Lab Mango did not write this job.")
+            continue
         if job.created_at <= now - timedelta(hours=MAX_WAIT_HOURS):
             _end(job, now, "waited_too_long", f"It waited more than {MAX_WAIT_HOURS} hours for its turn.")
             continue
@@ -210,17 +224,16 @@ def cancel_software_batch(batch_id: UUID, *, actor: Any) -> SoftwareBatch:
     if batch is None:
         raise SoftwareBatchNotFound()
     jobs = SoftwareJob.objects.select_for_update(of=("self",)).filter(batch=batch).order_by("agent_id", "position")
-    open_jobs = []
+    started = []
     for job in jobs.filter(status__in=(J.WAITING, J.STARTED)):
         if job.status == J.WAITING:
             _cancel(job, actor)
         else:
-            open_jobs.append(job)
-    unclaimed = AgentCommand.objects.filter(
-        pk__in=[job.command_id for job in open_jobs],
-        status__in=(AgentCommandStatus.QUEUED, AgentCommandStatus.DISPATCHED),
+            started.append(job.pk)
+    not_begun = SoftwareJob.objects.filter(
+        pk__in=started, command__status__in=(AgentCommandStatus.QUEUED, AgentCommandStatus.DISPATCHED)
     )
-    for agent_id, command_id in list(unclaimed.order_by("pk").values_list("agent_id", "pk")):
+    for agent_id, command_id in list(not_begun.order_by("command_id").values_list("agent_id", "command_id")):
         try:
             cancel_command(agent_id=agent_id, command_id=command_id, actor=actor)
         except CommandNotCancellable:
@@ -232,6 +245,9 @@ def _cancel(job: SoftwareJob, actor: Any) -> None:
     job.status, job.cancelled_by, job.completed_at = J.CANCELLED, actor, timezone.now()
     job.result_code = "cancelled_by_operator"
     job.save(update_fields=["status", "cancelled_by", "completed_at", "result_code"])
+    logger.info(
+        "software_job.cancelled", extra={"job_id": str(job.pk), "agent_id": job.agent_id, "actor_id": actor.pk}
+    )
 
 
 def _end(job: SoftwareJob, now: datetime, code: str, detail: str) -> None:
@@ -248,6 +264,26 @@ def _has_given_up(job: SoftwareJob) -> bool:
     ).exists()
 
 
+def job_mac(job: SoftwareJob) -> str:
+    """Proof that this application accepted the job, like ``request_mac`` of a command: whoever can only write to the
+    database cannot get a command queued and signed through a job."""
+    batch = job.batch
+    value = [
+        str(job.pk),
+        str(job.batch_id),
+        job.agent_id,
+        job.position,
+        job.action,
+        job.package_name,
+        job.version,
+        batch.override_active_session,
+        batch.reason,
+        batch.created_by_id,
+        job.created_at.astimezone(UTC).isoformat(),
+    ]
+    return salted_hmac("core.agents.software_jobs.request", json.dumps(value), algorithm="sha256").hexdigest()
+
+
 def _command(job: SoftwareJob) -> QueueCommandInput:
     return QueueCommandInput(
         agent_id=job.agent_id,
@@ -261,7 +297,12 @@ def _command(job: SoftwareJob) -> QueueCommandInput:
 
 
 def _explain(error: DomainError) -> str:
-    """The most specific text of an error: its field messages when it has some."""
+    """What the operator reads later: no advice for the caller of a command, and not who had booked the computer."""
+    if isinstance(error, BookingInProgress):
+        booking = error.details or {}
+        if "booking_code" in booking and "ends_at" in booking:
+            return f"Booking {booking['booking_code'][0]} was in progress until {booking['ends_at'][0]}."
+        return error.default_message
     if isinstance(error, ValidationFailed) and error.details:
         return " ".join(str(value) for value in error.details.values())
     return error.message
@@ -326,6 +367,7 @@ __all__ = [
     "cancel_software_job",
     "create_software_batch",
     "enqueue_next_jobs",
+    "job_mac",
     "start_next_job",
     "start_next_jobs",
     "start_waiting_jobs",

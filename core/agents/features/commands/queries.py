@@ -8,7 +8,7 @@ from uuid import UUID
 from django.db.models import BooleanField, ExpressionWrapper, Q, QuerySet
 from django.utils import timezone
 
-from core.agents.models import AgentCommand, AgentCommandStatus, AgentIdentity
+from core.agents.models import OPEN_COMMAND_STATUSES, AgentCommand, AgentCommandStatus, AgentIdentity
 from core.common.domain.errors import NotFound
 
 from . import signing
@@ -21,6 +21,11 @@ def require_agent(agent_id: int) -> AgentIdentity:
     if agent is None:
         raise NotFound("No such agent.")
     return agent
+
+
+def open_commands() -> QuerySet[AgentCommand]:
+    """Commands that have not ended; a computer has at most one (``agent_command_one_open_per_agent``)."""
+    return AgentCommand.objects.filter(status__in=OPEN_COMMAND_STATUSES)
 
 
 def list_agent_commands(*, agent_id: int) -> QuerySet[AgentCommand]:

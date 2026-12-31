@@ -31,10 +31,11 @@ else). It is never stored.
 | An operator can have at most 1000 waiting jobs (`409 too_many_waiting_jobs`) | same |
 | A job becomes a command only when its computer has no open command, also none from the computer's own panel | `application.start_next_job` |
 | All rules of a command are checked when the job starts, not when it is requested: booking, readiness, repository, and the operator's right (when it is signed) | `commands.public.queue_command` |
-| A computer with a booking in progress is skipped (`booking_in_progress`), unless the batch has `is_booking_override` and a reason | same |
+| A computer with a booking in progress is skipped (`booking_in_progress`), unless the batch has `is_booking_override` and a reason. The override also holds for a booking that begins before the job's turn. Checked again when the computer collects the command | same; `commands.application.dispatch_pending_commands` |
+| A job carries a keyed hash (`request_mac`) of what was requested and by whom; a row that the application did not write never becomes a command (`not_requested_here`) | `application.job_mac` |
 | A job that fails or cannot start does not stop the ones behind it | `application.start_next_job` |
 | After a command that expired, timed out or was refused by the agent, the rest of the same batch on that computer ends as `computer_not_answering`. So a computer that is switched off ends after 30 minutes | same |
-| A job that waited 12 hours never starts (`waited_too_long`) | same |
+| A job that waited 12 hours never starts (`waited_too_long`); the command of a job that starts just before is valid for 30 minutes as usual | same |
 | While commands or the repository are switched off in the settings, jobs keep their place | same |
 | Commands of jobs do not count for the limit of 20 commands in 10 minutes | `commands.application.queue_command` |
 

@@ -28,6 +28,7 @@ flowchart LR
 | Two workers start the next job | Agent row lock, then `agent_command_one_open_per_agent` |
 | Cancel against start | The job row lock: it is cancelled or started, never both (`software_job_started_iff_command`) |
 | Same request sent twice | `Idempotency-Key` |
+| Cancelling a batch against `reconcile_commands` | The batch update skips locked commands, so it never waits while holding others |
 | Lock order | `start_next_job`: agent, then jobs. Cancelling: jobs, then commands; it never locks an agent |
 
 ## Rollout
