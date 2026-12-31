@@ -76,10 +76,42 @@ paths:
     $ref: ./agents.yml#/paths/~1api~1agents~1{id}~1enrollment-grants
   /api/agents/{id}/enrollment-grants/{grant_id}/actions/revoke:
     $ref: ./agents.yml#/paths/~1api~1agents~1{id}~1enrollment-grants~1{grant_id}~1actions~1revoke
+  /api/software-batches:
+    $ref: ./agents.yml#/paths/~1api~1software-batches
+  /api/software-batches/{batch_id}:
+    $ref: ./agents.yml#/paths/~1api~1software-batches~1{batch_id}
+  /api/software-batches/{batch_id}/actions/cancel:
+    $ref: ./agents.yml#/paths/~1api~1software-batches~1{batch_id}~1actions~1cancel
+  /api/software-batches/{batch_id}/actions/retry:
+    $ref: ./agents.yml#/paths/~1api~1software-batches~1{batch_id}~1actions~1retry
+  /api/software-batches/{batch_id}/computers:
+    $ref: ./agents.yml#/paths/~1api~1software-batches~1{batch_id}~1computers
+  /api/software-catalog:
+    $ref: ./agents.yml#/paths/~1api~1software-catalog
+  /api/software-computers:
+    $ref: ./agents.yml#/paths/~1api~1software-computers
+  /api/software-jobs:
+    $ref: ./agents.yml#/paths/~1api~1software-jobs
+  /api/software-jobs/{job_id}/actions/cancel:
+    $ref: ./agents.yml#/paths/~1api~1software-jobs~1{job_id}~1actions~1cancel
+  /api/software-overview:
+    $ref: ./agents.yml#/paths/~1api~1software-overview
   /api/software-packages:
     $ref: ./agents.yml#/paths/~1api~1software-packages
   /api/software-packages/{id}:
     $ref: ./agents.yml#/paths/~1api~1software-packages~1{id}
+  /api/software-rules:
+    $ref: ./agents.yml#/paths/~1api~1software-rules
+  /api/software-rules/{rule_id}:
+    $ref: ./agents.yml#/paths/~1api~1software-rules~1{rule_id}
+  /api/software-rules/{rule_id}/actions/end:
+    $ref: ./agents.yml#/paths/~1api~1software-rules~1{rule_id}~1actions~1end
+  /api/software-rules/{rule_id}/actions/pause:
+    $ref: ./agents.yml#/paths/~1api~1software-rules~1{rule_id}~1actions~1pause
+  /api/software-rules/{rule_id}/actions/resume:
+    $ref: ./agents.yml#/paths/~1api~1software-rules~1{rule_id}~1actions~1resume
+  /api/software-rules/{rule_id}/computers:
+    $ref: ./agents.yml#/paths/~1api~1software-rules~1{rule_id}~1computers
   /api/aad-login:
     $ref: ./users-auth-aad-login.yml#/paths/~1api~1aad-login
   /api/csrf-token:

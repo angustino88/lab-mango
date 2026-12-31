@@ -84,6 +84,7 @@ from .exceptions import (
     IllegalCommandReport,
     RestartRateLimited,
 )
+from .signals import command_finished
 
 logger = logging.getLogger(__name__)
 
@@ -190,8 +191,11 @@ def _log_transition(command: AgentCommand, previous: str, *, actor: Any = None) 
 
 
 @atomic_command(CommandAlreadyOpen, constraints={"agent_command_one_open_per_agent"})
-def queue_command(command: QueueCommandInput, *, actor: Any) -> AgentCommand:
-    """Queue one typed action for one active agent; the signing worker signs it after commit."""
+def queue_command(command: QueueCommandInput, *, actor: Any, is_rate_limited: bool = True) -> AgentCommand:
+    """Queue one typed action for one active agent; the signing worker signs it after commit.
+
+    ``is_rate_limited=False`` is for software jobs: their batch has its own limits, and they do not count here.
+    """
     if not signing.commands_enabled():
         raise CommandsUnavailable()
     rule, params = _validate_command(_with_files(command))
@@ -201,12 +205,24 @@ def queue_command(command: QueueCommandInput, *, actor: Any) -> AgentCommand:
     if agent.state != AgentIdentity.State.ACTIVE:
         raise AgentNotActive()
     now = timezone.now()
-    recent = AgentCommand.objects.filter(created_by=actor, created_at__gte=now - RATE_LIMIT_WINDOW).count()
-    if recent >= RATE_LIMIT_COUNT:
-        raise RestartRateLimited()
+    if is_rate_limited:
+        # A job that is put back lets go of its command, which a booking ended; that one does not count either.
+        recent = (
+            AgentCommand.objects.filter(
+                created_by=actor, created_at__gte=now - RATE_LIMIT_WINDOW, software_job__isnull=True
+            )
+            .exclude(result_code=BookingInProgress.code)
+            .count()
+        )
+        if recent >= RATE_LIMIT_COUNT:
+            raise RestartRateLimited()
+    booking = None
     if rule.affects_user:
         booking = in_progress_booking_on_computer(computing_id=agent.equipment_id)
-        if booking is not None and not command.override_active_session:
+        is_override = command.override_active_session and (
+            booking is None or command.override_booking_id in (None, booking.booking_id)
+        )
+        if booking is not None and not is_override:
             verb = _VERB.get(command.action, "run this on")
             raise BookingInProgress(
                 f"Booking {booking.booking_code} by {booking.holder_display_name or 'a user'} is in progress until "
@@ -222,6 +238,7 @@ def queue_command(command: QueueCommandInput, *, actor: Any) -> AgentCommand:
         action=command.action,
         params=params,
         override_active_session=command.override_active_session,
+        override_booking_id=booking.booking_id if booking else None,
         reason=command.reason.strip(),
         created_by=actor,
         # Whole seconds: the signed envelope carries seconds, so the agent and the backend expire it together.
@@ -284,6 +301,7 @@ def sign_command(command_id: UUID | str) -> bool:
         command.result_detail = refusal
         command.save(update_fields=["status", "completed_at", "result_code", "result_detail", "updated_at"])
         _log_transition(command, S.QUEUED)
+        _announce_finished(command)
         return False
     fields = {
         "backend_key": settings.BACKEND_ID,
@@ -306,24 +324,47 @@ def dispatch_pending_commands(identity: AgentIdentity, *, now: datetime | None =
 
     A command still dispatched within its lease is returned again (same envelope), so a lost response is safe.
     Nothing is handed out while the feature is off, so turning it off also stops commands already signed.
+    Software for a computer that got a booking since the request is not handed out either: the command ends.
     """
     if not signing.commands_enabled():
         return []
     lock_current_identity(identity)
     now = now or timezone.now()
-    commands = list(
-        AgentCommand.objects.select_for_update()
-        .filter(agent=identity, status__in=(S.QUEUED, S.DISPATCHED), envelope__isnull=False, expires_at__gt=now)
-        .order_by("created_at")
+    commands = AgentCommand.objects.select_for_update().filter(
+        agent=identity, status__in=(S.QUEUED, S.DISPATCHED), envelope__isnull=False, expires_at__gt=now
     )
-    for command in commands:
+    envelopes = []
+    for command in commands.order_by("created_at"):
         if command.status == S.QUEUED:
+            if _end_for_booking(command, identity, now):
+                continue
             command.status = S.DISPATCHED
             command.dispatched_at = now
             command.lease_expires_at = now + DISPATCH_LEASE
             command.save(update_fields=["status", "dispatched_at", "lease_expires_at", "updated_at"])
             _log_transition(command, S.QUEUED)
-    return [command.envelope for command in commands if command.envelope is not None]
+        if command.envelope is not None:
+            envelopes.append(command.envelope)
+    return envelopes
+
+
+def _end_for_booking(command: AgentCommand, identity: AgentIdentity, now: datetime) -> bool:
+    """End a software command, which may wait 30 minutes for its computer, if a booking has begun meanwhile.
+
+    An override is only for the booking that was in progress when the command was made, not for another one.
+    """
+    if command.action not in SOFTWARE_ACTIONS:
+        return False
+    booking = in_progress_booking_on_computer(computing_id=identity.equipment_id)
+    if booking is None or (command.override_active_session and command.override_booking_id == booking.booking_id):
+        return False
+    previous = command.status
+    command.status, command.completed_at, command.result_code = S.CANCELLED, now, BookingInProgress.code
+    command.result_detail = "A booking began before the computer collected this command."
+    command.save(update_fields=["status", "completed_at", "result_code", "result_detail", "updated_at"])
+    _log_transition(command, previous)
+    _announce_finished(command)
+    return True
 
 
 @transaction.atomic
@@ -375,6 +416,8 @@ def report_command(identity: AgentIdentity, report: CommandReportInput) -> Agent
     command.result_detail = report.detail[:MAX_RESULT_DETAIL]
     command.save()
     _log_transition(command, previous)
+    if target in _TERMINAL:
+        _announce_finished(command)
     return command
 
 
@@ -418,6 +461,7 @@ def cancel_command(*, agent_id: int, command_id: UUID, actor: Any) -> AgentComma
     command.result_code = "cancelled_by_operator"
     command.save()
     _log_transition(command, previous, actor=actor)
+    _announce_finished(command)
     return command
 
 
@@ -427,17 +471,19 @@ def reconcile_commands(*, now: datetime | None = None) -> dict[str, int]:
     Counts are logged as one line per run (bulk updates have no per-row log line).
     """
     now = now or timezone.now()
-    expired = (
-        AgentCommand.objects.filter(pk__in=_batch(Q(status__in=(S.QUEUED, S.DISPATCHED), expires_at__lte=now)))
-        .filter(status__in=(S.QUEUED, S.DISPATCHED), expires_at__lte=now)
-        .update(status=S.EXPIRED, completed_at=now, lease_expires_at=None, result_code="expired", updated_at=now)
+    expired = _update_batch(
+        Q(status__in=(S.QUEUED, S.DISPATCHED), expires_at__lte=now),
+        status=S.EXPIRED,
+        completed_at=now,
+        lease_expires_at=None,
+        result_code="expired",
+        updated_at=now,
     )
-    requeued = (
-        AgentCommand.objects.filter(
-            pk__in=_batch(Q(status=S.DISPATCHED, lease_expires_at__lte=now, expires_at__gt=now))
-        )
-        .filter(status=S.DISPATCHED, lease_expires_at__lte=now)
-        .update(status=S.QUEUED, lease_expires_at=None, updated_at=now)
+    requeued = _update_batch(
+        Q(status=S.DISPATCHED, lease_expires_at__lte=now, expires_at__gt=now),
+        status=S.QUEUED,
+        lease_expires_at=None,
+        updated_at=now,
     )
     # A signing message lost by the broker or a down signer would block the agent until the TTL ends.
     unsigned = _batch(
@@ -546,6 +592,15 @@ def _confirm_shutdowns(now: datetime) -> int:
 
 def _batch(condition: Q) -> list[UUID]:
     return list(AgentCommand.objects.filter(condition).order_by("pk").values_list("pk", flat=True)[:RECONCILE_BATCH])
+
+
+@transaction.atomic
+def _update_batch(condition: Q, **values: Any) -> int:
+    """Update a batch of commands. It never waits for a row lock, so it cannot deadlock with the cancellation of a
+    software batch, which holds several; a command that is locked now is left for the next run."""
+    rows = AgentCommand.objects.select_for_update(skip_locked=True).filter(condition).order_by("pk")
+    ids = list(rows.values_list("pk", flat=True)[:RECONCILE_BATCH])
+    return AgentCommand.objects.filter(pk__in=ids).update(**values)
 
 
 def _validate_command(command: QueueCommandInput, *, is_draft: bool = False) -> tuple[ActionRule, dict[str, Any]]:
@@ -777,6 +832,12 @@ def _validate_result(
         if key not in result or not isinstance(value, kinds) or isinstance(value, bool):
             raise ValidationFailed(f"result.{key} has the wrong type.", code="validation_failed")
     return result
+
+
+def _announce_finished(command: AgentCommand) -> None:
+    """Tell the features that wait for this computer, after commit. Best effort: they also check by themselves."""
+    agent_id = command.agent_id
+    transaction.on_commit(lambda: command_finished.send_robust(sender=AgentCommand, agent_id=agent_id))
 
 
 def _enqueue_signing(command_id: str) -> None:

@@ -6,6 +6,8 @@ and rules are in [the command spec](../../commands/docs/spec.md).
 
 A lab operator opens a computer's **Software** panel, picks a package and a version from Artifactory, and the agent on
 that computer installs it with Chocolatey as the Windows service. Nothing can be requested from the computer itself.
+Several packages or computers at once: [software jobs](../../software_jobs/docs/spec.md). Automatic updates:
+[software rules](../../software_rules/docs/spec.md).
 
 ## Models (`core/agents/models/software.py`)
 
@@ -34,7 +36,9 @@ that computer installs it with Chocolatey as the Windows service. Nothing can be
 
 | Route | Who | Meaning |
 |---|---|---|
-| `GET /api/software-packages?q=` | `agent.manage` | Packages that can be installed, by name |
+| `GET /api/software-packages?q=&agent_ids=&presence=` | `agent.manage` | Packages that can be installed, by name. With `agent_ids` (at most 50) each says on which of these computers it is; `presence` keeps `installed`, `not_installed` or `update_available`, compared with these computers or, without `agent_ids`, with all. Each also says on how many computers of the lab it is, on how many it is older than it should be, and which rules it has |
+| `GET /api/software-computers?q=&agent_ids=&availability=&package_ids=&is_outdated=` | `agent.manage` | Computers with an active agent, their last report, whether they can be changed now (`ready`, `offline`, `not_ready`), the end of a booking in progress, how much of their software is out of date, and which version of `package_ids` (at most 20) they have |
+| `GET /api/software-catalog` | `agent.manage` | How fresh the package list is, and why the last read failed |
 | `GET /api/software-packages/{id}` | `agent.manage` | One package with its versions, newest first |
 | `GET /api/agents/{agent_id}/software` | `agent.manage` | Installed packages compared with the repository, readiness, state of the catalog |
 | `POST /api/agents/{agent_id}/commands` | `agent.manage` | `install_software` `{package_name, version}` (also upgrades and downgrades), `remove_software` `{package_name}` |
@@ -44,6 +48,13 @@ that computer installs it with Chocolatey as the Windows service. Nothing can be
 
 `agent.manage` is held by Lab Coordinators and Lab Administrators, the lab operators of decision S1. An API key never
 passes.
+
+## Out of date
+
+A package on a computer is out of date when it is older than the newest version that can be installed. When a rule keeps the
+package at another version there, that version counts instead: first the rule that names the computer, then the rule for
+all (`lab.py`). Software that is not in the repository is never out of date. The numbers count computers with an active
+agent, also when they are offline, by their last report.
 
 ## Background work
 

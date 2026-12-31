@@ -58,6 +58,14 @@ def test_a_row_the_api_would_write_is_signed(signing_key, operator, agent):
     assert command.status == S.QUEUED and command.envelope is not None
 
 
+def test_the_booking_of_an_override_is_part_of_the_proof(signing_key, operator, agent):
+    command = _row(operator, agent[0], override_active_session=True, override_booking_id=1, reason="Agreed")
+    assert signing.request_mac_is_valid(command)
+    for booking_id in (2, None):
+        command.override_booking_id = booking_id
+        assert not signing.request_mac_is_valid(command)
+
+
 @pytest.mark.parametrize(
     ("values", "reason"),
     [

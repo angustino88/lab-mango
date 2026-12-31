@@ -4,7 +4,7 @@ from datetime import timedelta
 
 from django.utils import timezone
 
-from core.labs.features.bench_bookings.public import in_progress_booking_on_computer
+from core.labs.features.bench_bookings.public import bookings_in_progress, in_progress_booking_on_computer
 from core.labs.models import BenchBooking, BookingStatus, EquipmentAssignment
 
 
@@ -47,6 +47,18 @@ def test_a_computer_moved_off_the_bench_has_no_booking(bench, make_booking):
     computer = _computer(bench)
     EquipmentAssignment.objects.filter(equipment=computer).update(unassigned_at=timezone.now())
     assert in_progress_booking_on_computer(computing_id=computer.pk) is None
+
+
+def test_bookings_in_progress_names_only_computers_that_have_one(bench, make_booking, django_assert_num_queries):
+    computer = _computer(bench)
+    booking = _booking(make_booking, BookingStatus.IN_PROGRESS)
+    with django_assert_num_queries(2):
+        found = bookings_in_progress(computing_ids=[computer.pk, 987654321])
+    assert {pk: (item.booking_id, item.ends_at) for pk, item in found.items()} == {
+        computer.pk: (booking.pk, booking.ends_at)
+    }
+    BenchBooking.objects.filter(pk=booking.pk).update(status=BookingStatus.RESERVED)
+    assert bookings_in_progress(computing_ids=[computer.pk]) == {}
 
 
 def test_an_unknown_computer_has_no_booking(db):

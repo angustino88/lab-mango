@@ -85611,11 +85611,856 @@
         "summary": "Get Service Desk Work Logs Summary"
       }
     },
-    "/api/software-packages": {
+    "/api/software-batches": {
       "get": {
-        "operationId": "software_packages_retrieve",
-        "description": "Packages in the repository that can be installed, by name.",
+        "operationId": "software_batches_retrieve",
+        "description": "Requests to install or remove packages on several computers, the newest first. Each computer works through its\npackages one after the other.",
         "parameters": [
+          {
+            "in": "query",
+            "name": "origin",
+            "schema": {
+              "enum": [
+                "operator",
+                "rule"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Who asked for it.\n\n* `operator` - People\n* `rule` - Automatic updates"
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Free-text search term."
+          },
+          {
+            "in": "query",
+            "name": "states",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Comma-separated: `running`, `waiting`, `failed`, `cancelled`, `succeeded`."
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareBatchListSerializersSoftwareBatchPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Batches"
+      },
+      "post": {
+        "operationId": "software_batches_create",
+        "description": "Requests to install or remove packages on several computers, the newest first. Each computer works through its\npackages one after the other.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Required. A UUID chosen by the client, kept per caller for a limited period (24 hours by default). A repeat with the same request returns the first response with `Idempotency-Replayed: true`; the same key with another request returns 422 `idempotency_key_reuse`; while the first request still runs, 409 `request_in_progress`.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoftwareBatchCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "URL of the created batch (HTTP-4)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareBatchCreateSerializersSoftwareBatchDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Create Software Batches"
+      }
+    },
+    "/api/software-batches/{batch_id}": {
+      "get": {
+        "operationId": "software_batches_retrieve_by_batch_id",
+        "description": "HTTP mapping for domain commands and selector projections.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareBatchDetailSerializersSoftwareBatchDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Batches by Batch ID"
+      }
+    },
+    "/api/software-batches/{batch_id}/actions/cancel": {
+      "post": {
+        "operationId": "software_batches_actions_cancel_create_by_batch_id",
+        "description": "Cancel every job of the batch that its computer has not begun. What is being installed goes on.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareBatchCancelSerializersSoftwareBatchDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Cancel Software Batches by Batch ID"
+      }
+    },
+    "/api/software-batches/{batch_id}/actions/retry": {
+      "post": {
+        "operationId": "software_batches_actions_retry_create_by_batch_id",
+        "description": "Ask again for what failed in a batch, on the computers where it failed. Answers with the new batch.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Required. A UUID chosen by the client, kept per caller for a limited period (24 hours by default). A repeat with the same request returns the first response with `Idempotency-Replayed: true`; the same key with another request returns 422 `idempotency_key_reuse`; while the first request still runs, 409 `request_in_progress`.",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "batch_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareBatchRetrySerializersSoftwareBatchDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Retry Software Batches by Batch ID"
+      }
+    },
+    "/api/software-batches/{batch_id}/computers": {
+      "get": {
+        "operationId": "software_batches_computers_retrieve_by_batch_id",
+        "description": "How each computer of a batch goes, by name, with its jobs.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "batch_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "enum": [
+                "running",
+                "waiting",
+                "failed",
+                "cancelled",
+                "succeeded"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `running` - In progress\n* `waiting` - Waiting\n* `failed` - Failed\n* `cancelled` - Cancelled\n* `succeeded` - Succeeded"
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareBatchComputerListSerializersBatchComputerPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Batches Computers by Batch ID"
+      }
+    },
+    "/api/software-catalog": {
+      "get": {
+        "operationId": "software_catalog_retrieve",
+        "description": "How fresh the package list is, and why the last read of the repository failed.",
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareCatalogDetailSerializersSoftwareCatalogStatusDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Catalog"
+      }
+    },
+    "/api/software-computers": {
+      "get": {
+        "operationId": "software_computers_retrieve",
+        "description": "Computers with an active agent, by name, and whether software can be installed on them.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "agent_ids",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "availability",
+            "schema": {
+              "enum": [
+                "ready",
+                "offline",
+                "not_ready"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `ready` - Ready\n* `offline` - Offline\n* `not_ready` - Not ready"
+          },
+          {
+            "in": "query",
+            "name": "is_outdated",
+            "schema": {
+              "type": "boolean"
+            },
+            "description": "Whether the computer has software that is older than it should be; with package_ids: whether it lacks the newest version of one of these."
+          },
+          {
+            "in": "query",
+            "name": "package_ids",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Packages whose version on each computer is sent in `versions`."
+          },
           {
             "in": "query",
             "name": "page",
@@ -85660,7 +86505,462 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/SoftwarePackageListSerializersSoftwarePackageSummaryPaginatedResponse"
+                  "$ref": "#/components/schemas/SoftwareComputerListSerializersSoftwareComputerPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Computers"
+      }
+    },
+    "/api/software-jobs": {
+      "get": {
+        "operationId": "software_jobs_retrieve",
+        "description": "Jobs of all computers, the newest request first.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "agent_id",
+            "schema": {
+              "type": "integer",
+              "maximum": 9007199254740991,
+              "minimum": 1,
+              "format": "int64"
+            }
+          },
+          {
+            "in": "query",
+            "name": "batch_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "enum": [
+                "waiting",
+                "running",
+                "succeeded",
+                "not_completed"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `waiting` - Waiting\n* `running` - Running\n* `succeeded` - Succeeded\n* `not_completed` - Not completed"
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareJobListSerializersSoftwareJobPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Jobs"
+      }
+    },
+    "/api/software-jobs/{job_id}/actions/cancel": {
+      "post": {
+        "operationId": "software_jobs_actions_cancel_create_by_job_id",
+        "description": "Cancel one job its computer has not begun.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "job_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareJobCancelSerializersSoftwareJobDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Cancel Software Jobs by Job ID"
+      }
+    },
+    "/api/software-overview": {
+      "get": {
+        "operationId": "software_overview_retrieve",
+        "description": "What all lab computers have, how much of it is out of date, and what needs somebody.",
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareOverviewDetailSerializersSoftwareOverviewDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Overview"
+      }
+    },
+    "/api/software-packages": {
+      "get": {
+        "operationId": "software_packages_retrieve",
+        "description": "Packages in the repository that can be installed, by name, optionally compared with some computers.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "agent_ids",
+            "schema": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "Comma-separated agents whose computers the packages are compared with (`computers`)."
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "presence",
+            "schema": {
+              "enum": [
+                "installed",
+                "not_installed",
+                "update_available"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "installed: on at least one of the computers in agent_ids; not_installed: missing on at least one of them; update_available: older than the repository's on at least one. Without agent_ids all computers count: not_installed is then on none of them, and a version that a rule keeps is not older.\n\n* `installed` - Installed\n* `not_installed` - Not installed\n* `update_available` - Update available"
+          },
+          {
+            "in": "query",
+            "name": "q",
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "minLength": 1
+            },
+            "description": "Free-text search term."
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwarePackageListSerializersComparedPackagePaginatedResponse"
                 }
               }
             },
@@ -85818,6 +87118,780 @@
           }
         },
         "summary": "Get Software Packages by ID"
+      }
+    },
+    "/api/software-rules": {
+      "get": {
+        "operationId": "software_rules_retrieve",
+        "description": "Rules that keep a package at a version on lab computers, by package.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareRuleListSerializersSoftwareRulePaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Rules"
+      },
+      "post": {
+        "operationId": "software_rules_create",
+        "description": "Rules that keep a package at a version on lab computers, by package.",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "Required. A UUID chosen by the client, kept per caller for a limited period (24 hours by default). A repeat with the same request returns the first response with `Idempotency-Replayed: true`; the same key with another request returns 422 `idempotency_key_reuse`; while the first request still runs, 409 `request_in_progress`.",
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SoftwareRuleCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "headers": {
+              "Location": {
+                "schema": {
+                  "type": "string"
+                },
+                "description": "URL of the created rule (HTTP-4)."
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareRuleCreateSerializersSoftwareRuleDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The request body uses a media type this operation does not accept (SAF-3)."
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Create Software Rules"
+      }
+    },
+    "/api/software-rules/{rule_id}": {
+      "get": {
+        "operationId": "software_rules_retrieve_by_rule_id",
+        "description": "One rule, also after it has ended.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Rules by Rule ID"
+      }
+    },
+    "/api/software-rules/{rule_id}/actions/end": {
+      "post": {
+        "operationId": "software_rules_actions_end_create_by_rule_id",
+        "description": "End the rule for good. The computers keep the versions they have. Safe to repeat.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareRuleEndSerializersSoftwareRuleDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "End Software Rules by Rule ID"
+      }
+    },
+    "/api/software-rules/{rule_id}/actions/pause": {
+      "post": {
+        "operationId": "software_rules_actions_pause_create_by_rule_id",
+        "description": "Stop updating. Jobs of the rule that no computer has begun are cancelled. Safe to repeat.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareRulePauseSerializersSoftwareRuleDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Pause Software Rules by Rule ID"
+      }
+    },
+    "/api/software-rules/{rule_id}/actions/resume": {
+      "post": {
+        "operationId": "software_rules_actions_resume_create_by_rule_id",
+        "description": "Go on updating, also where it did not work before the pause. Safe to repeat.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "rule_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareRuleResumeSerializersSoftwareRuleDetailDetailResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Resume Software Rules by Rule ID"
+      }
+    },
+    "/api/software-rules/{rule_id}/computers": {
+      "get": {
+        "operationId": "software_rules_computers_retrieve_by_rule_id",
+        "description": "How each computer stands to a rule, by name.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "page",
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1
+            }
+          },
+          {
+            "in": "path",
+            "name": "rule_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "schema": {
+              "enum": [
+                "current",
+                "updating",
+                "waiting",
+                "failed"
+              ],
+              "type": "string",
+              "minLength": 1
+            },
+            "description": "* `current` - Up to date\n* `updating` - Updating\n* `waiting` - Waiting\n* `failed` - Failed"
+          }
+        ],
+        "tags": [
+          "Agents"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginatedResponse"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Software Rules Computers by Rule ID"
       }
     },
     "/api/user-groups": {
@@ -92980,6 +95054,243 @@
         ],
         "x-embedded-resource": true
       },
+      "BatchChange": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "package_name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true
+          },
+          "version": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Empty for a removal."
+          }
+        },
+        "required": [
+          "action",
+          "package_name",
+          "title",
+          "version"
+        ],
+        "x-embedded-resource": true
+      },
+      "BatchComputer": {
+        "type": "object",
+        "properties": {
+          "agent_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "equipment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "waits_for": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "booking_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "End of the booking in progress on this computer, if there is one."
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "When its last job ended; null while one is open."
+          },
+          "jobs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchComputerJob"
+            },
+            "readOnly": true,
+            "description": "In running order."
+          }
+        },
+        "required": [
+          "agent_id",
+          "booking_ends_at",
+          "completed_at",
+          "equipment",
+          "jobs",
+          "state",
+          "waits_for"
+        ]
+      },
+      "BatchComputerJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "agent_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "equipment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "package_name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "version": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Empty for a removal."
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "waits_for": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether the computer has not begun this job."
+          },
+          "result_code": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Why the job never started."
+          },
+          "result_detail": {
+            "type": "string",
+            "readOnly": true
+          },
+          "has_result": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether the command's detail carries a `result`."
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "cancelled_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "When a job that never started was given up."
+          },
+          "command": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SoftwareJobCommand"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "action",
+          "agent_id",
+          "batch_id",
+          "can_cancel",
+          "cancelled_by",
+          "command",
+          "completed_at",
+          "created_at",
+          "created_by",
+          "equipment",
+          "has_result",
+          "id",
+          "package_name",
+          "result_code",
+          "result_detail",
+          "state",
+          "version",
+          "waits_for"
+        ],
+        "x-embedded-resource": true
+      },
       "BeginFiveSAuditRequest": {
         "type": "object",
         "properties": {
@@ -99924,6 +102235,69 @@
           "body"
         ]
       },
+      "ComparedPackage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Package ID in the repository; use it to install."
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true
+          },
+          "summary": {
+            "type": "string",
+            "readOnly": true
+          },
+          "latest_version": {
+            "type": "string",
+            "readOnly": true
+          },
+          "installed_count": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Computers of the whole lab that have it."
+          },
+          "outdated_count": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Those with an older version than they should have: the newest, or a rule's."
+          },
+          "rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageRule"
+            },
+            "readOnly": true,
+            "description": "Rules in force for this package."
+          },
+          "computers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageOnComputer"
+            },
+            "readOnly": true,
+            "description": "Which of the computers in agent_ids have this package."
+          }
+        },
+        "required": [
+          "computers",
+          "id",
+          "installed_count",
+          "latest_version",
+          "name",
+          "outdated_count",
+          "rules",
+          "summary",
+          "title"
+        ]
+      },
       "CompleteFiveSFixRequest": {
         "type": "object",
         "properties": {
@@ -103427,6 +105801,38 @@
         },
         "required": [
           "pagination"
+        ]
+      },
+      "DeploymentCounts": {
+        "type": "object",
+        "properties": {
+          "running": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "waiting": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "failed": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "cancelled": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "succeeded": {
+            "type": "integer",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "cancelled",
+          "failed",
+          "running",
+          "succeeded",
+          "waiting"
         ]
       },
       "Device": {
@@ -125487,6 +127893,39 @@
           "user"
         ]
       },
+      "NotReadyComputer": {
+        "type": "object",
+        "properties": {
+          "agent_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "equipment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true
+          },
+          "reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true,
+            "description": "Null: its agent has not reported its software yet."
+          }
+        },
+        "required": [
+          "agent_id",
+          "equipment",
+          "reason"
+        ],
+        "x-embedded-resource": true
+      },
       "Notification": {
         "type": "object",
         "description": "Read shape (RW-1, ENU-1, NAM-3, REL-3).",
@@ -125932,6 +128371,40 @@
           "name"
         ]
       },
+      "OutdatedPackage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true
+          },
+          "latest_version": {
+            "type": "string",
+            "readOnly": true
+          },
+          "outdated_count": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Computers with an older version."
+          }
+        },
+        "required": [
+          "id",
+          "latest_version",
+          "name",
+          "outdated_count",
+          "title"
+        ],
+        "x-embedded-resource": true
+      },
       "OutstandingLine": {
         "type": "object",
         "description": "A requisition line still expecting units, with what the receive dialog needs (requisition ETag).",
@@ -126096,6 +128569,71 @@
           "pagination"
         ]
       },
+      "OverviewComputers": {
+        "type": "object",
+        "properties": {
+          "ready": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "offline": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "not_ready": {
+            "type": "integer",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "not_ready",
+          "offline",
+          "ready"
+        ]
+      },
+      "OverviewInstallations": {
+        "type": "object",
+        "description": "One installation is one package on one computer.",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "outdated": {
+            "type": "integer",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "outdated",
+          "total"
+        ]
+      },
+      "OverviewPackages": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "In the repository."
+          },
+          "installed": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Those on at least one computer."
+          },
+          "outdated": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Those older than they should be somewhere."
+          }
+        },
+        "required": [
+          "installed",
+          "outdated",
+          "total"
+        ]
+      },
       "PackageAccess": {
         "type": "object",
         "description": "What the agent needs to download the files of one installation. Holds a credential; never cached.",
@@ -126145,6 +128683,82 @@
           "url",
           "version"
         ]
+      },
+      "PackageOnComputer": {
+        "type": "object",
+        "properties": {
+          "agent_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "version": {
+            "type": "string",
+            "readOnly": true
+          },
+          "has_update": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "agent_id",
+          "has_update",
+          "version"
+        ],
+        "x-embedded-resource": true
+      },
+      "PackageRule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "readOnly": true,
+            "description": "Null: always the newest."
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "is_paused": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "id",
+          "is_paused",
+          "scope",
+          "version"
+        ],
+        "x-embedded-resource": true
+      },
+      "PackageVersion": {
+        "type": "object",
+        "properties": {
+          "package_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "version": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "package_id",
+          "version"
+        ],
+        "x-embedded-resource": true
       },
       "PaginationMeta": {
         "type": "object",
@@ -128979,6 +131593,39 @@
         "required": [
           "error"
         ]
+      },
+      "ProblemRule": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "package_name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true
+          },
+          "problem": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          }
+        },
+        "required": [
+          "id",
+          "package_name",
+          "problem",
+          "title"
+        ],
+        "x-embedded-resource": true
       },
       "ProductModelSpecification": {
         "type": "object",
@@ -135617,6 +138264,28 @@
           "data"
         ]
       },
+      "RuleComputerWithoutAgent": {
+        "type": "object",
+        "properties": {
+          "equipment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true
+          },
+          "is_test": {
+            "type": "boolean",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "equipment",
+          "is_test"
+        ],
+        "x-embedded-resource": true
+      },
       "RunError": {
         "type": "object",
         "properties": {
@@ -136081,6 +138750,14 @@
           "name"
         ],
         "x-embedded-resource": true
+      },
+      "ScopeEnum": {
+        "enum": [
+          "installed",
+          "selected"
+        ],
+        "type": "string",
+        "description": "* `installed` - Every computer that has it\n* `selected` - Chosen computers"
       },
       "Selection": {
         "type": "object",
@@ -137147,6 +139824,323 @@
         ],
         "x-protocol-spec": "docs/agent-platform/routing-sync.md"
       },
+      "SoftwareBatch": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "is_booking_override": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "reason": {
+            "type": "string",
+            "readOnly": true
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "rule_id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true,
+            "nullable": true,
+            "description": "The rule that asked for it."
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchChange"
+            },
+            "readOnly": true
+          },
+          "computer_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "computer_counts": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/DeploymentCounts"
+              }
+            ],
+            "readOnly": true,
+            "description": "Computers in each state."
+          },
+          "equipment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true,
+            "description": "The computer, when it is for one computer only."
+          },
+          "can_retry": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether something failed that nobody has asked for again."
+          }
+        },
+        "required": [
+          "can_retry",
+          "changes",
+          "computer_count",
+          "computer_counts",
+          "created_at",
+          "created_by",
+          "equipment",
+          "id",
+          "is_booking_override",
+          "reason",
+          "rule_id",
+          "state"
+        ]
+      },
+      "SoftwareBatchCancelSerializersSoftwareBatchDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareBatch"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SoftwareBatchComputerListSerializersBatchComputerPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/SoftwareBatchComputerListSerializersBatchComputerPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BatchComputer"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "SoftwareBatchComputerListSerializersBatchComputerPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "SoftwareBatchComputerListSerializersBatchComputerPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/SoftwareBatchComputerListSerializersBatchComputerPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "SoftwareBatchCreate": {
+        "type": "object",
+        "properties": {
+          "agent_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Agents of the computers.",
+            "maxItems": 50,
+            "minItems": 1
+          },
+          "changes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoftwareChange"
+            },
+            "description": "Done on every computer, one after the other in this order. At most 500 jobs (computers times packages).",
+            "maxItems": 20,
+            "minItems": 1
+          },
+          "is_booking_override": {
+            "type": "boolean",
+            "default": false,
+            "description": "Also change computers with a booking that is in progress when this is requested. Needs a reason. Other computers in use are changed after their booking."
+          },
+          "reason": {
+            "type": "string",
+            "default": "",
+            "maxLength": 500
+          }
+        },
+        "required": [
+          "agent_ids",
+          "changes"
+        ]
+      },
+      "SoftwareBatchCreateSerializersSoftwareBatchDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareBatch"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SoftwareBatchDetailSerializersSoftwareBatchDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareBatch"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SoftwareBatchListSerializersSoftwareBatchPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/SoftwareBatchListSerializersSoftwareBatchPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoftwareBatch"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "SoftwareBatchListSerializersSoftwareBatchPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "SoftwareBatchListSerializersSoftwareBatchPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/SoftwareBatchListSerializersSoftwareBatchPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "SoftwareBatchRetrySerializersSoftwareBatchDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareBatch"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SoftwareCatalogDetailSerializersSoftwareCatalogStatusDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareCatalogStatus"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
       "SoftwareCatalogStatus": {
         "type": "object",
         "properties": {
@@ -137172,6 +140166,505 @@
           "synced_at"
         ]
       },
+      "SoftwareChange": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "$ref": "#/components/schemas/SoftwareChangeActionEnum"
+          },
+          "package_name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "version": {
+            "type": "string",
+            "description": "install_software: the version the computers should have. Refused for remove_software.",
+            "maxLength": 64
+          }
+        },
+        "required": [
+          "action",
+          "package_name"
+        ]
+      },
+      "SoftwareChangeActionEnum": {
+        "enum": [
+          "install_software",
+          "remove_software"
+        ],
+        "type": "string",
+        "description": "* `install_software` - Install software\n* `remove_software` - Remove software"
+      },
+      "SoftwareComputer": {
+        "type": "object",
+        "description": "A computer whose agent can be asked to install software, and whether it is ready.",
+        "properties": {
+          "agent_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "equipment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true
+          },
+          "sku": {
+            "type": "string",
+            "readOnly": true
+          },
+          "health": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Null until the agent has reported its software once; it cannot install before that."
+          },
+          "not_ready_reason": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "availability": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "booking_ends_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "End of the booking in progress on this computer, if there is one."
+          },
+          "installed_count": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Packages of the repository it has."
+          },
+          "outdated_count": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Those that are older than they should be."
+          },
+          "versions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PackageVersion"
+            },
+            "readOnly": true,
+            "description": "Of package_ids, those it has."
+          }
+        },
+        "required": [
+          "agent_id",
+          "availability",
+          "booking_ends_at",
+          "equipment",
+          "health",
+          "installed_count",
+          "not_ready_reason",
+          "outdated_count",
+          "reported_at",
+          "sku",
+          "versions"
+        ]
+      },
+      "SoftwareComputerListSerializersSoftwareComputerPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/SoftwareComputerListSerializersSoftwareComputerPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoftwareComputer"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "SoftwareComputerListSerializersSoftwareComputerPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "SoftwareComputerListSerializersSoftwareComputerPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/SoftwareComputerListSerializersSoftwareComputerPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "SoftwareFailure": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "package_name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true
+          },
+          "version": {
+            "type": "string",
+            "readOnly": true
+          },
+          "computer_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "detail": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Why, of the newest one."
+          },
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true,
+            "description": "The newest request in which it failed."
+          }
+        },
+        "required": [
+          "action",
+          "batch_id",
+          "computer_count",
+          "detail",
+          "package_name",
+          "title",
+          "version"
+        ],
+        "x-embedded-resource": true
+      },
+      "SoftwareJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "batch_id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "agent_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "equipment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "package_name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "version": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Empty for a removal."
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "waits_for": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "can_cancel": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether the computer has not begun this job."
+          },
+          "result_code": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Why the job never started."
+          },
+          "result_detail": {
+            "type": "string",
+            "readOnly": true
+          },
+          "has_result": {
+            "type": "boolean",
+            "readOnly": true,
+            "description": "Whether the command's detail carries a `result`."
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "cancelled_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true,
+            "description": "When a job that never started was given up."
+          },
+          "command": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SoftwareJobCommand"
+              }
+            ],
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "action",
+          "agent_id",
+          "batch_id",
+          "can_cancel",
+          "cancelled_by",
+          "command",
+          "completed_at",
+          "created_at",
+          "created_by",
+          "equipment",
+          "has_result",
+          "id",
+          "package_name",
+          "result_code",
+          "result_detail",
+          "state",
+          "version",
+          "waits_for"
+        ]
+      },
+      "SoftwareJobCancelSerializersSoftwareJobDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareJob"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SoftwareJobCommand": {
+        "type": "object",
+        "description": "The agent command a started job became. Its detail has the installer's output.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "acked_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "completed_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "result_code": {
+            "type": "string",
+            "readOnly": true
+          },
+          "result_detail": {
+            "type": "string",
+            "readOnly": true
+          }
+        },
+        "required": [
+          "acked_at",
+          "completed_at",
+          "expires_at",
+          "id",
+          "result_code",
+          "result_detail",
+          "status"
+        ],
+        "x-embedded-resource": true
+      },
+      "SoftwareJobListSerializersSoftwareJobPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/SoftwareJobListSerializersSoftwareJobPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoftwareJob"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "SoftwareJobListSerializersSoftwareJobPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "SoftwareJobListSerializersSoftwareJobPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/SoftwareJobListSerializersSoftwareJobPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
       "SoftwareNotReadyReasonEnum": {
         "enum": [
           "chocolatey_missing",
@@ -137180,6 +140673,105 @@
         ],
         "type": "string",
         "description": "* `chocolatey_missing` - Chocolatey is not installed on this computer\n* `tls_not_verified` - The agent does not verify the server's certificate\n* `unsafe_permissions` - A folder the agent needs can be changed by users of this computer"
+      },
+      "SoftwareOverview": {
+        "type": "object",
+        "properties": {
+          "packages": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewPackages"
+              }
+            ],
+            "readOnly": true
+          },
+          "installations": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewInstallations"
+              }
+            ],
+            "readOnly": true
+          },
+          "computers": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/OverviewComputers"
+              }
+            ],
+            "readOnly": true
+          },
+          "outdated_computer_count": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "failed_computer_count": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "Computers where something failed in the last 7 days and was not asked for again."
+          },
+          "attention_count": {
+            "type": "integer",
+            "readOnly": true,
+            "description": "All failures, computers that are not ready and rules with a problem."
+          },
+          "failures": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoftwareFailure"
+            },
+            "readOnly": true,
+            "description": "At most 5, the newest first."
+          },
+          "not_ready_computers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotReadyComputer"
+            },
+            "readOnly": true,
+            "description": "At most 5."
+          },
+          "problem_rules": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProblemRule"
+            },
+            "readOnly": true,
+            "description": "At most 5."
+          },
+          "outdated_packages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OutdatedPackage"
+            },
+            "readOnly": true,
+            "description": "At most 5, the most computers first."
+          }
+        },
+        "required": [
+          "attention_count",
+          "computers",
+          "failed_computer_count",
+          "failures",
+          "installations",
+          "not_ready_computers",
+          "outdated_computer_count",
+          "outdated_packages",
+          "packages",
+          "problem_rules"
+        ]
+      },
+      "SoftwareOverviewDetailSerializersSoftwareOverviewDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareOverview"
+          }
+        },
+        "required": [
+          "data"
+        ]
       },
       "SoftwarePackage": {
         "type": "object",
@@ -137235,17 +140827,17 @@
           "data"
         ]
       },
-      "SoftwarePackageListSerializersSoftwarePackageSummaryPaginatedResponse": {
+      "SoftwarePackageListSerializersComparedPackagePaginatedResponse": {
         "type": "object",
         "description": "Base serializer for successful API responses.",
         "properties": {
           "meta": {
-            "$ref": "#/components/schemas/SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta"
+            "$ref": "#/components/schemas/SoftwarePackageListSerializersComparedPackagePaginationMeta"
           },
           "data": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/SoftwarePackageSummary"
+              "$ref": "#/components/schemas/ComparedPackage"
             }
           }
         },
@@ -137254,7 +140846,7 @@
           "meta"
         ]
       },
-      "SoftwarePackageListSerializersSoftwarePackageSummaryPagination": {
+      "SoftwarePackageListSerializersComparedPackagePagination": {
         "type": "object",
         "properties": {
           "count": {
@@ -137286,48 +140878,576 @@
           "previous"
         ]
       },
-      "SoftwarePackageListSerializersSoftwarePackageSummaryPaginationMeta": {
+      "SoftwarePackageListSerializersComparedPackagePaginationMeta": {
         "type": "object",
         "properties": {
           "pagination": {
-            "$ref": "#/components/schemas/SoftwarePackageListSerializersSoftwarePackageSummaryPagination"
+            "$ref": "#/components/schemas/SoftwarePackageListSerializersComparedPackagePagination"
           }
         },
         "required": [
           "pagination"
         ]
       },
-      "SoftwarePackageSummary": {
+      "SoftwareRule": {
         "type": "object",
         "properties": {
           "id": {
-            "type": "integer",
+            "type": "string",
+            "format": "uuid",
             "readOnly": true
           },
-          "name": {
+          "package_name": {
             "type": "string",
-            "readOnly": true,
-            "description": "Package ID in the repository; use it to install."
+            "readOnly": true
           },
           "title": {
             "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Null: always the newest."
+          },
+          "target_version": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "What the computers should have now."
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
             "readOnly": true
           },
-          "summary": {
-            "type": "string",
+          "is_paused": {
+            "type": "boolean",
             "readOnly": true
           },
-          "latest_version": {
+          "problem": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "computer_counts": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SoftwareRuleCounts"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
             "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Who made, paused, resumed or ended it last."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          }
+        },
+        "required": [
+          "computer_counts",
+          "created_at",
+          "created_by",
+          "ended_at",
+          "id",
+          "is_paused",
+          "package_name",
+          "problem",
+          "scope",
+          "target_version",
+          "title",
+          "updated_at",
+          "updated_by",
+          "version"
+        ]
+      },
+      "SoftwareRuleComputer": {
+        "type": "object",
+        "properties": {
+          "agent_id": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "equipment": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Relation"
+              }
+            ],
+            "readOnly": true
+          },
+          "is_test": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "installed_version": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Null: not installed, as far as is known."
+          },
+          "state": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "waits_for": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "detail": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Why it failed."
+          }
+        },
+        "required": [
+          "agent_id",
+          "detail",
+          "equipment",
+          "installed_version",
+          "is_test",
+          "state",
+          "waits_for"
+        ]
+      },
+      "SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoftwareRuleComputer"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "SoftwareRuleComputerListSerializersSoftwareRuleComputerPagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "SoftwareRuleComputerListSerializersSoftwareRuleComputerPaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/SoftwareRuleComputerListSerializersSoftwareRuleComputerPagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "SoftwareRuleCounts": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "updating": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "waiting": {
+            "type": "integer",
+            "readOnly": true
+          },
+          "failed": {
+            "type": "integer",
             "readOnly": true
           }
         },
         "required": [
+          "current",
+          "failed",
+          "updating",
+          "waiting"
+        ],
+        "x-embedded-resource": true
+      },
+      "SoftwareRuleCreate": {
+        "type": "object",
+        "properties": {
+          "package_name": {
+            "type": "string",
+            "maxLength": 100
+          },
+          "version": {
+            "type": "string",
+            "nullable": true,
+            "description": "The version to stay on, also when it is older than what a computer has. Without: always the newest.",
+            "maxLength": 64
+          },
+          "scope": {
+            "$ref": "#/components/schemas/ScopeEnum"
+          },
+          "agent_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Only for `selected`: the computers. They get the package also when they do not have it.",
+            "maxItems": 500
+          },
+          "test_agent_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1
+            },
+            "description": "Only without a version: these computers get a new version at once, the others once it has been there for a day and worked.",
+            "maxItems": 500
+          },
+          "replaces_id": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Ends this rule in the same step. 409 when it is no longer in force."
+          }
+        },
+        "required": [
+          "package_name",
+          "scope"
+        ]
+      },
+      "SoftwareRuleCreateSerializersSoftwareRuleDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareRuleDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SoftwareRuleDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "readOnly": true
+          },
+          "package_name": {
+            "type": "string",
+            "readOnly": true
+          },
+          "title": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true
+          },
+          "version": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "Null: always the newest."
+          },
+          "target_version": {
+            "type": "string",
+            "readOnly": true,
+            "nullable": true,
+            "description": "What the computers should have now."
+          },
+          "scope": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "readOnly": true
+          },
+          "is_paused": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "problem": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Choice"
+              }
+            ],
+            "nullable": true,
+            "readOnly": true
+          },
+          "computer_counts": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SoftwareRuleCounts"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "updated_by": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/UserReference"
+              }
+            ],
+            "readOnly": true,
+            "description": "Who made, paused, resumed or ended it last."
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true
+          },
+          "ended_at": {
+            "type": "string",
+            "format": "date-time",
+            "readOnly": true,
+            "nullable": true
+          },
+          "agent_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "readOnly": true,
+            "description": "The chosen computers; empty for `installed`."
+          },
+          "test_agent_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "readOnly": true
+          },
+          "without_agent": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RuleComputerWithoutAgent"
+            },
+            "readOnly": true,
+            "description": "Computers the rule names that have no active agent now. They keep the rule, also when `replaces_id` edits it, and follow it again once they have one."
+          }
+        },
+        "required": [
+          "agent_ids",
+          "computer_counts",
+          "created_at",
+          "created_by",
+          "ended_at",
           "id",
-          "latest_version",
-          "name",
-          "summary",
-          "title"
+          "is_paused",
+          "package_name",
+          "problem",
+          "scope",
+          "target_version",
+          "test_agent_ids",
+          "title",
+          "updated_at",
+          "updated_by",
+          "version",
+          "without_agent"
+        ]
+      },
+      "SoftwareRuleDetailSerializersSoftwareRuleDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareRuleDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SoftwareRuleEndSerializersSoftwareRuleDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareRuleDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SoftwareRuleListSerializersSoftwareRulePaginatedResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "meta": {
+            "$ref": "#/components/schemas/SoftwareRuleListSerializersSoftwareRulePaginationMeta"
+          },
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SoftwareRule"
+            }
+          }
+        },
+        "required": [
+          "data",
+          "meta"
+        ]
+      },
+      "SoftwareRuleListSerializersSoftwareRulePagination": {
+        "type": "object",
+        "properties": {
+          "count": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "page": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "page_size": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "next": {
+            "type": "string",
+            "nullable": true
+          },
+          "previous": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "count",
+          "next",
+          "page",
+          "page_size",
+          "previous"
+        ]
+      },
+      "SoftwareRuleListSerializersSoftwareRulePaginationMeta": {
+        "type": "object",
+        "properties": {
+          "pagination": {
+            "$ref": "#/components/schemas/SoftwareRuleListSerializersSoftwareRulePagination"
+          }
+        },
+        "required": [
+          "pagination"
+        ]
+      },
+      "SoftwareRulePauseSerializersSoftwareRuleDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareRuleDetail"
+          }
+        },
+        "required": [
+          "data"
+        ]
+      },
+      "SoftwareRuleResumeSerializersSoftwareRuleDetailDetailResponse": {
+        "type": "object",
+        "description": "Base serializer for successful API responses.",
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/SoftwareRuleDetail"
+          }
+        },
+        "required": [
+          "data"
         ]
       },
       "SoftwareVersion": {

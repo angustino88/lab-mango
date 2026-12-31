@@ -74,6 +74,7 @@ current status is a no-op; any other report that is not an arrow above is `409 i
 | Only an `active` agent takes commands (`409 agent_not_active`) | `application.queue_command` |
 | One open command per agent (`409 command_already_open`) | partial unique index `agent_command_one_open_per_agent` |
 | An in-progress booking on the computer's bench refuses `restart`, `shutdown`, `logoff`, `lock`, `install_software` and `remove_software` (`409 booking_in_progress`, details `booking_code`, `holder`, `ends_at`) unless `is_booking_override` with a `reason` | `bench_bookings.public.in_progress_booking_on_computer`; reason also `agent_command_override_needs_reason` |
+| Software without an override is checked again when the computer collects the command: with a booking in progress it ends as `cancelled` / `booking_in_progress`, because it may have waited 30 minutes | `application.dispatch_pending_commands` |
 | 20 commands per operator per 10 minutes, all actions together (`429 rate_limited`; soft limit) | `application.queue_command` |
 | `delay_seconds` 10–600 (default 30), `ttl_seconds` 60–1800 (default 300), `notify_message` ≤ 200 | `contracts.py`, serializers |
 | Cancel only `queued` or `dispatched` (`409 not_cancellable`) | `application.cancel_command` |
@@ -92,6 +93,9 @@ current status is a no-op; any other report that is not an arrow above is `409 i
 | `GET /api/agents/{agent_id}/commands/{command_id}` | One command with its `result`. The web app polls the list and fetches this when a result is opened |
 | `POST /api/agents/{agent_id}/commands/{command_id}/actions/cancel` | Cancel; repeating it on a cancelled command is a no-op |
 | `GET /api/agent-commands` | Commands of all agents with their computer; filters `action`, `status` (comma-separated), `agent_id` |
+
+Commands made by [software jobs](../../software_jobs/docs/spec.md) are in these lists too, but do not count for the rate
+limit. When a report, a cancel or a refusal at signing ends a command, `signals.command_finished` tells other features.
 
 The representation never includes the envelope, the signature or the key ID.
 

@@ -107,4 +107,27 @@ class VersionRange:
         return True
 
 
-__all__ = ["MAX_VERSION", "NuGetVersion", "VersionRange", "is_package_name", "is_version"]
+def is_older(installed: str, latest: str) -> bool:
+    try:
+        return NuGetVersion.parse(installed) < NuGetVersion.parse(latest)
+    except ValueError:
+        return False
+
+
+def is_same_version(one: str, other: str) -> bool:
+    """1.0 is 1.0.0."""
+    try:
+        return NuGetVersion.parse(one) == NuGetVersion.parse(other)
+    except ValueError:
+        return one == other
+
+
+__all__ = [
+    "MAX_VERSION",
+    "NuGetVersion",
+    "VersionRange",
+    "is_older",
+    "is_package_name",
+    "is_same_version",
+    "is_version",
+]

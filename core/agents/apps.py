@@ -10,6 +10,7 @@ class AgentsConfig(AppConfig):
 
     def ready(self) -> None:
         from core.agents.features.commands.signing import check_signer_key, refuse_key_outside_signer
+        from core.agents.features.software_jobs import receivers  # noqa: F401 - connects on import
 
         refuse_key_outside_signer()
         check_signer_key()

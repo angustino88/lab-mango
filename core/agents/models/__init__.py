@@ -15,6 +15,8 @@ from .software import (
     SoftwarePackage,
     SoftwareRelease,
 )
+from .software_job import SoftwareBatch, SoftwareJob, SoftwareJobAction, SoftwareJobStatus
+from .software_rule import SoftwareRule, SoftwareRuleComputer, SoftwareRuleScope
 
 __all__ = [
     "OPEN_COMMAND_STATUSES",
@@ -25,8 +27,15 @@ __all__ = [
     "AgentIdentity",
     "AgentSoftware",
     "EnrollmentGrant",
+    "SoftwareBatch",
     "SoftwareCatalogState",
+    "SoftwareJob",
+    "SoftwareJobAction",
+    "SoftwareJobStatus",
     "SoftwareNotReadyReason",
     "SoftwarePackage",
     "SoftwareRelease",
+    "SoftwareRule",
+    "SoftwareRuleComputer",
+    "SoftwareRuleScope",
 ]

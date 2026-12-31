@@ -1,5 +1,6 @@
 """Read-only bench booking selectors and overlap projections."""
 
+from collections.abc import Collection
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
@@ -190,6 +191,32 @@ def in_progress_booking_on_computer(*, computing_id: int) -> InProgressBookingOn
         holder_display_name=holder,
         ends_at=booking.ends_at,
     )
+
+
+@dataclass(frozen=True, slots=True)
+class BookingInProgressFacts:
+    booking_id: int
+    ends_at: datetime
+
+
+def bookings_in_progress(*, computing_ids: Collection[int]) -> dict[int, BookingInProgressFacts]:
+    """The in-progress booking of the bench each of these computers is assigned to, for those that have one, chosen
+    as ``in_progress_booking_on_computer`` does. Two queries."""
+    benches = dict(
+        EquipmentAssignment.objects.filter(
+            equipment_id__in=computing_ids, unassigned_at__isnull=True, bench_id__isnull=False
+        ).values_list("equipment_id", "bench_id")
+    )
+    if not benches:
+        return {}
+    bookings = BenchBooking.objects.filter(bench_id__in=set(benches.values()), status=BookingStatus.IN_PROGRESS)
+    found = {
+        bench_id: BookingInProgressFacts(booking_id, ends_at)
+        for bench_id, booking_id, ends_at in bookings.order_by("ends_at", "pk").values_list(
+            "bench_id", "pk", "ends_at"
+        )
+    }
+    return {computer: found[bench_id] for computer, bench_id in benches.items() if bench_id in found}
 
 
 def find_session_booking_facts(*, booking_code: str) -> SessionBookingFacts | None:

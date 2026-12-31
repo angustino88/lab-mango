@@ -262,7 +262,8 @@ Constraints:
   reads `SECRET_KEY` can queue valid commands. Only an approval outside the backend (KMS/HSM with a second
   person) would change that.
 - **T4: blast radius.** A per-actor rate limit of 20 restarts in 10 minutes (D9). No bulk endpoint in this
-  change (D8).
+  change (D8). Later, for software only: one request may name up to 50 computers
+  (`core/agents/features/software_jobs/docs/spec.md`); restarts stay one computer at a time.
 - **T5: stale replay.** Expiry is checked on both sides. The agent uses server-corrected time (the offset from
   the `Date` header / `server_time`, which `doctor` already measures). If the offset is unknown, or larger than
   60 s, the agent refuses with `clock_untrusted`.

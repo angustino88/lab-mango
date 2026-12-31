@@ -117,6 +117,7 @@ def request_mac(command: AgentCommand) -> str:
             command.reason,
             command.created_by_id,
             command.expires_at.astimezone(UTC).isoformat(),
+            *([command.override_booking_id] if command.override_booking_id is not None else []),
         ],
         sort_keys=True,
         separators=(",", ":"),

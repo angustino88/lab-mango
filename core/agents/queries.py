@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import datetime
+from datetime import datetime, timedelta
 from uuid import UUID
 
 from django.conf import settings
@@ -58,6 +58,22 @@ def agent_health(identity: AgentIdentity, *, now: datetime | None = None) -> str
     if age <= settings.AGENT_HEALTH_OFFLINE_S:
         return AgentHealth.DELAYED
     return AgentHealth.OFFLINE
+
+
+def online_since(now: datetime) -> datetime:
+    """An active agent seen at or after this is not offline."""
+    return now - timedelta(seconds=settings.AGENT_HEALTH_OFFLINE_S)
+
+
+def is_service_online(identity: AgentIdentity, *, now: datetime | None = None) -> bool:
+    """Whether the computer's service was seen lately. Only the service collects commands; the desktop app's
+    heartbeat keeps an agent online without it."""
+    seen = identity.service_last_seen_at
+    return (
+        identity.state == AgentIdentity.State.ACTIVE
+        and seen is not None
+        and seen >= online_since(now or timezone.now())
+    )
 
 
 def grant_status(grant: EnrollmentGrant, *, now: datetime | None = None) -> str:

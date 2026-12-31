@@ -28,6 +28,13 @@ def test_newest_version_is_chosen_by_number_and_not_a_prerelease(catalog):
     assert SoftwarePackage.objects.get(name="7zip").latest_version == "23.1.0"
 
 
+def test_the_newest_is_one_that_can_be_installed(repository):
+    sync(entry("7zip", "9.0.0"), replace(entry("7zip", "23.1.0"), download_url=""))
+    assert SoftwarePackage.objects.get(name="7zip").latest_version == "9.0.0"
+    sync(entry("7zip", "9.0.0"), entry("7zip", "23.1.0"))
+    assert SoftwarePackage.objects.get(name="7zip").latest_version == "23.1.0"
+
+
 def test_running_twice_changes_nothing(catalog):
     before = list(SoftwareRelease.objects.order_by("pk").values())
     first = sync(entry("7zip", "9.0.0"))

@@ -23,9 +23,12 @@ from .serializers import (
     AgentSoftwareReportResultSerializer,
     AgentSoftwareReportSerializer,
     AgentSoftwareSerializer,
+    ComparedPackageSerializer,
+    SoftwareCatalogStatusSerializer,
+    SoftwareComputerQuerySerializer,
+    SoftwareComputerSerializer,
     SoftwarePackageQuerySerializer,
     SoftwarePackageSerializer,
-    SoftwarePackageSummarySerializer,
 )
 
 SOFTWARE_ACCESS = LabsAccessPolicy.of(
@@ -49,11 +52,11 @@ class _OperatorView(CommandAPIView):
 
 
 class SoftwarePackageListAPIView(AppListAPIView, _OperatorView):
-    """Packages in the repository that can be installed, by name."""
+    """Packages in the repository that can be installed, by name, optionally compared with some computers."""
 
     get_contract = operation(
         "SoftwarePackageList",
-        SoftwarePackageSummarySerializer,
+        ComparedPackageSerializer,
         query=SoftwarePackageQuerySerializer,
         many=True,
         forbidden=True,
@@ -63,7 +66,51 @@ class SoftwarePackageListAPIView(AppListAPIView, _OperatorView):
         query, error = self.validate_query()
         if error is not None:
             return error
-        return self._execute(lambda: queries.list_software_packages(search=(query or {}).get("search", "")))
+        assert query is not None
+        return self._execute(
+            lambda: queries.compare_software_packages(
+                agent_ids=query.get("agent_ids", ()),
+                presence=query.get("presence", ""),
+                search=query.get("search", ""),
+            )
+        )
+
+
+class SoftwareComputerListAPIView(AppListAPIView, _OperatorView):
+    """Computers with an active agent, by name, and whether software can be installed on them."""
+
+    get_contract = operation(
+        "SoftwareComputerList",
+        SoftwareComputerSerializer,
+        query=SoftwareComputerQuerySerializer,
+        many=True,
+        forbidden=True,
+    )
+
+    def handle_get(self, request, **kwargs):
+        query, error = self.validate_query()
+        if error is not None:
+            return error
+        assert query is not None
+        return self._execute(
+            lambda: queries.compare_software_computers(
+                agent_ids=query.get("agent_ids", ()),
+                search=query.get("search", ""),
+                availability=query.get("availability", ""),
+                package_ids=query.get("package_ids", ()),
+                is_outdated=query.get("is_outdated"),
+            )
+        )
+
+
+class SoftwareCatalogAPIView(_OperatorView):
+    """How fresh the package list is, and why the last read of the repository failed."""
+
+    get_contract = _read("SoftwareCatalogDetail", SoftwareCatalogStatusSerializer)
+
+    def handle_get(self, request, **kwargs):
+        _, error = self.validate_query()
+        return error or self._execute(queries.catalog_status)
 
 
 class SoftwarePackageDetailAPIView(_OperatorView):
