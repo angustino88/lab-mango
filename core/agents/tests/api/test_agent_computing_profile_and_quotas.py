@@ -113,7 +113,6 @@ def test_computing_profile_partial_patch_preserves_unspecified_fields(enrolled):
     "payload",
     [
         {"hostname": "hijacked.local"},
-        {"rdp_file": "evil.rdp"},
         {"technical_user": 1},
         {"equipment_id": 999},
         {"ip_address": "not-an-ip"},

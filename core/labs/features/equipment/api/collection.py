@@ -116,7 +116,6 @@ class ComputingProfileSerializer(serializers.ModelSerializer):
             "os_name",
             "disk_usage",
             "system_info",
-            "rdp_file",
             "technical_user",
         )
         read_only_fields = fields

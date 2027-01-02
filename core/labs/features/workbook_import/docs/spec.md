@@ -49,10 +49,7 @@ carry an idempotency key derived from the file digest, sheet and row.
 
 Documented same-app reads (feature template 3.3): the importer reads Labs models only to resolve names to ids
 (departments, groups, geography, catalogs, rooms, room slots, stations, station slots, benches, equipment,
-computing profiles for the `.rdp` file clean-up). It never writes them directly.
-
-Side effect outside the database: creating a computing unit writes its `.rdp` file. When a run rolls back (a check,
-or an apply with errors), the importer deletes the files it wrote.
+computing profiles for the stored hostname). It never writes them directly.
 
 ## 3. Template v2
 

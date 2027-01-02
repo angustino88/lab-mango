@@ -77,6 +77,7 @@ Total database roundtrips per page of benches remain constant ($O(1)$) regardles
 | `/api/labs/dashboard` | `GET` | `DashboardOverviewAPIView` | Paginated `DashboardBenchList` | `invalid_query` (400) |
 | `/api/labs/dashboard/summary` | `GET` | `DashboardSummaryAPIView` | Object `DashboardSummaryData` | (400) |
 | `/api/labs/dashboard/benches/{id}` | `GET` | `DashboardBenchDetailAPIView` | Object `DashboardBenchDetailData` | `not_found` (404), (400) |
+| `/api/labs/dashboard/computers/{equipment_id}/rdp-file` | `GET` | `DashboardComputerRdpFileAPIView` | `application/x-rdp` attachment | `not_found` (404), `invalid_query` (400) |
 | `/api/labs/dashboard/rooms` | `GET` | `DashboardRoomListAPIView` | Paginated `DashboardRoomList` | `invalid_query` (400) |
 | `/api/labs/dashboard/buildings` | `GET` | `DashboardBuildingListAPIView` | Paginated `DashboardBuildingList` | `invalid_query` (400) |
 | `/api/labs/dashboard/buildings/{id}` | `GET` | `DashboardBuildingDetailAPIView` | Object `DashboardBuildingDetailData` | `not_found` (404), (400) |

@@ -154,3 +154,13 @@ comparison found no difference. `websocket` again has one `0001_initial`. A data
 
 Later the same day, before any database was created from it, the seed changed at the owner's request: "Embedded lab 5S"
 (20 checks) replaces "E/E test lab 5S". The schema is unchanged.
+
+## Addendum (2027-01-02): `ComputingProfile.rdp_file` removed from `labs.0001_initial`
+
+On the owner's request ("any migration or legacy code in this since database is blank"), the column of the stored .rdp
+file is removed from `labs.0001_initial` instead of in a migration of its own. The file is built on each download
+(`GET /api/labs/dashboard/computers/{equipment_id}/rdp-file`), so nothing stores it any more.
+
+Verified: the schema dumps of a blank database migrated with the old file and of one migrated with the new file differ
+only in this column; `makemigrations --check` reports no changes. A database that already applied `labs.0001_initial`
+keeps an unused, nullable `labs_computingprofile.rdp_file` column; recreate it to get the same schema.

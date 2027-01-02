@@ -10,7 +10,7 @@ from django.test.utils import CaptureQueriesContext
 from .conftest import CHECK_URL, build_xlsx, upload
 from .test_api import full_workbook
 
-# One desktop with a Computing details row (profile, .rdp file, activity) and one monitor with a Display
+# One desktop with a Computing details row (profile, activity) and one monitor with a Display
 # details row, a condition and a storage room: the two heaviest create paths. 86 before the import
 # performance work (redundant validation queries and per-unit follow-up commands), 25 after.
 QUERIES_PER_UNIT_PAIR = 25

@@ -9,7 +9,7 @@ from .application.change_state import (
     change_condition,
     change_lifecycle,
 )
-from .application.computing_profile import SyncComputingProfileInput, sync_computing_profile
+from .application.computing_profile import SyncComputingProfileInput, rdp_file_content, sync_computing_profile
 from .application.connections import (
     ConnectEquipmentInput,
     connect_equipment,
@@ -267,6 +267,7 @@ __all__ = (
     "SyncComputingActivityInput",
     "SyncComputingProfileInput",
     "sync_computing_activity",
+    "rdp_file_content",
     "sync_computing_profile",
     "create_equipment",
     "delete_equipment",

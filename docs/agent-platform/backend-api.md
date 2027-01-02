@@ -207,7 +207,7 @@ Labs coordinator role (admin implies it); reads require authentication only.
 - `PATCH /agent/equipment/computing-profile` (`ObservationSignatureAuthentication`, 256 KiB cap) updates the
   agent-owned fields of `ComputingProfile` (`ip_address`, `os_name`, `disk_usage`, `system_info`) through
   `core.labs.features.equipment.public.sync_computing_profile` (locks `Equipment` → `ComputingProfile`;
-  idempotent no-op when values are unchanged). Operational `hostname`, `rdp_file`, and `technical_user`
+  idempotent no-op when values are unchanged). Operational `hostname` and `technical_user`
   remain manually managed and are refused (`422`). `/agent/info` advertises `computing_profile`.
 - `POST /agent/storage-quotas` (`ObservationSignatureAuthentication`, 256 KiB cap) records per-user
   shared-drive storage quota batches through `core.labs.features.analytics.public.record_storage_quota_batch`
@@ -344,8 +344,8 @@ Define equal-time changed-content conflict, stale acknowledgment and no-op ETag 
 Reported versus observed IP/interface selection must be explicit.
 
 **Owner-selected direction (2026-11-09):** Agent does not update the operational hostname/RDP target.
-The current [host selection](../../core/labs/models/resource/equipment/computing.py#L54-L57) and
-[save regeneration](../../core/labs/models/resource/equipment/computing.py#L122-L145) affect RDP destination.
+The current [host selection](../../core/labs/models/resource/equipment/computing.py) (`rdp_host`) sets the RDP
+destination; the .rdp file is built from it on each download.
 If reported hostname is retained, keep it distinct from the manually maintained target and define its
 owner, freshness, validation and display semantics before schema/API implementation. Agent cannot
 manipulate RDP files. No schema/behavior change is authorized here.

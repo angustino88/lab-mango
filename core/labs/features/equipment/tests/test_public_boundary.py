@@ -201,6 +201,7 @@ def test_public_module_exports_supported_queries_and_commands():
         "SyncComputingActivityInput",
         "SyncComputingProfileInput",
         "sync_computing_activity",
+        "rdp_file_content",
         "sync_computing_profile",
         "active_bench_assignment_mapping_rows",
         "active_bench_ids",

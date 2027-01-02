@@ -701,7 +701,7 @@ class AgentComputingProfileAPIView(APIView):
     """Report the hardware/OS/IP/disk profile of the agent's computer (PATCH /agent/equipment/computing-profile).
 
     The computer is derived from the signing agent identity; the body never names equipment and
-    cannot modify operational ``hostname``, ``rdp_file``, or ``technical_user``. Race guard and
+    cannot modify operational ``hostname`` or ``technical_user``. Race guard and
     idempotency come from ``equipment.sync_computing_profile`` (row locks; repeating unchanged values
     is a no-op).
     """
@@ -715,8 +715,8 @@ class AgentComputingProfileAPIView(APIView):
         description=(
             "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers "
             "(see the observationSignatureAuth security scheme). Updates only agent-owned computing "
-            "profile fields (ip_address, os_name, disk_usage, system_info). Operational hostname and RDP "
-            "files remain manually managed and are refused here."
+            "profile fields (ip_address, os_name, disk_usage, system_info). Operational hostname and "
+            "technical user remain manually managed and are refused here."
         ),
         request=AgentComputingProfileReportSerializer,
         responses={

@@ -413,8 +413,8 @@ deletes the last good one too.
 
 ### Who may read and write backups
 
-- **Backups are not encrypted.** They hold the whole database with password hashes, and the uploads with RDP files,
-  certificates and documents. Limit who can read the server's `backups/`, the target and the bucket, and use HTTPS for the bucket.
+- **Backups are not encrypted.** They hold the whole database with password hashes, and the uploads with certificates
+  and documents. Limit who can read the server's `backups/`, the target and the bucket, and use HTTPS for the bucket.
 - Personal data deleted in the app stays in older backups until those are deleted. Set how long copies are kept accordingly.
 - A restore trusts the backup: someone who can change a copy controls the data, accounts and roles after a restore from it.
   The checksums find damage, not manipulation. Use a separate SSH key that may only write to that folder, and let the

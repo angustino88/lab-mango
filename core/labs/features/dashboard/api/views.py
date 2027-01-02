@@ -2,17 +2,26 @@
 
 from __future__ import annotations
 
+import re
+
+from django.http import HttpResponse
+from django.utils.http import content_disposition_header
 from drf_api_contracts import OperationContract, ResponseContract
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiResponse, extend_schema, extend_schema_view
 from rest_framework.request import Request
 from rest_framework.response import Response
 
 from core.common.api.api_views import AppListAPIView
 from core.common.api.pagination import PageNumberQuerySerializer
 from core.labs.features.base import DASHBOARD_ACCESS, FeatureAPIView
+from core.labs.features.equipment.public import rdp_file_content
 
+from ..exceptions import DashboardResourceNotFound
 from ..queries import (
     get_building_overview,
     get_dashboard_bench_detail,
+    get_dashboard_computer_profile,
     get_dashboard_summary,
     list_building_overviews,
     list_dashboard_benches,
@@ -141,10 +150,63 @@ class DashboardBenchDetailAPIView(FeatureAPIView):
         return self.respond(get_dashboard_bench_detail(bench_id=bench_id, actor=request.user))
 
 
+RDP_CONTENT_TYPE = "application/x-rdp"
+# Characters Windows refuses in a file name; a SKU may hold any of them.
+_UNSAFE_IN_FILENAME = re.compile(r'[\x00-\x1f<>:"/\\|?*;]')
+
+
+@extend_schema_view(
+    get=extend_schema(
+        responses={
+            (200, RDP_CONTENT_TYPE): OpenApiResponse(
+                response=OpenApiTypes.BINARY, description="The .rdp file, as an attachment"
+            ),
+            400: ResponseContract.bad_request().schema,
+            404: ResponseContract.not_found().schema,
+        },
+    ),
+)
+class DashboardComputerRdpFileAPIView(FeatureAPIView):
+    """Download the remote desktop (.rdp) file of a computer on the dashboard.
+
+    The file is built from the computer's current host name (its SKU without one) and technical user. It holds
+    no password.
+    """
+
+    permission_classes = DASHBOARD_ACCESS
+
+    schema_tags = ("Dashboard",)
+    get_contract = OperationContract(
+        success=ResponseContract.documented(200, OpenApiTypes.BINARY),
+        not_found=ResponseContract.not_found(),
+        bad_request=ResponseContract.bad_request(),
+    )
+
+    def handle_get(self, request: Request, equipment_id: int, *args, **kwargs) -> Response | HttpResponse:
+        _, error = self.validate_query()
+        if error is not None:
+            return error
+        profile = get_dashboard_computer_profile(equipment_id=equipment_id)
+        content = rdp_file_content(profile)
+        if content is None:
+            raise DashboardResourceNotFound(f"Computer with ID {equipment_id} has neither host name nor SKU.")
+        filename = _UNSAFE_IN_FILENAME.sub("_", f"{profile.equipment.sku or profile.pk}.rdp")
+        return HttpResponse(
+            content,
+            content_type=RDP_CONTENT_TYPE,
+            headers={
+                "Content-Disposition": content_disposition_header(as_attachment=True, filename=filename),
+                "X-Content-Type-Options": "nosniff",
+                "Cache-Control": "private, no-store",
+            },
+        )
+
+
 __all__ = (
     "DashboardBenchDetailAPIView",
     "DashboardBuildingDetailAPIView",
     "DashboardBuildingListAPIView",
+    "DashboardComputerRdpFileAPIView",
     "DashboardOverviewAPIView",
     "DashboardSummaryAPIView",
 )

@@ -101,9 +101,8 @@ def import_workbook(command: ImportWorkbookInput, *, actor: Any) -> ImportReport
                 if command.dry_run or not report.valid:
                     raise _Rollback
         except _Rollback:
-            run.discard_written_files()
+            pass  # A check, or an apply with errors: the report says so.
     except Exception as error:
-        run.discard_written_files()
         sqlstate = getattr(error.__cause__, "sqlstate", None)
         if not isinstance(error, OperationalError) or sqlstate not in _CONCURRENT_WRITE_STATES:
             if tracker is not None:

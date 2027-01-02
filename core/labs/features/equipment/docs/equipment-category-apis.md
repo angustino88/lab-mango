@@ -148,8 +148,7 @@ canonical active-SKU unique constraint protects concurrent duplicate creation.
 Computing `ip_address`, `os_name`, `hostname`, `disk_usage`, and `system_info` are
 not writable through category CRUD. These are agent-reported or agent-owned values;
 the proposed agent snapshot endpoint is not yet implemented. `hostname` is omitted
-from list responses but retained in detail responses. `rdp_file` is generated
-by the server and is likewise not writable through category CRUD. Audit result and
+from list responses but retained in detail responses. Audit result and
 remarks are managed through the resource-audit API, not category payloads. Lifecycle
 state and condition change only through the change-lifecycle and change-condition actions
 (`lifecycle_state` may be set once at creation: `planned` or `in_service`).

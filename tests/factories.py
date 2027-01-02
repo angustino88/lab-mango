@@ -140,12 +140,12 @@ class EquipmentKindFactory(factory.django.DjangoModelFactory):
 
 
 PROFILE_FIELDS = frozenset(
-    {"hostname", "ip_address", "os_name", "disk_usage", "system_info", "rdp_file", "technical_user"}
+    {"hostname", "ip_address", "os_name", "disk_usage", "system_info", "technical_user"}
 )
 
 
 def create_computing_equipment(**values) -> Equipment:
-    """An ``Equipment`` row of a monitored category plus its ``ComputingProfile`` (no .rdp file)."""
+    """An ``Equipment`` row of a monitored category plus its ``ComputingProfile``."""
     profile_values = {name: values.pop(name) for name in list(values) if name in PROFILE_FIELDS}
     if "kind" not in values:
         values["kind"] = EquipmentKindFactory()

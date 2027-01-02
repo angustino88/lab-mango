@@ -640,6 +640,8 @@ paths:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1buildings
   /api/labs/dashboard/buildings/{building_id}:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1buildings~1{building_id}
+  /api/labs/dashboard/computers/{equipment_id}/rdp-file:
+    $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1computers~1{equipment_id}~1rdp-file
   /api/labs/dashboard/rooms:
     $ref: ./labs-dashboard.yml#/paths/~1api~1labs~1dashboard~1rooms
   /api/labs/dashboard/summary:

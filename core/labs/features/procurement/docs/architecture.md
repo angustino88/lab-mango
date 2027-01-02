@@ -152,7 +152,7 @@ sequenceDiagram
 
 ## 9. Observability and operations
 
-**Not verified.** No logging or metrics specific to procurement were inspected. Migration state for the procurement models was not part of this document's scope; the Labs migration check currently reports an unrelated `computingequipment.rdp_file` change.
+**Not verified.** No logging or metrics specific to procurement were inspected. Migration state for the procurement models was not part of this document's scope.
 
 ## 10. Tests and enforcement
 

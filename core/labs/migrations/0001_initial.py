@@ -2734,10 +2734,6 @@ class Migration(migrations.Migration):
                 ("os_name", models.CharField(blank=True, default="", max_length=255)),
                 ("disk_usage", models.JSONField(blank=True, default=list)),
                 ("system_info", models.JSONField(blank=True, default=dict)),
-                (
-                    "rdp_file",
-                    models.FileField(blank=True, null=True, upload_to="rdp_file/"),
-                ),
             ],
         ),
         migrations.CreateModel(

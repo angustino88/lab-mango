@@ -36,7 +36,6 @@ def update_equipment(command: UpdateEquipmentInput, *, actor):
     _validate_fields(values)
     if "dimensions" in values:
         values["dimensions"] = clean_dimensions(values["dimensions"])
-    previous_sku = instance.sku
     previous_kind_id = instance.kind_id
     had_profile = ComputingProfile.objects.filter(equipment=instance).exists()
     many_to_many = _pop_many_to_many(values)
@@ -55,8 +54,8 @@ def update_equipment(command: UpdateEquipmentInput, *, actor):
     instance.full_clean()
     instance.save()
     _set_many_to_many(instance, many_to_many)
-    if category.monitored and (computing or not had_profile or instance.sku != previous_sku):
-        update_profile(instance, dict(computing or {}), sku_changed=instance.sku != previous_sku)
+    if category.monitored and (computing or not had_profile):
+        update_profile(instance, dict(computing or {}))
         if not had_profile:
             from core.labs.features.equipment.categories.computing.application import ensure_computing_activity
 

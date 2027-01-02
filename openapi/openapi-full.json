@@ -1208,7 +1208,7 @@
     "/agent/equipment/computing-profile": {
       "patch": {
         "operationId": "agent_report_computing_profile",
-        "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the observationSignatureAuth security scheme). Updates only agent-owned computing profile fields (ip_address, os_name, disk_usage, system_info). Operational hostname and RDP files remain manually managed and are refused here.",
+        "description": "Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature headers (see the observationSignatureAuth security scheme). Updates only agent-owned computing profile fields (ip_address, os_name, disk_usage, system_info). Operational hostname and technical user remain manually managed and are refused here.",
         "summary": "Report hardware, OS, IP address and disk usage profile of the agent's computer",
         "tags": [
           "Agents"
@@ -19391,6 +19391,97 @@
           }
         },
         "summary": "Get Dashboard Buildings by Building ID"
+      }
+    },
+    "/api/labs/dashboard/computers/{equipment_id}/rdp-file": {
+      "get": {
+        "operationId": "labs_dashboard_computers_rdp_file_retrieve_by_equipment_id",
+        "description": "Download the remote desktop (.rdp) file of a computer on the dashboard.\n\nThe file is built from the computer's current host name (its SKU without one) and technical user. It holds\nno password.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "equipment_id",
+            "schema": {
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "tags": [
+          "Dashboard"
+        ],
+        "security": [
+          {
+            "jwtAuth": []
+          },
+          {
+            "cookieAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-rdp": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            },
+            "description": "The .rdp file, as an attachment"
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "Credentials are missing, invalid, or expired (SEC-1)."
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller is authenticated but not allowed to perform this operation (SEC-16)."
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": ""
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemResponseEnvelope"
+                }
+              }
+            },
+            "description": "The caller exceeded the rate limit; retry after `Retry-After` (SEC-10)."
+          }
+        },
+        "summary": "Get Dashboard Computers RDP File by Equipment ID"
       }
     },
     "/api/labs/dashboard/rooms": {
@@ -104101,7 +104192,8 @@
           },
           "rdp_file_url": {
             "type": "string",
-            "nullable": true
+            "nullable": true,
+            "description": "Authenticated download of the .rdp file (path on this API); null when it has neither host name nor SKU."
           },
           "activity_status": {
             "type": "string",
@@ -108739,12 +108831,6 @@
           "system_info": {
             "readOnly": true
           },
-          "rdp_file": {
-            "type": "string",
-            "format": "uri",
-            "nullable": true,
-            "readOnly": true
-          },
           "technical_user": {
             "allOf": [
               {
@@ -108760,7 +108846,6 @@
           "hostname",
           "ip_address",
           "os_name",
-          "rdp_file",
           "system_info",
           "technical_user"
         ]
@@ -129144,7 +129229,7 @@
       },
       "PatchedAgentComputingProfileReport": {
         "type": "object",
-        "description": "Bounded computing profile snapshot reported by the agent (``PATCH /agent/equipment/computing-profile``).\n\nOperational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually managed and are refused here.",
+        "description": "Bounded computing profile snapshot reported by the agent (``PATCH /agent/equipment/computing-profile``).\n\nOperational ``hostname`` and ``technical_user`` stay manually managed and are refused here.",
         "properties": {
           "ip_address": {
             "type": "string",

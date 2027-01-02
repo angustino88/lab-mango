@@ -27,7 +27,8 @@ class LabsPermission(models.TextChoices):
     # Lab Member
     DASHBOARD_READ = (
         "dashboard.read",
-        "Read the dashboard: overview, summary and bench detail with equipment mapping; star benches for oneself",
+        "Read the dashboard: overview, summary and bench detail with equipment mapping; "
+        "download the .rdp file of a listed computer; star benches for oneself",
     )
     LEADERBOARD_READ = (
         "leaderboard.read",

@@ -295,18 +295,6 @@ class Equipment(ResourceModel):
             return EquipmentCalibrationStatus.DUE_SOON
         return EquipmentCalibrationStatus.OK
 
-    def hard_delete(self, using: str | None = None, keep_parents: bool = False) -> tuple[int, dict[str, int]]:
-        """Permanently delete the row; the computing profile cascades, so remove its .rdp file first."""
-        from .computing import ComputingProfile
-
-        profile = ComputingProfile.objects.filter(equipment_id=self.pk).first() if self.pk else None
-        if profile is not None and profile.rdp_file and profile.rdp_file.name:
-            try:
-                profile.rdp_file.delete(save=False)
-            except Exception:  # noqa: BLE001 - storage cleanup is best effort.
-                pass
-        return super().hard_delete(using=using, keep_parents=keep_parents)
-
     @property
     def category_key(self) -> str:
         return self.kind.category.effective_key if self.kind_id else "equipment"
