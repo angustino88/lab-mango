@@ -10659,6 +10659,8 @@ components:
         rdp_file_url:
           type: string
           nullable: true
+          description: Authenticated download of the .rdp file (path on this API);
+            null when it has neither host name nor SKU.
         activity_status:
           type: string
           description: Reported activity; maintaining while the computer or its bench

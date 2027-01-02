@@ -339,6 +339,68 @@ paths:
           description: The caller exceeded the rate limit; retry after `Retry-After`
             (SEC-10).
       summary: Get Dashboard Buildings by Building ID
+  /api/labs/dashboard/computers/{equipment_id}/rdp-file:
+    get:
+      operationId: labs_dashboard_computers_rdp_file_retrieve_by_equipment_id
+      description: 'Download the remote desktop (.rdp) file of a computer on the dashboard.
+
+
+        The file is built from the computer''s current host name (its SKU without
+        one) and technical user. It holds
+
+        no password.'
+      parameters:
+      - in: path
+        name: equipment_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - Dashboard
+      security:
+      - jwtAuth: []
+      - cookieAuth: []
+      responses:
+        '200':
+          content:
+            application/x-rdp:
+              schema:
+                type: string
+                format: binary
+          description: The .rdp file, as an attachment
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '401':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: Credentials are missing, invalid, or expired (SEC-1).
+        '403':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller is authenticated but not allowed to perform this
+            operation (SEC-16).
+        '404':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: ''
+        '429':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProblemResponseEnvelope'
+          description: The caller exceeded the rate limit; retry after `Retry-After`
+            (SEC-10).
+      summary: Get Dashboard Computers RDP File by Equipment ID
   /api/labs/dashboard/rooms:
     get:
       operationId: labs_dashboard_rooms_retrieve
@@ -1198,6 +1260,8 @@ components:
         rdp_file_url:
           type: string
           nullable: true
+          description: Authenticated download of the .rdp file (path on this API);
+            null when it has neither host name nor SKU.
         activity_status:
           type: string
           description: Reported activity; maintaining while the computer or its bench

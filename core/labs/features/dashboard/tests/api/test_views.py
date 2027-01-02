@@ -17,7 +17,6 @@ from core.labs.models import (
     BookingStatus,
     ComputingActivity,
     ComputingActivityStatus,
-    ComputingProfile,
     Equipment,
     LicenseAssignment,
 )
@@ -908,15 +907,13 @@ class TestDashboardBenchWithSeveralComputers:
     def test_each_computer_has_its_own_rdp_link_on_the_list_only(self, client_and_user):
         client, _ = client_and_user
         bench, computers = self._bench("free", "free")
-        for comp in computers:
-            ComputingProfile.objects.filter(equipment=comp).update(rdp_file=f"rdp/{comp.sku}.rdp")
 
         listed = self._listed(client, bench)["computers"]
         detail = client.get(f"/api/labs/dashboard/benches/{bench.id}")
 
         for entry, comp in zip(listed, computers, strict=True):
-            assert entry["rdp_file_url"].endswith(f"/rdp/{comp.sku}.rdp")
-        assert ".rdp" not in detail.content.decode()
+            assert entry["rdp_file_url"] == f"/api/labs/dashboard/computers/{comp.id}/rdp-file"
+        assert "rdp-file" not in detail.content.decode()
 
     def test_computers_at_the_same_position_keep_the_order_they_were_assigned(self, client_and_user):
         client, _ = client_and_user

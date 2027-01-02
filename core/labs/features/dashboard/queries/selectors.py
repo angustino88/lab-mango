@@ -24,6 +24,7 @@ from core.labs.models import (
     BenchFavorite,
     BookingStatus,
     ComputingActivityStatus,
+    ComputingProfile,
     Equipment,
     LicenseAssignment,
     ResourceCondition,
@@ -393,8 +394,33 @@ def get_dashboard_bench_detail(bench_id: int, actor: Any = None) -> Bench:
     return bench
 
 
+def get_dashboard_computer_profile(*, equipment_id: int) -> ComputingProfile:
+    """The computing profile of a computer the bench list shows, with what its .rdp file needs (one query).
+
+    Any other unit is not found: one that is deleted, on no bench or on a deleted bench. The list is what
+    dashboard readers may see; the equipment register itself is for lab operators.
+    """
+    unit = (
+        computing_equipment()
+        .filter(
+            Exists(
+                EquipmentAssignment.objects.filter(
+                    equipment_id=OuterRef("pk"), unassigned_at__isnull=True, bench__deleted_at__isnull=True
+                )
+            ),
+            pk=equipment_id,
+        )
+        .select_related("computing_profile__technical_user")
+        .first()
+    )
+    if unit is None:
+        raise DashboardResourceNotFound(f"Computer with ID {equipment_id} does not exist.")
+    return unit.computing_profile
+
+
 __all__ = (
     "get_dashboard_bench_detail",
+    "get_dashboard_computer_profile",
     "get_dashboard_summary",
     "list_dashboard_benches",
 )

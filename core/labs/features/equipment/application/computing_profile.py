@@ -109,6 +109,16 @@ def _sync_computing_profile_atomic(computing_id: int, values: dict[str, Any]) ->
     return profile
 
 
+def rdp_file_content(profile: ComputingProfile) -> bytes | None:
+    """The .rdp file for the profile's host (hostname, else the SKU) and technical user; ``None`` without a host."""
+    host = profile.rdp_host
+    if not host:
+        return None
+    from core.infrastructure.remote_access.rdp_file import create_rdp_file
+
+    return create_rdp_file(host, profile.technical_user).getvalue()
+
+
 def sync_rdp_file(profile: ComputingProfile) -> None:
     """Write the .rdp file for the profile's host (hostname, else the SKU); no-op without a host."""
     if _write_rdp_file(profile):
@@ -117,18 +127,15 @@ def sync_rdp_file(profile: ComputingProfile) -> None:
 
 def _write_rdp_file(profile: ComputingProfile) -> bool:
     """Store a new .rdp file on ``profile.rdp_file`` without saving the row; ``False`` without a host."""
-    host = profile.rdp_host
-    if not host:
+    content = rdp_file_content(profile)
+    if content is None:
         return False
-    from core.infrastructure.remote_access.rdp_file import create_rdp_file
-
     if profile.rdp_file and profile.rdp_file.name:
         try:
             profile.rdp_file.delete(save=False)
         except Exception:  # noqa: BLE001 - a missing old file must not block the write.
             pass
-    content = create_rdp_file(host, profile.technical_user)
-    profile.rdp_file.save(f"{profile.equipment.sku or profile.pk}.rdp", ContentFile(content.getvalue()), save=False)
+    profile.rdp_file.save(f"{profile.equipment.sku or profile.pk}.rdp", ContentFile(content), save=False)
     return True
 
 
@@ -138,6 +145,7 @@ __all__ = (
     "PROFILE_UPDATE_FIELDS",
     "SyncComputingProfileInput",
     "create_profile",
+    "rdp_file_content",
     "sync_computing_profile",
     "sync_rdp_file",
     "update_profile",

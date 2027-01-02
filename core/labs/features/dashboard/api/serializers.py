@@ -5,6 +5,7 @@ from __future__ import annotations
 from datetime import UTC, timedelta
 from typing import Any
 
+from django.urls import reverse
 from django.utils import timezone
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
@@ -249,7 +250,10 @@ class DashboardComputingSerializer(serializers.Serializer):
     name = serializers.CharField(allow_blank=True, default="")
     ip_address = serializers.CharField(allow_null=True)
     os_name = serializers.CharField(allow_blank=True)
-    rdp_file_url = serializers.CharField(allow_null=True)
+    rdp_file_url = serializers.CharField(
+        allow_null=True,
+        help_text="Authenticated download of the .rdp file (path on this API); null when it has neither host name nor SKU.",
+    )
     activity_status = serializers.CharField(
         help_text="Reported activity; maintaining while the computer or its bench has a current in_maintenance Downtime."
     )
@@ -442,10 +446,10 @@ class DashboardBenchSerializer(serializers.Serializer):
             "status_started_at": _status_started_at(activity, shown_status),
         }
         if self.include_remote_details:
+            # Never the stored file's own URL: nginx does not serve it, and an object store would need no sign-in.
             rdp_url = None
-            if computing.rdp_file:
-                request = self.context.get("request")
-                rdp_url = request.build_absolute_uri(computing.rdp_file.url) if request else computing.rdp_file.url
+            if computing.rdp_host:
+                rdp_url = reverse("api:dashboard-computer-rdp-file", kwargs={"equipment_id": equipment.id})
             data.update(
                 {
                     "ip_address": computing.ip_address,

@@ -6,6 +6,7 @@ from .views import (
     DashboardBenchDetailAPIView,
     DashboardBuildingDetailAPIView,
     DashboardBuildingListAPIView,
+    DashboardComputerRdpFileAPIView,
     DashboardOverviewAPIView,
     DashboardRoomListAPIView,
     DashboardSummaryAPIView,
@@ -25,5 +26,10 @@ urlpatterns = [
         "dashboard/benches/<int:bench_id>",
         DashboardBenchDetailAPIView.as_view(),
         name="dashboard-bench-detail",
+    ),
+    path(
+        "dashboard/computers/<int:equipment_id>/rdp-file",
+        DashboardComputerRdpFileAPIView.as_view(),
+        name="dashboard-computer-rdp-file",
     ),
 ]
