@@ -1,6 +1,9 @@
 """Rules of docker-compose.prod.yml that keep data, disk space and private uploads safe."""
 
+import os
 import re
+import shutil
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -134,3 +137,124 @@ def test_templates_default_to_the_bundled_database():
     assert set(backend["COMPOSE_PROFILES"].split(",")) == {"nginx", "postgres"}
     assert f"@127.0.0.1:{backend['POSTGRES_PORT']}/{postgres['POSTGRES_DB']}" in postgres["DATABASE_URL"]
     assert postgres["DB_PGBOUNCER_TRANSACTION_POOLING"] == "False"
+
+
+# --- backup container (profile "backup")
+
+BUCKET_KEYS = ("BACKUP_S3_ACCESS_KEY", "BACKUP_S3_SECRET_KEY")
+
+
+def test_backup_container_has_few_rights():
+    backup = SERVICES["backup"]
+    assert backup["profiles"] == ["backup"]
+    # With DAC_READ_SEARCH a container can read files of the server that are not mounted into it.
+    assert backup["cap_drop"] == ["ALL"] and "cap_add" not in backup
+    assert backup["user"] == "${LABMANGO_APP_USER:-65534:65534}"
+    assert backup["security_opt"] == ["no-new-privileges:true"] and backup["read_only"] is True
+    assert "privileged" not in backup and backup["mem_limit"]
+    # Not the state folder, which holds all secrets, and not the Docker socket, which is root on the server.
+    mounts = _mounts("backup")
+    assert {target: mount["source"] for target, mount in mounts.items()} == {
+        "/workspace/media": "${LABMANGO_STATE_DIR}/media",
+        "/workspace/.lock": "${LABMANGO_STATE_DIR}/.lock",
+        "/staging": "backup_staging",
+    }
+    for target in ("/workspace/media", "/workspace/.lock"):
+        assert mounts[target]["read_only"] and mounts[target]["bind"]["create_host_path"] is False
+    assert backup["env_file"] == ["${LABMANGO_STATE_DIR}/.postgres"]
+    assert "backup_staging" in COMPOSE["volumes"]
+
+
+def test_backup_container_is_unhealthy_after_a_failure():
+    command = SERVICES["backup"]["healthcheck"]["test"][1]
+    script = (ROOT / "compose/production/backup/s3-backup.sh").read_text(encoding="utf-8")
+    for name in ("failed", "unreadable"):
+        assert f"[ ! -e /staging/{name} ]" in command and f"\n{name}=$staging/{name}\n" in script
+    assert "[ -w /staging ]" in command  # a folder that is closed to this user would look empty
+
+
+def test_default_time_exists_once_every_night():
+    """Clocks change between 01:00 and 03:00, so a backup at 02:30 would be missed or come twice."""
+    script = (ROOT / "compose/production/backup/s3-backup.sh").read_text(encoding="utf-8")
+    assert SERVICES["backup"]["environment"]["BACKUP_SCHEDULE"] == "${BACKUP_SCHEDULE:-30 3 * * *}"
+    assert "${BACKUP_SCHEDULE:-30 3 * * *}" in script
+
+
+def test_only_the_backup_container_gets_the_keys_of_the_bucket():
+    assert all(key in SERVICES["backup"]["environment"] for key in BUCKET_KEYS)
+    for name, service in {**SERVICES, "x-backend-sh": COMPOSE["x-backend-sh"]}.items():
+        assert name == "backup" or "BACKUP_S3" not in str(service), name
+
+
+def test_backup_image_has_the_version_of_the_database():
+    version = _default(SERVICES["postgres"]["image"])
+    assert SERVICES["backup"]["environment"]["BACKUP_POSTGRES_IMAGE"] == SERVICES["postgres"]["image"]
+    assert _default(SERVICES["backup"]["build"]["args"]["BACKUP_BASE_IMAGE"]) == version
+    dockerfile = (ROOT / "compose/production/backup/Dockerfile").read_text(encoding="utf-8")
+    assert f"ARG BACKUP_BASE_IMAGE={version}\n" in dockerfile
+
+
+def _real_compose() -> str | None:
+    docker = shutil.which("docker")
+    if docker and subprocess.run([docker, "compose", "version"], capture_output=True).returncode == 0:
+        return docker
+    return None
+
+
+def _render(folder: Path, settings: str, **variables: str) -> dict:
+    docker = _real_compose()
+    assert docker, "docker compose is not installed"
+    for name in (".django", ".postgres"):
+        (folder / name).write_text("A=1\n")
+    (folder / ".backend").write_text("UVICORN_PORT=9001\nREDIS_PORT=6380\n" + settings)
+    result = subprocess.run(
+        [docker, "compose", "--file", "docker-compose.prod.yml", "--env-file", str(folder / ".backend"), "config"],
+        cwd=ROOT,
+        env={"PATH": os.environ["PATH"], "HOME": str(folder), "BACKEND_NAME": "ws-a"}
+        | {"LABMANGO_STATE_DIR": str(folder)}
+        | variables,
+        capture_output=True,
+        text=True,
+    )
+    assert result.returncode == 0, result.stderr
+    return yaml.safe_load(result.stdout)
+
+
+needs_compose = pytest.mark.skipif(
+    not _real_compose() and not os.environ.get("CI"), reason="needs the docker compose command (no daemon)"
+)
+
+
+@needs_compose
+def test_settings_reach_the_backup_container(tmp_path):
+    settings = (
+        "COMPOSE_PROFILES=backup\nBACKUP_TIMEZONE=Europe/Berlin\nBACKUP_SCHEDULE='0 */6 * * *'\n"
+        "BACKUP_S3_KEEP_DAYS=7\nBACKUP_S3_MAX_HOURS=9\nBACKUP_S3_SECRET_KEY='a$b#c'\n"
+    )
+    told = {"LABMANGO_BACKUP_DATABASE": "external", "LABMANGO_BACKUP_UPLOADS": "minio", "LABMANGO_APP_USER": "100:101"}
+    backup = _render(tmp_path, settings, **told)["services"]["backup"]
+    expected = {
+        "TZ": "Europe/Berlin",
+        "BACKUP_SCHEDULE": "0 */6 * * *",
+        "BACKUP_S3_KEEP_DAYS": "7",
+        "BACKUP_S3_MAX_HOURS": "9",
+        "BACKUP_S3_SECRET_KEY": "a$$b#c",  # Compose prints $ as $$
+        "BACKUP_DATABASE": "external",
+        "BACKUP_UPLOADS": "minio",
+    }
+    assert expected.items() <= backup["environment"].items()
+    assert backup["user"] == "100:101" and backup["network_mode"] == "host" and backup["restart"] == "unless-stopped"
+    del told["LABMANGO_APP_USER"]
+    assert _render(tmp_path, settings, **told)["services"]["backup"]["user"] == "65534:65534"
+
+
+@needs_compose
+@pytest.mark.parametrize("enabled", [False, True])
+def test_rendered_services_with_and_without_the_backup_profile(tmp_path, enabled):
+    settings = f"COMPOSE_PROFILES=nginx,postgres{',backup' if enabled else ''}\n"
+    rendered = _render(tmp_path, settings + "".join(f"{key}=made-up-{key}\n" for key in BUCKET_KEYS))
+    default = {"django", "celeryworker", "celerybeat", "redis", "nginx", "postgres"}
+    assert set(rendered["services"]) == default | ({"backup"} if enabled else set())
+    for name, service in rendered["services"].items():
+        assert ("made-up-BACKUP_S3" in str(service)) is (name == "backup"), name
+    assert ("backup_staging" in rendered["volumes"]) is enabled

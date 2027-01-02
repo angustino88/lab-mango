@@ -53,6 +53,11 @@ Backup and restore (server; uses the files of the last deploy, no age key needed
                                   Replace the live data; asks for the workspace name unless --confirm gives it
   restore-test <workspace> [backup]
                                   Restore into a throwaway container and check it (default: the newest backup)
+
+Backups in a bucket (server; profile "backup" in .backend):
+  backup-now <workspace>          One backup to the bucket at once
+  remote-backups <workspace>      List the complete backups in the bucket, newest first
+  fetch <workspace> <backup>      Download one into the backups on this server, for restore and restore-test
 EOF
   exit 2
 }
@@ -116,8 +121,12 @@ compose() {
   [ -f "$state/.backend" ] || die "$state/.backend not found; run: scripts/deploy/backend.sh deploy $name"
   local declared; declared=$(env_value "$state/.backend" BACKEND_NAME)
   [ "$declared" = "$name" ] || die "$name/.backend has BACKEND_NAME=$declared; it must be $name"
-  local release; release=$(checkout_release)
-  BACKEND_NAME=$name LABMANGO_STATE_DIR=$state LABMANGO_RELEASE=$release docker compose \
+  local release app_user; release=$(checkout_release)
+  # The backup container runs as the owner of the uploads, who can read all of them. Never as root.
+  app_user=$(stat -c %u:%g "$state/media" 2>/dev/null) || app_user=
+  [[ "$app_user" != 0:* ]] || app_user=
+  BACKEND_NAME=$name LABMANGO_STATE_DIR=$state LABMANGO_RELEASE=$release LABMANGO_APP_USER=$app_user \
+    LABMANGO_BACKUP_DATABASE=$backup_database LABMANGO_BACKUP_UPLOADS=$backup_uploads docker compose \
     --project-name "labmango-$name" \
     --file "$compose_file" \
     --env-file "$state/.backend" \
@@ -128,15 +137,23 @@ compose() {
 # Comments, quotes, "export", variables of the calling shell and profiles like "*" change what Compose does. Reading
 # the files a second time here could give another answer, for example skip the backup of a database that is in use.
 config_text=
+backup_database=; backup_uploads=   # for the backup container, which does not get .django: what it has to save
 load_config() {
+  backup_database=; backup_uploads=
   config_text=$(compose "$1" config) || die "docker compose cannot read the configuration of $1"
   decide_database "$1"
+  backup_database=included; [ "$database_mode" = bundled ] || backup_database=external
+  backup_uploads=included; ! uses_minio || backup_uploads=minio
 }
 
 # config_text holds secrets: it goes through pipes, not here-strings, which bash may put in a temporary file.
 has_service() {
   printf '%s\n' "$config_text" | awk -v service="$1:" '/^[^ ]/ { top = $1 }
     top == "services:" && /^  [^ ]/ && $1 == service { found = 1 } END { exit !found }'
+}
+
+enabled_services() {
+  printf '%s\n' "$config_text" | awk '/^[^ ]/ { top = $1 } top == "services:" && /^  [^ ]/ { sub(/:$/, "", $1); print $1 }'
 }
 
 # config_value x-backend-sh KEY: a setting for this script; config_value <service> KEY: an environment variable of it.
@@ -157,6 +174,7 @@ config_value() {
 is_true() { case "${1,,}" in true|on|ok|y|yes|1) return 0 ;; esac; return 1; }
 
 postgres_container() { printf 'labmango-%s-postgres' "$1"; }
+backup_container() { printf 'labmango-%s-backup' "$1"; }
 container_exists() {
   local names; names=$(docker ps --all --format '{{.Names}}') || die "docker does not answer"
   grep -qxF -- "$1" <<<"$names"
@@ -345,6 +363,45 @@ check_command_key() {
   done
 }
 
+# The backup container checks its settings with the same script, but then the deploy is already over.
+check_backup_service() {
+  local name=$1
+  has_service backup || return 0
+  [ "$backup_database" = external ] || [ "$(config_value backup DATABASE_URL)" = "$(config_value django DATABASE_URL)" ] \
+    || die "DATABASE_URL of $name must be in .postgres, and not in .django: the backup container reads only .postgres"
+  (
+    for key in BACKEND_NAME BACKUP_S3_ENDPOINT BACKUP_S3_BUCKET BACKUP_S3_ACCESS_KEY BACKUP_S3_SECRET_KEY \
+      BACKUP_S3_KEEP_DAYS BACKUP_S3_MAX_HOURS BACKUP_SCHEDULE TZ; do
+      export "$key=$(config_value backup "$key")"
+    done
+    export BACKUP_DATABASE=$backup_database BACKUP_UPLOADS=$backup_uploads
+    exec bash compose/production/backup/s3-backup.sh check
+  ) || die "profile backup of $name cannot work with these settings; see README.md \"Backups in a bucket\""
+  [[ "$(config_value backup BACKUP_S3_ENDPOINT)" != http://* ]] \
+    || info "WARNING: BACKUP_S3_ENDPOINT of $name uses http: backups go through the network unencrypted"
+}
+
+# Compose leaves the container alone when its profile is switched off, and it would go on with the old settings.
+remove_unused_backup_service() {
+  local container; container=$(backup_container "$1")
+  if ! has_service backup && container_exists "$container"; then
+    docker rm --force "$container" >/dev/null || die "cannot remove $container"
+    info "Removed $container: the profile backup is off"
+  fi
+}
+
+# The image of the backup container does not know the owner of the uploads, so a new staging volume is open to every
+# user in the container. An existing one may belong to an earlier user. No other program works in it.
+prepare_backup_staging() {
+  local name=$1 volume=labmango-$1_backup_staging
+  has_service backup && volume_exists "$volume" || return 0
+  # shellcheck disable=SC2016  # expanded by the container's shell
+  docker run --rm --label "$helper_label=$name" --network none --log-driver none --user 0 --volume "$volume:/staging" \
+    --entrypoint sh "labmango-backend:$name" -c 'set -e
+      find /staging -ignore_readdir_race ! -user django -exec chown django:django {} +
+      chmod 700 /staging' </dev/null || die "cannot prepare the volume $volume"
+}
+
 # Extra CA certificates kept on the server are added to the image build context.
 stage_ca_certificates() {
   local f
@@ -426,6 +483,8 @@ lock_workspace() {
   mkdir -p "$state" 2>/dev/null || die "cannot create $state; create $data_dir owned by the deploy user"
   chmod 700 "$state"
   exec {fd}>"$state/.lock" || die "cannot write $state/.lock"
+  # The backup container takes the same lock as another user. The file is empty, and the folder is closed to others.
+  chmod 644 "$state/.lock" 2>/dev/null || true
   flock --wait "${LABMANGO_LOCK_WAIT:-600}" "$fd" || die "another command for $1 is still running (deploy, backup, restore, restart or down)"
   lock_fds[$1]=$fd
 }
@@ -537,7 +596,7 @@ cmd_deploy() {
   mapfile -t sorted < <(printf '%s\n' "${workspaces[@]}" | sort)
   for d in "${sorted[@]}"; do lock_workspace "$d"; done
   for d in "${workspaces[@]}"; do refuse_unfinished_restore "$d"; done
-  for d in "${workspaces[@]}"; do cmd_decrypt "$d"; load_config "$d"; check_tls "$d"; check_command_key "$d"; done
+  for d in "${workspaces[@]}"; do cmd_decrypt "$d"; load_config "$d"; check_tls "$d"; check_command_key "$d"; check_backup_service "$d"; done
   check_ports "${workspaces[@]}"
   stage_ca_certificates
   for d in "${workspaces[@]}"; do
@@ -545,6 +604,7 @@ cmd_deploy() {
     load_config "$d"
     compose "$d" build
     prepare_folders "$d"
+    prepare_backup_staging "$d"
     prepare_command_key "$d"
     check_connection_budget "$d"
     check_first_start "$d"
@@ -552,6 +612,7 @@ cmd_deploy() {
     compose "$d" up -d --remove-orphans
     checkout_release >"$(state_dir "$d")/.release"
     warn_unused_database "$d"
+    remove_unused_backup_service "$d"
     compose "$d" ps
     unlock_workspace "$d"
   done
@@ -580,6 +641,9 @@ case "$command" in
     done
     cmd_restore "$name" "$backup" "$confirm" "$safety" ;;
   restore-test) [ $# -ge 1 ] && [ $# -le 2 ] || usage; cmd_restore_test "$@" ;;
+  backup-now) [ $# -eq 1 ] || usage; cmd_backup_now "$1" ;;
+  remote-backups) [ $# -eq 1 ] || usage; cmd_remote_backups "$1" ;;
+  fetch) [ $# -eq 2 ] || usage; cmd_fetch "$1" "$2" ;;
   down|ps|logs|restart|config)
     [ $# -ge 1 ] || usage
     name=$1; shift; validate_name "$name"

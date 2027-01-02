@@ -27,6 +27,7 @@ Developer ── git push ──► GitHub: ci ──► deploy workflow
 docker-compose.prod.yml             one stack per workspace
 scripts/deploy/backend.sh           init / encrypt / edit / deploy / logs ...
 scripts/deploy/backup.sh            backup and restore, used by backend.sh
+compose/production/backup/          the container that saves to a bucket (optional)
 .github/workflows/deploy.yml        automatic deploy through self-hosted runners
 ```
 
@@ -45,7 +46,7 @@ On each server, outside the checkout:
 
 Every workspace is its own Compose project `labmango-<workspace>` with containers
 `labmango-<workspace>-django`, `-celeryworker`, `-celerybeat`, `-redis`, and optionally `-nginx`,
-`-postgres` and `-agent-command-signer`, image `labmango-backend:<workspace>`, its own Redis and volumes. Workspaces can share
+`-postgres`, `-agent-command-signer` and `-backup`, image `labmango-backend:<workspace>`, its own Redis and volumes. Workspaces can share
 a server when their ports in `.backend` differ; `deploy` refuses a clash with a workspace that runs there.
 
 ## Access model
@@ -267,8 +268,9 @@ To keep a backup forever, move it out of `backups/`. What is **not** in a backup
 
 ### Every night, and off the server
 
-Nothing runs by itself: add it on each server, as the deploy user (`crontab -e`). `/opt/lab-mango` is a clone of this
-repository. Cron mails only when something failed, so the server must be able to send mail:
+Nothing runs by itself. Choose one of two ways: the [backup container](#backups-in-a-bucket), which saves to a bucket of
+MinIO or another S3 storage, or cron, described here. Add the lines on each server, as the deploy user (`crontab -e`). `/opt/lab-mango` is
+a clone of this repository. Cron mails only when something failed, so the server must be able to send mail:
 
 ```cron
 MAILTO=lab-admins@example.com
@@ -285,10 +287,134 @@ of an unmounted share is an ordinary folder on this server. If the copy fails, t
 stays. Backups made by deploy and restore are not copied. Old copies are not deleted: the other machine needs its own
 clean-up. A copy without `SHA256SUMS` is incomplete.
 
+### Backups in a bucket
+
+The container `labmango-<workspace>-backup` saves the database and the uploads to a bucket of MinIO, or of another S3
+storage, at the times you choose. It is off until you switch it on. **MinIO must run on another machine**: on this server,
+both are lost together. Cron and `BACKUP_COPY_TO` still work and can run beside it.
+
+**1. Bucket and key.** Create a bucket, for example `labmango`, and a user with this policy. Several workspaces can share the
+bucket. Each has its own folder, and should have its own user, so that one server cannot read the backups of another. Put the
+name of the workspace in all three places:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Effect": "Allow", "Action": ["s3:ListBucket"], "Resource": ["arn:aws:s3:::labmango"],
+     "Condition": {"StringLike": {"s3:prefix": ["workspace-a/*"]}}},
+    {"Effect": "Allow",
+     "Action": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:AbortMultipartUpload", "s3:ListMultipartUploadParts"],
+     "Resource": ["arn:aws:s3:::labmango/workspace-a/*"]}
+  ]
+}
+```
+
+**2. Settings.** `scripts/deploy/backend.sh edit workspace-a backend`. Put a key with `$` or `#` into single quotes:
+
+```bash
+COMPOSE_PROFILES=nginx,postgres,backup
+BACKUP_S3_ENDPOINT=https://minio.example.com:9000
+BACKUP_S3_BUCKET=labmango
+BACKUP_S3_ACCESS_KEY='<access key>'
+BACKUP_S3_SECRET_KEY='<secret key>'
+```
+
+| Setting in `.backend` | Default | Meaning |
+|---|---|---|
+| `BACKUP_S3_ENDPOINT` | required | Address of the S3 API, not of the web page. Use `https://`: with `http://` the backups go through the network unencrypted |
+| `BACKUP_S3_REGION` | `us-east-1` | Region of the bucket. MinIO normally has the default |
+| `BACKUP_SCHEDULE` | `'30 3 * * *'` | When, as in cron: minute, hour, day, month, day of the week. `'0 */6 * * *'` is every 6 hours |
+| `BACKUP_TIMEZONE` | `UTC` | Time zone of the schedule, like `Europe/Berlin`. Where the clocks change, choose no time between 01:00 and 03:00: in the night of the change it can be missing or come twice. The default, 03:30, is safe |
+| `BACKUP_S3_KEEP_DAYS` | 14 | Older backups are deleted after each good one, but the newest 3, and the newest one with a database, always stay. `0` deletes nothing |
+| `BACKUP_S3_MAX_HOURS` | 6 | A backup that takes longer is stopped and counts as failed. Set more if your upload needs it: 1 to 999 |
+| `BACKUP_BASE_IMAGE` | `postgres:18.7-alpine` | For a registry mirror. Must be Alpine, and the same major version as the database |
+
+If your own certificate authority signed the certificate of MinIO, put it into `/srv/labmango/ca-certificates/`, one certificate per `.crt` file.
+
+**3. Deploy**, then make the first backup at once and look at it:
+
+```bash
+scripts/deploy/backend.sh backup-now workspace-a
+scripts/deploy/backend.sh remote-backups workspace-a
+scripts/deploy/backend.sh fetch workspace-a <the backup> && scripts/deploy/backend.sh restore-test workspace-a <the backup>
+```
+
+How it behaves:
+
+- A backup that was missed, for example because the server was off, starts 5 minutes after the container. After an error it
+  tries again after 15 minutes, then after 30 minutes, 1, 2 and 4 hours, and from then on every 4 hours. Without any backup of the last 31 days it does not wait for the schedule.
+- **Nobody gets a message when a backup fails.** The container is then `unhealthy` until one succeeds, and the reason is in
+  `scripts/deploy/backend.sh logs workspace-a backup`. Let your monitoring watch it, or add this to cron, which mails when
+  the container is not healthy or does not run:
+
+```cron
+0 * * * * docker ps --quiet --filter name=^labmango-workspace-a-backup$ --filter health=healthy | grep -q . || echo "Look at the backups of workspace-a"
+```
+
+- What a failed upload left in the bucket is deleted at once, or by the next run if the bucket does not answer. If the key may
+  not delete, it stays until a lifecycle rule deletes it. It is never listed or fetched.
+- A deploy of a new commit replaces the container and ends a running upload. A scheduled one is then made again, 5 minutes later; repeat a
+  `backup-now` yourself.
+- With the profile on, `deploy` also builds the backup image and needs Alpine's package mirror for it.
+- Each backup is a full copy. The bucket needs room for as many as you keep, and Docker's disk on this server for one more
+  while it is made. At least 1 GB must stay free there.
+- While it reads the data, `deploy`, `restore` and `backup` wait for it, and it waits for them. They do not wait for the upload. If reading takes longer
+  than 10 minutes, set `LABMANGO_LOCK_WAIT` (seconds) for `backend.sh`, or deploy at another time. After 1 hour the reading is
+  stopped and the backup fails, so that a database that hangs does not block deploys. This limit has no setting.
+- It runs as the owner of the uploads, not as root. An upload that this user cannot read makes the backup fail.
+- It reads the database as the app's user. A table that somebody created there as `postgres` makes the backup fail.
+- A server without data (no accounts yet) makes no backup. If the bucket already has backups, it reports an error instead: restore first.
+- To switch it off, take `backup` out of `COMPOSE_PROFILES` and deploy. That removes the container; the bucket stays as it is.
+
+**Not in the bucket:** the same things as [above](#backup-and-restore), and the backups that `deploy` and `restore` make. With
+an external database it saves only the uploads, with `USE_MINIO=True` only the database, each with a warning in the log.
+
+**Only administrators may read the bucket.** It holds all data of the workspaces. In MinIO:
+
+- Keep the bucket private, without anonymous access. `mc anonymous get minio/labmango` must say `private`.
+- Give people access only through a group for administrators. Nobody else gets a policy that covers this bucket. MinIO's own
+  policies `readonly`, `readwrite` and `consoleAdmin` cover every bucket. `backup-readers.json`:
+
+```json
+{
+  "Version": "2012-10-17",
+  "Statement": [
+    {"Effect": "Allow", "Action": ["s3:ListBucket", "s3:GetObject"],
+     "Resource": ["arn:aws:s3:::labmango", "arn:aws:s3:::labmango/*"]}
+  ]
+}
+```
+
+```bash
+mc admin policy create minio labmango-backup-readers backup-readers.json
+mc admin group add minio labmango-admins <user of an administrator>
+mc admin policy attach minio labmango-backup-readers --group labmango-admins
+```
+
+- Limit the key of each server to the folder of its own workspace, with the policy in step 1. **This key can also read the
+  backups of its workspace**, because `remote-backups` and `fetch` need that. So whoever administers the server, or has the
+  key, can read them too.
+
+**How long data stays.** Backups are kept for 14 days (`BACKUP_S3_KEEP_DAYS`). The newest 3, and the newest one with a database,
+stay even when they are older. Nothing is deleted while the backups fail. With versioning or object lock, a deleted backup stays in the bucket as an old
+version. A lifecycle rule must then remove old versions, or the data lives much longer than 14 days. This one does it 7 days
+after the deletion, or later when the object lock lasts longer. So data lives up to 7 days more. Fewer days are nearer to the
+14, and more days give you more time to notice that somebody has deleted backups:
+
+```bash
+mc ilm rule add --noncurrent-expire-days 7 --expire-delete-marker minio/labmango
+```
+
+**Protect the bucket from this server.** The key is on the server, so whoever controls the server can delete what the key can delete. Switch on
+versioning in the bucket, or object lock with a retention time, and let the lifecycle rule above remove old versions. Or set `BACKUP_S3_KEEP_DAYS=0`, leave
+`s3:DeleteObject` out of the policy, and let a lifecycle rule of the bucket delete old backups. Such a rule goes by age only: if the backups stop, it
+deletes the last good one too.
+
 ### Who may read and write backups
 
-- **Backups are not encrypted.** They hold the whole database with password hashes, and the uploads with
-  certificates and documents. Limit who can read the server's `backups/` and the target.
+- **Backups are not encrypted.** They hold the whole database with password hashes, and the uploads with certificates
+  and documents. Limit who can read the server's `backups/`, the target and the bucket, and use HTTPS for the bucket.
 - Personal data deleted in the app stays in older backups until those are deleted. Set how long copies are kept accordingly.
 - A restore trusts the backup: someone who can change a copy controls the data, accounts and roles after a restore from it.
   The checksums find damage, not manipulation. Use a separate SSH key that may only write to that folder, and let the
@@ -358,6 +484,7 @@ ADMIN=postgres   # a database from the first version: the value of POSTGRES_USER
 TIME=$(sed -n 's/^time=//p' "$STATE/.restore-unfinished"); echo "$TIME"; ls -d "$STATE"/media*
 docker stop "labmango-$WS-django" "labmango-$WS-celeryworker" "labmango-$WS-celerybeat"
 docker stop "labmango-$WS-agent-command-signer"   # only with the profile agent-commands
+docker stop "labmango-$WS-backup"   # only with the profile backup
 docker start "labmango-$WS-postgres"
 docker exec "labmango-$WS-postgres" psql -U "$ADMIN" -d postgres -c "\l $DB*"
 ```
@@ -423,12 +550,26 @@ install -d -m 700 /srv/labmango/workspace-a/backups
 
 Copy the backup folder, with its name unchanged, into that `backups/` folder. Then run `restore-test` and `restore`.
 
+**From the bucket**, with the same settings in `.backend`: first make sure that the old server no longer runs, or both write into the same folder.
+Then, after `deploy` and `wait-ready`:
+
+```bash
+scripts/deploy/backend.sh remote-backups workspace-a
+scripts/deploy/backend.sh fetch workspace-a <the backup>
+scripts/deploy/backend.sh restore-test workspace-a <the backup>
+scripts/deploy/backend.sh restore workspace-a <the backup>
+```
+
+**Restore before anyone signs in.** The container makes no backup while there are no accounts. With the first account the nearly
+empty database counts as data, is saved, and after `BACKUP_S3_KEEP_DAYS` the good backups are deleted, except the newest 3.
+
 ### What you can lose, and how long it takes
 
 | | With nightly backups |
 |---|---|
 | Data lost if the database or disk breaks (RPO) | Everything since the last good backup: up to 24 hours, more if a failed night goes unnoticed. There is no point-in-time recovery |
-| Data lost if the whole server is lost | The same with `BACKUP_COPY_TO`; **everything** without it |
+| Data lost if the whole server is lost | The same with the backup container or `BACKUP_COPY_TO`; **everything** without them |
+| The same with the backup container and a shorter `BACKUP_SCHEDULE` | Everything since the last good backup in the bucket: with `'0 */6 * * *'` up to 6 hours plus the time a backup takes |
 | Time to restore on the same server (RTO) | Not measured with real data. A nearly empty test database took under a minute; it grows with the data. `restore-test` shows the time for yours |
 | Time to restore on a new server | Mostly the manual server setup: plan for hours |
 
