@@ -52,7 +52,7 @@ flowchart LR
 
 **Verified.** Feature-local application modules include create, update, delete, placement, and lifecycle/condition (`change_state.py`) commands. **Proposed.** API, admin, tasks, and scripts delegate to a single owning application command for each write. Keep category-specific validation/mapping in the equipment feature and generic hardware identity rules in canonical Equipment ownership.
 
-**Verified.** `CreateEquipmentInput` may carry a starting `condition` (with `condition_reason`) and a storage `room_id`. `create_equipment` applies them in its own transaction through the same primitives as `change_condition` and `place_equipment(room_id=...)` (`set_condition_now`, `rest_equipment` after `lock_room`), with the same checks and messages; it skips only the re-lock and re-read of the unit it just created. Create validation uses `validate_for_write` (ADR 009); the computing profile is inserted once with its .rdp file, and the activity row is created by `start_computing_activity`.
+**Verified.** `CreateEquipmentInput` may carry a starting `condition` (with `condition_reason`) and a storage `room_id`. `create_equipment` applies them in its own transaction through the same primitives as `change_condition` and `place_equipment(room_id=...)` (`set_condition_now`, `rest_equipment` after `lock_room`), with the same checks and messages; it skips only the re-lock and re-read of the unit it just created. Create validation uses `validate_for_write` (ADR 009); the computing profile is inserted once, and the activity row is created by `start_computing_activity`.
 
 ### Assignment
 

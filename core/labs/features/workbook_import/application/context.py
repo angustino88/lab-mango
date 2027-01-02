@@ -96,8 +96,6 @@ class ImportRun:
         self.bound: dict[str, BoundSheet] = {}
         # Natural keys of rows that failed, by model label, so dependent rows can point at the cause.
         self.failed_keys: dict[tuple[str, str], tuple[str, int]] = {}
-        # Files written by commands (computing .rdp files); deleted again when the run is rolled back.
-        self.written_files: list[tuple[Any, str]] = []
         self._catalog: Any = None
         # Preloaded active SKUs per resource model so create mode checks existence in O(1) without per-row SELECTs.
         self._active_skus: dict[Any, set[str]] = {}
@@ -158,18 +156,6 @@ class ImportRun:
         value = row.get(natural_key)
         if model is not None and value is not None:
             self.failed_keys.setdefault((model, str(value).casefold()), (bound.sheet.name, row.number))
-
-    def remember_file(self, storage: Any, name: str | None) -> None:
-        if name:
-            self.written_files.append((storage, name))
-
-    def discard_written_files(self) -> None:
-        for storage, name in self.written_files:
-            try:
-                storage.delete(name)
-            except Exception:  # noqa: BLE001 - a leftover file must not hide the import report.
-                pass
-        self.written_files.clear()
 
     # ---- problems ----------------------------------------------------------------------------
     def problem(

@@ -32,7 +32,7 @@ server {
     }
 
     # Uploaded files: only pictures and 3D models that pages show by URL. Everything else under /media/ is 404:
-    # certificates, RDP files, procurement documents and ticket attachments go through permission-checked API
+    # certificates, procurement documents and ticket attachments go through permission-checked API
     # downloads. 5S photos and license pictures are left out because the API limits who may see them.
     # A new folder here also needs a mount in docker-compose.prod.yml and a folder in scripts/deploy/backend.sh
     # (prepare_folders). Tests: tests/unit/test_deploy_media_allowlist.py.

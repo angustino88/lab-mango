@@ -121,22 +121,6 @@ def _detail_fields(run: ImportRun, catalog: Catalog, row: Row) -> tuple[dict[str
     return fields, computing
 
 
-def _remember_rdp_file(run: ImportRun, equipment_id: int) -> None:
-    """Note the .rdp file a computing unit got, so a rolled-back run can delete it again."""
-    field = ComputingProfile._meta.get_field("rdp_file")
-    for name in ComputingProfile.objects.filter(equipment_id=equipment_id).values_list("rdp_file", flat=True):
-        run.remember_file(field.storage, name)
-
-
-def _remember_created_rdp_file(run: ImportRun, created: Equipment) -> None:
-    """As ``_remember_rdp_file`` for a unit just created: its profile is already loaded on the unit."""
-    profile = created._state.fields_cache.get("computing_profile")
-    if profile is None:
-        _remember_rdp_file(run, created.pk)
-        return
-    run.remember_file(ComputingProfile._meta.get_field("rdp_file").storage, profile.rdp_file.name or None)
-
-
 def import_equipment(run: ImportRun) -> None:
     catalog = run.catalog
     connections = ConnectionCounter(run)
@@ -274,8 +258,6 @@ def import_equipment(run: ImportRun) -> None:
             actor=run.actor,
         )
         catalog.register(Equipment, created.pk, sku=created.sku)
-        if category.monitored:
-            _remember_created_rdp_file(run, created)
         if room_id is not None:
             storage[row.get("sku").casefold()] = row.number
         return "created"
@@ -323,7 +305,6 @@ def import_equipment(run: ImportRun) -> None:
             update_equipment(
                 UpdateEquipmentInput(equipment_id=unit.pk, fields=tuple(changes.items())), actor=run.actor
             )
-            _remember_rdp_file(run, unit.pk)
         if condition is not None and condition != current_condition(unit):
             change_condition(
                 ChangeConditionInput(

@@ -1,8 +1,4 @@
-"""The .rdp download behind ``rdp_file_url`` of the dashboard list.
-
-Production nginx answers 404 for every file under ``/media/rdp_file/`` (tests/unit/test_deploy_media_allowlist.py),
-so the link must lead to a permission-checked API download (FIL-4).
-"""
+"""The permission-checked .rdp download behind ``rdp_file_url`` of the dashboard list (FIL-4)."""
 
 from datetime import timedelta
 
@@ -53,13 +49,11 @@ def _place(unit, bench):
 
 @pytest.fixture()
 def computer(bench):
-    """A placed computer whose stored file is gone, as after a deployment that lost the uploads."""
     unit = create_computing_equipment(
         sku="PC-RDP-1",
         name="Rig PC",
         hostname="pc-1.lab",
         technical_user=TechnicalUser.objects.create(username="LAB\\tech_rig"),
-        rdp_file="rdp_file/lost.rdp",
     )
     _place(unit, bench)
     return unit
@@ -70,7 +64,7 @@ def _listed(client, bench):
     return next(row for row in rows if row["id"] == bench.pk)["computers"]
 
 
-def test_the_listed_link_downloads_the_file_even_when_the_stored_one_is_gone(member, bench, computer):
+def test_the_listed_link_downloads_the_file(member, bench, computer):
     (entry,) = _listed(member, bench)
     assert entry["rdp_file_url"] == _url(computer.pk)
 

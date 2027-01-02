@@ -127,7 +127,7 @@ Both take the same filters. An unknown expense type, billing period, status or c
 
 ## 9. Observability and operations
 
-**Not verified.** No expense-specific logging or metrics were inspected. The Labs migration check currently reports an unrelated `computingequipment.rdp_file` change, which this feature does not own.
+**Not verified.** No expense-specific logging or metrics were inspected.
 
 ## 10. Tests and enforcement
 

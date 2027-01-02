@@ -14166,11 +14166,6 @@ components:
           readOnly: true
         system_info:
           readOnly: true
-        rdp_file:
-          type: string
-          format: uri
-          nullable: true
-          readOnly: true
         technical_user:
           allOf:
           - $ref: '#/components/schemas/TechnicalUserReference'
@@ -14181,7 +14176,6 @@ components:
       - hostname
       - ip_address
       - os_name
-      - rdp_file
       - system_info
       - technical_user
     EquipmentComputingProfileCreate:
@@ -29145,8 +29139,8 @@ components:
         /agent/equipment/computing-profile``).
 
 
-        Operational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually
-        managed and are refused here.'
+        Operational ``hostname`` and ``technical_user`` stay manually managed and
+        are refused here.'
       properties:
         ip_address:
           type: string

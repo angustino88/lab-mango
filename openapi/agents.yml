@@ -804,7 +804,7 @@ paths:
       description: Requires the X-Agent-Id, X-Agent-Timestamp, X-Agent-Nonce and X-Agent-Signature
         headers (see the observationSignatureAuth security scheme). Updates only agent-owned
         computing profile fields (ip_address, os_name, disk_usage, system_info). Operational
-        hostname and RDP files remain manually managed and are refused here.
+        hostname and technical user remain manually managed and are refused here.
       summary: Report hardware, OS, IP address and disk usage profile of the agent's
         computer
       tags:
@@ -7137,8 +7137,8 @@ components:
         /agent/equipment/computing-profile``).
 
 
-        Operational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually
-        managed and are refused here.'
+        Operational ``hostname`` and ``technical_user`` stay manually managed and
+        are refused here.'
       properties:
         ip_address:
           type: string

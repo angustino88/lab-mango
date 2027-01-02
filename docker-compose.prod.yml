@@ -107,7 +107,7 @@ services:
       - ${LABMANGO_STATE_DIR}/ssl:/etc/nginx/ssl:ro
       - ${LABMANGO_STATE_DIR:?run through scripts/deploy/backend.sh}/staticfiles:/static:ro
       # Only the folders nginx may show by URL (nginx/templates/default.conf.template). Never mount media/ itself:
-      # certificates, RDP files, procurement documents, 5S photos and ticket attachments are private.
+      # certificates, procurement documents, 5S photos and ticket attachments are private.
       - type: bind
         source: ${LABMANGO_STATE_DIR}/media/resources
         target: /srv/uploads/media/resources

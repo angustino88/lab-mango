@@ -533,7 +533,7 @@ class AgentSystemInfoSerializer(_StrictAgentObjectSerializer):
 class AgentComputingProfileReportSerializer(serializers.Serializer):
     """Bounded computing profile snapshot reported by the agent (``PATCH /agent/equipment/computing-profile``).
 
-    Operational ``hostname``, ``rdp_file`` and ``technical_user`` stay manually managed and are refused here.
+    Operational ``hostname`` and ``technical_user`` stay manually managed and are refused here.
     """
 
     ip_address = serializers.IPAddressField(required=False, allow_null=True)

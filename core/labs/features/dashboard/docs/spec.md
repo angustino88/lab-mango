@@ -33,11 +33,11 @@ The Dashboard feature is the primary mission-control deck for lab coordinators a
 ### 2.4 Remote desktop file
 - `rdp_file_url` on the bench list is the path of the download below, `null` for a computer with neither
   host name nor SKU.
-- The download builds the .rdp file from the computer's current host name (its SKU without one) and technical user,
-  so it does not depend on the copy in storage. It holds no password.
+- The download builds the .rdp file from the computer's current host name (its SKU without one) and technical user;
+  no copy is stored. It holds no password.
 - It serves only computers the bench list shows: on a live bench and not deleted. Any other id is `404`.
 - Everyone who reads the dashboard (`dashboard.read`) may download it, so every Labs role can read the host name and
-  technical user name in it. The link was already in the list, but production nginx answered it with `404`.
+  technical user name in it (owner decision 2027-01-02).
 - Known gap: no `Range` and no `ETag` (FIL-5); the file is about 1 KB and built per request.
 
 ---

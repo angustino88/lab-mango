@@ -115,8 +115,7 @@ def test_an_unknown_room_creates_nothing(kind, room):
     assert not Equipment.objects.filter(sku="MON-G").exists()
 
 
-def test_a_monitored_unit_gets_its_profile_file_and_activity_in_one_insert_each(settings, tmp_path):
-    settings.MEDIA_ROOT = str(tmp_path)
+def test_a_monitored_unit_gets_its_profile_and_activity():
     category = EquipmentCategory.objects.create(name="Computing", definition="Computers", monitored=True)
     kind = EquipmentKind.objects.create(category=category, name="Desktop")
 
@@ -129,7 +128,4 @@ def test_a_monitored_unit_gets_its_profile_file_and_activity_in_one_insert_each(
 
     profile = ComputingProfile.objects.get(equipment=unit)
     assert profile.hostname == "pc-a.lab"
-    name = profile.rdp_file.name
-    assert name is not None and name.startswith("rdp_file/PC-A")
-    assert profile.rdp_file.storage.exists(name)
     assert ComputingActivity.objects.filter(computing=unit, status="offline", offline_at__isnull=False).exists()

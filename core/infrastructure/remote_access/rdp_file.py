@@ -70,7 +70,7 @@ def create_rdp_file(computer_name: str | None, technical_user: object | None) ->
         technical_user: Object with a `.username` attribute (or None).
 
     Returns:
-        io.BytesIO positioned at offset 0, ready for file storage.
+        io.BytesIO positioned at offset 0, ready to read.
     """
     raw_username = technical_user.username if technical_user and hasattr(technical_user, "username") else ""
     raw_address = computer_name or ""

@@ -83,7 +83,7 @@ def create_equipment(command: CreateEquipmentInput, *, actor):
     Shared fields are always allowed; a typed field (display size, protocol ...) only when the
     kind's category uses it (``_category.CATEGORY_TYPED_FIELDS``). ``computing`` holds the
     profile values of a unit whose category is ``monitored``; such a unit always gets a
-    ``ComputingProfile``, its .rdp file and its activity record. Many-to-many values are set
+    ``ComputingProfile`` and its activity record. Many-to-many values are set
     after the row is saved.
     """
     values = dict(command.fields)

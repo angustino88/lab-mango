@@ -32,7 +32,6 @@ PRIVATE = [
     f"/media/five_s/reference/2026/12/{HEX}.jpg",
     "/media/service_certificates/report.pdf",
     "/media/service_certificates/report.jpg",
-    "/media/rdp_file/host.rdp",
     f"/media/procurement/documents/2026/12/{HEX}.pdf",
     f"/media/service_desk/attachments/2026/12/29/{HEX}_x.png",
     f"/media/resources/license/u_1_{HEX}.png",
@@ -114,7 +113,7 @@ def test_nginx_accepts_the_largest_upload_with_its_multipart_envelope():
 
 def test_every_upload_field_is_classified():
     """A new FileField must be added here, and to the allowlist only when its files may be public."""
-    private = {"five_s_photo", "five_s_reference", "procurement", "service_certificates", "rdp_file", "service_desk"}
+    private = {"five_s_photo", "five_s_reference", "procurement", "service_certificates", "service_desk"}
     found = set()
     for model in apps.get_models():
         for field in model._meta.get_fields():

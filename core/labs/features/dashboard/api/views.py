@@ -187,7 +187,6 @@ class DashboardComputerRdpFileAPIView(FeatureAPIView):
         if error is not None:
             return error
         profile = get_dashboard_computer_profile(equipment_id=equipment_id)
-        # Built here rather than read from storage, where a file may be missing (uploads lost by an old deployment).
         content = rdp_file_content(profile)
         if content is None:
             raise DashboardResourceNotFound(f"Computer with ID {equipment_id} has neither host name nor SKU.")

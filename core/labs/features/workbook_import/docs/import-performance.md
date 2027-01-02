@@ -22,10 +22,9 @@ row, a condition and a storage room) took 51 ms and 45 queries per row; reading 
 |---|---|---|
 | Validate with `validate_for_write` | `create_equipment`, `create_profile`, `start_now` | Same steps and errors as `full_clean()`; skips only checks that cannot fail (ADR 009); parity tests in `tests/unit/test_validate_for_write.py` |
 | Starting condition and storage room in `CreateEquipmentInput` | `create_equipment`, used by the import | Same primitives as `change_condition` / `place_equipment` (`set_condition_now`, `rest_equipment`, `lock_room`), same checks and messages; only the re-lock and re-read of the unit created in the same transaction are skipped. `test_create_starting_state.py` compares the result with the separate commands |
-| Profile inserted once with its .rdp file | `create_profile` | A new unit has no profile; `force_insert` refuses a second one |
+| Profile inserted once | `create_profile` | A new unit has no profile; `force_insert` refuses a second one |
 | Activity row created directly | `start_computing_activity` | A new unit has no activity row; the one-to-one key refuses a second one |
 | `.add()` instead of `.set()` on a new unit | `create_equipment` | A new unit has no links; the same m2m signals fire |
-| .rdp file name read from the loaded profile | import `_remember_created_rdp_file` | Same name as the query returned |
 
 Not changed: the per-row savepoint (ERR-7), the command's own transaction, the duplicate-SKU lookup, the downtime
 and placement guard reads (`start_now` current/upcoming windows, `rest_equipment` loan and active placement), the

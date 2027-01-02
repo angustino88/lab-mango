@@ -157,8 +157,7 @@ def test_moving_to_a_category_that_does_not_use_a_stored_value_is_refused():
 
 
 @pytest.mark.django_db
-def test_computing_unit_gets_profile_rdp_file_and_activity(client, settings, tmp_path):
-    settings.MEDIA_ROOT = tmp_path
+def test_computing_unit_gets_profile_and_activity(client):
     kind = _kind("computing", monitored=True)
     created = client.post(
         ROOT,
@@ -168,9 +167,9 @@ def test_computing_unit_gets_profile_rdp_file_and_activity(client, settings, tmp
     assert created.status_code == 201, created.data
     body = created.data["data"]
     profile = ComputingProfile.objects.get(equipment_id=body["id"])
-    assert profile.hostname == "pc-1.lab" and profile.rdp_file.name.endswith(".rdp")
+    assert profile.hostname == "pc-1.lab"
     assert ComputingActivity.objects.filter(computing_id=body["id"]).exists()
-    assert body["computing"]["hostname"] == "pc-1.lab"
+    assert body["computing"]["hostname"] == "pc-1.lab" and "rdp_file" not in body["computing"]
     assert body["activity"]["status"]["value"] == "offline"
     technical_user = TechnicalUser.objects.create(username="svc-lab")
     changed = client.patch(

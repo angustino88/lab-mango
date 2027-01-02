@@ -287,7 +287,7 @@ clean-up. A copy without `SHA256SUMS` is incomplete.
 
 ### Who may read and write backups
 
-- **Backups are not encrypted.** They hold the whole database with password hashes, and the uploads with RDP files,
+- **Backups are not encrypted.** They hold the whole database with password hashes, and the uploads with
   certificates and documents. Limit who can read the server's `backups/` and the target.
 - Personal data deleted in the app stays in older backups until those are deleted. Set how long copies are kept accordingly.
 - A restore trusts the backup: someone who can change a copy controls the data, accounts and roles after a restore from it.

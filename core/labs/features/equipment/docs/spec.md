@@ -139,11 +139,10 @@ The full design and its rationale are in `docs/proposals/equipment-management-re
   activity). Seeded categories: all flags on except `monitored`, which is on for Computing only.
 - `ComputingProfile` (`core.labs.models`): one-to-one with `Equipment`, primary key = equipment id,
   `related_name="computing_profile"`. Columns `hostname`, `ip_address`, `os_name`, `disk_usage`, `system_info`,
-  `rdp_file`, `technical_user`. A unit has a profile exactly when its category is
+  `technical_user`. A unit has a profile exactly when its category is
   `monitored`: `create_equipment` creates it with the activity record; `update_equipment` creates it when a unit
-  moves into a monitored category and refuses to move a unit with a profile out of one. The .rdp file is written
-  by `application/computing_profile.sync_rdp_file` on create and when the SKU, hostname or technical user
-  changes (no longer in `save()`).
+  moves into a monitored category and refuses to move a unit with a profile out of one. The .rdp file
+  is not stored: `application/computing_profile.rdp_file_content` builds it for the dashboard's download.
 - `ComputingActivity.computing`, `LabSessionLog.computing_equipment`, `MonitoringEvent.computer` and
   `AgentIdentity.equipment` point at `Equipment`; "is computing" means `computing_profile__isnull=False`.
 
@@ -210,7 +209,7 @@ Append-only history of lifecycle changes, written only by `change_lifecycle` and
 - `ip_address`, `os_name`, `system_info`, and `disk_usage` are agent-owned snapshot fields and are never written
   through the API. `hostname` is entered at registration (it names the RDP host).
 - The authenticated agent snapshot endpoint described in `docs/agent-platform/backend-api.md` is not implemented yet.
-- `rdp_file` is server-generated. `mac_address` is a shared column; `computing.technical_user_id` is editable on
+- `mac_address` is a shared column; `computing.technical_user_id` is editable on
   update. Agent writes to `technical_user` are prohibited by the agent contract.
 - Lifecycle state and condition are read-only in update and change only through `actions/change-lifecycle` and `actions/change-condition` (or the downtime API); history is `EquipmentEvent` and `ResourceDowntime`. `display_status` is computed, never written.
 - Audit result/remarks are managed by the resource-audit API, not category payloads. Authenticated equipment creation currently still creates a server-generated `NOT_ASSESSED` audit record; this behavior is retained.

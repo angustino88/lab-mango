@@ -446,7 +446,6 @@ class DashboardBenchSerializer(serializers.Serializer):
             "status_started_at": _status_started_at(activity, shown_status),
         }
         if self.include_remote_details:
-            # Never the stored file's own URL: nginx does not serve it, and an object store would need no sign-in.
             rdp_url = None
             if computing.rdp_host:
                 rdp_url = reverse("api:dashboard-computer-rdp-file", kwargs={"equipment_id": equipment.id})
