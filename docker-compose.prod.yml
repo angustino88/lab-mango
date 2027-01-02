@@ -14,7 +14,7 @@
 #   ssl/                         server.crt and server.key for nginx
 # Profiles (COMPOSE_PROFILES in .backend): "nginx" when the backend runs without the router,
 # "postgres" to run the database in a container instead of an external one, "agent-commands" to run the worker
-# that signs remote agent commands.
+# that signs remote agent commands, "backup" for scheduled backups to a bucket of MinIO or another S3 storage.
 # Needs Docker Compose 2.20.2 or newer (depends_on ... required).
 
 x-backend-env: &backend-env
@@ -50,6 +50,7 @@ x-backend-sh:
 volumes:
   postgres_data: {}
   redis_data: {}
+  backup_staging: {}
 
 services:
   django: &django
@@ -242,3 +243,79 @@ services:
     network_mode: host
     ports: []
     command: /start-celerybeat
+
+  # Scheduled backups to a bucket (scripts/deploy/README.md "Backups in a bucket"). Gets the database password and the
+  # keys of the bucket, and no other container gets those keys. Not .django, nor the state folder: they hold all secrets.
+  backup:
+    profiles: ["backup"]
+    restart: unless-stopped
+    pull_policy: build
+    build:
+      context: .
+      dockerfile: ./compose/production/backup/Dockerfile
+      args:
+        BACKUP_BASE_IMAGE: ${BACKUP_BASE_IMAGE:-postgres:18.7-alpine}
+    image: labmango-backup:${BACKEND_NAME}
+    container_name: labmango-${BACKEND_NAME}-backup
+    depends_on:
+      postgres:
+        condition: service_healthy
+        required: false
+    env_file:
+      - ${LABMANGO_STATE_DIR}/.postgres
+    environment:
+      BACKEND_NAME: ${BACKEND_NAME}
+      BACKUP_S3_ENDPOINT: ${BACKUP_S3_ENDPOINT:-}
+      BACKUP_S3_BUCKET: ${BACKUP_S3_BUCKET:-}
+      BACKUP_S3_ACCESS_KEY: ${BACKUP_S3_ACCESS_KEY:-}
+      BACKUP_S3_SECRET_KEY: ${BACKUP_S3_SECRET_KEY:-}
+      BACKUP_S3_REGION: ${BACKUP_S3_REGION:-us-east-1}
+      BACKUP_S3_KEEP_DAYS: ${BACKUP_S3_KEEP_DAYS:-14}
+      BACKUP_S3_MAX_HOURS: ${BACKUP_S3_MAX_HOURS:-6}
+      BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-30 3 * * *}
+      TZ: ${BACKUP_TIMEZONE:-UTC}
+      # Set by scripts/deploy/backend.sh from DATABASE_URL and USE_MINIO; the container refuses to run without them.
+      BACKUP_DATABASE: ${LABMANGO_BACKUP_DATABASE:-}
+      BACKUP_UPLOADS: ${LABMANGO_BACKUP_UPLOADS:-}
+      BACKUP_RELEASE: ${LABMANGO_RELEASE:-}
+      BACKUP_POSTGRES_IMAGE: ${POSTGRES_IMAGE:-postgres:18.7-alpine}
+      # The storage is in the own network. Behind a proxy Docker can set https_proxy in every container.
+      HOME: /tmp   # the user has no entry in /etc/passwd
+      NO_PROXY: "*"
+      no_proxy: "*"
+    # As for the app, so that DATABASE_URL means the same database.
+    network_mode: host
+    logging: *logging
+    # The owner of the uploads, from scripts/deploy/backend.sh. Never root with the right to read every file
+    # (DAC_READ_SEARCH): that right reaches files of the server outside this container.
+    user: ${LABMANGO_APP_USER:-65534:65534}
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    tmpfs:
+      - /tmp
+      # The image declares a volume here; without this each new container would leave an unused one behind.
+      - /var/lib/postgresql
+    mem_limit: 1g
+    volumes:
+      - type: bind
+        source: ${LABMANGO_STATE_DIR}/media
+        target: /workspace/media
+        read_only: true
+        bind:
+          create_host_path: false
+      # The lock of backend.sh: no dump during a deploy or a restore, and the other way round.
+      - type: bind
+        source: ${LABMANGO_STATE_DIR}/.lock
+        target: /workspace/.lock
+        read_only: true
+        bind:
+          create_host_path: false
+      - backup_staging:/staging
+    # Unhealthy from a failed backup until one succeeds, and while the bucket cannot be read at the start. Without the
+    # right to look into /staging nothing would be found there, hence -w.
+    healthcheck:
+      test: ["CMD-SHELL", "[ -w /staging ] && [ ! -e /staging/failed ] && [ ! -e /staging/unreadable ]"]
+      interval: 60s
+      timeout: 5s
+      retries: 1

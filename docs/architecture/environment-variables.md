@@ -318,6 +318,14 @@ Read by `docker-compose*.yml` and `compose/*/django/start`, not by Django settin
 | `BACKUP_KEEP` | `14` | `backend.sh`: backups made by `backup` kept on the server |
 | `BACKUP_KEEP_AUTOMATIC` | `10` | `backend.sh`: backups kept of those made before a deploy, and before a restore. Deploying the same release again counts separately (two stay) |
 | `BACKUP_COPY_TO` | empty | `backend.sh backup`: copy to `user@host:/folder`, or to a folder that holds a file `.labmango-backups`. No spaces or `$`. Empty = no copy |
+| `BACKUP_S3_ENDPOINT`, `BACKUP_S3_BUCKET` | required with the profile `backup` | Backup container: address of the S3 API (MinIO or other) and the bucket |
+| `BACKUP_S3_ACCESS_KEY`, `BACKUP_S3_SECRET_KEY` | required with the profile `backup` | Backup container: its key. No other container gets it |
+| `BACKUP_S3_REGION` | `us-east-1` | Backup container: region of the bucket |
+| `BACKUP_S3_KEEP_DAYS` | `14` | Backup container: older backups in the bucket are deleted, except the newest 3 and the newest one with a database. `0` = delete nothing |
+| `BACKUP_S3_MAX_HOURS` | `6` | Backup container: a backup that takes longer is stopped and counts as failed. 1 to 999 |
+| `BACKUP_SCHEDULE` | `30 3 * * *` | Backup container: when to save, as a cron expression |
+| `BACKUP_TIMEZONE` | `UTC` | Backup container: time zone of the schedule |
+| `BACKUP_BASE_IMAGE` | `postgres:18.7-alpine` | Backup container: image it is built from. Alpine, same major version as the database |
 | `LABMANGO_DATA_DIR` | `/srv/labmango` | `backend.sh`: parent of the workspace state folders |
 | `LABMANGO_STATE_DIR` | set by `scripts/deploy/backend.sh` | Workspace state folder (env files, static files, uploads, backups, TLS) |
 | `LABMANGO_LOCK_WAIT` | `600` | `backend.sh`: seconds to wait for another deploy, backup or restore of the workspace |

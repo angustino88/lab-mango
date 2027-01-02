@@ -1,6 +1,6 @@
 # Extra CA certificates (not committed)
 
-Any `*.crt` placed here is trusted by the Django images at build time (for example a company proxy
+Any `*.crt` placed here is trusted by the Django and backup images at build time (for example a company proxy
 or internal API CA). Everything except this README is git-ignored.
 
 - Local development: put the files here yourself.

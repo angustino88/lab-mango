@@ -10,6 +10,7 @@ BACKEND_ID=
 # Optional services, comma-separated: "nginx" when this backend runs without the router,
 # "postgres" to run PostgreSQL in a container on this server (default). For an external database
 # (pg-nexus) use COMPOSE_PROFILES=nginx and the pg-nexus lines in .postgres. Empty for neither.
+# Add "backup" for scheduled backups to a bucket, and fill in BACKUP_S3_* below.
 COMPOSE_PROFILES=nginx,postgres
 # Set to True when the database is external although this server still has the PostgreSQL container or volume of this
 # workspace, for example after moving away from it. Without it, deploy and backup stop instead of ignoring that data.
@@ -45,3 +46,20 @@ POSTGRES_PORT=5432
 # Copy every "backup" to another machine: user@host:/folder (SSH key, no password), or a folder on a mounted share that
 # holds a file named .labmango-backups (create it once while the share is mounted; without it the copy is refused).
 BACKUP_COPY_TO=
+
+# Backups to a bucket of MinIO or another S3 storage on another machine (profile "backup"; scripts/deploy/README.md
+# "Backups in a bucket"). Put keys with $ or # into single quotes.
+# BACKUP_S3_ENDPOINT=https://minio.example.com:9000
+# BACKUP_S3_BUCKET=labmango
+# BACKUP_S3_ACCESS_KEY=
+# BACKUP_S3_SECRET_KEY=
+# BACKUP_S3_REGION=us-east-1
+# Minute, hour, day, month, day of the week, as in cron, and their time zone.
+# BACKUP_SCHEDULE='30 3 * * *'
+# BACKUP_TIMEZONE=UTC
+# Older backups are deleted, except the newest 3 and the newest one with a database. 0 = delete nothing.
+# BACKUP_S3_KEEP_DAYS=14
+# A backup that takes longer than this many hours is stopped and counts as failed.
+# BACKUP_S3_MAX_HOURS=6
+# Registry mirror of the image; must be Alpine and the major version of the database.
+# BACKUP_BASE_IMAGE=postgres:18.7-alpine

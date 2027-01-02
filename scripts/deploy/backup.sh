@@ -1,5 +1,6 @@
 # shellcheck shell=bash
-# Backup, restore and restore test for scripts/deploy/backend.sh, which sources this file.
+# Backup, restore and restore test for scripts/deploy/backend.sh, which sources this file. So does the backup container
+# (compose/production/backup/s3-backup.sh), for the functions that only read the files of a backup.
 # How to use it and what it does not cover: scripts/deploy/README.md "Backup and restore".
 #
 # $LABMANGO_DATA_DIR/<workspace>/backups/<workspace>-<UTC time>-<kind>/
@@ -296,6 +297,66 @@ cmd_backup() {
   copy_backup "$name" "$backup_id"
 }
 
+# --- Backups in a bucket, made by the backup container (compose/production/backup/s3-backup.sh) ------------------
+require_backup_container() {
+  local container; container=$(backup_container "$1")
+  refuse_unfinished_restore "$1"
+  is_running "$container" || die "$container is not running: put backup into COMPOSE_PROFILES in .backend and deploy $1;" \
+    "then see: scripts/deploy/backend.sh logs $1 backup"
+}
+
+# Without the lock: the container takes it itself, and only while it reads the data.
+cmd_backup_now() {
+  local name=$1; require_state "$name"
+  require_backup_container "$name"
+  local rc=0
+  docker exec "$(backup_container "$name")" s3-backup now </dev/null || rc=$?
+  [ "$rc" -ne 3 ] || die "the new backup of $name is complete and in the bucket, but old ones could not be deleted"
+  [ "$rc" -eq 0 ] || die "the backup of $name to the bucket failed"
+}
+
+cmd_remote_backups() {
+  local name=$1 remote id bytes; require_state "$name"
+  require_backup_container "$name"
+  remote=$(docker exec "$(backup_container "$name")" s3-backup list </dev/null) || die "cannot list the bucket of $name"
+  while read -r id bytes; do
+    [ -z "$id" ] || printf '%s  %s\n' "$id" "$(numfmt --to=iec "$bytes")"
+  done <<<"$remote"
+}
+
+cmd_fetch() {
+  local name=$1 id=$2 container dir remote bytes f files=(manifest)
+  require_state "$name"
+  [[ "$id" =~ ^"$name"-[0-9]{8}T[0-9]{6}Z-regular$ ]] \
+    || die "'$id' is not a backup of $name in the bucket; list them with: scripts/deploy/backend.sh remote-backups $name"
+  lock_workspace "$name"
+  require_backup_container "$name"
+  container=$(backup_container "$name"); dir=$(backups_dir "$name")
+  [ ! -e "$dir/$id" ] && [ ! -L "$dir/$id" ] || die "$dir/$id already exists"
+  remote=$(docker exec "$container" s3-backup list </dev/null) || die "cannot list the bucket of $name"
+  bytes=$(awk -v id="$id" '$1 == id { print $2 }' <<<"$remote")
+  [ -n "$bytes" ] || die "no complete backup '$id' in the bucket; list them with: scripts/deploy/backend.sh remote-backups $name"
+  (umask 077; mkdir -p "$dir") || die "cannot create $dir"
+  chmod 700 "$dir"
+  rm -rf -- "$dir"/.partial-*   # left by a killed run; the lock is ours
+  require_space "to fetch $id" $((bytes / 1024)) "$(free_kb "$dir")"
+  partial_dir=$dir/.partial-$id
+  (umask 077; mkdir "$partial_dir") || die "cannot create $partial_dir"
+  info "Downloading $id ($(numfmt --to=iec "$bytes"))"
+  fetch_file() {
+    (umask 077; docker exec "$container" s3-backup cat "$id" "$1" >"$partial_dir/$1" </dev/null) || die "cannot download $1 of $id"
+  }
+  fetch_file manifest
+  [ "$(manifest_value "$partial_dir" database)" != included ] || files+=(database.dump)
+  [ "$(manifest_value "$partial_dir" uploads)" != included ] || files+=(uploads.tar)
+  for f in "${files[@]:1}" SHA256SUMS; do fetch_file "$f"; done
+  verify_backup_files "$partial_dir" "$name"
+  sync "$partial_dir"/* || die "cannot write the backup to disk"
+  mv -T "$partial_dir" "$dir/$id" || die "cannot finish the download"
+  partial_dir=
+  info "Fetched $dir/$id. Next: scripts/deploy/backend.sh restore-test $name $id, and restore"
+}
+
 # Before migrations change an existing bundled database. An external one is backed up where it runs; its uploads are here.
 backup_before_deploy() {
   local name=$1 container migrated owner upload
@@ -359,8 +420,17 @@ rename_databases() {   # container, from, to, from, to: both or none
   admin_sql "$1" "BEGIN; ALTER DATABASE \"$2\" RENAME TO \"$3\"; ALTER DATABASE \"$4\" RENAME TO \"$5\"; COMMIT"
 }
 
-# Starts the stopped containers as they were: no build, no new code or configuration.
-start_app() { compose "$1" up -d --no-build --no-recreate; }
+# Starts the stopped containers as they were: no build, no new code or configuration. The backup container apart, because
+# compose starts nothing at all when one image is missing, and the app must start without it.
+start_app() {
+  local services
+  # Not a bare "return": in the EXIT trap, where an undone restore calls this, it gives the status from before the trap.
+  if ! has_service backup; then compose "$1" up -d --no-build --no-recreate; return $?; fi
+  mapfile -t services < <(enabled_services | grep -vx backup)
+  compose "$1" up -d --no-build --no-recreate "${services[@]}" || return 1
+  compose "$1" up -d --no-build --no-recreate --no-deps backup \
+    || info "WARNING: the backup container of $1 does not start, so there are no backups to the bucket. Deploy $1 again"
+}
 
 # Delete a copy of the uploads. An interrupted "docker run" may still write to it for a moment.
 remove_uploads_copy() {
@@ -511,11 +581,14 @@ cmd_restore() {
   # nginx too: it holds the old upload folders open.
   services=("${app_services[@]}"); ! has_service nginx || services+=(nginx)
   ! has_service agent-command-signer || services+=(agent-command-signer)
+  # The backup container would go on with the old uploads folder. It can exist without its profile, and the other way round.
+  ! has_service backup || ! container_exists "$(backup_container "$name")" || services+=(backup)
   app_services=("${services[@]}")
   marker=$(unfinished_restore "$name")
   printf 'backup=%s\ntime=%s\n' "$id" "$restore_stamp" >"$marker" && sync "$marker" "$state" || die "cannot write $marker"
   restore_stage=stopped; insulated=yes
   trap '' PIPE   # a closed output is no reason to stop half-way; the messages are in the log file
+  remove_unused_backup_service "$name"
   compose "$name" stop "${app_services[@]}" || die "cannot stop $name"
   if [ -n "$restore_db" ]; then
     rename_databases "$container" "$restore_db" "${restore_db}_old_$restore_stamp" "$new" "$restore_db" \
