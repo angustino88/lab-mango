@@ -3,6 +3,7 @@
 - Status: **Accepted** (repository owner, 2026-12-30). Still open: the points marked "for the owner to confirm" below.
 - Date: 2026-12-29
 - Risk: T2 (infrastructure, data retention)
+- See also: [ADR 013](013-scheduled-backups-to-a-bucket.md) (proposed), a container that makes the backups on a schedule and saves them on another machine
 - Scope: `docker-compose.prod.yml`, `nginx/templates/default.conf.template`, `scripts/deploy/`, `.envs/.production/*.example`
 
 ## Context
